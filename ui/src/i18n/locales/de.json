@@ -517,14 +517,10 @@
     "label": "GitHub",
     "subtitle": "Repository",
     "title": "Frei, quelloffen, ohne Haken.",
-    "description": "Der Quellcode ist öffentlich und für den privaten Gebrauch und auf Heimservern kostenlos. Ein Stern ist der einfachste Weg, ihn zu finden.",
-    "starCta": "Yantr sternen"
-  },
-  "issueCard": {
-    "title": "Etwas kaputtgefunden?",
-    "description": "Ein Bericht mit Version, Host und Zahl der laufenden Stacks lässt sich bearbeiten. Diese Angaben stehen schon drin.",
-    "cta": "Fehler melden",
-    "footnote": "Es wird nichts gesendet, bis du meldest."
+    "description": "Gib dem Repo einen Stern, um der Entwicklung zu folgen, oder melde ein Problem mit bereits ausgefüllten Diagnosedaten.",
+    "starCta": "Yantr sternen",
+    "reportCta": "Fehler melden",
+    "reportFootnote": "Es wird nichts gesendet, bis du meldest."
   },
   "cloudflaredCard": {
     "notInstalled": "Not Installed",

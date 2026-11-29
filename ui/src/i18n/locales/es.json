@@ -517,14 +517,10 @@
     "label": "GitHub",
     "subtitle": "Repositorio",
     "title": "Libre, de código abierto, sin atajos.",
-    "description": "El código es público y gratuito para uso personal y de homelab. Una estrella es la forma más sencilla de que otros lo encuentren.",
-    "starCta": "Dar estrella"
-  },
-  "issueCard": {
-    "title": "¿Has encontrado algo roto?",
-    "description": "Un informe con la versión, el host y cuántos stacks hay en marcha es el que alguien puede resolver. Todo eso va puesto.",
-    "cta": "Informar de un error",
-    "footnote": "No se envía nada hasta que lo informes."
+    "description": "Dale una estrella al repo para seguir el desarrollo, o informa de un error con los diagnósticos ya rellenados.",
+    "starCta": "Dar estrella",
+    "reportCta": "Informar de un error",
+    "reportFootnote": "No se envía nada hasta que lo informes."
   },
   "cloudflaredCard": {
     "notInstalled": "Not Installed",

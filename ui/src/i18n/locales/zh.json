@@ -517,14 +517,10 @@
     "label": "GitHub",
     "subtitle": "仓库",
     "title": "免费、开源、无套路。",
-    "description": "源码公开，个人与 homelab 使用免费。一个 star 是让别人找到它最简单的方式。",
-    "starCta": "点个星"
-  },
-  "issueCard": {
-    "title": "发现什么问题了吗？",
-    "description": "写明版本、主机和正在运行的 stack 数量的报告才好处理。这些内容已经填好了。",
-    "cta": "报告问题",
-    "footnote": "在你提交之前不会发送任何内容。"
+    "description": "给仓库点星以关注开发进展，或提交已预填诊断信息的问题报告。",
+    "starCta": "点个星",
+    "reportCta": "报告问题",
+    "reportFootnote": "在你提交之前不会发送任何内容。"
   },
   "cloudflaredCard": {
     "notInstalled": "Not Installed",

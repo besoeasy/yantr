@@ -517,14 +517,10 @@
     "label": "GitHub",
     "subtitle": "Dépôt",
     "title": "Libre, open source, sans contrepartie.",
-    "description": "Le code est public et gratuit pour un usage personnel ou sur une machine maison. Une étoile est le moyen le plus simple de le faire connaître.",
-    "starCta": "Mettre une étoile"
-  },
-  "issueCard": {
-    "title": "Un truc ne marche pas ?",
-    "description": "Un rapport qui indique la version, l’hôte et le nombre de stacks en cours est exploitable. Tout est déjà rempli.",
-    "cta": "Signaler un problème",
-    "footnote": "Rien n’est envoyé tant que vous ne signalez pas."
+    "description": "Mettez une étoile au dépôt pour suivre le développement, ou signalez un problème avec les diagnostics déjà remplis.",
+    "starCta": "Mettre une étoile",
+    "reportCta": "Signaler un problème",
+    "reportFootnote": "Rien n’est envoyé tant que vous ne signalez pas."
   },
   "cloudflaredCard": {
     "notInstalled": "Not Installed",

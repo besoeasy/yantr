@@ -517,14 +517,10 @@
     "label": "GitHub",
     "subtitle": "リポジトリ",
     "title": "無料、オープンソース、縛りなし。",
-    "description": "ソースは公開されており、個人利用やホームラボでの利用は無料です。スターは、このプロジェクトを見つける一番のきっかけになります。",
-    "starCta": "スターする"
-  },
-  "issueCard": {
-    "title": "何か不具合はありますか？",
-    "description": "バージョン、ホスト、動作中のスタック数が書かれたレポートのほうが扱いやすいです。それらはもう入っています。",
-    "cta": "問題を報告",
-    "footnote": "報告するまで何も送信されません。"
+    "description": "スターで開発をフォローするか、診断情報が入力済みの問題レポートを作成できます。",
+    "starCta": "スターする",
+    "reportCta": "問題を報告",
+    "reportFootnote": "報告するまで何も送信されません。"
   },
   "cloudflaredCard": {
     "notInstalled": "Not Installed",

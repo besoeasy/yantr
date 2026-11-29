@@ -640,14 +640,10 @@
     "label": "GitHub",
     "subtitle": "Repository",
     "title": "Free, open source, no strings.",
-    "description": "The source is public and free for personal and homelab use. A star is the simplest way for other people to find it.",
-    "starCta": "Star Yantr"
-  },
-  "issueCard": {
-    "title": "Found something broken?",
-    "description": "A report that names the version, the host and how many stacks are running is one someone can act on. This fills all of it in.",
-    "cta": "Report an issue",
-    "footnote": "Nothing is sent until you report."
+    "description": "Star the repo to follow development, or report an issue with diagnostics already filled in.",
+    "starCta": "Star Yantr",
+    "reportCta": "Report an issue",
+    "reportFootnote": "Nothing is sent until you report."
   },
   "cloudflaredCard": {
     "notInstalled": "Not Installed",

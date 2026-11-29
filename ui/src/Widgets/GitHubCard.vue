@@ -1,14 +1,15 @@
 <script>
-// Dashboard engine: one column — a single call to action keeps the dashboard's
-// narrow-card rhythm, and wide CTAs read as banners. See Home.vue.
+// Dashboard engine: one column — combines repo and issue actions into one
+// compact card. See Home.vue.
 export const meta = { cols: 1 };
 </script>
 <script setup>
-import { onMounted } from "vue";
+import { computed, h, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { ArrowUpRight, GitBranch } from "@lucide/vue";
-import { h } from 'vue';
+import { ArrowUpRight, Bug, GitBranch, ShieldCheck } from "@lucide/vue";
+import { useApiUrl } from "../composables/useApiUrl";
 import { useRepoStats } from "../composables/useRepoStats";
+import { buildYantrIssueReportUrl } from "../utils/developer";
 
 // @lucide/vue dropped brand icons, so the GitHub mark is inlined here — the
 // same approach the other widgets use for it.
@@ -24,17 +25,54 @@ const Github = (props, context) => h('svg', {
 ]);
 
 const { t } = useI18n();
+const { apiUrl } = useApiUrl();
 
 // The card shows no counters, but the stats are still fetched so the backend
 // cache stays warm for anything that does want them.
 const { fetchStats } = useRepoStats();
-onMounted(() => { fetchStats(); });
+
+const version = ref("");
+const buildDate = ref("");
+const host = ref("");
+const podmanVersion = ref("");
+const stacksRunning = ref("");
+
+onMounted(async () => {
+  fetchStats();
+
+  const [versionResponse, infoResponse] = await Promise.allSettled([
+    fetch(`${apiUrl.value}/api/version`),
+    fetch(`${apiUrl.value}/api/system/info`),
+  ]);
+
+  if (versionResponse.status === "fulfilled" && versionResponse.value.ok) {
+    const data = await versionResponse.value.json().catch(() => null);
+    if (data?.version) version.value = String(data.version);
+  }
+
+  if (infoResponse.status === "fulfilled" && infoResponse.value.ok) {
+    const data = await infoResponse.value.json().catch(() => null);
+    const info = data?.info;
+    if (info) {
+      const os = [info.os?.name, info.os?.arch].filter(Boolean).join(" · ");
+      const cores = info.cpu?.cores ? `${info.cpu.cores} cores` : "";
+      host.value = [os, cores].filter(Boolean).join(" · ");
+      if (info.podman?.version) podmanVersion.value = String(info.podman.version);
+      if (Number.isFinite(info.podman?.containers?.running)) {
+        stacksRunning.value = String(info.podman.containers.running);
+      }
+    }
+  }
+
+  const raw = import.meta.env.VITE_BUILD_TIMESTAMP;
+  if (raw) buildDate.value = String(raw).split("T")[0];
+});
 
 const rawBuildTimestamp = import.meta.env.VITE_BUILD_TIMESTAMP;
-const buildDate = rawBuildTimestamp ? new Date(rawBuildTimestamp) : null;
+const buildDateObj = rawBuildTimestamp ? new Date(rawBuildTimestamp) : null;
 const buildTimestamp =
-  buildDate && !Number.isNaN(buildDate.getTime())
-    ? buildDate.toISOString().replace("T", " ").replace("Z", " UTC")
+  buildDateObj && !Number.isNaN(buildDateObj.getTime())
+    ? buildDateObj.toISOString().replace("T", " ").replace("Z", " UTC")
     : "Unknown";
 
 function formatTimeAgo(date) {
@@ -58,14 +96,23 @@ function formatTimeAgo(date) {
   return "just now";
 }
 
-const buildTimeAgo = formatTimeAgo(buildDate);
+const buildTimeAgo = formatTimeAgo(buildDateObj);
+
+const issueUrl = computed(() =>
+  buildYantrIssueReportUrl({
+    version: version.value,
+    build: buildDate.value,
+    host: host.value,
+    podman: podmanVersion.value,
+    stacks: stacksRunning.value,
+  })
+);
 </script>
 
 <template>
   <div class="yantra-card group relative flex h-full w-full yantra-card-min flex-col overflow-hidden p-7 text-left">
     <div class="flex w-full items-start justify-between">
       <div class="flex items-center gap-4">
-        <!-- Minimal Icon Block -->
         <div class="yantra-tile yantra-tile--accent h-12 w-12 transition-transform duration-200 group-hover:scale-105">
           <Github class="h-5 w-5" />
         </div>
@@ -80,7 +127,6 @@ const buildTimeAgo = formatTimeAgo(buildDate);
       </div>
     </div>
 
-    <!-- Content -->
     <div class="relative z-10 mt-auto flex flex-col pt-6">
       <div class="yantra-text-primary mb-2 text-2xl font-black leading-[1.2] tracking-tight transition-transform duration-200 group-hover:-translate-y-[3px]">
         {{ t("githubCard.title") }}
@@ -90,7 +136,6 @@ const buildTimeAgo = formatTimeAgo(buildDate);
       </div>
 
       <div class="flex flex-col gap-2.5">
-        <!-- Ask for the star -->
         <a
           href="https://github.com/besoeasy/yantr"
           target="_blank"
@@ -99,16 +144,25 @@ const buildTimeAgo = formatTimeAgo(buildDate);
         >
           <div class="relative z-10 flex items-center gap-2.5">
             <Github class="h-4 w-4 fill-current" />
-            <span class="text-[11px] font-bold uppercase tracking-widest">{{ t('githubCard.starCta') }}</span>
+            <span class="text-[11px] font-bold uppercase tracking-widest">{{ t("githubCard.starCta") }}</span>
+          </div>
+          <ArrowUpRight class="relative z-10 h-4.5 w-4.5 opacity-70 transition-transform duration-200 group-hover/cta:-translate-y-1 group-hover/cta:translate-x-1 group-hover/cta:opacity-100" />
+        </a>
+
+        <a
+          :href="issueUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="gh-cta-ghost group/cta relative flex h-11 w-full items-center justify-between rounded-xl border px-5 transition-[border-color,box-shadow,transform] duration-200 active:scale-[0.98]"
+        >
+          <div class="relative z-10 flex items-center gap-2.5">
+            <Bug class="h-4 w-4" />
+            <span class="text-[11px] font-bold uppercase tracking-widest">{{ t("githubCard.reportCta") }}</span>
           </div>
           <ArrowUpRight class="relative z-10 h-4.5 w-4.5 opacity-70 transition-transform duration-200 group-hover/cta:-translate-y-1 group-hover/cta:translate-x-1 group-hover/cta:opacity-100" />
         </a>
       </div>
 
-      <!-- Build info: a hairline separates the strip from the buttons, and the
-           date sits in a mono chip, so it reads as a footer rather than as
-           stray text. It also uses the theme's secondary colour rather than
-           zinc-300/400, which was around 2:1 on the card at 9px. -->
       <div class="gh-build mt-4 flex items-center justify-between pt-3">
         <span class="yantra-text-secondary flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-widest">
           <GitBranch class="h-3 w-3" />
@@ -118,14 +172,18 @@ const buildTimeAgo = formatTimeAgo(buildDate);
           {{ rawBuildTimestamp ? rawBuildTimestamp.split('T')[0] : 'DEV' }}
         </span>
       </div>
+
+      <div class="gh-foot yantra-text-secondary mt-3 flex items-center gap-2 text-[9px] uppercase tracking-widest">
+        <ShieldCheck class="h-3 w-3 shrink-0" />
+        <span>{{ t("githubCard.reportFootnote") }}</span>
+      </div>
     </div>
   </div>
 </template>
 
 <style scoped>
 /* Card chrome, the icon tile and every text colour come from the shared
-   helpers in main.css. A card owns only its own pieces, which here are the
-   two calls to action and the build footer. */
+   helpers in main.css. This card owns its two calls to action and footer. */
 .gh-cta {
   background-color: var(--cta-bg);
   color: var(--cta-text);
@@ -153,5 +211,10 @@ const buildTimeAgo = formatTimeAgo(buildDate);
 
 .gh-build__stamp {
   background-color: var(--card-inset);
+}
+
+.gh-foot {
+  border-top: 1px solid var(--card-border);
+  padding-top: 0.75rem;
 }
 </style>
