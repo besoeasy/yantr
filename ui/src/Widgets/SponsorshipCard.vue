@@ -1,6 +1,6 @@
 <script>
 // GitHub Sponsors card — a single, clear way to support Yantr development.
-export const meta = { cols: 2 };
+export const meta = { cols: 1 };
 </script>
 <script setup>
 import { useI18n } from "vue-i18n";
