@@ -486,6 +486,11 @@
     "watchtowerNextCheck": {}
   },
   "sponsorCard": {
+    "title": "Yantr unterstützen",
+    "subtitle": "Die Entwicklung voranbringen",
+    "githubLabel": "GitHub Sponsors",
+    "githubHint": "Regelmäßige oder einmalige Unterstützung",
+    "githubBody": "Sponsern Sie die Entwicklung auf GitHub, um Wartung, Fehlerbehebungen und neue Funktionen zu unterstützen.",
     "cta": "Auf GitHub sponsern"
   },
   "authGate": {

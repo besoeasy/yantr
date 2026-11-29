@@ -486,6 +486,11 @@
     "watchtowerNextCheck": {}
   },
   "sponsorCard": {
+    "title": "支持 Yantr",
+    "subtitle": "推动开发持续前进",
+    "githubLabel": "GitHub Sponsors",
+    "githubHint": "定期或一次性支持",
+    "githubBody": "在 GitHub 上赞助开发，帮助资助维护、修复和新功能。",
     "cta": "在 GitHub 上赞助"
   },
   "authGate": {
