@@ -1,0 +1,24 @@
+x-yantr:
+  name: "Blisspoint"
+  tags: [bitcoin, utility, self-hosted, dashboard, tools]
+  short_description: "Control and monitor Bitcoin ASIC miners as simple household heating appliances."
+  description: >
+    Blisspoint gives you a simple dashboard to monitor and control supported
+    Bitcoin ASIC miners. Adjust power with a slider, pause or resume mining, and
+    view live hashrate, wattage, temperature, and fan data while keeping miner
+    control on your own network through a clean web interface.
+  usecases:
+    - "Adjust ASIC miner power and heat output from a simple web dashboard."
+    - "Monitor hashrate, wattage, temperature, and fan speed in real time."
+    - "Discover compatible miners on your local network."
+  website: "https://github.com/heatpunk/blisspoint"
+  ports:
+    - {port: 80, protocol: HTTP, show: true, label: "Web UI", service: blisspoint}
+
+services:
+  blisspoint:
+    image: ghcr.io/heatpunk/blisspoint:0.6.5@sha256:0c84c3358171715744b9389f05acdc6d80676eefd8179b3f70b1a942d2a0a199
+    init: true
+    ports:
+      - "80"
+    restart: unless-stopped
