@@ -1,0 +1,37 @@
+x-yantr:
+  name: "DrivePanel"
+  tags: [files, storage, self-hosted, tools]
+  short_description: "Lightweight self-hosted cloud drive with sharing, WebDAV, and media browsing."
+  description: >
+    DrivePanel is a lightweight self-hosted cloud drive for files, photos, and
+    media. It supports uploads, folders, sharing, trash, multiple users, WebDAV
+    access, and activity dashboards, giving small home servers a simple personal
+    cloud storage experience with low resource usage.
+  usecases:
+    - "Store and browse files, photos, and media on your own server."
+    - "Share files with users or public links and manage quotas."
+    - "Back up phone photos automatically through WebDAV."
+  website: "https://github.com/pctecnikk/drivepanel"
+  notes:
+    - "The first user who registers becomes the administrator; create your account right after installing."
+    - "Later accounts stay pending until an administrator approves them in Users."
+    - "For WebDAV backups, use the assigned host URL with /dav/ and your DrivePanel credentials."
+  ports:
+    - {port: 8090, protocol: HTTP, show: true, label: "Web UI", service: drivepanel}
+
+services:
+  drivepanel:
+    image: ghcr.io/iaonlineapps/drivepanel:1.0.9@sha256:b1d64d6cd01357187652f46cefc541036c198b430e3ed5f6a4c6cd0d7a3cfd20
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      DEFAULT_QUOTA_GB: "0"
+      ALLOW_REGISTER: "1"
+    ports:
+      - "8090"
+    volumes:
+      - drivepanel_data:/data
+    restart: unless-stopped
+
+volumes:
+  drivepanel_data:
