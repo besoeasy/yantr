@@ -1,0 +1,31 @@
+x-yantr:
+  name: "OpenFamily"
+  tags: [productivity, self-hosted, tools, utility]
+  short_description: "Self-hosted family organizer for calendars, tasks, shopping, meals, and budgeting."
+  description: >
+    OpenFamily is a self-hosted household organizer that brings shared calendars,
+    tasks and chores, shopping lists, meal planning, recipes, and family budgeting
+    into one app. It supports multiple family members, invitations, and optional
+    integrations while keeping your household data on your own server.
+  usecases:
+    - "Organize family calendars, reminders, tasks, and chores in one place."
+    - "Share shopping lists, meal plans, and recipes across household devices."
+    - "Track a simple family budget and manage household activities together."
+  website: "https://github.com/NexaFlowFrance/OpenFamily"
+  notes:
+    - "On first open, create your account; it becomes the owner of a new family."
+    - "Invite other family members from the Family page after setup."
+  ports:
+    - {port: 3000, protocol: HTTP, show: true, label: "Web UI", service: openfamily}
+
+services:
+  openfamily:
+    image: ghcr.io/nexaflowfrance/openfamily:2.2.0@sha256:111e6f95ab31082ce5ffab25501ec26142950cb42a6df6be6f2bee5a6c18af0e
+    ports:
+      - "3000"
+    volumes:
+      - openfamily_data:/data
+    restart: unless-stopped
+
+volumes:
+  openfamily_data:
