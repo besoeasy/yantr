@@ -1,0 +1,31 @@
+x-yantr:
+  name: "Monido"
+  tags: [finance, self-hosted, tools, productivity]
+  short_description: "Track family net worth, cash flow, goals, and financial health on your own server."
+  description: >
+    Monido is a self-hosted personal and family finance tracker for net worth,
+    cash flow, goals, and financial health. Enter balances, income, and expenses
+    manually, review monthly progress, and use optional AI advice while keeping
+    your financial records private on your own server.
+  usecases:
+    - "Track net worth, income, expenses, and cash flow over time."
+    - "Monitor savings goals, financial independence, and health indicators."
+    - "Keep family finance records private without bank connections."
+  website: "https://github.com/stanislav-petryashov/monido"
+  notes:
+    - "On first start, open Monido within 15 minutes and set the family password."
+    - "If you miss the first-start setup window, restart the app to open it again."
+  ports:
+    - {port: 8080, protocol: HTTP, show: true, label: "Web UI", service: monido}
+
+services:
+  monido:
+    image: ghcr.io/stanislav-petryashov/monido:1.15.0@sha256:e215fb5f03431d6efdeaedd5b6179faeefa59f553f7d5b10f4ece1c25b904e7e
+    ports:
+      - "8080"
+    volumes:
+      - monido_data:/data
+    restart: unless-stopped
+
+volumes:
+  monido_data:
