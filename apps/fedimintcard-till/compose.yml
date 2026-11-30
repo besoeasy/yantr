@@ -1,0 +1,40 @@
+x-yantr:
+  name: "Fedimint Card 4.0 Till"
+  tags: [bitcoin, finance, self-hosted, tools]
+  short_description: "Accept Fedimint Card 4.0 payments with a self-hosted merchant till and POS pairing."
+  description: >
+    Fedimint Card 4.0 Till is a self-hosted merchant till for accepting Fedimint
+    Card 4.0 payments into a federation wallet. Pair a POS phone, review sales,
+    manage payouts to Lightning addresses, and withdraw eCash while keeping
+    merchant operations on your own infrastructure.
+  usecases:
+    - "Accept Fedimint Card 4.0 payments at a point of sale."
+    - "Review sales and manage payouts from a self-hosted merchant dashboard."
+    - "Pair a POS phone and withdraw eCash to a wallet in the same federation."
+  website: "https://github.com/fedimintcard/fedimintcard"
+  notes:
+    - "Sign in with the generated ADMIN_PASSWORD from the deploy form and configure your federation invite."
+    - "Set OPS_URL to your Card 4.0 registry address before connecting the till; the default is the public registry."
+    - "Set TILL_POS_PUBLIC_URL to the reachable public URL for the POS port so paired devices can connect."
+  env_generators:
+    ADMIN_PASSWORD: {length: 24, charset: alnum}
+  ports:
+    - {port: 9878, protocol: HTTP, show: true, label: "Admin UI", service: fedimintcard-till}
+    - {port: 9877, protocol: HTTP, label: "POS Port", service: fedimintcard-till}
+
+services:
+  fedimintcard-till:
+    image: ghcr.io/fedimintcard/till:0.1.0@sha256:6b6af105a2b3822a082c1d92ddc41c3d450b91543fc3b365d6ddbc2e31a519dd
+    environment:
+      TILL_POS_PUBLIC_URL: ${TILL_POS_PUBLIC_URL:-http://localhost:9877}
+      TILL_ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      OPS_URL: ${OPS_URL:-https://registry.fedimintcard.org}
+    ports:
+      - "9878"
+      - "9877"
+    volumes:
+      - fedimintcard_till_data:/data
+    restart: unless-stopped
+
+volumes:
+  fedimintcard_till_data:
