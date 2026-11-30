@@ -1,0 +1,88 @@
+x-yantr:
+  name: "Folio Wiki"
+  tags: [ai, productivity, self-hosted, tools]
+  short_description: "Git-backed wiki for teams and AI agents with real-time editing and MCP access."
+  description: >
+    Folio is a self-hosted wiki that stores pages as plain files in a Git
+    repository. Teams can edit together in real time, organize pages, tables, and
+    diagrams, and use built-in AI or MCP-connected agents to read and write the
+    same content while keeping page history under your control.
+  usecases:
+    - "Build a team wiki with real-time editing and Git-backed page history."
+    - "Organize docs, tables, diagrams, and attachments in one shared space."
+    - "Connect AI agents through MCP to read and update wiki content."
+  website: "https://github.com/evergreen-it-dev/folio"
+  notes:
+    - "Create the first account on first visit; that account becomes the administrator."
+    - "Set PUBLIC_URL to the address users will open if you need correct invitation and share links."
+    - "CURSOR_API_KEY is optional and can be set in the deploy form or later in Folio settings."
+  env_generators:
+    POSTGRES_PASSWORD: {length: 24, charset: alnum}
+    FOLIO_SECRET: {length: 64, charset: hex}
+  ports:
+    - {port: 4870, protocol: HTTP, show: true, label: "Web UI", service: folio}
+
+services:
+  folio:
+    image: ghcr.io/evergreen-it-dev/folio:v0.4.6@sha256:088cc953edfd38b540ff45664f953ef4f0f189213837ed797a624643e1aee0c0
+    init: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 4870
+      DATABASE_URL: postgresql://folio:${POSTGRES_PASSWORD}@postgres:5432/folio
+      REDIS_URL: redis://redis:6379
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:4870}
+      ASSET_BACKEND: local
+      FOLIO_SECRET: ${FOLIO_SECRET}
+      CURSOR_AGENT_WORKSPACE_ROOT: /app/data/assistant/workspaces
+      CURSOR_AGENT_STATE_DIR: /app/data/assistant/state
+      CURSOR_API_KEY: ${CURSOR_API_KEY:-}
+    ports:
+      - "4870"
+    volumes:
+      - foliowiki_data:/app/data
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:4870/api/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+  postgres:
+    image: postgres:17.12-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+    environment:
+      POSTGRES_USER: folio
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: folio
+    volumes:
+      - foliowiki_postgres:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U folio -d folio"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7.4.12-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    command: redis-server --save '' --appendonly no
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  foliowiki_data:
+  foliowiki_postgres:
