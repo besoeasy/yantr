@@ -487,10 +487,15 @@
   },
   "sponsorCard": {
     "title": "Apoya a Yantr",
-    "subtitle": "Mantén el desarrollo en marcha",
+    "subtitle": "Financiado por la comunidad",
     "githubLabel": "GitHub Sponsors",
-    "githubHint": "Apoyo recurrente o puntual",
-    "githubBody": "Patrocina el desarrollo en GitHub para ayudar a financiar el mantenimiento, las correcciones y las nuevas funciones.",
+    "githubHint": "Recurrente o puntual",
+    "maintenanceLabel": "Mantenimiento",
+    "maintenanceValue": "Correcciones y cuidado",
+    "featuresLabel": "Nuevas funciones",
+    "featuresValue": "Financia el desarrollo",
+    "independenceLabel": "Independencia",
+    "independenceValue": "Gratis y autoalojado",
     "cta": "Patrocinar en GitHub"
   },
   "authGate": {

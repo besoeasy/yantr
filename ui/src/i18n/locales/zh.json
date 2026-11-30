@@ -487,10 +487,15 @@
   },
   "sponsorCard": {
     "title": "支持 Yantr",
-    "subtitle": "推动开发持续前进",
+    "subtitle": "由社区资助",
     "githubLabel": "GitHub Sponsors",
-    "githubHint": "定期或一次性支持",
-    "githubBody": "在 GitHub 上赞助开发，帮助资助维护、修复和新功能。",
+    "githubHint": "定期或一次性",
+    "maintenanceLabel": "维护",
+    "maintenanceValue": "修复与维护",
+    "featuresLabel": "新功能",
+    "featuresValue": "资助开发",
+    "independenceLabel": "独立性",
+    "independenceValue": "免费且自托管",
     "cta": "在 GitHub 上赞助"
   },
   "authGate": {

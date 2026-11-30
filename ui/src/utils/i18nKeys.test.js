@@ -46,6 +46,8 @@ for (const file of walk(SRC)) {
 // - Widgets/BiggestUnusedCard.vue confirm ternary;
 // - views/DeveloperProfile.vue calls usePaymentRails(profile, "developer.payments"),
 //   and the composable interpolates `${prefix}.lightning` & friends.
+// - Widgets/SponsorshipCard.vue builds impact rows as data and passes
+//   row.labelKey/valueKey to t().
 const HAND_REFERENCED = [
   "nav.dashboard", "nav.apps", "nav.storage", "nav.logs",
   "quickMetrics.biggestUnused.confirmImage", "quickMetrics.biggestUnused.confirmVolume",
@@ -53,6 +55,9 @@ const HAND_REFERENCED = [
   "container.stopFailed", "container.restarting", "container.restartFailed",
   "developer.payments.lightning", "developer.payments.onchain",
   "developer.payments.qrLabel", "developer.payments.onchainQrLabel",
+  "sponsorCard.maintenanceLabel", "sponsorCard.maintenanceValue",
+  "sponsorCard.featuresLabel", "sponsorCard.featuresValue",
+  "sponsorCard.independenceLabel", "sponsorCard.independenceValue",
 ];
 for (const key of HAND_REFERENCED) used.add(key);
 

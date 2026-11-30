@@ -487,10 +487,15 @@
   },
   "sponsorCard": {
     "title": "Поддержать Yantr",
-    "subtitle": "Помогите развитию проекта",
+    "subtitle": "Финансируется сообществом",
     "githubLabel": "GitHub Sponsors",
-    "githubHint": "Регулярная или разовая поддержка",
-    "githubBody": "Поддержите разработку на GitHub, чтобы помочь финансировать обслуживание, исправления и новые функции.",
+    "githubHint": "Регулярно или разово",
+    "maintenanceLabel": "Обслуживание",
+    "maintenanceValue": "Исправления и уход",
+    "featuresLabel": "Новые функции",
+    "featuresValue": "Финансировать разработку",
+    "independenceLabel": "Независимость",
+    "independenceValue": "Бесплатно и на своём сервере",
     "cta": "Стать спонсором на GitHub"
   },
   "authGate": {

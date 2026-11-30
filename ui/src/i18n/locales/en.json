@@ -555,10 +555,15 @@
   },
   "sponsorCard": {
     "title": "Support Yantr",
-    "subtitle": "Keep development moving",
+    "subtitle": "Community funded",
     "githubLabel": "GitHub Sponsors",
-    "githubHint": "Recurring or one-time support",
-    "githubBody": "Sponsor development on GitHub to help fund maintenance, fixes, and new features.",
+    "githubHint": "Recurring or one-time",
+    "maintenanceLabel": "Maintenance",
+    "maintenanceValue": "Fixes & upkeep",
+    "featuresLabel": "New features",
+    "featuresValue": "Fund development",
+    "independenceLabel": "Independence",
+    "independenceValue": "Free & self-hosted",
     "cta": "Sponsor on GitHub"
   },
   "authGate": {
