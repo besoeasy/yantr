@@ -1,0 +1,30 @@
+x-yantr:
+  name: "Christian Pure Bible Search"
+  tags: [self-hosted, tools, productivity, utility]
+  short_description: "Search Bible passages, topics, and prayers locally with a self-hosted study tool."
+  description: >
+    Christian Pure Bible Search lets you search Bible passages, topics, and
+    prayers from your own server. Enter a worry, question, or verse reference to
+    find related scripture, suggested prayers, and reading links while keeping
+    your searches local and available even without an internet connection.
+  usecases:
+    - "Find Bible passages related to a topic, question, or life situation."
+    - "Look up verse references quickly and read chapters in context."
+    - "Keep Bible study searches private and available offline on your own server."
+  website: "https://github.com/christianpure/bible-search"
+  ports:
+    - {port: 8417, protocol: HTTP, show: true, label: "Web UI", service: christianpure-bible-search}
+
+services:
+  christianpure-bible-search:
+    image: ghcr.io/christianpure/bible-search:0.1.0@sha256:5ef35f9dcb85d6d919fdcf58a8bdd3e3181fc27503e745f86fa3be1fbe1bf837
+    environment:
+      STUDY_SOURCE: yantr
+    ports:
+      - "8417"
+    volumes:
+      - christianpure_bible_search_data:/data
+    restart: unless-stopped
+
+volumes:
+  christianpure_bible_search_data:
