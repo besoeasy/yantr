@@ -1,0 +1,40 @@
+x-yantr:
+  name: "Questarr"
+  tags: [media, self-hosted, download, tools]
+  short_description: "Discover, track, and download video games with an Arr-style self-hosted manager."
+  description: >
+    Questarr is a self-hosted video game manager inspired by the Arr apps. It
+    helps you track your collection, discover releases through metadata and RSS
+    sources, search indexers, and send downloads to your configured download
+    clients while keeping your library management on your own server.
+  usecases:
+    - "Track your video game collection and discover new releases."
+    - "Search indexers and send game downloads to your download client."
+    - "Manage game library metadata and downloads from one dashboard."
+  website: "https://github.com/Doezer/Questarr"
+  notes:
+    - "The first account you create in Questarr becomes the administrator."
+    - "Configure indexers and download clients in Settings after first login."
+    - "In Yantr, /data is a dedicated volume; configure path mappings in Questarr to match your download setup."
+  ports:
+    - {port: 5000, protocol: HTTP, show: true, label: "Web UI", service: questarr}
+
+services:
+  questarr:
+    image: ghcr.io/doezer/questarr:v1.6.0@sha256:495a1648f1ad8dddd4c7f96b4bf817d9d061bfd5608ef520522f0d891415e972
+    environment:
+      PORT: 5000
+      SQLITE_DB_PATH: /app/data/sqlite.db
+      PUID: 1000
+      PGID: 1000
+      UMASK: "022"
+    ports:
+      - "5000"
+    volumes:
+      - questarr_data:/app/data
+      - questarr_downloads:/data
+    restart: unless-stopped
+
+volumes:
+  questarr_data:
+  questarr_downloads:
