@@ -1,0 +1,38 @@
+x-yantr:
+  name: "kwant"
+  tags: [ai, self-hosted, automation, tools]
+  short_description: "Self-hosted team of AI bots that collaborate, run tasks, and verify work."
+  description: >
+    kwant is a self-hosted AI workspace where bots can share chats, hand work to
+    each other, and run on schedules. It focuses on verifiable task completion by
+    requiring proof before steps count as done, while keeping your bots, chats,
+    settings, and files on your own server.
+  usecases:
+    - "Run a team of AI bots that collaborate on tasks and schedules."
+    - "Connect your own AI provider accounts or API keys to kwant."
+    - "Keep AI chats, files, and automation state on your own server."
+  website: "https://github.com/alexsergivan/kwant"
+  notes:
+    - "On first open, sign in with the generated KWNT_API_TOKEN from the deploy form."
+    - "Add an AI account or API key in the app before starting your first task."
+  env_generators:
+    KWNT_API_TOKEN: {length: 24, charset: alnum}
+  ports:
+    - {port: 8799, protocol: HTTP, show: true, label: "Web UI", service: kwant}
+
+services:
+  kwant:
+    image: ghcr.io/alexsergivan/kwnt:0.9.58@sha256:dd6690fcbc1dc7877150e604fad83679c99a8fb0076a5be1de10767d107ac105
+    init: true
+    environment:
+      KWNT_API_TOKEN: ${KWNT_API_TOKEN}
+      KWNT_SIGNIN_HINT: "Use the generated KWNT_API_TOKEN from the Yantr deploy form."
+      HOME: /data/home
+    ports:
+      - "8799"
+    volumes:
+      - kwant_data:/data
+    restart: unless-stopped
+
+volumes:
+  kwant_data:
