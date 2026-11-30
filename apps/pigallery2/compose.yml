@@ -1,0 +1,43 @@
+x-yantr:
+  name: "PiGallery2"
+  tags: [media, self-hosted, tools, utility]
+  short_description: "Fast, lightweight photo and video gallery that serves your existing folder structure."
+  description: >
+    PiGallery2 is a fast, self-hosted photo and video gallery designed for
+    low-resource servers. It browses existing folders as albums, generates
+    thumbnails, supports search, maps, faces, videos, and sharing links, giving
+    you a private gallery experience while keeping your media on your own server.
+  usecases:
+    - "Browse photos and videos in a lightweight self-hosted gallery."
+    - "Search media by date, place, people, camera, and other metadata."
+    - "Share selected albums with password-protected links."
+  website: "https://github.com/bpatrik/pigallery2"
+  notes:
+    - "Sign in as admin with the generated ADMIN_PASSWORD from the deploy form."
+    - "Photos are stored in the pigallery2_photos volume; copy your media into that volume to index it."
+    - "Generated thumbnails and cache are stored separately and can be rebuilt if removed."
+  env_generators:
+    ADMIN_PASSWORD: {length: 24, charset: alnum}
+  ports:
+    - {port: 80, protocol: HTTP, show: true, label: "Web UI", service: pigallery2}
+
+services:
+  pigallery2:
+    image: bpatrik/pigallery2:3.8.0@sha256:290de6eb5216218b0be7561ec04d719260e551a213257300abeaba7d72c4a5f5
+    environment:
+      NODE_ENV: production
+      Users-enforcedUsers: '[{"name":"admin","role":"Admin","password":"${ADMIN_PASSWORD}"}]'
+    ports:
+      - "80"
+    volumes:
+      - pigallery2_config:/app/data/config
+      - pigallery2_db:/app/data/db
+      - pigallery2_cache:/app/data/tmp
+      - pigallery2_photos:/app/data/images
+    restart: unless-stopped
+
+volumes:
+  pigallery2_config:
+  pigallery2_db:
+  pigallery2_cache:
+  pigallery2_photos:
