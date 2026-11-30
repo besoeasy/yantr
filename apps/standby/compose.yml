@@ -1,0 +1,72 @@
+x-yantr:
+  name: "Standby"
+  tags: [bitcoin, finance, automation, security, self-hosted]
+  short_description: "Store presigned Bitcoin transactions and broadcast them when your chosen triggers fire."
+  description: >
+    Standby keeps presigned Bitcoin transactions ready and broadcasts them when
+    triggers like check-in silence, price, block height, or dates fire. It never
+    holds private keys, so you can prepare Bitcoin actions in advance while
+    keeping custody in your own hands.
+  usecases:
+    - "Prepare presigned Bitcoin transactions for emergencies or inheritance plans."
+    - "Broadcast a prepared transaction automatically when a trigger condition fires."
+    - "Keep manual-only transactions ready for release when you decide."
+  website: "https://github.com/thefuckisalommy/Standby"
+  notes:
+    - "On first visit, complete the setup wizard and sign in with the generated STANDBY_PASSWORD from the deploy form."
+    - "The check-in receiver port is published with an auto-assigned host port; scripts or devices must use the assigned host port shown in Yantr."
+    - "Stored data may include fully signed transactions; anyone who obtains them can broadcast them."
+  env_generators:
+    STANDBY_PASSWORD: {length: 24, charset: alnum}
+  ports:
+    - {port: 3100, protocol: HTTP, show: true, label: "Web UI", service: standby}
+    - {port: 3101, protocol: HTTP, label: "Check-in Receiver", service: checkin}
+
+services:
+  standby:
+    image: ghcr.io/thefuckisalommy/standby:0.8.29@sha256:9b6be679ed01c43906e500f485ec54d9ee49fae66c9fefc3d10f734af523ba18
+    environment:
+      PORT: 3100
+      STANDBY_BIND: 0.0.0.0
+      STANDBY_DEPLOYMENT: yantr
+      STANDBY_PASSWORD: ${STANDBY_PASSWORD}
+      STANDBY_ALLOWED_HOSTS: ${STANDBY_ALLOWED_HOSTS:-*}
+      DATA_DIR: /data
+      CHECKIN_DIR: /checkin
+    ports:
+      - "3100"
+    volumes:
+      - standby_data:/data
+      - standby_checkin:/checkin
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:3100/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  checkin:
+    image: ghcr.io/thefuckisalommy/standby:0.8.29@sha256:9b6be679ed01c43906e500f485ec54d9ee49fae66c9fefc3d10f734af523ba18
+    command: ["node", "checkin-receiver/server.js"]
+    environment:
+      PORT: 3101
+      STANDBY_BIND: 0.0.0.0
+      STANDBY_DEPLOYMENT: yantr
+      STANDBY_ALLOWED_HOSTS: ${STANDBY_ALLOWED_HOSTS:-*}
+      CHECKIN_DIR: /checkin
+    ports:
+      - "3101"
+    volumes:
+      - standby_checkin:/checkin
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:3101/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  standby_data:
+  standby_checkin:
