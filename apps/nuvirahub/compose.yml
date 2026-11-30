@@ -1,0 +1,38 @@
+x-yantr:
+  name: "NuviraHub"
+  tags: [network, self-hosted, tools, utility]
+  short_description: "Self-hosted NuviraHub remote desktop relay and rendezvous server for your devices."
+  description: >
+    NuviraHub runs your own remote desktop server for NuviraHub apps on Windows,
+    macOS, and Linux. Devices register with your server, connect directly when
+    possible, and fall back to relay through it when needed, keeping remote access
+    coordination under your own control.
+  usecases:
+    - "Host your own NuviraHub server for remote desktop clients."
+    - "Connect devices directly or through your own relay when direct access fails."
+    - "Keep remote desktop rendezvous and relay infrastructure on your own network."
+  website: "https://github.com/nuvira-hub/nuvira"
+  notes:
+    - "Open the status page to see the server address and connection details for NuviraHub apps."
+    - "The TCP/UDP service ports are auto-assigned by Yantr; configure clients and any router forwarding using the assigned host ports."
+    - "Download NuviraHub desktop apps from the upstream website and point them at this server."
+  ports:
+    - {port: 21216, protocol: HTTP, show: true, label: "Status Page", service: nuvirahub}
+    - {port: 21216, protocol: TCP, label: "Service TCP", service: nuvirahub}
+    - {port: 21216, protocol: UDP, label: "Service UDP", service: nuvirahub}
+
+services:
+  nuvirahub:
+    image: ghcr.io/nuvira-hub/nuvira-server:0.99.1@sha256:82cc14ae861ed1725622839454970bb9624b209ad54dce0223f40b999d13ae57
+    environment:
+      NUVIRA_LISTEN: ":21216"
+      NUVIRA_WS_LISTEN: ":21216"
+    ports:
+      - "21216"
+      - "21216/udp"
+    volumes:
+      - nuvirahub_data:/data
+    restart: unless-stopped
+
+volumes:
+  nuvirahub_data:
