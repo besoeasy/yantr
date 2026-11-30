@@ -1,0 +1,102 @@
+x-yantr:
+  name: "HashForge"
+  tags: [bitcoin, self-hosted, dashboard, tools]
+  short_description: "Self-hosted Bitcoin mining pool with solo and shared pools on your own node."
+  description: >
+    HashForge is a self-hosted Bitcoin mining pool that connects to your own
+    Bitcoin node. It supports solo mining and shared pools, provides live pool
+    and miner statistics, and pays rewards through coinbase outputs so the pool
+    itself never holds miners' funds.
+  usecases:
+    - "Run a private solo Bitcoin mining pool on your own node."
+    - "Create shared mining pools for friends or family with live statistics."
+    - "Track miners, hashrate, and found blocks from a web dashboard."
+  website: "https://github.com/owenashurst/HashForge"
+  notes:
+    - "Configure BITCOIN_RPC_URL, BITCOIN_RPC_USER, BITCOIN_RPC_PASSWORD, and BITCOIN_ZMQ_BLOCK_URL to point at your Bitcoin node before mining."
+    - "Sign in to the admin page as admin with the generated ADMIN_PASSWORD from the deploy form."
+    - "Stratum ports are auto-assigned by Yantr; use the assigned host ports shown in Yantr when connecting miners."
+  env_generators:
+    ADMIN_PASSWORD: {length: 24, charset: alnum}
+    POSTGRES_PASSWORD: {length: 24, charset: alnum}
+    REDIS_PASSWORD: {length: 24, charset: alnum}
+  ports:
+    - {port: 8080, protocol: HTTP, show: true, label: "Web UI", service: pool}
+    - {port: 3342, protocol: TCP, label: "Stratum Solo", service: pool}
+    - {port: 3337, protocol: TCP, label: "Stratum Pool 1", service: pool}
+    - {port: 3338, protocol: TCP, label: "Stratum Pool 2", service: pool}
+    - {port: 3339, protocol: TCP, label: "Stratum Pool 3", service: pool}
+    - {port: 3340, protocol: TCP, label: "Stratum Pool 4", service: pool}
+    - {port: 3341, protocol: TCP, label: "Stratum Pool 5", service: pool}
+
+services:
+  pool:
+    image: ghcr.io/owenashurst/hashforge:0.1.7@sha256:7c917ecacf50a6400330e57f3699abef57c47a3924970fd83111341bd8276ae1
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      HOME: /data
+      BitcoinNode__RpcUrl: ${BITCOIN_RPC_URL:-http://bitcoin:8332/}
+      BitcoinNode__RpcUser: ${BITCOIN_RPC_USER:-bitcoin}
+      BitcoinNode__RpcPassword: ${BITCOIN_RPC_PASSWORD:-changeme}
+      BitcoinNode__ZmqBlockUrl: ${BITCOIN_ZMQ_BLOCK_URL:-tcp://bitcoin:28332}
+      Persistence__RedisConnectionString: redis:6379,password=${REDIS_PASSWORD}
+      Persistence__PostgresConnectionString: Host=db;Database=hashforge;Username=hashforge;Password=${POSTGRES_PASSWORD}
+      Mining__CoinbaseTag: /HashForge/
+      Mining__MaxCoinbaseOutputsCeiling: 10
+      Mining__Pools__0__Name: solo
+      Mining__Pools__0__Scheme: Solo
+      Mining__Pools__0__Enabled: "true"
+      Mining__Pools__0__Port: 3342
+      Mining__Pools__0__FeePercent: 0
+      Web__StratumHost: ${STRATUM_HOST:-localhost}
+      Admin__AllowedNetworks__0: 0.0.0.0/0
+      Admin__Password: ${ADMIN_PASSWORD}
+    ports:
+      - "8080"
+      - "3342"
+      - "3337"
+      - "3338"
+      - "3339"
+      - "3340"
+      - "3341"
+    volumes:
+      - hashforge_data:/data
+    restart: unless-stopped
+
+  db:
+    image: postgres:17.12@sha256:87c8b42f423b45d5247e6aa8fdb2e7762fec164c68a50fe3eb07e7bfcaf4dbcf
+    environment:
+      POSTGRES_DB: hashforge
+      POSTGRES_USER: hashforge
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - hashforge_postgres:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hashforge -d hashforge"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7.4.12@sha256:6b645a37f49b0546582468706b32e71a8b7fbb5ba4583d0f9e27a8004716b738
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD}"]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    volumes:
+      - hashforge_redis:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$${REDIS_PASSWORD}\" --no-auth-warning ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  hashforge_data:
+  hashforge_postgres:
+  hashforge_redis:
