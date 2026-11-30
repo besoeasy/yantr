@@ -1,0 +1,60 @@
+x-yantr:
+  name: "Valeria One"
+  tags: [automation, productivity, self-hosted, tools]
+  short_description: "Self-hosted business back office for websites, bookings, CRM, invoicing, and AI assistants."
+  description: >
+    Valeria One is a self-hosted business back office that combines website and
+    store tools, bookings, CRM, invoicing, gift cards, and an optional AI
+    assistant. It helps small businesses manage customer operations in one place
+    while keeping data on their own server and using their own provider accounts.
+  usecases:
+    - "Manage bookings, CRM contacts, and customer follow-ups in one dashboard."
+    - "Run a small business website, store, and invoicing workflow from your own server."
+    - "Use optional AI, messaging, or payment integrations with your own provider accounts."
+  website: "https://github.com/valeriaone/valeria-one"
+  notes:
+    - "After first start, open the app and create your admin account from the Server page or setup flow."
+    - "Set VO_PUBLIC_URL to the public address users will open if you expose the app externally."
+    - "AI, messaging, and payment integrations are optional and use your own provider accounts."
+  env_generators:
+    SECRET_KEY: {length: 64, charset: hex}
+    DB_PASSWORD: {length: 24, charset: alnum}
+  ports:
+    - {port: 8000, protocol: HTTP, show: true, label: "Web UI", service: server}
+
+services:
+  server:
+    image: ghcr.io/valeriaone/valeria-one@sha256:57fface45e24059f8d2242742432ce7f888a364860cdd63958b5a610817d027b
+    command: ["sh", "-c", "alembic upgrade head && exec uvicorn valeria_one.api:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips '*'"]
+    environment:
+      VO_DATABASE_URL: postgresql+psycopg://vo:${DB_PASSWORD}@db:5432/valeria_one
+      VO_SECRET_KEY: ${SECRET_KEY}
+      VO_PUBLIC_URL: ${VO_PUBLIC_URL:-http://localhost:8571}
+      VO_SIGNUP: closed
+    ports:
+      - "8000"
+    depends_on:
+      - db
+    restart: unless-stopped
+
+  jobs:
+    image: ghcr.io/valeriaone/valeria-one@sha256:57fface45e24059f8d2242742432ce7f888a364860cdd63958b5a610817d027b
+    command: ["python", "-m", "valeria_one.jobs", "loop"]
+    environment:
+      VO_DATABASE_URL: postgresql+psycopg://vo:${DB_PASSWORD}@db:5432/valeria_one
+    depends_on:
+      - server
+    restart: unless-stopped
+
+  db:
+    image: postgres:16@sha256:07abc3f43c9395b0bdbbab36bc25ddb0e8d83cd4fcafb5fb7d6abe14ff156dd8
+    environment:
+      POSTGRES_USER: vo
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: valeria_one
+    volumes:
+      - valeria_one_db:/var/lib/postgresql/data
+    restart: unless-stopped
+
+volumes:
+  valeria_one_db:
