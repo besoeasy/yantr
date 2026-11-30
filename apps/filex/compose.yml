@@ -1,0 +1,47 @@
+x-yantr:
+  name: "filex"
+  tags: [files, storage, self-hosted, tools]
+  short_description: "Self-hosted file manager for local storage, S3, SFTP, WebDAV, FTP, and SMB."
+  description: >
+    filex is a self-hosted file manager with a modern web interface for browsing,
+    uploading, previewing, searching, and sharing files. It can unify local
+    folders and remote storages like S3, SFTP, WebDAV, FTP, and SMB in one place
+    while keeping file access under your control.
+  usecases:
+    - "Manage files across local and remote storage backends in one web UI."
+    - "Share files with expiring links, upload links, and access controls."
+    - "Access the same files over WebDAV or S3-compatible tools."
+  website: "https://github.com/BRF-Tech/filex"
+  notes:
+    - "Sign in with admin@local and the generated ADMIN_PASSWORD from the deploy form."
+    - "Set FILEX_PUBLIC_URL to the public address users will open for share links and external access."
+    - "Default files are stored in the filex_files volume; configure additional storages in the admin panel."
+  env_generators:
+    SECRET_KEY: {length: 64, charset: hex}
+    ADMIN_PASSWORD: {length: 24, charset: alnum}
+  ports:
+    - {port: 5212, protocol: HTTP, show: true, label: "Web UI", service: filex}
+
+services:
+  filex:
+    image: ghcr.io/brf-tech/filex:v0.62.1@sha256:3ac55bffc1313e391f386171315b99ff075cd628a76e0d3dd6ad75023fc21ed8
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      FILEX_PUBLIC_URL: ${FILEX_PUBLIC_URL:-http://localhost:5212}
+      FILEX_TRUSTED_PROXIES: ${FILEX_TRUSTED_PROXIES:-*}
+      FILEX_SECRET_KEY: ${SECRET_KEY}
+      FILEX_ADMIN_EMAIL: admin@local
+      FILEX_ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      FILEX_DEFAULT_STORAGE_DRIVER: local
+      FILEX_DEFAULT_STORAGE_PATH: /srv/files
+    ports:
+      - "5212"
+    volumes:
+      - filex_config:/data
+      - filex_files:/srv/files
+    restart: unless-stopped
+
+volumes:
+  filex_config:
+  filex_files:
