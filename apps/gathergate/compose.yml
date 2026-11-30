@@ -1,0 +1,43 @@
+x-yantr:
+  name: "GatherGate"
+  tags: [files, productivity, security, self-hosted, tools]
+  short_description: "Self-hosted client document intake portal with encrypted uploads and magic-link checklists."
+  description: >
+    GatherGate is a self-hosted document intake portal for collecting client
+    files through magic-link checklists. It validates common tax and bank IDs,
+    verifies file types, stores uploads with per-record AES-256-GCM encryption,
+    and supports reminders, exports, webhooks, and metadata-only MCP access.
+  usecases:
+    - "Send clients a magic-link checklist to collect required documents securely."
+    - "Review uploaded files in an encrypted vault and export completed intake packages."
+    - "Automate reminders and webhook notifications for document collection workflows."
+  website: "https://github.com/FAAS19/gathergate"
+  notes:
+    - "After install, open the web UI to create your operator workspace and configure the portal."
+    - "Set BASE_URL to your public HTTPS domain before sending links to external clients."
+    - "MASTER_KEY is generated on deploy; keep backups because encrypted records depend on it."
+  env_generators:
+    MASTER_KEY: {length: 64, charset: hex}
+  ports:
+    - {port: 3080, protocol: HTTP, show: true, label: "Web UI", service: gathergate}
+
+services:
+  gathergate:
+    image: ghcr.io/faas19/gathergate:1.1.1@sha256:92d57a4b3dea18e207ce7062be8d7b745a2ed929f4f5d93d38ad9f14c49dfe5f
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 3080
+      DATA_DIR: /data
+      BASE_URL: ${BASE_URL:-http://localhost:3080}
+      TRUST_PROXY: "true"
+      MASTER_KEY: ${MASTER_KEY}
+      TZ: UTC
+    ports:
+      - "3080"
+    volumes:
+      - gathergate_data:/data
+    restart: unless-stopped
+
+volumes:
+  gathergate_data:
