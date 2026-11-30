@@ -1,0 +1,44 @@
+x-yantr:
+  name: "Inkvoice"
+  tags: [finance, productivity, self-hosted, tools]
+  short_description: "Open-source invoicing for freelancers and teams with quotes, expenses, and PDF invoices."
+  description: >
+    Inkvoice is a self-hosted invoicing app for freelancers and small teams. It
+    handles invoices, quotes, recurring invoices, credit notes, expenses, and
+    reports, with customizable PDF templates, multi-currency support, and optional
+    online payments through your own Stripe or PayPal accounts.
+  usecases:
+    - "Create and send professional invoices, quotes, and recurring billing documents."
+    - "Track expenses, multi-currency totals, and export reports to CSV."
+    - "Accept online payments through your own Stripe or PayPal setup."
+  website: "https://github.com/pigontech/inkvoice"
+  notes:
+    - "Sign in as admin with the generated ADMIN_PASS value from the deploy form."
+    - "Configure SMTP, payment providers, and public URL settings inside the app under Settings."
+    - "Set PUBLIC_BASE_URL to your public HTTPS URL if clients or mobile apps need external access."
+  env_generators:
+    ADMIN_PASS: {length: 24, charset: alnum}
+    JWT_SECRET: {length: 64, charset: hex}
+  ports:
+    - {port: 3000, protocol: HTTP, show: true, label: "Web UI", service: inkvoice}
+
+services:
+  inkvoice:
+    image: ghcr.io/pigontech/inkvoice:0.3.8@sha256:b72b46858d76067c4e8d8f2bf5dd4f5358ae16f9790da50290ef234a633a5450
+    environment:
+      ADMIN_USER: admin
+      ADMIN_PASS: ${ADMIN_PASS}
+      JWT_SECRET: ${JWT_SECRET}
+      DATABASE_PATH: /app/data/invoice.db
+      PORT: "3000"
+      HOST: 0.0.0.0
+      COOKIE_SECURE: "false"
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:3480}
+    ports:
+      - "3000"
+    volumes:
+      - inkvoice_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  inkvoice_data:
