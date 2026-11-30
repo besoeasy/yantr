@@ -1,0 +1,34 @@
+x-yantr:
+  name: "FCaptcha"
+  tags: [development, security, self-hosted, tools]
+  short_description: "Self-hosted CAPTCHA widget and backend verification service for protecting web forms."
+  description: >
+    FCaptcha provides a self-hosted CAPTCHA widget and backend verification API
+    for web forms. Run it on your own server to serve challenge widgets, verify
+    form tokens, and protect signups or contact forms without relying on a
+    third-party CAPTCHA provider.
+  usecases:
+    - "Protect website forms with a self-hosted CAPTCHA widget."
+    - "Verify CAPTCHA tokens from your own backend service."
+    - "Keep CAPTCHA challenge and verification infrastructure under your control."
+  website: "https://github.com/WebDecoy/FCaptcha"
+  notes:
+    - "FCAPTCHA_VERIFY_SECRET is generated on deploy; keep it server-side and use it in your backend verification flow."
+    - "Set FCAPTCHA_ALLOWED_HOSTNAMES to a comma-separated list of hostnames that should be allowed to use the widget."
+    - "This Yantr package exposes the FCaptcha service directly; adapt your reverse proxy or app integration as needed."
+  env_generators:
+    FCAPTCHA_SIGNING_SECRET: {length: 64, charset: hex}
+    FCAPTCHA_VERIFY_SECRET: {length: 64, charset: hex}
+  ports:
+    - {port: 3000, protocol: HTTP, show: true, label: "Web UI / API", service: fcaptcha}
+
+services:
+  fcaptcha:
+    image: ghcr.io/webdecoy/fcaptcha:1.52.0@sha256:b11a49f8fdc9a77e65a32ebc8dea8e04de32f7e472f39c61f3dcc04ab60cc301
+    environment:
+      FCAPTCHA_SECRET: ${FCAPTCHA_SIGNING_SECRET}
+      FCAPTCHA_VERIFY_SECRET: ${FCAPTCHA_VERIFY_SECRET}
+      FCAPTCHA_ALLOWED_HOSTNAMES: ${FCAPTCHA_ALLOWED_HOSTNAMES:-}
+    ports:
+      - "3000"
+    restart: unless-stopped
