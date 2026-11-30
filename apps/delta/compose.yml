@@ -1,0 +1,47 @@
+x-yantr:
+  name: "Delta"
+  tags: [finance, self-hosted, tools, dashboard]
+  short_description: "Self-hosted personal finance dashboard with Plaid sync, budgets, and MCP access."
+  description: >
+    Delta is a self-hosted personal finance dashboard that connects accounts
+    through Plaid and tracks spending, budgets, recurring charges, investments,
+    and net worth. It stores data on your own server and can expose an MCP server
+    and REST API for agents using revocable tokens.
+  usecases:
+    - "Track spending, budgets, recurring charges, and net worth in one dashboard."
+    - "Sync financial accounts through your own Plaid credentials."
+    - "Give an AI agent read or write access to your financial data through MCP tokens."
+  website: "https://github.com/zeapsu/Delta"
+  notes:
+    - "On first run, follow the setup checklist and provide your own Plaid keys."
+    - "Set DELTA_URL to the public address users or agents will use to reach Delta."
+    - "Agents need their own revocable Delta token; no chatbot is built into the app."
+  ports:
+    - {port: 3000, protocol: HTTP, show: true, label: "Web UI", service: web}
+
+services:
+  web:
+    image: ghcr.io/zeapsu/delta:1.6.0@sha256:be7de0c1cde189179ee4969e6903c487fdeea6c99f9092a5edf109bea6ecbe49
+    environment:
+      DELTA_ALLOWED_NETWORKS: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,100.64.0.0/10
+      DELTA_URL: ${DELTA_URL:-http://localhost:3740}
+      DELTA_UPDATE_CHECK: "off"
+    ports:
+      - "3000"
+    volumes:
+      - delta_data:/data
+    restart: unless-stopped
+
+  jobs:
+    image: ghcr.io/zeapsu/delta:1.6.0@sha256:be7de0c1cde189179ee4969e6903c487fdeea6c99f9092a5edf109bea6ecbe49
+    command: ["node", "scripts/jobs.mjs"]
+    depends_on:
+      - web
+    environment:
+      DELTA_INTERNAL_URL: http://web:3000
+    volumes:
+      - delta_data:/data
+    restart: unless-stopped
+
+volumes:
+  delta_data:
