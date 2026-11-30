@@ -250,14 +250,14 @@ const hiddenRows = computed(() => Math.max(0, rows.value.length - MAX_ROWS));
             <span class="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
           </span>
           <span class="font-bold tabular-nums">{{ rows.length }}</span>
-          <span>{{ rows.length === 1 ? 'event' : 'events' }}</span>
+          <span>{{ rows.length === 1 ? t("quickMetrics.events.event") : t("quickMetrics.events.eventPlural") }}</span>
         </div>
         <div
           v-else
           class="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-widest yantra-text-secondary"
         >
           <span class="h-1.5 w-1.5 rounded-full bg-zinc-300 dark:bg-zinc-700"></span>
-          <span>Quiet</span>
+          <span>{{ t("quickMetrics.events.quiet") }}</span>
         </div>
       </div>
     </div>
@@ -335,7 +335,7 @@ const hiddenRows = computed(() => Math.max(0, rows.value.length - MAX_ROWS));
           class="mt-3 flex items-center justify-between border-t border-zinc-100 pt-3 dark:border-zinc-800"
         >
           <span class="text-[10px] font-semibold uppercase tracking-widest yantra-text-secondary">
-            Last hour activity
+            {{ t("quickMetrics.events.lastHour") }}
           </span>
           <span class="rounded-full border border-zinc-200 bg-zinc-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider yantra-text-secondary dark:border-zinc-800 dark:bg-zinc-900/50">
             {{ t("quickMetrics.events.more", { count: hiddenRows }) }}
