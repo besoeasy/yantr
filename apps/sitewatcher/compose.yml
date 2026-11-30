@@ -1,0 +1,57 @@
+x-yantr:
+  name: SiteWatcher
+  tags: [monitoring, network, tools, dashboard]
+  short_description: Site uptime, TLS and domain-expiry monitoring with status pages.
+  description: >
+    SiteWatcher checks websites for uptime and response times, watches TLS
+    certificate and domain expiry, and tracks content, ports, and reputation
+    signals. Private dashboard with history, email and Telegram alerts, plus
+    status pages for chosen sites. Web and worker share one SQLite volume.
+  usecases:
+    [
+      "Monitor website uptime and response times with history and alerts.",
+      Track TLS certificate and domain registration expiry before they lapse.,
+      "Publish a public status page for the sites you choose.",
+    ]
+  website: https://github.com/NikKurkov/sitewatcher
+  notes:
+    [
+      "First setup is interactive: run `sitewatcher setup` in the web container
+        to create the owner account.",
+      Web and worker share the sitewatcher_data volume at /data.,
+      Only the web service publishes an HTTP port.,
+    ]
+  ports:
+    - {port: 8080, protocol: HTTP, show: true, label: "Web UI", service: web}
+
+services:
+  web:
+    image: ghcr.io/nikkurkov/sitewatcher:latest
+    command: [sitewatcher, web]
+    environment:
+      DATABASE_PATH: /data/sitewatcher.db
+      SITEWATCHER_WEB_BIND: 0.0.0.0
+    ports:
+      - "8080"
+    volumes:
+      - sitewatcher-data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD, python, -c, 'import urllib.request; urllib.request.urlopen("http://127.0.0.1:8080/healthz", timeout=3)']
+      interval: 15s
+      timeout: 5s
+      start_period: 10s
+  worker:
+    image: ghcr.io/nikkurkov/sitewatcher:latest
+    command: [sitewatcher, worker]
+    environment:
+      DATABASE_PATH: /data/sitewatcher.db
+    volumes:
+      - sitewatcher-data:/data
+    restart: unless-stopped
+    depends_on:
+      web:
+        condition: service_healthy
+
+volumes:
+  sitewatcher-data:
