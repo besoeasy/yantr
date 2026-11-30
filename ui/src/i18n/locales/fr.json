@@ -456,12 +456,16 @@
     "topConsumers": {
       "title": "Plus gros consommateurs",
       "subtitle": "Conteneurs les plus actifs",
+      "total": "Total",
       "none": "Aucun conteneur en cours d'exécution",
       "sampling": "Échantillonnage des conteneurs ..."
     },
     "events": {
       "label": "Activité",
       "subtitle": "Événements de conteneurs",
+      "colContainer": "Conteneur",
+      "colAction": "Action",
+      "colAge": "Âge",
       "empty": "Aucun événement de conteneur dans la dernière heure",
       "quiet": "Calme",
       "lastHour": "Activité de la dernière heure",

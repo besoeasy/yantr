@@ -456,12 +456,16 @@
     "topConsumers": {
       "title": "资源占用排行",
       "subtitle": "最活跃的容器",
+      "total": "总计",
       "none": "没有运行中的容器",
       "sampling": "正在采样容器 ..."
     },
     "events": {
       "label": "活动",
       "subtitle": "容器事件",
+      "colContainer": "容器",
+      "colAction": "操作",
+      "colAge": "时长",
       "empty": "最近一小时没有容器事件",
       "quiet": "暂无活动",
       "lastHour": "最近一小时活动",
