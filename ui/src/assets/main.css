@@ -1667,6 +1667,7 @@ input:where([type=button],[type=reset],[type=submit]){-webkit-appearance:button;
 :where(.space-y-6>:not(:last-child)){--tw-space-y-reverse:0;margin-block-start:calc(calc(var(--spacing) * 6) * var(--tw-space-y-reverse));margin-block-end:calc(calc(var(--spacing) * 6) * calc(1 - var(--tw-space-y-reverse)));}
 :where(.space-y-8>:not(:last-child)){--tw-space-y-reverse:0;margin-block-start:calc(calc(var(--spacing) * 8) * var(--tw-space-y-reverse));margin-block-end:calc(calc(var(--spacing) * 8) * calc(1 - var(--tw-space-y-reverse)));}
 .gap-x-3{column-gap:calc(var(--spacing) * 3);}
+.gap-y-0\.5{row-gap:calc(var(--spacing) * 0.5);}
 .gap-y-1{row-gap:var(--spacing);}
 :where(.divide-y>:not(:last-child)){--tw-divide-y-reverse:0;border-bottom-style:var(--tw-border-style);border-top-style:var(--tw-border-style);border-top-width:calc(1px * var(--tw-divide-y-reverse));border-bottom-width:calc(1px * calc(1 - var(--tw-divide-y-reverse)));}
 :where(.divide-zinc-100>:not(:last-child)){border-color:var(--color-zinc-100);}
@@ -2502,12 +2503,15 @@ textarea:focus{border-color:#3b82f6;outline:none;box-shadow:0 0 0 4px #3b82f633;
 .sm\:flex-row{flex-direction:row;}
 .sm\:items-center{align-items:center;}
 .sm\:justify-between{justify-content:space-between;}
+.sm\:gap-0{gap:0;}
 .sm\:gap-4{gap:calc(var(--spacing) * 4);}
 .sm\:gap-6{gap:calc(var(--spacing) * 6);}
 .sm\:p-4{padding:calc(var(--spacing) * 4);}
 .sm\:p-6{padding:calc(var(--spacing) * 6);}
 .sm\:p-8{padding:calc(var(--spacing) * 8);}
+.sm\:px-4{padding-inline:calc(var(--spacing) * 4);}
 .sm\:px-6{padding-inline:calc(var(--spacing) * 6);}
+.sm\:py-0{padding-block:0;}
 .sm\:py-8{padding-block:calc(var(--spacing) * 8);}
 .sm\:text-right{text-align:right;}
 .sm\:text-3xl{font-size:var(--text-3xl);line-height:var(--tw-leading,var(--text-3xl--line-height));}

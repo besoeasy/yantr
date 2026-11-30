@@ -1,7 +1,8 @@
 <script>
-// Dashboard engine: one column — PSI reads as a status card, not a
-// percentage gauge. The rows answer "is anything stalled, and where?"
-export const meta = { cols: 1 };
+// Dashboard engine: two columns — CPU, memory, and I/O PSI sit side by side
+// so the wider card compares pressure across resources at a glance. Two
+// columns is the ceiling every widget lives by (AGENTS.md §8).
+export const meta = { cols: 2 };
 </script>
 <script setup>
 import { computed } from "vue";
@@ -130,44 +131,50 @@ const state = computed(() => {
       </div>
 
       <div v-else class="flex flex-col">
-        <div
-          v-for="(row, idx) in rows"
-          :key="row.key"
-          class="py-3"
-          :class="idx < rows.length - 1 ? 'border-b border-zinc-100 dark:border-zinc-900' : ''"
-        >
-          <div class="flex items-center justify-between gap-3">
-            <span class="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-widest yantra-text-secondary">
-              <component :is="row.icon" class="h-3 w-3 shrink-0" />
-              {{ row.label }}
-            </span>
-            <span class="text-sm font-black tabular-nums tracking-tight yantra-text-primary">
-              {{ fmt(row.entry.someAvg10) }}%
-            </span>
-          </div>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-0">
+          <div
+            v-for="(row, idx) in rows"
+            :key="row.key"
+            class="min-w-0 py-1 sm:px-4 sm:py-0"
+            :class="[
+              idx < rows.length - 1 ? 'border-b border-zinc-100 pb-4 dark:border-zinc-900 sm:border-b-0 sm:pb-0 sm:border-r' : '',
+              idx === 0 ? 'sm:pl-0' : '',
+              idx === rows.length - 1 ? 'sm:pr-0' : '',
+            ]"
+          >
+            <div class="flex items-center justify-between gap-3">
+              <span class="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-widest yantra-text-secondary">
+                <component :is="row.icon" class="h-3 w-3 shrink-0" />
+                {{ row.label }}
+              </span>
+              <span class="text-sm font-black tabular-nums tracking-tight yantra-text-primary">
+                {{ fmt(row.entry.someAvg10) }}%
+              </span>
+            </div>
 
-          <div class="mt-2 flex flex-col gap-1.5">
-            <div class="flex items-center gap-2">
-              <span class="w-8 shrink-0 text-[9px] font-bold uppercase tracking-widest yantra-text-secondary">{{ t("quickMetrics.hostMetrics.pressureSome") }}</span>
-              <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-900">
-                <div class="h-full rounded-full bg-amber-500 transition-[width] duration-300" :style="{ width: `${widthPct(row.entry.someAvg10)}%` }"></div>
+            <div class="mt-3 flex flex-col gap-1.5">
+              <div class="flex items-center gap-2">
+                <span class="w-8 shrink-0 text-[9px] font-bold uppercase tracking-widest yantra-text-secondary">{{ t("quickMetrics.hostMetrics.pressureSome") }}</span>
+                <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-900">
+                  <div class="h-full rounded-full bg-amber-500 transition-[width] duration-300" :style="{ width: `${widthPct(row.entry.someAvg10)}%` }"></div>
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="w-8 shrink-0 text-[9px] font-bold uppercase tracking-widest yantra-text-secondary">{{ t("quickMetrics.hostMetrics.pressureFull") }}</span>
+                <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-900">
+                  <div class="h-full rounded-full bg-rose-500 transition-[width] duration-300" :style="{ width: `${widthPct(row.entry.fullAvg10)}%` }"></div>
+                </div>
               </div>
             </div>
-            <div class="flex items-center gap-2">
-              <span class="w-8 shrink-0 text-[9px] font-bold uppercase tracking-widest yantra-text-secondary">{{ t("quickMetrics.hostMetrics.pressureFull") }}</span>
-              <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-900">
-                <div class="h-full rounded-full bg-rose-500 transition-[width] duration-300" :style="{ width: `${widthPct(row.entry.fullAvg10)}%` }"></div>
-              </div>
-            </div>
-          </div>
 
-          <div class="mt-2 flex items-center justify-between gap-3 text-[10px] yantra-text-secondary tabular-nums">
-            <span>60s {{ fmt(row.entry.someAvg60) }}% · 300s {{ fmt(row.entry.someAvg300) }}%</span>
-            <span>{{ t("quickMetrics.hostMetrics.pressureFull") }} {{ fmt(row.entry.fullAvg10) }}%</span>
+            <div class="mt-3 flex flex-col gap-0.5 text-[10px] yantra-text-secondary tabular-nums">
+              <span>60s {{ fmt(row.entry.someAvg60) }}% · 300s {{ fmt(row.entry.someAvg300) }}%</span>
+              <span>{{ t("quickMetrics.hostMetrics.pressureFull") }} {{ fmt(row.entry.fullAvg10) }}%</span>
+            </div>
           </div>
         </div>
 
-        <div class="mt-2 flex flex-col gap-0.5 text-[9px] yantra-text-secondary">
+        <div class="mt-4 flex flex-wrap gap-x-4 gap-y-0.5 border-t border-zinc-100 pt-3 text-[9px] yantra-text-secondary dark:border-zinc-900">
           <span>{{ t("quickMetrics.hostMetrics.pressureLegendSome") }}</span>
           <span>{{ t("quickMetrics.hostMetrics.pressureLegendFull") }}</span>
         </div>
