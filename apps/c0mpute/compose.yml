@@ -1,0 +1,34 @@
+x-yantr:
+  name: "c0mpute"
+  tags: [ai, network, self-hosted, tools]
+  short_description: "Run a worker node on the c0mpute decentralized compute network from your own server."
+  description: >
+    c0mpute runs a worker node for the decentralized c0mpute compute network. It
+    can serve network jobs such as AI inference, speech, transcoding, and storage
+    from your own hardware, with a local status UI for node identity, roles, and
+    payout configuration.
+  usecases:
+    - "Run a c0mpute worker node and monitor its status locally."
+    - "Contribute compute resources to the c0mpute decentralized network."
+    - "Configure a payout address and node nickname for network participation."
+  website: "https://github.com/profullstack/c0mpute"
+  notes:
+    - "The worker runs jobs from the network on your hardware inside the container; review upstream safety docs before exposing resources."
+    - "First start may download several GB of models and runtimes before the worker is ready."
+    - "Set a payout address in the app if you want to withdraw inference earnings."
+  ports:
+    - {port: 8080, protocol: HTTP, show: true, label: "Web UI", service: c0mpute}
+
+services:
+  c0mpute:
+    image: ghcr.io/profullstack/c0mpute-worker:0.3.103@sha256:6e9443d62ac8721e9f6e41a7d7ab88c25c1da5c2b1ce95f909aeb6ae9e0b8719
+    environment:
+      C0MPUTE_UI_BIND: "0.0.0.0:8080"
+    ports:
+      - "8080"
+    volumes:
+      - c0mpute_data:/data
+    restart: unless-stopped
+
+volumes:
+  c0mpute_data:
