@@ -67,6 +67,7 @@ var providers = []provider{
 	{"ipapi.co", "https://ipapi.co/json/"},
 	{"ipinfo.io", "https://ipinfo.io/json"},
 	{"ifconfig.co", "https://ifconfig.co/json"},
+	{"internetdata.io", "https://api.internetdata.io/myip"},
 }
 
 func fetchPublicIP() (*IPIdentity, error) {
@@ -166,6 +167,25 @@ func normalizeIPResponse(source string, raw map[string]interface{}, fetchedAt st
 		id.Country = getString("country")
 		id.ISP = shared.Coalesce(getString("asn_org"), getString("organization"))
 		id.Org = shared.Coalesce(getString("asn_org"), getString("organization"))
+
+	case "internetdata.io":
+		// No key needed (https://internetdata.io/terms, https://internetdata.io/privacy):
+		// the answer has the country and the network, so city and region stay empty.
+		if bogon, _ := raw["is_bogon"].(bool); bogon {
+			return nil
+		}
+		id.IP = getString("ip")
+		if loc, ok := raw["location"].(map[string]interface{}); ok {
+			if country, ok := loc["country_name"].(string); ok {
+				id.Country = country
+			}
+		}
+		if asn, ok := raw["asn"].(map[string]interface{}); ok {
+			if name, ok := asn["name"].(string); ok {
+				id.ISP = name
+				id.Org = name
+			}
+		}
 	}
 
 	return id
