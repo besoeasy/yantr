@@ -7,13 +7,17 @@ import (
 	"core/podman"
 	"core/shared"
 	"core/supervisor"
+	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
+	"time"
 
+	dockerctr "github.com/docker/docker/api/types/container"
 	dockerfilters "github.com/docker/docker/api/types/filters"
 	dockernet "github.com/docker/docker/api/types/network"
 )
@@ -50,6 +54,66 @@ func validateEnvMap(env map[string]interface{}) error {
 		}
 	}
 	return nil
+}
+
+type readinessResult struct {
+	Service   string `json:"service"`
+	Container string `json:"container"`
+	Condition string `json:"condition"`
+	Status    string `json:"status"`
+	Error     string `json:"error,omitempty"`
+}
+
+func waitForProjectReadiness(ctx context.Context, projectName string) []readinessResult {
+	all, err := podman.ContainerList(podman.WithCtx(ctx), dockerctr.ListOptions{All: true})
+	if err != nil {
+		return []readinessResult{{Service: projectName, Status: "error", Error: err.Error()}}
+	}
+	var results []readinessResult
+	for _, c := range all {
+		if compose.ComposeProjectLabel(c.Labels) != projectName {
+			continue
+		}
+		name := strings.TrimPrefix(firstName(c.Names), "/")
+		svc := compose.ComposeServiceLabel(c.Labels)
+		if svc == "" {
+			svc = name
+		}
+		info, inspectErr := podman.ContainerInspect(podman.WithCtx(ctx), c.ID)
+		condition := "running"
+		if inspectErr == nil && info.Config != nil && info.Config.Healthcheck != nil && len(info.Config.Healthcheck.Test) > 0 {
+			condition = "healthy"
+		}
+		res := readinessResult{Service: svc, Container: name, Condition: condition, Status: "ok"}
+		waitPath := "/libpod/containers/" + c.ID + "/wait?condition=" + condition
+		resp, waitErr := podman.LibpodDo(ctx, http.MethodPost, waitPath, nil)
+		if waitErr != nil {
+			var le *podman.LibpodResponseError
+			if errors.As(waitErr, &le) {
+				res.Status = "error"
+				res.Error = strings.TrimSpace(le.Body)
+			} else {
+				res.Status = "error"
+				res.Error = waitErr.Error()
+			}
+			results = append(results, res)
+			continue
+		}
+		_, _ = io.Copy(io.Discard, resp.Body)
+		resp.Body.Close()
+		results = append(results, res)
+	}
+	if results == nil {
+		results = []readinessResult{}
+	}
+	return results
+}
+
+func firstName(names []string) string {
+	if len(names) == 0 {
+		return ""
+	}
+	return names[0]
 }
 
 func handleDeploy(w http.ResponseWriter, r *http.Request) {
@@ -203,19 +267,42 @@ func handleDeploy(w http.ResponseWriter, r *http.Request) {
 		jsonErr(w, 500, "DEPLOYMENT_FAILED", shared.Coalesce(stderr, stdout))
 		return
 	}
+	readinessCtx, readinessCancel := context.WithTimeout(context.Background(), 120*time.Second)
+	readiness := waitForProjectReadiness(readinessCtx, projectName)
+	readinessCancel()
+
 	shared.Log("info", fmt.Sprintf("[deploy] SUCCESS: app=%s project=%s", body.AppID, projectName))
 	supervisor.RecordStackDeployed(projectName, body.AppID)
+
+	failed := []readinessResult{}
+	for _, rr := range readiness {
+		if rr.Status != "ok" {
+			failed = append(failed, rr)
+		}
+	}
+	resp := map[string]interface{}{
+		"jobId":       job.ID,
+		"appId":       body.AppID,
+		"projectName": projectName,
+		"output":      stdout,
+		"warnings":    stderr,
+		"temporary":   body.ExpiresIn > 0,
+		"readiness":   readiness,
+	}
+	if len(failed) > 0 {
+		job.Fail(fmt.Errorf("deploy readiness failed for %d service(s)", len(failed)), 1)
+		resp["success"] = false
+		resp["message"] = fmt.Sprintf("App '%s' deployed but not ready", body.AppID)
+		jsonResp(w, 500, resp)
+		return
+	}
 	job.Complete(map[string]interface{}{
 		"appId":       body.AppID,
 		"projectName": projectName,
 		"temporary":   body.ExpiresIn > 0,
+		"readiness":   readiness,
 	})
-
-	jsonResp(w, 200, map[string]interface{}{
-		"success": true,
-		"jobId":   job.ID,
-		"message": fmt.Sprintf("App '%s' deployed successfully", body.AppID),
-		"appId":   body.AppID, "output": stdout, "warnings": stderr,
-		"temporary": body.ExpiresIn > 0,
-	})
+	resp["success"] = true
+	resp["message"] = fmt.Sprintf("App '%s' deployed successfully", body.AppID)
+	jsonResp(w, 200, resp)
 }
