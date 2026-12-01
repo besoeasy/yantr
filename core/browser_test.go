@@ -1,6 +1,7 @@
 package main
 
 import (
+	"strings"
 	"testing"
 
 	dockertypes "github.com/docker/docker/api/types"
@@ -68,4 +69,33 @@ func TestIsBrowserContainer(t *testing.T) {
 	if isBrowserContainer([]string{"/other"}, map[string]string{"yantr.system": "other"}) {
 		t.Error("expected non-browser container to not match")
 	}
+}
+
+func TestCheckImagePullStream(t *testing.T) {
+	t.Run("success", func(t *testing.T) {
+		stream := strings.NewReader("{\"status\":\"Pulling\"}\n{\"status\":\"Done\"}\n")
+		if err := checkImagePullStream(stream); err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+	})
+
+	t.Run("error message", func(t *testing.T) {
+		stream := strings.NewReader("{\"status\":\"Pulling\"}\n{\"errorDetail\":{\"message\":\"nope\"},\"error\":\"nope\"}\n")
+		err := checkImagePullStream(stream)
+		if err == nil {
+			t.Fatal("expected error")
+		}
+		if got := err.Error(); !strings.Contains(got, "nope") {
+			t.Fatalf("error = %q, want it to contain nope", got)
+		}
+	})
+
+	t.Run("error string field", func(t *testing.T) {
+		// jsonmessage.JSONMessage.ErrorMessage is tagged json:"error".
+		stream := strings.NewReader("{\"error\":\"bad\"}\n")
+		err := checkImagePullStream(stream)
+		if err == nil || !strings.Contains(err.Error(), "bad") {
+			t.Fatalf("error = %v, want bad", err)
+		}
+	})
 }

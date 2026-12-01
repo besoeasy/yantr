@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -17,6 +18,7 @@ import (
 	dockerimage "github.com/docker/docker/api/types/image"
 	dockernet "github.com/docker/docker/api/types/network"
 	dockernat "github.com/docker/go-connections/nat"
+	"github.com/docker/docker/pkg/jsonmessage"
 
 	"core/podman"
 	"core/shared"
@@ -205,6 +207,28 @@ func resolveBrowserImage() string {
 	return defaultBrowserImage
 }
 
+// checkImagePullStream drains a Docker/Podman image pull stream and reports
+// any error message embedded in it. The compat /images/create endpoint returns
+// 200 and encodes failures as JSON messages, so discarding the body hides them.
+func checkImagePullStream(r io.Reader) error {
+	dec := json.NewDecoder(r)
+	for {
+		var msg jsonmessage.JSONMessage
+		if err := dec.Decode(&msg); err != nil {
+			if err == io.EOF {
+				return nil
+			}
+			return fmt.Errorf("decode image pull stream: %w", err)
+		}
+		if msg.Error != nil {
+			return msg.Error
+		}
+		if msg.ErrorMessage != "" {
+			return fmt.Errorf("%s", msg.ErrorMessage)
+		}
+	}
+}
+
 func ensureBrowserImage(ctx context.Context, imageName string) error {
 	if _, _, err := podman.ImageInspectWithRaw(ctx, imageName); err == nil {
 		return nil
@@ -214,7 +238,9 @@ func ensureBrowserImage(ctx context.Context, imageName string) error {
 		return fmt.Errorf("failed to pull %q: %w", imageName, err)
 	}
 	defer reader.Close()
-	_, _ = io.Copy(io.Discard, reader)
+	if err := checkImagePullStream(reader); err != nil {
+		return fmt.Errorf("failed to pull %q: %w", imageName, err)
+	}
 	return nil
 }
 
