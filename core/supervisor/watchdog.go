@@ -3,6 +3,7 @@ package supervisor
 import (
 	"context"
 	"fmt"
+	"strings"
 	"sync"
 	"time"
 
@@ -113,6 +114,7 @@ func StartWatchdog(ctx context.Context) {
 		filters := dockerfilters.NewArgs(
 			dockerfilters.Arg("type", "container"),
 			dockerfilters.Arg("event", "die"),
+			dockerfilters.Arg("event", "health_status"),
 		)
 
 		msgCh, errCh := watchEvents(ctx, dockerevents.ListOptions{Filters: filters})
@@ -136,7 +138,15 @@ func StartWatchdog(ctx context.Context) {
 				if !ok {
 					goto reconnect
 				}
-				handleDieEvent(ctx, msg)
+				action := string(msg.Action)
+				if action == "" {
+					action = msg.Status
+				}
+				if strings.Contains(action, "health_status") {
+					handleHealthStatusEvent(ctx, msg)
+				} else {
+					handleDieEvent(ctx, msg)
+				}
 			}
 		}
 
@@ -242,5 +252,40 @@ func handleDieEvent(ctx context.Context, msg dockerevents.Message) {
 		shared.Log("error", fmt.Sprintf("[watchdog] failed to restart container %s: %v", shortID(containerID), startErr))
 	} else {
 		shared.Log("info", fmt.Sprintf("[watchdog] container %s restarted successfully", shortID(containerID)))
+	}
+}
+
+func handleHealthStatusEvent(ctx context.Context, msg dockerevents.Message) {
+	containerID := msg.Actor.ID
+	if containerID == "" {
+		return
+	}
+	healthStatus := msg.Actor.Attributes["health_status"]
+	if healthStatus != "unhealthy" {
+		return
+	}
+
+	projectID := compose.ComposeProjectLabel(msg.Actor.Attributes)
+	if projectID == "" {
+		return
+	}
+	service := compose.ComposeServiceLabel(msg.Actor.Attributes)
+	if !ShouldAutoRestart(projectID, service) {
+		return
+	}
+
+	if isFlapping(containerID) {
+		shared.Log("warn", fmt.Sprintf("[watchdog] container %s (project %s) is unhealthy repeatedly. Suppressing watchdog-initiated restart.", shortID(containerID), projectID))
+		return
+	}
+
+	shared.Log("warn", fmt.Sprintf("[watchdog] container %s (project %s, service %s) became unhealthy. Restarting...", shortID(containerID), projectID, service))
+	restartCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	err := podman.ContainerRestart(restartCtx, containerID, dockerctr.StopOptions{})
+	cancel()
+	if err != nil {
+		shared.Log("error", fmt.Sprintf("[watchdog] failed to restart unhealthy container %s: %v", shortID(containerID), err))
+	} else {
+		shared.Log("info", fmt.Sprintf("[watchdog] unhealthy container %s restarted successfully", shortID(containerID)))
 	}
 }
