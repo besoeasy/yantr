@@ -9,6 +9,7 @@ import (
 	"core/shared"
 	"core/supervisor"
 	"core/system"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -752,4 +753,42 @@ func eventDTOsFrom(raw []dockerevents.Message) []eventDTO {
 		out = append(out, eventDTO{AtMs: atMs, Name: name, Action: action})
 	}
 	return out
+}
+
+func handleSystemDiagnostics(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+	defer cancel()
+
+	diag := map[string]interface{}{
+		"success":   true,
+		"timestamp": time.Now().UTC().Format(time.RFC3339),
+		"socket":    podman.SocketPath,
+	}
+
+	verResp, err := podman.LibpodDo(ctx, http.MethodGet, "/libpod/version", nil)
+	if err != nil {
+		diag["degraded"] = true
+		diag["error"] = err.Error()
+		jsonResp(w, 200, diag)
+		return
+	}
+	var ver map[string]interface{}
+	_ = json.NewDecoder(verResp.Body).Decode(&ver)
+	verResp.Body.Close()
+	diag["version"] = ver
+
+	infoResp, err := podman.LibpodDo(ctx, http.MethodGet, "/libpod/info", nil)
+	if err != nil {
+		diag["degraded"] = true
+		diag["error"] = err.Error()
+		diag["version"] = ver
+		jsonResp(w, 200, diag)
+		return
+	}
+	var info map[string]interface{}
+	_ = json.NewDecoder(infoResp.Body).Decode(&info)
+	infoResp.Body.Close()
+	diag["info"] = info
+
+	jsonResp(w, 200, diag)
 }

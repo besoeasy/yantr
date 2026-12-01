@@ -494,6 +494,7 @@ func main() {
 	r.Get("/api/volumes/{name}/export", handleVolumeExport)
 	r.Post("/api/volumes/{name}/import", handleVolumeImport)
 	r.Get("/api/system/info", handleSystemInfo)
+	r.Get("/api/system/diagnostics", handleSystemDiagnostics)
 	r.Get("/api/system/metrics", handleSystemMetrics)
 	r.Get("/api/system/events", handleSystemEvents)
 	r.Post("/api/system/prune", handleSystemPrune)
