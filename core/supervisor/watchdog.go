@@ -91,6 +91,13 @@ func isFlapping(containerID string) bool {
 	return false
 }
 
+var (
+	watchEvents = func(ctx context.Context, opts dockerevents.ListOptions) (<-chan dockerevents.Message, <-chan error) {
+		return podman.Client.Events(ctx, opts)
+	}
+	watchSleep = time.Sleep
+)
+
 // StartWatchdog runs the background event stream listener that detects and revives crashed containers.
 func StartWatchdog(ctx context.Context) {
 	shared.Log("info", "[watchdog] live event watchdog loop started")
@@ -108,7 +115,7 @@ func StartWatchdog(ctx context.Context) {
 			dockerfilters.Arg("event", "die"),
 		)
 
-		msgCh, errCh := podman.Client.Events(ctx, dockerevents.ListOptions{Filters: filters})
+		msgCh, errCh := watchEvents(ctx, dockerevents.ListOptions{Filters: filters})
 
 		for {
 			select {
@@ -117,10 +124,12 @@ func StartWatchdog(ctx context.Context) {
 
 			case err, ok := <-errCh:
 				if !ok || err == nil {
-					break
+					shared.Log("warn", "[watchdog] event stream closed, reconnecting in 5s...")
+					watchSleep(5 * time.Second)
+					goto reconnect
 				}
 				shared.Log("warn", fmt.Sprintf("[watchdog] event stream error: %v, reconnecting in 5s...", err))
-				time.Sleep(5 * time.Second)
+				watchSleep(5 * time.Second)
 				goto reconnect
 
 			case msg, ok := <-msgCh:
@@ -132,7 +141,7 @@ func StartWatchdog(ctx context.Context) {
 		}
 
 	reconnect:
-		time.Sleep(2 * time.Second)
+		watchSleep(2 * time.Second)
 	}
 }
 

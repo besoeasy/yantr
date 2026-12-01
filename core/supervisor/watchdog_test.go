@@ -1,9 +1,13 @@
 package supervisor
 
 import (
+	"context"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
+
+	dockerevents "github.com/docker/docker/api/types/events"
 )
 
 // resetRestartHistory clears package state so tests do not observe each other.
@@ -156,5 +160,56 @@ func TestShortIDHandlesEveryLengthUpToBoundary(t *testing.T) {
 		if got != want {
 			t.Errorf("shortID(len %d) = %q, want %q", n, got, want)
 		}
+	}
+}
+
+func TestStartWatchdogClosedErrChDoesNotSpin(t *testing.T) {
+	origEvents := watchEvents
+	origSleep := watchSleep
+	defer func() {
+		watchEvents = origEvents
+		watchSleep = origSleep
+	}()
+
+	var eventCalls atomic.Int32
+	var sleepCalls atomic.Int32
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	watchEvents = func(ctx context.Context, opts dockerevents.ListOptions) (<-chan dockerevents.Message, <-chan error) {
+		eventCalls.Add(1)
+		msgCh := make(chan dockerevents.Message) // never closes
+		errCh := make(chan error)
+		close(errCh) // clean close - this used to spin the inner loop
+		return msgCh, errCh
+	}
+	watchSleep = func(d time.Duration) {
+		if sleepCalls.Add(1) >= 4 {
+			cancel()
+		}
+	}
+
+	done := make(chan struct{})
+	go func() {
+		StartWatchdog(ctx)
+		close(done)
+	}()
+
+	select {
+	case <-done:
+	case <-time.After(2 * time.Second):
+		t.Fatal("StartWatchdog did not exit after context cancel")
+	}
+
+	if got := sleepCalls.Load(); got == 0 {
+		t.Fatal("watchdog spun without sleeping on a closed errCh")
+	}
+	if got := eventCalls.Load(); got < 1 {
+		t.Fatalf("watchEvents called %d times, want >= 1", got)
+	}
+	// With the fix, each stream reconnect goes through sleeps; without it, the
+	// loop would spin inside the inner select and never call watchSleep.
+	if got := eventCalls.Load(); got > 20 {
+		t.Fatalf("watchEvents called %d times; watchdog may be spinning", got)
 	}
 }
