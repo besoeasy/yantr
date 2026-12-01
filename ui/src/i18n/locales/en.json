@@ -296,6 +296,11 @@
     "exporting": "Backing up...",
     "exportSuccess": "Volume '{name}' backup downloaded",
     "exportFailed": "Failed to backup volume: {message}",
+    "import": "Restore",
+    "importing": "Restoring...",
+    "importConfirm": "Restore volume '{name}' from a backup file? This replaces its current contents. Stop containers using this volume first.",
+    "importSuccess": "Volume '{name}' restored",
+    "importFailed": "Failed to restore volume: {message}",
     "mb": "MB",
     "notAvailable": "N/A"
   },

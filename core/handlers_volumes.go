@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"compress/gzip"
 	"core/podman"
 	"core/shared"
@@ -195,6 +196,64 @@ func handleVolumeExport(w http.ResponseWriter, r *http.Request) {
 	}
 
 	shared.Log("info", fmt.Sprintf("[volume-export] successfully completed backup for volume '%s'", name))
+}
+
+func handleVolumeImport(w http.ResponseWriter, r *http.Request) {
+	name := chi.URLParam(r, "name")
+	if !isValidVolumeName(name) {
+		jsonErr(w, 400, "INVALID_VOLUME_NAME", "Invalid volume name")
+		return
+	}
+
+	// Accept either a multipart file upload ("file") or a raw request body.
+	var src io.Reader = r.Body
+	if strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/form-data") {
+		if err := r.ParseMultipartForm(32 << 20); err != nil {
+			jsonErr(w, 400, "INVALID_UPLOAD", err.Error())
+			return
+		}
+		f, _, err := r.FormFile("file")
+		if err != nil {
+			jsonErr(w, 400, "INVALID_UPLOAD", "multipart upload must include a 'file' field")
+			return
+		}
+		defer f.Close()
+		src = f
+	}
+
+	// Support gzip-compressed tar uploads; libpod import expects an uncompressed tar.
+	br := bufio.NewReader(src)
+	magic, err := br.Peek(2)
+	if err != nil && err != io.EOF {
+		jsonErr(w, 400, "INVALID_UPLOAD", err.Error())
+		return
+	}
+	var tarReader io.Reader = br
+	if len(magic) == 2 && magic[0] == 0x1f && magic[1] == 0x8b {
+		gz, err := gzip.NewReader(br)
+		if err != nil {
+			jsonErr(w, 400, "INVALID_UPLOAD", "invalid gzip payload")
+			return
+		}
+		defer gz.Close()
+		tarReader = gz
+	}
+
+	shared.Log("info", fmt.Sprintf("[volume-import] importing volume '%s'", name))
+	resp, err := podman.LibpodDo(r.Context(), http.MethodPost, "/libpod/volumes/"+name+"/import", tarReader)
+	if err != nil {
+		var le *podman.LibpodResponseError
+		if errors.As(err, &le) && le.StatusCode == http.StatusNotFound {
+			jsonErr(w, 404, "VOLUME_NOT_FOUND", "Volume not found")
+			return
+		}
+		jsonErr(w, 500, "VOLUME_IMPORT_FAILED", err.Error())
+		return
+	}
+	resp.Body.Close()
+
+	shared.Log("info", fmt.Sprintf("[volume-import] completed import for volume '%s'", name))
+	jsonResp(w, 200, map[string]interface{}{"success": true, "message": fmt.Sprintf("Volume '%s' restored", name), "volume": name})
 }
 
 func handleVolumeBrowserList(w http.ResponseWriter, r *http.Request) {

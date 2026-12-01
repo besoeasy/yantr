@@ -491,6 +491,7 @@ func main() {
 	r.Delete("/api/volumes/{name}/browse", handleVolumeBrowseStop)
 	r.Delete("/api/volumes/{name}", handleVolumeDelete)
 	r.Get("/api/volumes/{name}/export", handleVolumeExport)
+	r.Post("/api/volumes/{name}/import", handleVolumeImport)
 	r.Get("/api/system/info", handleSystemInfo)
 	r.Get("/api/system/metrics", handleSystemMetrics)
 	r.Get("/api/system/events", handleSystemEvents)

@@ -9,7 +9,7 @@ import { useApiUrl } from '../composables/useApiUrl'
 import { expectApiSuccess } from '../composables/useApiResponse'
 import {
   HardDrive, Trash2, AlertTriangle, AlertCircle, Box,
-  Eye, EyeOff, ExternalLink, Loader2, RefreshCw, Download,
+  Eye, EyeOff, ExternalLink, Loader2, RefreshCw, Download, Upload,
 } from '@lucide/vue'
 import StatCard from '../components/StatCard.vue'
 import SizeDistributionChart from '../components/SizeDistributionChart.vue'
@@ -38,6 +38,7 @@ const volumesData = ref({})
 const loading = ref(false)
 const actionLoading = ref({})
 const exportingVolume = ref({})
+const importingVolume = ref({})
 const deletingImage = ref(null)
 const deletingVolume = ref(null)
 const deletingAllImages = ref(false)
@@ -261,6 +262,36 @@ async function exportVolume(volumeName) {
   } finally {
     delete exportingVolume.value[volumeName]
   }
+}
+
+function importVolume(volumeName) {
+  if (importingVolume.value[volumeName]) return
+  const input = document.createElement('input')
+  input.type = 'file'
+  input.accept = '.tar,.tar.gz,.tgz,application/gzip,application/x-tar'
+  input.onchange = async () => {
+    const file = input.files?.[0]
+    if (!file) return
+    if (!confirm(t('volumes.importConfirm', { name: volumeName }))) return
+    importingVolume.value[volumeName] = true
+    toast.info(t('volumes.importing'))
+    try {
+      const form = new FormData()
+      form.append('file', file)
+      const res = await fetch(`${apiUrl.value}/api/volumes/${encodeURIComponent(volumeName)}/import`, {
+        method: 'POST',
+        body: form,
+      })
+      await expectApiSuccess(res, t('volumes.importFailed', { message: `HTTP ${res.status}` }))
+      toast.success(t('volumes.importSuccess', { name: volumeName }))
+      await fetchVolumes()
+    } catch (error) {
+      toast.error(t('volumes.importFailed', { message: error.message }))
+    } finally {
+      delete importingVolume.value[volumeName]
+    }
+  }
+  input.click()
 }
 
 async function deleteVolume(volumeName) {
@@ -534,6 +565,14 @@ onMounted(startPolling)
                         <Download v-else class="h-3 w-3" />
                         {{ t('volumes.export') }}
                       </button>
+                      <button @click="importVolume(volume.name)"
+                             :disabled="importingVolume[volume.name]"
+                             class="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-zinc-700 transition-colors hover:border-zinc-300 hover:text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-zinc-700 dark:hover:text-white"
+                             :title="t('volumes.import')">
+                        <Loader2 v-if="importingVolume[volume.name]" class="h-3 w-3 animate-spin text-amber-500" />
+                        <Upload v-else class="h-3 w-3" />
+                        {{ t('volumes.import') }}
+                      </button>
                       <div v-if="volume.isBrowsing" class="inline-flex items-center gap-1.5">
                         <button type="button" @click="openVolumeBrowser(volume.name)"
                                class="inline-flex items-center gap-1.5 rounded-lg border border-blue-600 bg-blue-600 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-white transition-colors hover:border-blue-700">
@@ -595,6 +634,13 @@ onMounted(startPolling)
                              :title="t('volumes.export')">
                         <Loader2 v-if="exportingVolume[volume.name]" class="h-4 w-4 animate-spin text-amber-500" />
                         <Download v-else class="h-4 w-4" />
+                      </button>
+                      <button @click="importVolume(volume.name)"
+                             :disabled="importingVolume[volume.name]"
+                             class="rounded-lg p-2 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-white"
+                             :title="t('volumes.import')">
+                        <Loader2 v-if="importingVolume[volume.name]" class="h-4 w-4 animate-spin text-amber-500" />
+                        <Upload v-else class="h-4 w-4" />
                       </button>
                       <button v-if="volume.isBrowsing" type="button" @click="openVolumeBrowser(volume.name)"
                              class="rounded-lg p-2 text-blue-500 transition-colors hover:bg-blue-50 dark:hover:bg-blue-500/10"
