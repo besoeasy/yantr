@@ -138,3 +138,11 @@ func DiskUsage(ctx context.Context, options dockertypes.DiskUsageOptions) (docke
 func ContainerEvents(ctx context.Context, options dockerevents.ListOptions) (<-chan dockerevents.Message, <-chan error) {
 	return Client.Events(ctx, options)
 }
+
+func ContainerExecCreate(ctx context.Context, container string, config dockerctr.ExecOptions) (dockertypes.IDResponse, error) {
+	return Client.ContainerExecCreate(ctx, container, config)
+}
+
+func ContainerExecAttach(ctx context.Context, execID string, config dockerctr.ExecStartOptions) (dockertypes.HijackedResponse, error) {
+	return Client.ContainerExecAttach(ctx, execID, config)
+}
