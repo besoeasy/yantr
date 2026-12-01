@@ -116,10 +116,37 @@ func sweepExpiredContainers() {
 }
 
 func handleHealth(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+	defer cancel()
+
+	podmanStatus := map[string]interface{}{"reachable": false}
+	status := "degraded"
+	if _, err := podman.Client.Ping(ctx); err == nil {
+		podmanStatus["reachable"] = true
+		status = "ok"
+		if v, err := podman.Client.ServerVersion(ctx); err == nil {
+			podmanStatus["apiVersion"] = v.APIVersion
+			podmanStatus["version"] = v.Version
+			podmanStatus["osArch"] = v.Os + "/" + v.Arch
+		}
+	} else {
+		podmanStatus["error"] = err.Error()
+	}
+
+	composeName, _, composeErr := getComposeCommand()
+	if composeErr == nil {
+		podmanStatus["compose"] = composeName
+	} else {
+		podmanStatus["composeError"] = composeErr.Error()
+	}
+	podmanStatus["socket"] = podman.SocketPath
+
 	jsonResp(w, 200, map[string]interface{}{
-		"success": true, "status": "ok",
+		"success":   status == "ok",
+		"status":    status,
 		"timestamp": time.Now().UTC().Format(time.RFC3339),
 		"version":   version,
+		"podman":    podmanStatus,
 	})
 }
 
