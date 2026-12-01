@@ -20,6 +20,11 @@ var Client *dockerclient.Client
 // SocketPath is the Podman socket path used by the client.
 var SocketPath string
 
+// libpodHTTPClient makes raw HTTP requests over the Podman unix socket. It has
+// no global Timeout so long-lived streams (exports, events) are safe; callers
+// must provide a context with a deadline for one-shot requests.
+var libpodHTTPClient *http.Client
+
 func resolveSocketPath() string {
 	for _, key := range []string{"CONTAINER_HOST", "PODMAN_SOCKET", "DOCKER_SOCKET"} {
 		s := os.Getenv(key)
@@ -43,12 +48,12 @@ func resolveSocketPath() string {
 func init() {
 	SocketPath = resolveSocketPath()
 
-	transport := &http.Transport{
-		DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
-			return (&net.Dialer{Timeout: 10 * time.Second}).DialContext(ctx, "unix", SocketPath)
-		},
+	dial := func(ctx context.Context, _, _ string) (net.Conn, error) {
+		return (&net.Dialer{Timeout: 10 * time.Second}).DialContext(ctx, "unix", SocketPath)
 	}
-	httpClient := &http.Client{Transport: transport}
+
+	httpClient := &http.Client{Transport: &http.Transport{DialContext: dial}}
+	libpodHTTPClient = &http.Client{Transport: &http.Transport{DialContext: dial}}
 
 	var err error
 	Client, err = dockerclient.NewClientWithOpts(
