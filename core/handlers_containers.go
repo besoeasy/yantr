@@ -26,7 +26,7 @@ import (
 )
 
 func handleContainers(w http.ResponseWriter, r *http.Request) {
-	containers, err := podman.ContainerList(podman.WithCtx(r.Context()), dockerctr.ListOptions{All: true})
+	containers, err := podman.LibpodContainerList(podman.WithCtx(r.Context()), true)
 	if err != nil {
 		jsonErr(w, 500, "CONTAINERS_FETCH_FAILED", err.Error())
 		return
@@ -75,10 +75,17 @@ func handleContainers(w http.ResponseWriter, r *http.Request) {
 		}
 		entry := catalogMap[appID]
 
+		ports := make([]map[string]interface{}, 0, len(c.Ports))
+		for _, p := range c.Ports {
+			ports = append(ports, map[string]interface{}{
+				"IP": p.HostIP, "PrivatePort": p.ContainerPort, "PublicPort": p.HostPort, "Type": p.Protocol,
+			})
+		}
+
 		result = append(result, map[string]interface{}{
 			"id": c.ID, "name": name, "image": c.Image, "imageId": c.ImageID,
-			"state": c.State, "status": c.Status, "created": c.Created,
-			"ports": c.Ports, "labels": c.Labels, "appLabels": lbl,
+			"state": c.State, "status": c.Status, "created": c.Created.Unix(),
+			"ports": ports, "labels": c.Labels, "appLabels": lbl,
 			"app": map[string]interface{}{
 				"id": appID, "projectId": shared.Coalesce(project, name, "unknown"),
 				"service":           shared.Coalesce(lbl.Service, name, "unknown"),
