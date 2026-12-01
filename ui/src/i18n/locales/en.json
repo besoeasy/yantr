@@ -348,7 +348,14 @@
     "subtitle": "Manage images and volumes",
     "searchPlaceholder": "Search images and volumes...",
     "refresh": "Refresh storage",
-    "loadFailed": "Failed to load volumes"
+    "loadFailed": "Failed to load volumes",
+    "containerDiskUsage": "Container disk usage",
+    "container": "Container",
+    "image": "Image",
+    "rwSize": "RW size",
+    "size": "Size",
+    "status": "Status",
+    "noContainersDf": "No container disk usage data"
   },
   "logs": {
     "systemOutput": "System Output",

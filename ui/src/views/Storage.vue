@@ -31,10 +31,11 @@ const COLOR_UNUSED = '#ef4444'
 // One flat tab bar for both resources. These used to be two routes, each with
 // its own nested active/unused tabs; merging them removes the nesting so the
 // page reads as a single list you filter rather than a list inside a list.
-const TABS = ['images-active', 'images-unused', 'volumes-active', 'volumes-unused']
+const TABS = ['images-active', 'images-unused', 'volumes-active', 'volumes-unused', 'containers-df']
 
 const imagesData = ref({})
 const volumesData = ref({})
+const dfData = ref({})
 const loading = ref(false)
 const actionLoading = ref({})
 const exportingVolume = ref({})
@@ -81,11 +82,19 @@ const filteredUnusedVolumes = computed(() =>
   (volumesData.value.unusedVolumes ?? []).filter((vol) => matches(vol.name))
 )
 
+const containerDfRows = computed(() => {
+  const rows = Array.isArray(dfData.value?.Containers) ? dfData.value.Containers : []
+  const q = searchQuery.value.trim().toLowerCase()
+  if (!q) return rows
+  return rows.filter((c) => [c.Names, c.Image, c.ContainerID, c.Status].some((v) => String(v || '').toLowerCase().includes(q)))
+})
+
 const tabs = computed(() => [
   { key: 'images-active', label: t('images.activeImages'), count: filteredUsedImages.value.length },
   { key: 'images-unused', label: t('images.unusedImages'), count: filteredUnusedImages.value.length },
   { key: 'volumes-active', label: t('volumes.activeVolumes'), count: filteredUsedVolumes.value.length },
   { key: 'volumes-unused', label: t('volumes.unusedVolumes'), count: filteredUnusedVolumes.value.length },
+  { key: 'containers-df', label: t('storage.containerDiskUsage'), count: containerDfRows.value.length },
 ])
 
 const browsingVolumes = computed(() =>
@@ -148,10 +157,20 @@ async function fetchVolumes() {
   }
 }
 
+async function fetchDf() {
+  try {
+    const response = await fetch(`${apiUrl.value}/api/system/df`)
+    const data = await response.json()
+    if (data.success) dfData.value = data.df || {}
+  } catch {
+    // Intentionally swallowed.
+  }
+}
+
 async function refresh() {
   loading.value = true
   try {
-    await Promise.all([fetchImages(), fetchVolumes()])
+    await Promise.all([fetchImages(), fetchVolumes(), fetchDf()])
   } finally {
     loading.value = false
   }
@@ -349,6 +368,20 @@ function formatDate(dateString) {
     month: 'short',
     day: 'numeric',
   })
+}
+
+function formatBytes(bytes) {
+  const n = Number(bytes)
+  if (!Number.isFinite(n) || n < 0) return '0 B'
+  if (n < 1024) return `${n} B`
+  const units = ['KB', 'MB', 'GB', 'TB']
+  let v = n / 1024
+  let i = 0
+  while (v >= 1024 && i < units.length - 1) {
+    v /= 1024
+    i += 1
+  }
+  return `${v >= 10 ? v.toFixed(1) : v.toFixed(2)} ${units[i]}`
 }
 
 const { start: startPolling } = usePolling(refresh, 10000)
@@ -603,7 +636,7 @@ onMounted(startPolling)
           </div>
 
           <!-- Unused volumes -->
-          <div v-else class="overflow-hidden rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-black">
+          <div v-else-if="currentTab === 'volumes-unused'" class="overflow-hidden rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-black">
             <div class="overflow-x-auto">
             <table class="w-full border-collapse text-left">
               <thead>
@@ -672,6 +705,39 @@ onMounted(startPolling)
                 </tr>
               </tbody>
             </table>
+            </div>
+          </div>
+
+          <!-- Container disk usage -->
+          <div v-else-if="currentTab === 'containers-df'" class="overflow-hidden rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-black">
+            <div class="overflow-x-auto">
+              <table class="w-full border-collapse text-left">
+                <thead>
+                  <tr class="border-b border-zinc-200 bg-zinc-50 text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900/50">
+                    <th class="px-6 py-4">{{ t('storage.container') }}</th>
+                    <th class="px-6 py-4">{{ t('storage.image') }}</th>
+                    <th class="px-6 py-4">{{ t('storage.rwSize') }}</th>
+                    <th class="px-6 py-4">{{ t('storage.size') }}</th>
+                    <th class="px-6 py-4">{{ t('storage.status') }}</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-zinc-200 text-sm font-medium dark:divide-zinc-800">
+                  <tr v-if="containerDfRows.length === 0">
+                    <td colspan="5" class="px-6 py-12 text-center text-sm text-zinc-500">{{ t('storage.noContainersDf') }}</td>
+                  </tr>
+                  <tr v-for="c in containerDfRows" :key="c.ContainerID || c.Names" class="transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-900/50">
+                    <td class="px-6 py-4">
+                      <div class="max-w-[250px] truncate font-mono text-xs text-zinc-900 dark:text-white" :title="c.Names">{{ c.Names }}</div>
+                    </td>
+                    <td class="px-6 py-4">
+                      <div class="max-w-[250px] truncate text-xs text-zinc-500 dark:text-zinc-400" :title="c.Image">{{ c.Image }}</div>
+                    </td>
+                    <td class="tabular-nums px-6 py-4 text-zinc-600 dark:text-zinc-300">{{ formatBytes(c.RWSize) }}</td>
+                    <td class="tabular-nums px-6 py-4 text-zinc-600 dark:text-zinc-300">{{ formatBytes(c.Size) }}</td>
+                    <td class="px-6 py-4 text-xs text-zinc-500">{{ c.Status }}</td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
           </div>
         </transition>
