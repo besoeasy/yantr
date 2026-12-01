@@ -9,6 +9,7 @@ import (
 	"core/shared"
 	"core/supervisor"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -561,4 +562,31 @@ func containerProjectAndService(id string) (project, service string, ok bool) {
 		service = strings.TrimPrefix(info.Name, "/")
 	}
 	return project, service, true
+}
+
+func handleContainerHealthcheck(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	resp, err := podman.LibpodDo(r.Context(), http.MethodGet, "/libpod/containers/"+id+"/healthcheck", nil)
+	if err != nil {
+		var le *podman.LibpodResponseError
+		if errors.As(err, &le) {
+			if le.StatusCode == http.StatusNotFound {
+				jsonErr(w, 404, "CONTAINER_NOT_FOUND", "Container not found")
+				return
+			}
+			if le.StatusCode == http.StatusConflict {
+				jsonErr(w, 409, "HEALTHCHECK_UNAVAILABLE", strings.TrimSpace(le.Body))
+				return
+			}
+		}
+		jsonErr(w, 500, "HEALTHCHECK_FAILED", err.Error())
+		return
+	}
+	defer resp.Body.Close()
+	var report map[string]interface{}
+	if err := json.NewDecoder(resp.Body).Decode(&report); err != nil {
+		jsonErr(w, 500, "HEALTHCHECK_DECODE_FAILED", err.Error())
+		return
+	}
+	jsonResp(w, 200, map[string]interface{}{"success": true, "health": report})
 }

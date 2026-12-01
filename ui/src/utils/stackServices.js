@@ -18,6 +18,30 @@ export function stackServiceState(containers) {
   return 'stopped'
 }
 
+function healthRank(status) {
+  if (status === 'unhealthy') return 3
+  if (status === 'starting') return 2
+  if (status === 'healthy') return 1
+  return 0
+}
+
+export function stackServiceHealth(containers) {
+  const list = containers ?? []
+  let worst = null
+  for (const c of list) {
+    const s = c?.health?.status
+    if (!s) continue
+    if (!worst || healthRank(s) > healthRank(worst)) worst = s
+  }
+  return worst // "healthy" | "starting" | "unhealthy" | null
+}
+
+export function stackServiceHealthy(group) {
+  if (group?.state !== 'running') return false
+  const h = group?.healthStatus
+  return !h || h === 'healthy'
+}
+
 export function groupStackServices(services = []) {
   const groups = new Map()
 
@@ -43,6 +67,7 @@ export function groupStackServices(services = []) {
       return {
         ...group,
         state: stackServiceState(group.containers),
+        healthStatus: stackServiceHealth(group.containers),
         image: images[0] ?? '',
         images,
         id: group.containers.length === 1 ? first.id : null,

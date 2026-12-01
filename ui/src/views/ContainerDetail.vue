@@ -36,8 +36,10 @@ const shellCommand = computed(() => shellPath.value && selectedContainer.value
   : '')
 const containerStats = ref(null)
 const containerLogs = ref([])
+const containerHealth = ref(null)
 const deleting = ref(false)
 const refreshingLogs = ref(false)
+const runningHealthcheck = ref(false)
 const browsingVolume = ref({})
 const showVolumeMenu = ref({})
 const autoScrollLogs = ref(true)
@@ -215,6 +217,7 @@ async function fetchContainerDetail() {
     const response = await fetch(`${apiUrl.value}/api/containers/${route.params.containerId}`)
     const data = await expectApiSuccess(response, t('containerDetail.error.containerNotFound'))
     selectedContainer.value = data.container
+    containerHealth.value = data.container?.stateDetails?.Health || null
     shellPath.value = ''
     shellError.value = ''
     if (data.container.state === 'running') fetchContainerShell(data.container.id)
@@ -249,6 +252,28 @@ async function copyShellCommand() {
     toast.success(t('containerDetail.shellCopied'))
   } else {
     toast.error(t('containerDetail.shellCopyFailed'))
+  }
+}
+
+const containerHealthStatus = computed(() => containerHealth.value?.Status || containerHealth.value?.status || '')
+const containerHealthFailingStreak = computed(() => containerHealth.value?.FailingStreak ?? containerHealth.value?.failingStreak ?? 0)
+const containerHealthLogs = computed(() => {
+  const log = containerHealth.value?.Log || containerHealth.value?.log || []
+  return Array.isArray(log) ? log.slice(-5).reverse() : []
+})
+
+async function runContainerHealthcheck() {
+  if (!selectedContainer.value || runningHealthcheck.value) return
+  runningHealthcheck.value = true
+  try {
+    const response = await fetch(`${apiUrl.value}/api/containers/${selectedContainer.value.id}/healthcheck`, { method: 'POST' })
+    const data = await expectApiSuccess(response, t('containerDetail.healthcheckFailed'))
+    containerHealth.value = data.health || containerHealth.value
+    toast.success(t('containerDetail.healthcheckRan'))
+  } catch (error) {
+    toast.error(error.message || t('containerDetail.healthcheckFailed'))
+  } finally {
+    runningHealthcheck.value = false
   }
 }
 
@@ -789,6 +814,13 @@ watch(activeTab, (tab) => {
                 @click="activeTab = 'output'"
               >{{ t('containerDetail.output') }}</button>
               <button
+                v-if="containerHealthStatus"
+                type="button"
+                class="yantra-chip"
+                :class="{ 'yantra-chip--active': activeTab === 'health' }"
+                @click="activeTab = 'health'"
+              >{{ t('containerDetail.health') }}</button>
+              <button
                 type="button"
                 class="yantra-chip"
                 :class="{ 'yantra-chip--active': activeTab === 'env' }"
@@ -807,6 +839,33 @@ watch(activeTab, (tab) => {
               :refreshing="refreshingLogs"
               @refresh="fetchContainerLogs"
             />
+
+            <div v-else-if="activeTab === 'health'" class="space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                  <span class="yantra-chip" :class="{
+                    'yantra-chip--ok': containerHealthStatus === 'healthy',
+                    'yantra-chip--warn': containerHealthStatus === 'starting',
+                    'yantra-chip--error': containerHealthStatus === 'unhealthy',
+                  }">{{ containerHealthStatus || t('containerDetail.healthUnknown') }}</span>
+                  <span class="text-xs yantra-text-secondary">{{ t('containerDetail.failingStreak') }}: {{ containerHealthFailingStreak }}</span>
+                </div>
+                <button type="button" class="yantra-btn" :disabled="runningHealthcheck || selectedContainer?.state !== 'running'" @click="runContainerHealthcheck">
+                  <Loader2 v-if="runningHealthcheck" :size="14" class="animate-spin" />
+                  {{ t('containerDetail.runHealthcheck') }}
+                </button>
+              </div>
+              <div v-if="containerHealthLogs.length === 0" class="text-sm yantra-text-secondary">{{ t('containerDetail.noHealthLogs') }}</div>
+              <div v-else class="space-y-2">
+                <div v-for="(entry, i) in containerHealthLogs" :key="i" class="rounded-lg border border-(--card-border) p-3">
+                  <div class="flex items-center justify-between gap-3 text-xs">
+                    <span class="font-semibold" :class="entry.ExitCode === 0 ? 'text-emerald-500' : 'text-red-500'">{{ entry.ExitCode === 0 ? t('containerDetail.healthPass') : t('containerDetail.healthFail') }}</span>
+                    <span class="yantra-text-secondary">{{ entry.Start || entry.start }}</span>
+                  </div>
+                  <pre v-if="entry.Output || entry.output" class="mt-2 whitespace-pre-wrap break-words text-xs yantra-text-secondary">{{ (entry.Output || entry.output || '').slice(-500) }}</pre>
+                </div>
+              </div>
+            </div>
 
             <ContainerEnv v-else :env="selectedContainer.env" />
           </div>

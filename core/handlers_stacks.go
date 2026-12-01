@@ -220,12 +220,21 @@ func handleStackDetail(w http.ResponseWriter, r *http.Request) {
 		if entry != nil && len(entry.Ports) == 0 {
 			isPrimary = lbl.App != ""
 		}
+		var health map[string]interface{}
+		if info.State != nil && info.State.Health != nil {
+			h := info.State.Health
+			health = map[string]interface{}{
+				"status":        h.Status,
+				"failingStreak": h.FailingStreak,
+			}
+		}
 		services = append(services, map[string]interface{}{
 			"id": c.ID, "name": name, "composeService": composeService,
 			"image": c.Image, "state": c.State, "status": c.Status, "created": c.Created,
 			"rawPorts": c.Ports, "mounts": mounts, "networks": networks,
 			"service":       shared.Coalesce(composeService, lbl.Service, name),
 			"hasYantrLabel": isPrimary,
+			"health":        health,
 		})
 	}
 	sortServices(services)

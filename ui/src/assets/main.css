@@ -1062,6 +1062,16 @@ body {
     color: var(--color-amber-400);
 }
 
+.yantra-chip--error {
+    border-color: rgb(239 68 68 / 0.35);
+    background-color: rgb(239 68 68 / 0.1);
+    color: #dc2626;
+}
+
+:root.dark .yantra-chip--error {
+    color: #f87171;
+}
+
 .yantra-chip--danger {
     border-color: var(--danger-border);
     background-color: var(--danger-soft);

@@ -474,6 +474,7 @@ func main() {
 	r.Post("/api/containers/{id}/stop", handleContainerStop)
 	r.Post("/api/containers/{id}/restart", handleContainerRestart)
 	r.Get("/api/containers/{id}/processes", handleContainerTop)
+	r.Post("/api/containers/{id}/healthcheck", handleContainerHealthcheck)
 	r.Get("/api/stacks/{projectId}", handleStackDetail)
 	r.Get("/api/stacks/{projectId}/env", handleStackEnv)
 	r.Get("/api/stacks/{projectId}/drift", handleStackDrift)
