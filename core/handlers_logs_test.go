@@ -1,8 +1,11 @@
 package main
 
 import (
+	"bytes"
 	"strconv"
 	"testing"
+
+	"github.com/docker/docker/pkg/stdcopy"
 )
 
 // The container logs endpoint used to pass ?tail straight through to podman,
@@ -66,5 +69,91 @@ func TestParseLogTailNeverExceedsCap(t *testing.T) {
 		if n <= 0 {
 			t.Errorf("parseLogTail(%q) = %d, must be positive", in, n)
 		}
+	}
+}
+
+func stdcopyFrame(stream stdcopy.StdType, payload string) []byte {
+	var buf bytes.Buffer
+	w := stdcopy.NewStdWriter(&buf, stream)
+	_, _ = w.Write([]byte(payload))
+	return buf.Bytes()
+}
+
+func TestDemuxContainerLogsTTY(t *testing.T) {
+	// TTY containers have no stdcopy headers; the raw stream is the log.
+	raw := "2026-01-01T00:00:00Z hello tty\n2026-01-01T00:00:01Z second\n"
+	got, err := demuxContainerLogs(bytes.NewBufferString(raw), true)
+	if err != nil {
+		t.Fatalf("demuxContainerLogs: %v", err)
+	}
+	want := []string{"2026-01-01T00:00:00Z hello tty", "2026-01-01T00:00:01Z second"}
+	if len(got) != len(want) {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Errorf("line %d = %q, want %q", i, got[i], want[i])
+		}
+	}
+}
+
+func TestDemuxContainerLogsNonTTY(t *testing.T) {
+	// Non-TTY: each frame has an 8-byte stdcopy header.
+	var raw bytes.Buffer
+	raw.Write(stdcopyFrame(stdcopy.Stdout, "2026-01-01T00:00:00Z out line\n"))
+	raw.Write(stdcopyFrame(stdcopy.Stderr, "2026-01-01T00:00:01Z err line\n"))
+	got, err := demuxContainerLogs(&raw, false)
+	if err != nil {
+		t.Fatalf("demuxContainerLogs: %v", err)
+	}
+	want := []string{"2026-01-01T00:00:00Z out line", "2026-01-01T00:00:01Z err line"}
+	if len(got) != len(want) {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Errorf("line %d = %q, want %q", i, got[i], want[i])
+		}
+	}
+}
+
+func TestDemuxContainerLogsPartialFrame(t *testing.T) {
+	// A long line can be split across frames; partial frames have no trailing
+	// newline. stdcopy reassembles the payload in order.
+	var raw bytes.Buffer
+	raw.Write(stdcopyFrame(stdcopy.Stdout, "2026-01-01T00:00:00Z partial"))
+	raw.Write(stdcopyFrame(stdcopy.Stdout, " continued\n"))
+	got, err := demuxContainerLogs(&raw, false)
+	if err != nil {
+		t.Fatalf("demuxContainerLogs: %v", err)
+	}
+	want := []string{"2026-01-01T00:00:00Z partial continued"}
+	if len(got) != len(want) {
+		t.Fatalf("got %#v, want %#v", got, want)
+	}
+	if got[0] != want[0] {
+		t.Errorf("got %q, want %q", got[0], want[0])
+	}
+}
+
+func TestDemuxContainerLogsEmpty(t *testing.T) {
+	got, err := demuxContainerLogs(bytes.NewBuffer(nil), false)
+	if err != nil {
+		t.Fatalf("demuxContainerLogs: %v", err)
+	}
+	if len(got) != 0 {
+		t.Fatalf("got %v, want empty", got)
+	}
+}
+
+func TestDemuxContainerLogsShortLine(t *testing.T) {
+	// A line <= 8 bytes must not be dropped (the old code dropped it).
+	raw := "short\n"
+	got, err := demuxContainerLogs(bytes.NewBufferString(raw), true)
+	if err != nil {
+		t.Fatalf("demuxContainerLogs: %v", err)
+	}
+	if len(got) != 1 || got[0] != "short" {
+		t.Fatalf("got %#v, want [\"short\"]", got)
 	}
 }

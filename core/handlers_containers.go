@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"core/apps"
 	"core/compose"
@@ -19,6 +20,7 @@ import (
 	"time"
 
 	dockerctr "github.com/docker/docker/api/types/container"
+	"github.com/docker/docker/pkg/stdcopy"
 	"github.com/go-chi/chi/v5"
 )
 
@@ -320,6 +322,40 @@ func parseLogTail(raw string) (string, error) {
 	return strconv.Itoa(n), nil
 }
 
+// demuxContainerLogs normalizes a Podman/Docker log stream into plain lines.
+//
+// Compat logs are framed with an 8-byte stdcopy header per frame when the
+// container does not have a TTY, and are raw when it does. The old
+// split-on-newline + drop-8-chars approach corrupted TTY output and dropped
+// partial frames; stdcopy handles both framing and partial lines.
+func demuxContainerLogs(r io.Reader, tty bool) ([]string, error) {
+	var buf bytes.Buffer
+	if tty {
+		if _, err := io.Copy(&buf, r); err != nil {
+			return nil, err
+		}
+	} else {
+		if _, err := stdcopy.StdCopy(&buf, &buf, r); err != nil {
+			return nil, err
+		}
+	}
+	text := buf.String()
+	if text == "" {
+		return []string{}, nil
+	}
+	// Split after newlines but keep the log content clean; trim only the
+	// line terminator, not log payload whitespace.
+	rawLines := strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n")
+	lines := make([]string, 0, len(rawLines))
+	for _, line := range rawLines {
+		if line == "" {
+			continue
+		}
+		lines = append(lines, line)
+	}
+	return lines, nil
+}
+
 func handleContainerLogs(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 
@@ -334,6 +370,13 @@ func handleContainerLogs(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
 	defer cancel()
 
+	info, err := podman.ContainerInspect(ctx, id)
+	if err != nil {
+		jsonErr(w, 500, "LOGS_FETCH_FAILED", err.Error())
+		return
+	}
+	tty := info.Config != nil && info.Config.Tty
+
 	logsBody, err := podman.ContainerLogs(ctx, id, dockerctr.LogsOptions{
 		ShowStdout: true, ShowStderr: true, Tail: tail, Timestamps: true,
 	})
@@ -343,19 +386,10 @@ func handleContainerLogs(w http.ResponseWriter, r *http.Request) {
 	}
 	defer logsBody.Close()
 
-	var raw strings.Builder
-	if _, err := io.Copy(&raw, io.LimitReader(logsBody, maxLogBytes)); err != nil {
+	lines, err := demuxContainerLogs(io.LimitReader(logsBody, maxLogBytes), tty)
+	if err != nil {
 		jsonErr(w, 500, "LOGS_READ_FAILED", err.Error())
 		return
-	}
-	var lines []string
-	for _, line := range strings.Split(raw.String(), "\n") {
-		if len(line) > 8 {
-			lines = append(lines, line[8:])
-		}
-	}
-	if lines == nil {
-		lines = []string{}
 	}
 	jsonResp(w, 200, map[string]interface{}{"success": true, "logs": lines})
 }
