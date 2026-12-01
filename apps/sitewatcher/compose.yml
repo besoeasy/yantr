@@ -26,7 +26,7 @@ x-yantr:
 
 services:
   web:
-    image: ghcr.io/nikkurkov/sitewatcher:latest
+    image: ghcr.io/nikkurkov/sitewatcher@sha256:c66f8916f531331b11c732ee389f2d255e68f21707e155e5db76454c54894e8d
     command: [sitewatcher, web]
     environment:
       DATABASE_PATH: /data/sitewatcher.db
@@ -42,7 +42,7 @@ services:
       timeout: 5s
       start_period: 10s
   worker:
-    image: ghcr.io/nikkurkov/sitewatcher:latest
+    image: ghcr.io/nikkurkov/sitewatcher@sha256:c66f8916f531331b11c732ee389f2d255e68f21707e155e5db76454c54894e8d
     command: [sitewatcher, worker]
     environment:
       DATABASE_PATH: /data/sitewatcher.db
