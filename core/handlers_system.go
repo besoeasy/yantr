@@ -25,7 +25,7 @@ import (
 )
 
 func sweepExpiredContainers() {
-	all, err := podman.ContainerList(context.Background(), dockerctr.ListOptions{All: false})
+	all, err := podman.ContainerList(podman.Background(), dockerctr.ListOptions{All: false})
 	if err != nil {
 		shared.Log("warn", "[reaper] failed to list containers: "+err.Error())
 		return
@@ -94,10 +94,10 @@ func sweepExpiredContainers() {
 		}
 		if !removed {
 			shared.Log("warn", fmt.Sprintf("[reaper] compose down failed for %s — force-removing containers", projectID))
-			if stale, listErr := podman.ContainerList(context.Background(), dockerctr.ListOptions{All: true}); listErr == nil {
+			if stale, listErr := podman.ContainerList(podman.Background(), dockerctr.ListOptions{All: true}); listErr == nil {
 				for _, c := range stale {
 					if compose.ComposeProjectLabel(c.Labels) == projectID {
-						_ = podman.ContainerRemove(context.Background(), c.ID, dockerctr.RemoveOptions{Force: true})
+						_ = podman.ContainerRemove(podman.Background(), c.ID, dockerctr.RemoveOptions{Force: true})
 					}
 				}
 			}
@@ -110,8 +110,8 @@ func sweepExpiredContainers() {
 
 	for _, id := range standaloneIDs {
 		shared.Log("info", fmt.Sprintf("[reaper] removing expired standalone container: %s", id))
-		_ = podman.ContainerStop(context.Background(), id, dockerctr.StopOptions{})
-		_ = podman.ContainerRemove(context.Background(), id, dockerctr.RemoveOptions{})
+		_ = podman.ContainerStop(podman.Background(), id, dockerctr.StopOptions{})
+		_ = podman.ContainerRemove(podman.Background(), id, dockerctr.RemoveOptions{})
 	}
 }
 
@@ -188,7 +188,7 @@ func systemInfoCores(ncpu int) int {
 }
 
 func handleSystemInfo(w http.ResponseWriter, r *http.Request) {
-	info, err := podman.Info(context.Background())
+	info, err := podman.Info(podman.WithCtx(r.Context()))
 	if err != nil {
 		jsonErr(w, 500, "SYSTEM_INFO_FETCH_FAILED", err.Error())
 		return
@@ -245,7 +245,7 @@ func handleSystemPrune(w http.ResponseWriter, r *http.Request) {
 		// This is the safe default — avoids deleting images for stopped containers.
 		filters := dockerfilters.NewArgs()
 		filters.Add("dangling", "true")
-		if pruned, err := podman.ImagesPrune(context.Background(), filters); err == nil {
+		if pruned, err := podman.ImagesPrune(podman.WithCtx(r.Context()), filters); err == nil {
 			shared.Log("info", fmt.Sprintf("[prune] images: removed=%d reclaimed=%d bytes", len(pruned.ImagesDeleted), pruned.SpaceReclaimed))
 			results["images"] = map[string]interface{}{
 				"count": len(pruned.ImagesDeleted), "spaceReclaimed": pruned.SpaceReclaimed,
@@ -255,7 +255,7 @@ func handleSystemPrune(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if body.Volumes {
-		if pruned, err := podman.VolumesPrune(context.Background(), dockerfilters.NewArgs()); err == nil {
+		if pruned, err := podman.VolumesPrune(podman.WithCtx(r.Context()), dockerfilters.NewArgs()); err == nil {
 			shared.Log("info", fmt.Sprintf("[prune] volumes: removed=%d reclaimed=%d bytes", len(pruned.VolumesDeleted), pruned.SpaceReclaimed))
 			results["volumes"] = map[string]interface{}{
 				"count": len(pruned.VolumesDeleted), "spaceReclaimed": pruned.SpaceReclaimed,
@@ -268,7 +268,7 @@ func handleSystemPrune(w http.ResponseWriter, r *http.Request) {
 }
 
 func handlePortsUsed(w http.ResponseWriter, r *http.Request) {
-	ctrs, err := podman.ContainerList(context.Background(), dockerctr.ListOptions{})
+	ctrs, err := podman.ContainerList(podman.WithCtx(r.Context()), dockerctr.ListOptions{})
 	if err != nil {
 		jsonErr(w, 500, "USED_PORTS_FETCH_FAILED", err.Error())
 		return
@@ -298,7 +298,7 @@ func handlePortsSuggest(w http.ResponseWriter, r *http.Request) {
 	if !parseJSON(w, r, &body) {
 		return
 	}
-	ctrs, _ := podman.ContainerList(context.Background(), dockerctr.ListOptions{})
+	ctrs, _ := podman.ContainerList(podman.WithCtx(r.Context()), dockerctr.ListOptions{})
 	used := map[int]bool{}
 	for _, c := range ctrs {
 		for _, p := range c.Ports {
@@ -359,7 +359,7 @@ func handleAutoupdateRun(w http.ResponseWriter, r *http.Request) {
 	if !parseJSON(w, r, &body) {
 		return
 	}
-	ctrs, _ := podman.ContainerList(context.Background(), dockerctr.ListOptions{})
+	ctrs, _ := podman.ContainerList(podman.WithCtx(r.Context()), dockerctr.ListOptions{})
 	idSet := map[string]bool{}
 	for _, id := range body.ContainerIDs {
 		idSet[id] = true
@@ -515,7 +515,7 @@ func handleAutoupdateRun(w http.ResponseWriter, r *http.Request) {
 	if updatedCount > 0 {
 		filters := dockerfilters.NewArgs()
 		filters.Add("dangling", "true")
-		if pruned, err := podman.ImagesPrune(context.Background(), filters); err == nil {
+		if pruned, err := podman.ImagesPrune(podman.WithCtx(r.Context()), filters); err == nil {
 			prunedImages = len(pruned.ImagesDeleted)
 			prunedBytes = pruned.SpaceReclaimed
 			shared.Log("info", fmt.Sprintf("[update] pruned %d dangling images, reclaimed %d bytes", prunedImages, prunedBytes))

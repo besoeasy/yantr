@@ -2,7 +2,6 @@ package main
 
 import (
 	"bytes"
-	"context"
 	"core/podman"
 	"core/shared"
 	"encoding/json"
@@ -19,7 +18,7 @@ import (
 )
 
 func handleVolumes(w http.ResponseWriter, r *http.Request) {
-	vols, err := podman.VolumeList(context.Background(), dockervol.ListOptions{})
+	vols, err := podman.VolumeList(podman.WithCtx(r.Context()), dockervol.ListOptions{})
 	if err != nil {
 		jsonErr(w, 500, "VOLUMES_FETCH_FAILED", err.Error())
 		return
@@ -27,7 +26,7 @@ func handleVolumes(w http.ResponseWriter, r *http.Request) {
 
 	// Fetch real volume sizes via DiskUsage (VolumeList doesn't return sizes).
 	volSizes := map[string]int64{}
-	if du, duErr := podman.DiskUsage(context.Background(), dockertypes.DiskUsageOptions{}); duErr == nil {
+	if du, duErr := podman.DiskUsage(podman.WithCtx(r.Context()), dockertypes.DiskUsageOptions{}); duErr == nil {
 		for _, v := range du.Volumes {
 			if v != nil && v.UsageData != nil && v.UsageData.Size >= 0 {
 				volSizes[v.Name] = v.UsageData.Size
@@ -35,7 +34,7 @@ func handleVolumes(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	ctrs, _ := podman.ContainerList(context.Background(), dockerctr.ListOptions{All: true})
+	ctrs, _ := podman.ContainerList(podman.WithCtx(r.Context()), dockerctr.ListOptions{All: true})
 	usedVols := map[string]bool{}
 	for _, c := range ctrs {
 		for _, m := range c.Mounts {
@@ -111,7 +110,7 @@ func handleVolumeCreate(w http.ResponseWriter, r *http.Request) {
 	if driver == "" {
 		driver = "local"
 	}
-	vol, err := podman.VolumeCreate(context.Background(), dockervol.CreateOptions{
+	vol, err := podman.VolumeCreate(podman.WithCtx(r.Context()), dockervol.CreateOptions{
 		Name:       name,
 		Driver:     driver,
 		DriverOpts: body.DriverOpts,
@@ -130,7 +129,7 @@ func handleVolumeCreate(w http.ResponseWriter, r *http.Request) {
 
 func handleVolumeDelete(w http.ResponseWriter, r *http.Request) {
 	name := chi.URLParam(r, "name")
-	if err := podman.VolumeRemove(context.Background(), name, false); err != nil {
+	if err := podman.VolumeRemove(podman.WithCtx(r.Context()), name, false); err != nil {
 		if strings.Contains(err.Error(), "in use") {
 			jsonErr(w, 409, "VOLUME_IN_USE", fmt.Sprintf("Volume '%s' is currently in use", name))
 			return
@@ -222,7 +221,7 @@ func handleVolumeBrowseStart(w http.ResponseWriter, r *http.Request) {
 	}
 	_ = json.NewDecoder(r.Body).Decode(&body) // optional
 
-	vols, _ := podman.VolumeList(context.Background(), dockervol.ListOptions{})
+	vols, _ := podman.VolumeList(podman.WithCtx(r.Context()), dockervol.ListOptions{})
 	found := false
 	for _, v := range vols.Volumes {
 		if v.Name == name {

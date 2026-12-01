@@ -25,7 +25,7 @@ import (
 )
 
 func handleContainers(w http.ResponseWriter, r *http.Request) {
-	containers, err := podman.ContainerList(context.Background(), dockerctr.ListOptions{All: true})
+	containers, err := podman.ContainerList(podman.WithCtx(r.Context()), dockerctr.ListOptions{All: true})
 	if err != nil {
 		jsonErr(w, 500, "CONTAINERS_FETCH_FAILED", err.Error())
 		return
@@ -100,7 +100,7 @@ func handleContainers(w http.ResponseWriter, r *http.Request) {
 
 func handleContainerDetail(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
-	info, err := podman.ContainerInspect(context.Background(), id)
+	info, err := podman.ContainerInspect(podman.WithCtx(r.Context()), id)
 	if err != nil {
 		jsonErr(w, 404, "CONTAINER_NOT_FOUND", "Container not found")
 		return
@@ -396,7 +396,7 @@ func handleContainerLogs(w http.ResponseWriter, r *http.Request) {
 
 func handleContainerDelete(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
-	info, err := podman.ContainerInspect(context.Background(), id)
+	info, err := podman.ContainerInspect(podman.WithCtx(r.Context()), id)
 	if err != nil {
 		jsonErr(w, 404, "CONTAINER_NOT_FOUND", "Container not found")
 		return
@@ -451,7 +451,7 @@ func handleContainerDelete(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	if err := podman.ContainerRemove(context.Background(), id, dockerctr.RemoveOptions{Force: true}); err != nil {
+	if err := podman.ContainerRemove(podman.WithCtx(r.Context()), id, dockerctr.RemoveOptions{Force: true}); err != nil {
 		jsonErr(w, 500, "CONTAINER_REMOVE_FAILED", err.Error())
 		return
 	}
@@ -462,7 +462,7 @@ func handleContainerDelete(w http.ResponseWriter, r *http.Request) {
 
 func handleContainerStart(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
-	if err := podman.ContainerStart(context.Background(), id, dockerctr.StartOptions{}); err != nil {
+	if err := podman.ContainerStart(podman.WithCtx(r.Context()), id, dockerctr.StartOptions{}); err != nil {
 		jsonErr(w, 500, "CONTAINER_START_FAILED", err.Error())
 		return
 	}
@@ -475,7 +475,7 @@ func handleContainerStart(w http.ResponseWriter, r *http.Request) {
 
 func handleContainerStop(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
-	if err := podman.ContainerStop(context.Background(), id, dockerctr.StopOptions{}); err != nil {
+	if err := podman.ContainerStop(podman.WithCtx(r.Context()), id, dockerctr.StopOptions{}); err != nil {
 		jsonErr(w, 500, "CONTAINER_STOP_FAILED", err.Error())
 		return
 	}
@@ -488,7 +488,7 @@ func handleContainerStop(w http.ResponseWriter, r *http.Request) {
 
 func handleContainerRestart(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
-	if err := podman.ContainerRestart(context.Background(), id, dockerctr.StopOptions{}); err != nil {
+	if err := podman.ContainerRestart(podman.WithCtx(r.Context()), id, dockerctr.StopOptions{}); err != nil {
 		jsonErr(w, 500, "CONTAINER_RESTART_FAILED", err.Error())
 		return
 	}
@@ -506,7 +506,7 @@ func handleContainerTop(w http.ResponseWriter, r *http.Request) {
 	if raw := strings.TrimSpace(r.URL.Query().Get("ps_args")); raw != "" {
 		args = strings.Fields(raw)
 	}
-	top, err := podman.ContainerTop(context.Background(), id, args)
+	top, err := podman.ContainerTop(podman.WithCtx(r.Context()), id, args)
 	if err != nil {
 		jsonErr(w, 500, "CONTAINER_TOP_FAILED", err.Error())
 		return
@@ -548,7 +548,7 @@ func recordContainerServiceStarted(id string) {
 // containerProjectAndService reads the compose project and service labels off a
 // container, falling back to the container name when the service label is absent.
 func containerProjectAndService(id string) (project, service string, ok bool) {
-	info, err := podman.ContainerInspect(context.Background(), id)
+	info, err := podman.ContainerInspect(podman.Background(), id)
 	if err != nil || info.Config == nil {
 		return "", "", false
 	}

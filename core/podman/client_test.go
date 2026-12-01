@@ -1,8 +1,10 @@
 package podman
 
 import (
+	"context"
 	"os"
 	"testing"
+	"time"
 )
 
 // TestHostSocketPrefersEnv is the regression guard for the install.sh
@@ -72,5 +74,16 @@ func TestResolveSocketPathIgnoresMissingContainerHost(t *testing.T) {
 	t.Setenv("DOCKER_SOCKET", "")
 	if got := resolveSocketPath(); got != "/run/podman/podman.sock" {
 		t.Fatalf("resolveSocketPath() = %q, want the default mount point", got)
+	}
+}
+
+func TestWithCtxHasDeadline(t *testing.T) {
+	ctx := WithCtx(context.Background())
+	deadline, ok := ctx.Deadline()
+	if !ok {
+		t.Fatal("WithCtx context has no deadline")
+	}
+	if time.Until(deadline) > DefaultCallTimeout || time.Until(deadline) <= 0 {
+		t.Fatalf("deadline not within DefaultCallTimeout: %v", time.Until(deadline))
 	}
 }

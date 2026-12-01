@@ -101,7 +101,7 @@ func handleDeploy(w http.ResponseWriter, r *http.Request) {
 							}
 							return ""
 						}(), netName)
-						nets, err := podman.NetworkList(context.Background(), dockernet.ListOptions{
+						nets, err := podman.NetworkList(podman.WithCtx(r.Context()), dockernet.ListOptions{
 							Filters: dockerfilters.NewArgs(dockerfilters.Arg("name", name)),
 						})
 						if err != nil || !func() bool {

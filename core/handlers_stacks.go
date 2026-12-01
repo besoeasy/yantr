@@ -88,7 +88,7 @@ func sortServices(services []map[string]interface{}) {
 
 func handleStackDetail(w http.ResponseWriter, r *http.Request) {
 	projectID := chi.URLParam(r, "projectId")
-	all, err := podman.ContainerList(context.Background(), dockerctr.ListOptions{All: true})
+	all, err := podman.ContainerList(podman.WithCtx(r.Context()), dockerctr.ListOptions{All: true})
 	if err != nil {
 		jsonErr(w, 500, "PODMAN_ERROR", err.Error())
 		return
@@ -183,7 +183,7 @@ func handleStackDetail(w http.ResponseWriter, r *http.Request) {
 	var services []map[string]interface{}
 	for _, c := range pcs {
 		lbl := parseAppLabels(c.Labels)
-		info, err := podman.ContainerInspect(context.Background(), c.ID)
+		info, err := podman.ContainerInspect(podman.WithCtx(r.Context()), c.ID)
 		if err != nil {
 			continue
 		}
@@ -269,7 +269,7 @@ func handleStackEnv(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Only expose env for a project that is actually running.
-	all, err := podman.ContainerList(context.Background(), dockerctr.ListOptions{All: true})
+	all, err := podman.ContainerList(podman.WithCtx(r.Context()), dockerctr.ListOptions{All: true})
 	if err != nil {
 		jsonErr(w, 500, "PODMAN_ERROR", err.Error())
 		return
@@ -321,7 +321,7 @@ func handleStackDrift(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Only report drift for a project that is actually running.
-	all, err := podman.ContainerList(context.Background(), dockerctr.ListOptions{All: true})
+	all, err := podman.ContainerList(podman.WithCtx(r.Context()), dockerctr.ListOptions{All: true})
 	if err != nil {
 		jsonErr(w, 500, "PODMAN_ERROR", err.Error())
 		return
@@ -353,7 +353,7 @@ func handleStackDrift(w http.ResponseWriter, r *http.Request) {
 func handleStackDelete(w http.ResponseWriter, r *http.Request) {
 	projectID := chi.URLParam(r, "projectId")
 
-	all, err := podman.ContainerList(context.Background(), dockerctr.ListOptions{All: true})
+	all, err := podman.ContainerList(podman.WithCtx(r.Context()), dockerctr.ListOptions{All: true})
 	if err != nil {
 		jsonErr(w, 500, "PODMAN_ERROR", err.Error())
 		return
@@ -426,9 +426,9 @@ func handleStackDelete(w http.ResponseWriter, r *http.Request) {
 	for _, c := range projectContainers {
 		id := c.ID
 		if c.State == "running" {
-			_ = podman.ContainerStop(context.Background(), id, dockerctr.StopOptions{})
+			_ = podman.ContainerStop(podman.WithCtx(r.Context()), id, dockerctr.StopOptions{})
 		}
-		_ = podman.ContainerRemove(context.Background(), id, dockerctr.RemoveOptions{})
+		_ = podman.ContainerRemove(podman.WithCtx(r.Context()), id, dockerctr.RemoveOptions{})
 		supervisor.ForgetContainer(id)
 	}
 

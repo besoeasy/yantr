@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"core/apps"
 	"core/compose"
 	"core/podman"
@@ -18,12 +17,12 @@ import (
 )
 
 func handleImages(w http.ResponseWriter, r *http.Request) {
-	images, err := podman.ImageList(context.Background(), dockerimage.ListOptions{})
+	images, err := podman.ImageList(podman.WithCtx(r.Context()), dockerimage.ListOptions{})
 	if err != nil {
 		jsonErr(w, 500, "IMAGES_FETCH_FAILED", err.Error())
 		return
 	}
-	ctrs, _ := podman.ContainerList(context.Background(), dockerctr.ListOptions{All: true})
+	ctrs, _ := podman.ContainerList(podman.WithCtx(r.Context()), dockerctr.ListOptions{All: true})
 	usedIDs := map[string]bool{}
 	for _, c := range ctrs {
 		usedIDs[c.ImageID] = true
@@ -78,12 +77,12 @@ func handleImages(w http.ResponseWriter, r *http.Request) {
 
 func handleImageDelete(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
-	info, _, err := podman.ImageInspectWithRaw(context.Background(), id)
+	info, _, err := podman.ImageInspectWithRaw(podman.WithCtx(r.Context()), id)
 	if err != nil {
 		jsonErr(w, 404, "IMAGE_NOT_FOUND", "Image not found")
 		return
 	}
-	if _, err := podman.ImageRemove(context.Background(), id, dockerimage.RemoveOptions{PruneChildren: true}); err != nil {
+	if _, err := podman.ImageRemove(podman.WithCtx(r.Context()), id, dockerimage.RemoveOptions{PruneChildren: true}); err != nil {
 		jsonErr(w, 500, "IMAGE_REMOVE_FAILED", err.Error())
 		return
 	}
@@ -159,7 +158,7 @@ func handleImageDetails(w http.ResponseWriter, r *http.Request) {
 
 	var result []imgDetail
 	for _, imgName := range imageNames {
-		info, _, err := podman.ImageInspectWithRaw(context.Background(), imgName)
+		info, _, err := podman.ImageInspectWithRaw(podman.WithCtx(r.Context()), imgName)
 		if err != nil {
 			continue
 		}

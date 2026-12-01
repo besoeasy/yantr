@@ -61,11 +61,23 @@ func init() {
 	}
 }
 
-// Background returns a context suitable for Podman API calls.
-func Background() context.Context {
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+// DefaultCallTimeout bounds one-shot Podman API calls. Do not use it for
+// streams (events, logs follow, stats stream) that must outlive a single request.
+const DefaultCallTimeout = 30 * time.Second
+
+// WithCtx returns a child context bounded by DefaultCallTimeout.
+// The cancel is discarded; the deadline still releases resources after the
+// timeout. Use it for one-shot Podman API calls where deferring cancel is
+// awkward; for long-lived streams use the caller's context directly.
+func WithCtx(parent context.Context) context.Context {
+	ctx, cancel := context.WithTimeout(parent, DefaultCallTimeout)
 	_ = cancel
 	return ctx
+}
+
+// Background returns a context suitable for one-shot Podman API calls.
+func Background() context.Context {
+	return WithCtx(context.Background())
 }
 
 var warnHostSocketOnce sync.Once
