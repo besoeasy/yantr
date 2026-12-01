@@ -1,13 +1,14 @@
 package main
 
 import (
-	"bytes"
+	"compress/gzip"
 	"core/podman"
 	"core/shared"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 	"net/http"
-	"os/exec"
 	"strings"
 	"time"
 
@@ -159,22 +160,19 @@ func handleVolumeExport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	vols, err := podman.VolumeList(r.Context(), dockervol.ListOptions{})
+	shared.Log("info", fmt.Sprintf("[volume-export] starting backup export for volume '%s'", name))
+
+	resp, err := podman.LibpodDo(r.Context(), http.MethodGet, "/libpod/volumes/"+name+"/export", nil)
 	if err != nil {
-		jsonErr(w, 500, "PODMAN_ERROR", err.Error())
-		return
-	}
-	found := false
-	for _, v := range vols.Volumes {
-		if v.Name == name {
-			found = true
-			break
+		var le *podman.LibpodResponseError
+		if errors.As(err, &le) && le.StatusCode == http.StatusNotFound {
+			jsonErr(w, 404, "VOLUME_NOT_FOUND", "Volume not found")
+			return
 		}
-	}
-	if !found {
-		jsonErr(w, 404, "VOLUME_NOT_FOUND", "Volume not found")
+		jsonErr(w, 500, "VOLUME_EXPORT_FAILED", err.Error())
 		return
 	}
+	defer resp.Body.Close()
 
 	timestamp := time.Now().Format("20060102-150405")
 	filename := fmt.Sprintf("%s-backup-%s.tar.gz", name, timestamp)
@@ -184,26 +182,15 @@ func handleVolumeExport(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
 	w.WriteHeader(http.StatusOK)
 
-	if f, ok := w.(http.Flusher); ok {
-		f.Flush()
-	}
-
-	shared.Log("info", fmt.Sprintf("[volume-export] starting backup export for volume '%s'", name))
-
-	// Run ephemeral container to tar and gzip the volume content
-	// Read-only mount (:ro) ensures the running app data is not modified
-	cmd := exec.CommandContext(r.Context(), "podman", "run", "--rm", "-v", name+":/volume_data:ro", "docker.io/library/alpine:latest", "tar", "czf", "-", "-C", "/volume_data", ".")
-	cmd.Stdout = w
-
-	var stderrBuf bytes.Buffer
-	cmd.Stderr = &stderrBuf
-
-	if err := cmd.Run(); err != nil {
+	gz := gzip.NewWriter(w)
+	_, copyErr := io.Copy(gz, resp.Body)
+	closeErr := gz.Close()
+	if copyErr != nil || closeErr != nil {
 		if r.Context().Err() != nil {
 			shared.Log("info", fmt.Sprintf("[volume-export] download cancelled by client for volume '%s'", name))
 			return
 		}
-		shared.Log("error", fmt.Sprintf("[volume-export] failed to export volume '%s': %v, stderr: %s", name, err, stderrBuf.String()))
+		shared.Log("error", fmt.Sprintf("[volume-export] failed to export volume '%s': copy=%v close=%v", name, copyErr, closeErr))
 		return
 	}
 
