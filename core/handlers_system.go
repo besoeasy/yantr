@@ -792,3 +792,20 @@ func handleSystemDiagnostics(w http.ResponseWriter, r *http.Request) {
 
 	jsonResp(w, 200, diag)
 }
+
+func handleSystemDf(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+	defer cancel()
+	resp, err := podman.LibpodDo(ctx, http.MethodGet, "/libpod/system/df", nil)
+	if err != nil {
+		jsonErr(w, 500, "SYSTEM_DF_FAILED", err.Error())
+		return
+	}
+	defer resp.Body.Close()
+	var df map[string]interface{}
+	if err := json.NewDecoder(resp.Body).Decode(&df); err != nil {
+		jsonErr(w, 500, "SYSTEM_DF_DECODE_FAILED", err.Error())
+		return
+	}
+	jsonResp(w, 200, map[string]interface{}{"success": true, "df": df})
+}
