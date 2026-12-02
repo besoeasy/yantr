@@ -36,7 +36,8 @@
       "openOverview": "Open running app",
       "installed": "Installed",
       "available": "Available",
-      "running": "Active ({count})"
+      "running": "Active ({count})",
+      "loadFailed": "Failed to load"
     },
     "dailyDeveloper": {
       "title": "Developer spotlight",

@@ -1,9 +1,8 @@
 <script>
-// Dashboard engine: two columns. The daily featured app is a poster on the
-// left — logo, name and its lead category on a tinted plate — and a reading
-// column on the right: description, tag pills, CTA. Below `md` the card is a
-// single dashboard column, so the two halves stack; the side-by-side form only
-// appears once the card itself spans two columns (AGENTS.md §8).
+// Dashboard engine: two columns. Editorial hero — one clear daily pick with
+// strong identity hierarchy, a single primary click target, and no duplicated
+// tag/status chrome. Below `md` the body stacks; side-by-side form appears
+// once the card spans two columns (AGENTS.md §8).
 export const meta = { cols: 2 };
 </script>
 <script setup>
@@ -77,6 +76,8 @@ const ctaLabel = computed(() => {
   return t("home.dailyAppCard.viewApp");
 });
 
+const visibleTags = computed(() => (dailyApp.value?.tags ?? []).slice(0, 3));
+
 function handleSelect(appId) {
   if (!appId) return;
   router.push(appDetail(appId));
@@ -95,122 +96,98 @@ function handleSelect(appId) {
       class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-amber-500/30 to-transparent dark:via-amber-500/40"
     ></div>
 
-    <div class="flex flex-1 flex-col gap-5">
-      <!-- Eyebrow row: title and status -->
-      <div class="flex w-full items-center justify-between gap-3">
-        <div class="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400">
-          <Sparkles class="h-3.5 w-3.5 text-amber-500" />
-          {{ t("home.dailyAppCard.featuredToday") }}
-        </div>
-
-        <div class="flex shrink-0 items-center gap-2">
-          <div
-            v-if="appState === 'running'"
-            class="flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-900/20 dark:text-emerald-400"
-          >
-            <span class="relative flex h-1.5 w-1.5">
-              <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
-              <span class="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
-            </span>
-            <span>{{ stateLabel }}</span>
-          </div>
-
-          <div
-            v-else-if="appState === 'installed'"
-            class="flex items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900/50 dark:text-zinc-400"
-          >
-            <span class="h-1.5 w-1.5 rounded-full bg-zinc-300 dark:bg-zinc-700"></span>
-            <span>{{ stateLabel }}</span>
-          </div>
-
-          <div
-            v-else
-            class="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-widest yantra-text-secondary"
-          >
-            <span class="h-1.5 w-1.5 rounded-full bg-zinc-300 dark:bg-zinc-700"></span>
-            <span>{{ stateLabel }}</span>
-          </div>
-        </div>
+    <div class="flex items-start justify-between gap-3">
+      <div class="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400">
+        <Sparkles class="h-3.5 w-3.5 text-amber-500" />
+        {{ t("home.dailyAppCard.featuredToday") }}
       </div>
 
-      <!-- Body: poster plate on the left, reading column on the right -->
-      <div class="grid flex-1 grid-cols-1 gap-5 md:grid-cols-2">
-        <!-- Poster: logo, name, lead category -->
-        <button
-          type="button"
-          @click="handleSelect(dailyApp.id)"
-          class="flex min-w-0 flex-col justify-center gap-5 rounded-2xl border border-amber-200 bg-amber-50/50 p-5 text-left transition-colors duration-200 hover:bg-amber-100 dark:border-amber-900/40 dark:bg-amber-900/20 dark:hover:bg-amber-900/30"
-        >
-          <div class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-amber-200 bg-white shadow-sm transition-transform duration-200 group-hover:scale-105 dark:border-amber-900/50 dark:bg-zinc-900">
+      <div
+        v-if="appState === 'running'"
+        class="flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[9px] font-semibold uppercase tracking-wider text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-900/20 dark:text-emerald-400"
+      >
+        <span class="relative flex h-1.5 w-1.5">
+          <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
+          <span class="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+        </span>
+        <span>{{ stateLabel }}</span>
+      </div>
+
+      <div
+        v-else-if="appState === 'installed'"
+        class="flex shrink-0 items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-[9px] font-semibold uppercase tracking-wider text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900/50 dark:text-zinc-400"
+      >
+        <span class="h-1.5 w-1.5 rounded-full bg-zinc-300 dark:bg-zinc-700"></span>
+        <span>{{ stateLabel }}</span>
+      </div>
+
+      <div
+        v-else
+        class="flex shrink-0 items-center gap-1.5 rounded-full border border-zinc-200 bg-transparent px-2.5 py-1 text-[9px] font-semibold uppercase tracking-wider yantra-text-secondary dark:border-zinc-800"
+      >
+        <span class="h-1.5 w-1.5 rounded-full bg-zinc-300 dark:bg-zinc-700"></span>
+        <span>{{ stateLabel }}</span>
+      </div>
+    </div>
+
+    <button
+      type="button"
+      class="mt-6 flex min-w-0 flex-1 flex-col text-left outline-none focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500"
+      :aria-label="`${dailyApp.name} — ${ctaLabel}`"
+      @click="handleSelect(dailyApp.id)"
+    >
+      <div class="flex min-w-0 flex-col gap-5 sm:flex-row sm:items-start">
+        <div class="relative shrink-0">
+          <div
+            aria-hidden="true"
+            class="absolute -inset-3 rounded-2xl bg-amber-50 dark:bg-amber-900/20"
+          ></div>
+          <div class="relative flex h-20 w-20 items-center justify-center overflow-hidden rounded-2xl border border-amber-200 bg-white shadow-sm transition-transform duration-200 group-hover:scale-105 dark:border-amber-900/50 dark:bg-zinc-900">
             <AppLogo
               :logo="dailyApp?.logo"
               :name="dailyApp?.name"
               :seed="dailyApp?.id || dailyApp?.name"
-              img-class="h-full w-full object-contain p-1.5"
-              icon-class="h-7 w-7 text-amber-600 dark:text-amber-400"
+              img-class="h-full w-full object-contain p-2"
+              icon-class="h-8 w-8 text-amber-600 dark:text-amber-400"
             />
           </div>
+        </div>
 
-          <div class="min-w-0">
-            <span class="block max-w-full truncate text-2xl font-bold leading-tight tracking-tight yantra-text-primary transition-opacity hover:opacity-70">
-              {{ dailyApp?.name }}
-            </span>
-
-            <div v-if="dailyApp?.tags?.length" class="mt-1 flex items-center gap-1.5 text-[11px] yantra-text-secondary">
-              <span class="truncate font-medium text-amber-700 dark:text-amber-400">
-                #{{ dailyApp.tags[0] }}
-              </span>
-              <span v-if="dailyApp.tags.length > 1" class="text-zinc-400 dark:text-zinc-600">
-                +{{ dailyApp.tags.length - 1 }}
-              </span>
-            </div>
-          </div>
-        </button>
-
-        <!-- Reading column: description, tags, CTA -->
-        <div class="flex min-w-0 flex-col gap-4">
-          <p class="line-clamp-3 text-sm leading-relaxed yantra-text-secondary">
-            {{ dailyApp?.short_description || dailyApp?.description || t('appCard.noDescription') }}
+        <div class="min-w-0 flex-1">
+          <h3 class="max-w-full truncate text-3xl font-bold leading-tight tracking-tight yantra-text-primary">
+            {{ dailyApp?.name }}
+          </h3>
+          <p class="mt-3 line-clamp-3 max-w-md text-sm leading-relaxed yantra-text-secondary">
+            {{ dailyApp?.short_description || dailyApp?.description || t("appCard.noDescription") }}
           </p>
 
-          <div v-if="dailyApp?.tags?.length" class="flex flex-wrap items-center gap-1.5">
+          <div v-if="visibleTags.length" class="mt-4 flex flex-wrap items-center gap-1.5">
             <span
-              v-for="tag in dailyApp.tags.slice(0, 3)"
+              v-for="tag in visibleTags"
               :key="tag"
-              class="rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-0.5 text-[10px] font-medium text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900/50 dark:text-zinc-400"
+              class="rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-[10px] font-medium text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900/50 dark:text-zinc-400"
             >
               {{ tag }}
             </span>
-            <span
-              v-if="dailyApp.tags.length > 3"
-              class="text-[10px] font-medium yantra-text-secondary"
-            >
-              +{{ dailyApp.tags.length - 3 }}
-            </span>
-          </div>
-
-          <div class="mt-auto pt-1">
-            <button
-              type="button"
-              @click="handleSelect(dailyApp.id)"
-              class="group/cta flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 text-[10px] font-bold uppercase tracking-widest text-amber-700 transition-colors duration-200 hover:bg-amber-100 dark:border-amber-900/50 dark:bg-amber-900/20 dark:text-amber-400 dark:hover:bg-amber-900/30 active:scale-[0.98]"
-            >
-              <span>{{ ctaLabel }}</span>
-              <ArrowUpRight :size="13" class="transition-transform duration-200 group-hover/cta:-translate-y-1 group-hover/cta:translate-x-1" />
-            </button>
           </div>
         </div>
       </div>
-    </div>
+
+      <div class="mt-6 flex items-center justify-end pt-1">
+        <span class="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-[10px] font-bold uppercase tracking-widest text-amber-700 transition-colors duration-200 dark:border-amber-900/50 dark:bg-amber-900/20 dark:text-amber-400">
+          <span>{{ ctaLabel }}</span>
+          <ArrowUpRight :size="13" class="transition-transform duration-200 group-hover:-translate-y-1 group-hover:translate-x-1" />
+        </span>
+      </div>
+    </button>
   </section>
 
-  <!-- Error State -->
   <div
     v-else-if="loadFailed"
     class="yantra-card yantra-card-min flex h-full w-full flex-col overflow-hidden border-red-200 p-7 text-left dark:border-red-900/50"
   >
     <div class="flex items-center gap-3">
-      <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-red-200 bg-red-50 dark:border-red-900/50 dark:bg-red-900/10">
+      <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-red-200 bg-red-50 dark:border-red-900/50 dark:bg-red-900/10">
         <AlertCircle class="h-4 w-4 text-red-600 dark:text-red-500" />
       </div>
       <h3 class="text-[10px] font-bold uppercase tracking-widest text-red-600 dark:text-red-400">
@@ -220,9 +197,9 @@ function handleSelect(appId) {
 
     <div class="mt-auto flex flex-col">
       <div class="text-[10px] font-semibold uppercase tracking-widest text-red-500 dark:text-red-400">
-        Failed to load
+        {{ t("home.dailyAppCard.loadFailed") }}
       </div>
-      <div class="mt-2 text-3xl font-black leading-[1.1] tracking-tighter text-red-950 yantra-text-primary">
+      <div class="mt-2 text-3xl font-black leading-[1.1] tracking-tighter text-red-950 dark:text-red-50">
         {{ t("common.error") }}
       </div>
     </div>
