@@ -2136,6 +2136,7 @@ input:where([type=button],[type=reset],[type=submit]){-webkit-appearance:button;
 .dark\:bg-amber-500\/10:is(.dark *){background-color:#f99c001a;}
 .dark\:bg-amber-500\/15:is(.dark *){background-color:#f99c0026;}
 .dark\:bg-amber-500\/20:is(.dark *){background-color:#f99c0033;}
+.dark\:bg-amber-900\/10:is(.dark *){background-color:#7b33061a;}
 .dark\:bg-amber-900\/20:is(.dark *){background-color:#7b330633;}
 .dark\:bg-black:is(.dark *){background-color:var(--color-black);}
 .dark\:bg-black\/95:is(.dark *){background-color:#000000f2;}
@@ -2309,6 +2310,7 @@ textarea:focus{border-color:#3b82f6;outline:none;box-shadow:0 0 0 4px #3b82f633;
 .dark\:bg-amber-500\/10:is(.dark *){background-color:color-mix(in oklab,var(--color-amber-500) 10%,transparent);}
 .dark\:bg-amber-500\/15:is(.dark *){background-color:color-mix(in oklab,var(--color-amber-500) 15%,transparent);}
 .dark\:bg-amber-500\/20:is(.dark *){background-color:color-mix(in oklab,var(--color-amber-500) 20%,transparent);}
+.dark\:bg-amber-900\/10:is(.dark *){background-color:color-mix(in oklab,var(--color-amber-900) 10%,transparent);}
 .dark\:bg-amber-900\/20:is(.dark *){background-color:color-mix(in oklab,var(--color-amber-900) 20%,transparent);}
 .dark\:bg-black\/95:is(.dark *){background-color:color-mix(in oklab,var(--color-black) 95%,transparent);}
 .dark\:bg-blue-500\/10:is(.dark *){background-color:color-mix(in oklab,var(--color-blue-500) 10%,transparent);}
