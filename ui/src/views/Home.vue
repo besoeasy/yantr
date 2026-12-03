@@ -171,9 +171,9 @@ onMounted(() => {
                Each group keeps its own header, which is now the only thing that
                separates Yantr apps from other containers. -->
           <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 grid-flow-dense anim-stagger">
-            <YantraContainersGrid v-if="yantrContainers.length > 0" :containers="yantrContainers" show-header />
+            <YantraContainersGrid v-if="yantrContainers.length > 0" :containers="yantrContainers" />
             <VolumeContainersGrid v-if="volumeContainers.length > 0" :containers="volumeContainers" show-header @stop-browser="stopBrowser" />
-            <OtherContainersGrid v-if="otherContainers.length > 0" :containers="otherContainers" show-header @select="viewContainerDetail" />
+            <OtherContainersGrid v-if="otherContainers.length > 0" :containers="otherContainers" @select="viewContainerDetail" />
 
             <component
               v-for="(widget, i) in widgets"
