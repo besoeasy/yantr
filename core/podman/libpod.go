@@ -3,10 +3,12 @@ package podman
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -22,13 +24,37 @@ func (e *LibpodResponseError) Error() string {
 	return fmt.Sprintf("libpod %s %s: %d: %s", e.Method, e.Path, e.StatusCode, strings.TrimSpace(e.Body))
 }
 
+var (
+	libpodAPIPrefix     string
+	libpodAPIPrefixOnce sync.Once
+)
+
+func libpodVersionedPath(path string) string {
+	if !strings.HasPrefix(path, "/") {
+		path = "/" + path
+	}
+	if !strings.HasPrefix(path, "/libpod/") {
+		return path
+	}
+	libpodAPIPrefixOnce.Do(func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		Client.NegotiateAPIVersion(ctx)
+		if v := Client.ClientVersion(); v != "" {
+			libpodAPIPrefix = "/v" + v
+		}
+	})
+	if libpodAPIPrefix == "" {
+		return path
+	}
+	return libpodAPIPrefix + path
+}
+
 // LibpodDo sends an HTTP request to the Podman libpod API over the unix socket.
 // The path should start with "/libpod/...". Callers are responsible for closing
 // the response body on success.
 func LibpodDo(ctx context.Context, method, path string, body io.Reader) (*http.Response, error) {
-	if !strings.HasPrefix(path, "/") {
-		path = "/" + path
-	}
+	path = libpodVersionedPath(path)
 	req, err := http.NewRequestWithContext(ctx, method, "http://d"+path, body)
 	if err != nil {
 		return nil, err
@@ -86,39 +112,27 @@ func LibpodContainerList(ctx context.Context, all bool) ([]LibpodListContainer, 
 }
 
 func LibpodContainerExists(ctx context.Context, name string) (bool, error) {
-	resp, err := libpodHTTPClient.Do(mustNewRequest(ctx, http.MethodGet, "http://d/libpod/containers/"+name+"/exists", nil))
+	resp, err := LibpodDo(ctx, http.MethodGet, "/libpod/containers/"+name+"/exists", nil)
 	if err != nil {
+		var le *LibpodResponseError
+		if errors.As(err, &le) && le.StatusCode == http.StatusNotFound {
+			return false, nil
+		}
 		return false, err
 	}
 	resp.Body.Close()
-	if resp.StatusCode == http.StatusNotFound {
-		return false, nil
-	}
-	if resp.StatusCode >= 400 {
-		return false, fmt.Errorf("libpod container exists: %s", resp.Status)
-	}
 	return true, nil
 }
 
 func LibpodImageExists(ctx context.Context, name string) (bool, error) {
-	resp, err := libpodHTTPClient.Do(mustNewRequest(ctx, http.MethodGet, "http://d/libpod/images/"+name+"/exists", nil))
+	resp, err := LibpodDo(ctx, http.MethodGet, "/libpod/images/"+name+"/exists", nil)
 	if err != nil {
+		var le *LibpodResponseError
+		if errors.As(err, &le) && le.StatusCode == http.StatusNotFound {
+			return false, nil
+		}
 		return false, err
 	}
 	resp.Body.Close()
-	if resp.StatusCode == http.StatusNotFound {
-		return false, nil
-	}
-	if resp.StatusCode >= 400 {
-		return false, fmt.Errorf("libpod image exists: %s", resp.Status)
-	}
 	return true, nil
-}
-
-func mustNewRequest(ctx context.Context, method, url string, body io.Reader) *http.Request {
-	req, err := http.NewRequestWithContext(ctx, method, url, body)
-	if err != nil {
-		panic(err)
-	}
-	return req
 }
