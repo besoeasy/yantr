@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 1000 1000" role="img" aria-label="Fedimint Card 4.0 Till logo">
+  <defs>
+    <clipPath id="body">
+      <rect x="220" y="360" width="560" height="430"/>
+    </clipPath>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1000" height="1000" fill="#000000"/>
+
+  <!-- Payment card (inserted) -->
+  <rect x="340" y="170" width="320" height="250" fill="none" stroke="#FFFFFF" stroke-width="24"/>
+  <!-- Card chip -->
+  <rect x="385" y="235" width="70" height="55" fill="none" stroke="#FFFFFF" stroke-width="10"/>
+  <line x1="420" y1="235" x2="420" y2="290" stroke="#FFFFFF" stroke-width="6"/>
+  <line x1="385" y1="262" x2="455" y2="262" stroke="#FFFFFF" stroke-width="6"/>
+  <!-- Card stripe/detail -->
+  <rect x="500" y="245" width="110" height="10" fill="#FFFFFF" opacity="0.35"/>
+  <rect x="500" y="270" width="80" height="10" fill="#FFFFFF" opacity="0.2"/>
+  <!-- Card signal / contactless marks (sharp/angular) -->
+  <polyline points="585,360 610,335 585,310" fill="none" stroke="#FFFFFF" stroke-width="10" opacity="0.5"/>
+  <polyline points="615,375 655,335 615,295" fill="none" stroke="#FFFFFF" stroke-width="10" opacity="0.35"/>
+
+  <!-- Till / terminal body -->
+  <rect x="220" y="360" width="560" height="430" fill="#FFFFFF"/>
+  <g clip-path="url(#body)">
+    <!-- Screen recess -->
+    <rect x="280" y="420" width="300" height="160" fill="#000000"/>
+    <!-- Screen content: amount -->
+    <rect x="320" y="465" width="28" height="28" fill="#FFFFFF" opacity="0.35"/>
+    <rect x="358" y="465" width="28" height="28" fill="#FFFFFF" opacity="0.35"/>
+    <rect x="320" y="515" width="120" height="20" fill="#FFFFFF"/>
+    <rect x="320" y="545" width="70" height="10" fill="#FFFFFF" opacity="0.35"/>
+
+    <!-- Lightning / payment confirmed mark on screen -->
+    <polygon points="510,455 485,510 505,510 490,555 535,495 512,495" fill="#FFFFFF"/>
+
+    <!-- Keypad -->
+    <rect x="630" y="430" width="44" height="34" fill="#000000" opacity="0.18"/>
+    <rect x="684" y="430" width="44" height="34" fill="#000000" opacity="0.18"/>
+    <rect x="630" y="476" width="44" height="34" fill="#000000" opacity="0.18"/>
+    <rect x="684" y="476" width="44" height="34" fill="#000000" opacity="0.18"/>
+    <rect x="630" y="522" width="44" height="34" fill="#000000" opacity="0.18"/>
+    <rect x="684" y="522" width="44" height="34" fill="#000000" opacity="0.18"/>
+
+    <!-- Receipt slot -->
+    <rect x="340" y="640" width="320" height="16" fill="#000000" opacity="0.25"/>
+    <!-- Receipt paper peeking out -->
+    <rect x="400" y="640" width="200" height="70" fill="#000000" opacity="0.10"/>
+    <rect x="400" y="656" width="200" height="130" fill="none" stroke="#000000" stroke-width="6" opacity="0.15"/>
+    <line x1="430" y1="690" x2="570" y2="690" stroke="#000000" stroke-width="6" opacity="0.15"/>
+    <line x1="430" y1="715" x2="540" y2="715" stroke="#000000" stroke-width="6" opacity="0.15"/>
+
+    <!-- Base foot details -->
+    <rect x="280" y="760" width="80" height="30" fill="#000000" opacity="0.12"/>
+    <rect x="640" y="760" width="80" height="30" fill="#000000" opacity="0.12"/>
+  </g>
+
+  <!-- Body outline -->
+  <rect x="220" y="360" width="560" height="430" fill="none" stroke="#FFFFFF" stroke-width="10"/>
+
+  <!-- Card slot opening on top of body -->
+  <rect x="320" y="346" width="360" height="28" fill="#000000"/>
+  <rect x="320" y="346" width="360" height="28" fill="none" stroke="#FFFFFF" stroke-width="6"/>
+
+  <!-- Bottom base shadow line -->
+  <line x1="260" y1="820" x2="740" y2="820" stroke="#FFFFFF" stroke-width="10" opacity="0.25"/>
+</svg>
