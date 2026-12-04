@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 1000 1000" role="img" aria-label="FCaptcha logo">
+  <!-- Background -->
+  <rect width="1000" height="1000" fill="#000000"/>
+
+  <!-- Shield -->
+  <polygon points="500,190 760,290 760,520 500,800 240,520 240,290" fill="none" stroke="#FFFFFF" stroke-width="32" stroke-linejoin="miter"/>
+
+  <!-- Inner shield line -->
+  <polygon points="500,270 690,350 690,520 500,720 310,520 310,350" fill="none" stroke="#FFFFFF" stroke-width="10" opacity="0.35" stroke-linejoin="miter"/>
+
+  <!-- Checkmark -->
+  <polyline points="380,490 470,590 650,390" fill="none" stroke="#FFFFFF" stroke-width="40" stroke-linejoin="miter"/>
+
+  <!-- CAPTCHA dot grid hint (top-right, subtle) -->
+  <rect x="640" y="560" width="20" height="20" fill="#FFFFFF" opacity="0.35"/>
+  <rect x="670" y="560" width="20" height="20" fill="#FFFFFF" opacity="0.35"/>
+  <rect x="640" y="590" width="20" height="20" fill="#FFFFFF" opacity="0.35"/>
+  <rect x="670" y="590" width="20" height="20" fill="#FFFFFF" opacity="0.7"/>
+</svg>
