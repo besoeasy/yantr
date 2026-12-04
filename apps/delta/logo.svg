@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 1000 1000" role="img" aria-label="Delta logo">
+  <!-- Background -->
+  <rect width="1000" height="1000" fill="#000000"/>
+
+  <!-- Delta triangle -->
+  <polygon points="500,200 800,740 200,740" fill="none" stroke="#FFFFFF" stroke-width="36" stroke-linejoin="miter"/>
+
+  <!-- Inner trend line (finance/change) -->
+  <polyline points="330,630 440,530 545,585 690,410" fill="none" stroke="#FFFFFF" stroke-width="28" stroke-linejoin="miter"/>
+  <!-- Trend arrow head -->
+  <polyline points="610,410 690,410 690,490" fill="none" stroke="#FFFFFF" stroke-width="28" stroke-linejoin="miter"/>
+</svg>
