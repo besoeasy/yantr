@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 1000 1000" role="img" aria-label="Christian Pure Bible Search logo">
+  <!-- Background -->
+  <rect width="1000" height="1000" fill="#000000"/>
+
+  <!-- Open book (geometric) -->
+  <!-- Left page -->
+  <polygon points="220,340 500,290 500,640 220,700" fill="none" stroke="#FFFFFF" stroke-width="24" stroke-linejoin="miter"/>
+  <!-- Right page -->
+  <polygon points="780,340 500,290 500,640 780,700" fill="none" stroke="#FFFFFF" stroke-width="24" stroke-linejoin="miter"/>
+  <!-- Spine -->
+  <line x1="500" y1="290" x2="500" y2="640" stroke="#FFFFFF" stroke-width="24"/>
+
+  <!-- Page text lines (left) -->
+  <line x1="290" y1="420" x2="440" y2="395" stroke="#FFFFFF" stroke-width="16" opacity="0.45"/>
+  <line x1="290" y1="480" x2="440" y2="455" stroke="#FFFFFF" stroke-width="16" opacity="0.45"/>
+  <line x1="290" y1="540" x2="400" y2="520" stroke="#FFFFFF" stroke-width="16" opacity="0.45"/>
+
+  <!-- Page text lines (right) -->
+  <line x1="560" y1="395" x2="710" y2="420" stroke="#FFFFFF" stroke-width="16" opacity="0.45"/>
+  <line x1="560" y1="455" x2="710" y2="480" stroke="#FFFFFF" stroke-width="16" opacity="0.45"/>
+  <line x1="560" y1="515" x2="660" y2="532" stroke="#FFFFFF" stroke-width="16" opacity="0.45"/>
+
+  <!-- Center bookmark / verse marker -->
+  <rect x="470" y="260" width="60" height="140" fill="#FFFFFF"/>
+  <polygon points="470,400 500,440 530,400" fill="#FFFFFF"/>
+
+  <!-- Magnifying glass -->
+  <circle cx="640" cy="640" r="130" fill="#000000" stroke="#FFFFFF" stroke-width="28"/>
+  <circle cx="640" cy="640" r="80" fill="none" stroke="#FFFFFF" stroke-width="10" opacity="0.35"/>
+  <!-- Handle -->
+  <line x1="732" y1="732" x2="835" y2="835" stroke="#FFFFFF" stroke-width="40"/>
+</svg>
