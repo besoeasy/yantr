@@ -1,12 +1,45 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 1000 1000" role="img" aria-label="Delta logo">
+  <defs>
+    <clipPath id="tri">
+      <polygon points="500,190 810,750 190,750"/>
+    </clipPath>
+  </defs>
+
   <!-- Background -->
   <rect width="1000" height="1000" fill="#000000"/>
 
-  <!-- Delta triangle -->
-  <polygon points="500,200 800,740 200,740" fill="none" stroke="#FFFFFF" stroke-width="36" stroke-linejoin="miter"/>
+  <!-- Chart grid inside triangle -->
+  <g clip-path="url(#tri)">
+    <line x1="190" y1="650" x2="810" y2="650" stroke="#FFFFFF" stroke-width="6" opacity="0.10"/>
+    <line x1="190" y1="570" x2="810" y2="570" stroke="#FFFFFF" stroke-width="6" opacity="0.10"/>
+    <line x1="190" y1="490" x2="810" y2="490" stroke="#FFFFFF" stroke-width="6" opacity="0.10"/>
+    <line x1="190" y1="410" x2="810" y2="410" stroke="#FFFFFF" stroke-width="6" opacity="0.10"/>
+    <line x1="190" y1="330" x2="810" y2="330" stroke="#FFFFFF" stroke-width="6" opacity="0.10"/>
+    <!-- Vertical grid -->
+    <line x1="340" y1="190" x2="340" y2="750" stroke="#FFFFFF" stroke-width="6" opacity="0.07"/>
+    <line x1="420" y1="190" x2="420" y2="750" stroke="#FFFFFF" stroke-width="6" opacity="0.07"/>
+    <line x1="500" y1="190" x2="500" y2="750" stroke="#FFFFFF" stroke-width="6" opacity="0.07"/>
+    <line x1="580" y1="190" x2="580" y2="750" stroke="#FFFFFF" stroke-width="6" opacity="0.07"/>
+    <line x1="660" y1="190" x2="660" y2="750" stroke="#FFFFFF" stroke-width="6" opacity="0.07"/>
 
-  <!-- Inner trend line (finance/change) -->
-  <polyline points="330,630 440,530 545,585 690,410" fill="none" stroke="#FFFFFF" stroke-width="28" stroke-linejoin="miter"/>
-  <!-- Trend arrow head -->
-  <polyline points="610,410 690,410 690,490" fill="none" stroke="#FFFFFF" stroke-width="28" stroke-linejoin="miter"/>
+    <!-- Area under trend (subtle) -->
+    <polygon points="300,750 300,640 430,540 540,590 700,390 700,750" fill="#FFFFFF" opacity="0.06"/>
+  </g>
+
+  <!-- Delta triangle -->
+  <polygon points="500,190 810,750 190,750" fill="none" stroke="#FFFFFF" stroke-width="34" stroke-linejoin="miter"/>
+
+  <!-- Inner structural line (delta inset) -->
+  <polygon points="500,340 670,700 330,700" fill="none" stroke="#FFFFFF" stroke-width="6" opacity="0.18" stroke-linejoin="miter"/>
+
+  <!-- Trend line -->
+  <polyline points="310,640 430,535 540,590 700,395" fill="none" stroke="#FFFFFF" stroke-width="30" stroke-linejoin="miter"/>
+  <!-- Arrow head -->
+  <polyline points="618,395 700,395 700,477" fill="none" stroke="#FFFFFF" stroke-width="30" stroke-linejoin="miter"/>
+
+  <!-- Baseline ticks -->
+  <rect x="300" y="750" width="10" height="40" fill="#FFFFFF" opacity="0.35"/>
+  <rect x="430" y="750" width="10" height="40" fill="#FFFFFF" opacity="0.35"/>
+  <rect x="540" y="750" width="10" height="40" fill="#FFFFFF" opacity="0.35"/>
+  <rect x="700" y="750" width="10" height="40" fill="#FFFFFF" opacity="0.35"/>
 </svg>

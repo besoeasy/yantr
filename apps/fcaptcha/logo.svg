@@ -1,19 +1,58 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 1000 1000" role="img" aria-label="FCaptcha logo">
+  <defs>
+    <clipPath id="shield-clip">
+      <polygon points="500,150 790,270 790,540 500,840 210,540 210,270"/>
+    </clipPath>
+  </defs>
+
   <!-- Background -->
   <rect width="1000" height="1000" fill="#000000"/>
 
-  <!-- Shield -->
-  <polygon points="500,190 760,290 760,520 500,800 240,520 240,290" fill="none" stroke="#FFFFFF" stroke-width="32" stroke-linejoin="miter"/>
+  <!-- Shield body -->
+  <g clip-path="url(#shield-clip)">
+    <polygon points="500,150 790,270 790,540 500,840 210,540 210,270" fill="#FFFFFF"/>
 
-  <!-- Inner shield line -->
-  <polygon points="500,270 690,350 690,520 500,720 310,520 310,350" fill="none" stroke="#FFFFFF" stroke-width="10" opacity="0.35" stroke-linejoin="miter"/>
+    <!-- Scan lines (cut out) to evoke captcha/scanning -->
+    <rect x="210" y="300" width="580" height="14" fill="#000000" opacity="0.12"/>
+    <rect x="210" y="340" width="580" height="14" fill="#000000" opacity="0.12"/>
+    <rect x="210" y="380" width="580" height="14" fill="#000000" opacity="0.12"/>
+    <rect x="210" y="420" width="580" height="14" fill="#000000" opacity="0.12"/>
+    <rect x="210" y="460" width="580" height="14" fill="#000000" opacity="0.12"/>
+    <rect x="210" y="500" width="580" height="14" fill="#000000" opacity="0.12"/>
+    <rect x="210" y="540" width="580" height="14" fill="#000000" opacity="0.12"/>
+    <rect x="210" y="580" width="580" height="14" fill="#000000" opacity="0.12"/>
+    <rect x="210" y="620" width="580" height="14" fill="#000000" opacity="0.12"/>
+    <rect x="210" y="660" width="580" height="14" fill="#000000" opacity="0.12"/>
+    <rect x="210" y="700" width="580" height="14" fill="#000000" opacity="0.12"/>
 
-  <!-- Checkmark -->
-  <polyline points="380,490 470,590 650,390" fill="none" stroke="#FFFFFF" stroke-width="40" stroke-linejoin="miter"/>
+    <!-- Vertical split facet (subtle depth) -->
+    <polygon points="500,150 500,840 790,540 790,270" fill="#000000" opacity="0.06"/>
 
-  <!-- CAPTCHA dot grid hint (top-right, subtle) -->
-  <rect x="640" y="560" width="20" height="20" fill="#FFFFFF" opacity="0.35"/>
-  <rect x="670" y="560" width="20" height="20" fill="#FFFFFF" opacity="0.35"/>
-  <rect x="640" y="590" width="20" height="20" fill="#FFFFFF" opacity="0.35"/>
-  <rect x="670" y="590" width="20" height="20" fill="#FFFFFF" opacity="0.7"/>
+    <!-- Central verification block (cutout frame) -->
+    <polygon points="500,310 660,375 660,545 500,700 340,545 340,375" fill="#000000"/>
+
+    <!-- Inner checkmark (white on black cutout) -->
+    <polyline points="410,505 475,575 610,420" fill="none" stroke="#FFFFFF" stroke-width="38" stroke-linejoin="miter"/>
+
+    <!-- Fingerprint / signal bars on right side of inner block -->
+    <rect x="575" y="560" width="52" height="8" fill="#FFFFFF" opacity="0.35"/>
+    <rect x="575" y="580" width="38" height="8" fill="#FFFFFF" opacity="0.35"/>
+    <rect x="575" y="600" width="24" height="8" fill="#FFFFFF" opacity="0.35"/>
+
+    <!-- Corner brackets (detection/capture marks) -->
+    <!-- top-left -->
+    <polyline points="310,365 310,320 355,320" fill="none" stroke="#FFFFFF" stroke-width="10" opacity="0.5"/>
+    <!-- top-right -->
+    <polyline points="645,320 690,320 690,365" fill="none" stroke="#FFFFFF" stroke-width="10" opacity="0.5"/>
+    <!-- bottom-left -->
+    <polyline points="310,555 310,600 355,620" fill="none" stroke="#FFFFFF" stroke-width="10" opacity="0.5"/>
+    <!-- bottom-right -->
+    <polyline points="645,620 690,600 690,555" fill="none" stroke="#FFFFFF" stroke-width="10" opacity="0.5"/>
+  </g>
+
+  <!-- Outer shield border (crisp edge) -->
+  <polygon points="500,150 790,270 790,540 500,840 210,540 210,270" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linejoin="miter"/>
+
+  <!-- Small top accent notch (signal) -->
+  <rect x="484" y="120" width="32" height="60" fill="#FFFFFF"/>
 </svg>

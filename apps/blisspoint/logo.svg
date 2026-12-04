@@ -1,36 +1,60 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 1000 1000" role="img" aria-label="Blisspoint logo">
+  <defs>
+    <clipPath id="ring-outer">
+      <circle cx="500" cy="540" r="250"/>
+    </clipPath>
+    <clipPath id="ring-inner">
+      <circle cx="500" cy="540" r="170"/>
+    </clipPath>
+    <mask id="ring-mask">
+      <rect width="1000" height="1000" fill="black"/>
+      <circle cx="500" cy="540" r="250" fill="white"/>
+      <circle cx="500" cy="540" r="170" fill="black"/>
+    </mask>
+  </defs>
+
   <!-- Background -->
   <rect width="1000" height="1000" fill="#000000"/>
 
-  <!-- Heat marks (minimal, geometric) -->
-  <rect x="352" y="220" width="36" height="120" fill="#FFFFFF"/>
-  <rect x="482" y="180" width="36" height="160" fill="#FFFFFF"/>
-  <rect x="612" y="220" width="36" height="120" fill="#FFFFFF"/>
+  <!-- Heat fins rising from the mark -->
+  <rect x="350" y="170" width="40" height="140" fill="#FFFFFF"/>
+  <rect x="430" y="130" width="40" height="180" fill="#FFFFFF"/>
+  <rect x="530" y="130" width="40" height="180" fill="#FFFFFF"/>
+  <rect x="610" y="170" width="40" height="140" fill="#FFFFFF"/>
+  <!-- Fin connectors -->
+  <rect x="350" y="290" width="300" height="24" fill="#FFFFFF"/>
 
-  <!-- Heatsink / device block (outline) -->
-  <rect x="260" y="400" width="480" height="260" fill="none" stroke="#FFFFFF" stroke-width="28"/>
-  <!-- Fin base line -->
-  <line x1="260" y1="400" x2="740" y2="400" stroke="#FFFFFF" stroke-width="28"/>
-  <!-- Vertical fins -->
-  <line x1="380" y1="340" x2="380" y2="400" stroke="#FFFFFF" stroke-width="28"/>
-  <line x1="500" y1="320" x2="500" y2="400" stroke="#FFFFFF" stroke-width="28"/>
-  <line x1="620" y1="340" x2="620" y2="400" stroke="#FFFFFF" stroke-width="28"/>
+  <!-- Outer target ring -->
+  <circle cx="500" cy="540" r="250" fill="none" stroke="#FFFFFF" stroke-width="36"/>
+  <!-- Inner target ring -->
+  <circle cx="500" cy="540" r="150" fill="none" stroke="#FFFFFF" stroke-width="20"/>
 
-  <!-- Slider track -->
-  <line x1="340" y1="585" x2="660" y2="585" stroke="#FFFFFF" stroke-width="20" opacity="0.35"/>
-  <line x1="340" y1="585" x2="540" y2="585" stroke="#FFFFFF" stroke-width="20"/>
-  <rect x="526" y="571" width="28" height="28" fill="#FFFFFF"/>
+  <!-- Crosshair lines -->
+  <line x1="500" y1="250" x2="500" y2="330" stroke="#FFFFFF" stroke-width="20"/>
+  <line x1="500" y1="750" x2="500" y2="830" stroke="#FFFFFF" stroke-width="20"/>
+  <line x1="210" y1="540" x2="290" y2="540" stroke="#FFFFFF" stroke-width="20"/>
+  <line x1="710" y1="540" x2="790" y2="540" stroke="#FFFFFF" stroke-width="20"/>
 
-  <!-- Bliss point target mark -->
-  <circle cx="575" cy="500" r="78" fill="none" stroke="#FFFFFF" stroke-width="20"/>
-  <circle cx="575" cy="500" r="18" fill="#FFFFFF"/>
-  <!-- Crosshair ticks -->
-  <line x1="575" y1="400" x2="575" y2="432" stroke="#FFFFFF" stroke-width="16"/>
-  <line x1="575" y1="568" x2="575" y2="600" stroke="#000000" stroke-width="16"/>
-  <line x1="475" y1="500" x2="507" y2="500" stroke="#FFFFFF" stroke-width="16"/>
-  <line x1="643" y1="500" x2="675" y2="500" stroke="#FFFFFF" stroke-width="16"/>
+  <!-- Diagonal tick marks (dial feel) -->
+  <line x1="323" y1="363" x2="352" y2="392" stroke="#FFFFFF" stroke-width="14"/>
+  <line x1="677" y1="363" x2="648" y2="392" stroke="#FFFFFF" stroke-width="14"/>
+  <line x1="323" y1="717" x2="352" y2="688" stroke="#FFFFFF" stroke-width="14"/>
+  <line x1="677" y1="717" x2="648" y2="688" stroke="#FFFFFF" stroke-width="14"/>
 
-  <!-- Status dots (squares for sharp language) -->
-  <rect x="333" y="473" width="24" height="24" fill="#FFFFFF"/>
-  <rect x="373" y="473" width="24" height="24" fill="#FFFFFF" opacity="0.35"/>
+  <!-- Slider/control line across the ring -->
+  <line x1="250" y1="620" x2="750" y2="620" stroke="#000000" stroke-width="56"/>
+  <line x1="290" y1="620" x2="710" y2="620" stroke="#FFFFFF" stroke-width="16" opacity="0.35"/>
+  <line x1="290" y1="620" x2="560" y2="620" stroke="#FFFFFF" stroke-width="16"/>
+  <!-- Slider knob -->
+  <rect x="544" y="600" width="40" height="40" fill="#FFFFFF"/>
+
+  <!-- Center bliss point -->
+  <rect x="468" y="508" width="64" height="64" fill="#FFFFFF"/>
+  <rect x="488" y="528" width="24" height="24" fill="#000000"/>
+
+  <!-- Min/max micro labels as geometric marks -->
+  <rect x="270" y="640" width="20" height="20" fill="#FFFFFF" opacity="0.35"/>
+  <rect x="710" y="640" width="20" height="20" fill="#FFFFFF" opacity="0.35"/>
+  <rect x="730" y="640" width="20" height="20" fill="#FFFFFF" opacity="0.35"/>
+  <rect x="750" y="640" width="20" height="20" fill="#FFFFFF" opacity="0.35"/>
 </svg>

@@ -2,19 +2,42 @@
   <!-- Background -->
   <rect width="1000" height="1000" fill="#000000"/>
 
-  <!-- Drive body -->
-  <rect x="200" y="300" width="600" height="400" fill="none" stroke="#FFFFFF" stroke-width="28"/>
+  <!-- Device body -->
+  <rect x="170" y="260" width="660" height="480" fill="none" stroke="#FFFFFF" stroke-width="28"/>
+  <!-- Inner bezel -->
+  <rect x="210" y="300" width="580" height="400" fill="none" stroke="#FFFFFF" stroke-width="6" opacity="0.25"/>
 
-  <!-- Disk / platter -->
-  <circle cx="430" cy="500" r="130" fill="none" stroke="#FFFFFF" stroke-width="24"/>
-  <circle cx="430" cy="500" r="38" fill="none" stroke="#FFFFFF" stroke-width="18"/>
-  <rect x="418" y="488" width="24" height="24" fill="#FFFFFF"/>
+  <!-- Divider between drive and panel -->
+  <line x1="560" y1="300" x2="560" y2="700" stroke="#FFFFFF" stroke-width="10" opacity="0.25"/>
 
-  <!-- Panel slots -->
-  <rect x="620" y="390" width="120" height="28" fill="#FFFFFF"/>
-  <rect x="620" y="450" width="120" height="28" fill="#FFFFFF" opacity="0.45"/>
-  <rect x="620" y="510" width="120" height="28" fill="#FFFFFF" opacity="0.45"/>
+  <!-- Disk / platter (storage side) -->
+  <circle cx="385" cy="500" r="145" fill="none" stroke="#FFFFFF" stroke-width="24"/>
+  <circle cx="385" cy="500" r="105" fill="none" stroke="#FFFFFF" stroke-width="6" opacity="0.25"/>
+  <circle cx="385" cy="500" r="42" fill="none" stroke="#FFFFFF" stroke-width="16"/>
+  <rect x="373" y="488" width="24" height="24" fill="#FFFFFF"/>
 
-  <!-- Status indicator -->
-  <rect x="700" y="600" width="40" height="40" fill="#FFFFFF"/>
+  <!-- Upload arrow inside platter (cloud drive) -->
+  <line x1="385" y1="430" x2="385" y2="385" stroke="#FFFFFF" stroke-width="10" opacity="0.5"/>
+  <polyline points="365,405 385,385 405,405" fill="none" stroke="#FFFFFF" stroke-width="10" opacity="0.5"/>
+
+  <!-- Panel side (UI/list) -->
+  <!-- Panel header bar -->
+  <rect x="600" y="350" width="150" height="24" fill="#FFFFFF"/>
+  <!-- File rows -->
+  <rect x="600" y="410" width="150" height="10" fill="#FFFFFF" opacity="0.25"/>
+  <rect x="600" y="440" width="120" height="10" fill="#FFFFFF" opacity="0.25"/>
+  <rect x="600" y="490" width="150" height="10" fill="#FFFFFF" opacity="0.25"/>
+  <rect x="600" y="520" width="90" height="10" fill="#FFFFFF" opacity="0.25"/>
+  <rect x="600" y="570" width="150" height="10" fill="#FFFFFF" opacity="0.25"/>
+  <rect x="600" y="600" width="110" height="10" fill="#FFFFFF" opacity="0.25"/>
+
+  <!-- Status indicators -->
+  <rect x="600" y="650" width="28" height="28" fill="#FFFFFF"/>
+  <rect x="642" y="650" width="28" height="28" fill="#FFFFFF" opacity="0.35"/>
+  <rect x="722" y="650" width="28" height="28" fill="#FFFFFF" opacity="0.15"/>
+
+  <!-- Vent/detail lines on bottom -->
+  <line x1="210" y1="770" x2="320" y2="770" stroke="#FFFFFF" stroke-width="8" opacity="0.2"/>
+  <line x1="340" y1="770" x2="450" y2="770" stroke="#FFFFFF" stroke-width="8" opacity="0.2"/>
+  <line x1="470" y1="770" x2="580" y2="770" stroke="#FFFFFF" stroke-width="8" opacity="0.2"/>
 </svg>
