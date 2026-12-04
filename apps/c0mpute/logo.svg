@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 1000 1000" role="img" aria-label="c0mpute logo">
+  <!-- Background -->
+  <rect width="1000" height="1000" fill="#000000"/>
+
+  <!-- Connection lines -->
+  <line x1="340" y1="340" x2="430" y2="430" stroke="#FFFFFF" stroke-width="24"/>
+  <line x1="660" y1="340" x2="570" y2="430" stroke="#FFFFFF" stroke-width="24"/>
+  <line x1="340" y1="660" x2="430" y2="570" stroke="#FFFFFF" stroke-width="24"/>
+  <line x1="660" y1="660" x2="570" y2="570" stroke="#FFFFFF" stroke-width="24"/>
+
+  <!-- Outer nodes -->
+  <rect x="260" y="260" width="120" height="120" fill="none" stroke="#FFFFFF" stroke-width="24"/>
+  <rect x="620" y="260" width="120" height="120" fill="none" stroke="#FFFFFF" stroke-width="24"/>
+  <rect x="260" y="620" width="120" height="120" fill="none" stroke="#FFFFFF" stroke-width="24"/>
+  <rect x="620" y="620" width="120" height="120" fill="none" stroke="#FFFFFF" stroke-width="24"/>
+
+  <!-- Center node (the "0" / core compute) -->
+  <rect x="410" y="410" width="180" height="180" fill="#FFFFFF"/>
+  <rect x="455" y="455" width="90" height="90" fill="#000000"/>
+
+  <!-- Horizontal/vertical axis connectors (compute grid feel) -->
+  <line x1="320" y1="500" x2="410" y2="500" stroke="#FFFFFF" stroke-width="24"/>
+  <line x1="590" y1="500" x2="680" y2="500" stroke="#FFFFFF" stroke-width="24"/>
+  <line x1="500" y1="320" x2="500" y2="410" stroke="#FFFFFF" stroke-width="24"/>
+  <line x1="500" y1="590" x2="500" y2="680" stroke="#FFFFFF" stroke-width="24"/>
+
+  <!-- Axis terminal nodes -->
+  <rect x="260" y="470" width="60" height="60" fill="#FFFFFF"/>
+  <rect x="680" y="470" width="60" height="60" fill="#FFFFFF"/>
+  <rect x="470" y="260" width="60" height="60" fill="#FFFFFF"/>
+  <rect x="470" y="680" width="60" height="60" fill="#FFFFFF"/>
+</svg>
