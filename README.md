@@ -20,7 +20,7 @@ curl -fsSL https://yantr.org/install.sh | bash
 [![Rootless](https://img.shields.io/badge/Security-100%25%20Rootless-emerald?style=flat-square)](https://yantr.org)
 [![Daemonless](https://img.shields.io/badge/Architecture-Daemonless-blueviolet?style=flat-square)](https://yantr.org)
 [![Go](https://img.shields.io/badge/Go-1.25+-00ADD8?style=flat-square&logo=go&logoColor=white)](https://go.dev)
-[![License](https://img.shields.io/badge/License-PolyForm%20Noncommercial-blue?style=flat-square)](LICENSE)
+[![License](https://img.shields.io/badge/License-Apache--2.0-blue?style=flat-square)](LICENSE)
 [![Vue 3](https://img.shields.io/badge/Vue-3-42b883?style=flat-square&logo=vue.js&logoColor=white)](https://vuejs.org)
 [![Website](https://img.shields.io/badge/Website-yantr.org-5c6bc0?style=flat-square)](https://yantr.org)
 
@@ -152,14 +152,9 @@ Issues and bug reports belong on [GitHub](https://github.com/besoeasy/yantr/issu
 
 ## License
 
-Yantr is source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE).
+Yantr is licensed under the Apache License 2.0. See LICENSE and NOTICE.
 
-- Personal, hobby, and homelab use: yes
-- Study, change, and share the source under the same terms: yes
-- Schools, charities, and other noncommercial orgs: yes
-- Commercial use (sell it, host it as a paid product, run a business on it): no
-
-The source stays public. The short version is at the top of [`LICENSE`](LICENSE).
+The original developer is **Aman Singh**, also known as **Aman Singh Katal** ([besoeasy.com](https://besoeasy.com), [@besoeasy](https://github.com/besoeasy)).
 
 ---
 
