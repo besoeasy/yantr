@@ -16,12 +16,14 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
 
-	dockerevents "github.com/docker/docker/api/types/events"
+	dockertypes "github.com/docker/docker/api/types"
 	dockerctr "github.com/docker/docker/api/types/container"
+	dockerevents "github.com/docker/docker/api/types/events"
 	dockerfilters "github.com/docker/docker/api/types/filters"
 )
 
@@ -380,6 +382,78 @@ func handleGitHubStats(w http.ResponseWriter, r *http.Request) {
 	jsonResp(w, 200, map[string]interface{}{"success": true, "stats": stats})
 }
 
+// normalizeContainerIDs trims and deduplicates requested container IDs,
+// preserving first-seen order. Blank entries are dropped: an empty string
+// must never be treated as a match (see resolveAutoupdateProjects).
+func normalizeContainerIDs(requested []string) []string {
+	seen := map[string]bool{}
+	out := []string{}
+	for _, id := range requested {
+		id = strings.TrimSpace(id)
+		if id == "" || seen[id] {
+			continue
+		}
+		seen[id] = true
+		out = append(out, id)
+	}
+	return out
+}
+
+// resolveAutoupdateProjects maps requested container IDs to the Compose
+// projects they belong to. Matching is exact only: the sole caller
+// (StackView) always sends full IDs from the containers list, and Podman
+// returns full IDs, so a prefix fallback serves no caller — and a blank ID
+// prefix-matching every container turned {"containerIds":[""]} into
+// "update every stack". Only Compose-project containers are updatable;
+// standalone containers (e.g. the volume browser) have no project label and
+// are rebuilt from scratch on their next Start anyway. Requested IDs that
+// matched no container are returned as unmatched so the caller can say so
+// instead of silently ignoring them.
+func resolveAutoupdateProjects(ctrs []dockertypes.Container, requested []string) (projects map[string]bool, unmatched []string) {
+	projects = map[string]bool{}
+	unmatched = []string{}
+	ids := normalizeContainerIDs(requested)
+	idSet := map[string]bool{}
+	for _, id := range ids {
+		idSet[id] = true
+	}
+	matched := map[string]bool{}
+	for _, c := range ctrs {
+		if !idSet[c.ID] {
+			continue
+		}
+		matched[c.ID] = true
+		if project := compose.ComposeProjectLabel(c.Labels); project != "" {
+			projects[project] = true
+		}
+	}
+	for _, id := range ids {
+		if !matched[id] {
+			unmatched = append(unmatched, id)
+		}
+	}
+	return projects, unmatched
+}
+
+// projectUpdateFailure is one project's failed auto-update attempt. Stage
+// names the step that gave up: "locked", "compose-missing", "pull", or "up".
+type projectUpdateFailure struct {
+	Project string `json:"project"`
+	Stage   string `json:"stage"`
+	Error   string `json:"error"`
+}
+
+// autoupdateFailureSummary renders the one-line outcome reported on the job
+// and in the HTTP error body when any project failed.
+func autoupdateFailureSummary(updated, upToDate, recreated int, failures []projectUpdateFailure) string {
+	parts := make([]string, 0, len(failures))
+	for _, f := range failures {
+		parts = append(parts, fmt.Sprintf("%s (%s)", f.Project, f.Stage))
+	}
+	return fmt.Sprintf("auto-update failed for %d project(s) [%s]; %d updated, %d already up to date, %d recreated",
+		len(failures), strings.Join(parts, ", "), updated, upToDate, recreated)
+}
+
 func handleAutoupdateRun(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		ContainerIDs []string `json:"containerIds"`
@@ -387,53 +461,51 @@ func handleAutoupdateRun(w http.ResponseWriter, r *http.Request) {
 	if !parseJSON(w, r, &body) {
 		return
 	}
-	ctrs, _ := podman.ContainerList(podman.WithCtx(r.Context()), dockerctr.ListOptions{})
-	idSet := map[string]bool{}
-	for _, id := range body.ContainerIDs {
-		idSet[id] = true
+	if len(normalizeContainerIDs(body.ContainerIDs)) == 0 {
+		jsonErr(w, http.StatusBadRequest, "INVALID_CONTAINER_IDS", "containerIds must contain at least one container ID")
+		return
 	}
-
-	// Only containers belonging to a Compose project are updatable. Standalone
-	// containers (e.g. the volume browser) are filtered out of the container
-	// list, so they are never offered to the UI, and they are rebuilt from
-	// scratch on their next Start anyway — there is nothing to update here.
-	projectSet := map[string]bool{}
-
-	for _, c := range ctrs {
-		match := idSet[c.ID]
-		if !match {
-			for _, id := range body.ContainerIDs {
-				if strings.HasPrefix(c.ID, id) {
-					match = true
-					break
-				}
-			}
-		}
-		if !match {
-			continue
-		}
-		if project := compose.ComposeProjectLabel(c.Labels); project != "" {
-			projectSet[project] = true
-		}
+	ctrs, err := podman.ContainerList(podman.WithCtx(r.Context()), dockerctr.ListOptions{})
+	if err != nil {
+		jsonErr(w, http.StatusInternalServerError, "CONTAINER_LIST_FAILED", err.Error())
+		return
 	}
+	projectSet, unmatchedIDs := resolveAutoupdateProjects(ctrs, body.ContainerIDs)
 
 	if len(projectSet) == 0 {
-		jsonErr(w, 404, "CONTAINERS_NOT_RUNNING", "None of the provided container IDs are currently running")
+		jsonResp(w, http.StatusNotFound, map[string]interface{}{
+			"success":      false,
+			"code":         "CONTAINERS_NOT_RUNNING",
+			"message":      "None of the provided container IDs are currently running",
+			"error":        "None of the provided container IDs are currently running",
+			"unmatchedIds": unmatchedIDs,
+		})
+		return
+	}
+
+	// Fail fast when no compose provider exists, before creating a job that
+	// would only record per-project failures for the same root cause.
+	cmdName, cmdArgs, cmdErr := getComposeCommand()
+	if cmdErr != nil {
+		jsonErr(w, http.StatusInternalServerError, "COMPOSE_NOT_FOUND", cmdErr.Error())
 		return
 	}
 
 	var allStdout, allStderr strings.Builder
 	updatedCount := 0
+	upToDateCount := 0
+	recreatedCount := 0
+	failures := []projectUpdateFailure{}
 
 	job := globalJobs.Create("autoupdate", "system", "Auto-update containers")
 	job.SetProgress("Checking for updates...")
 
-	cmdName, cmdArgs, cmdErr := getComposeCommand()
+	sortedProjects := make([]string, 0, len(projectSet))
 	for projectID := range projectSet {
-		if cmdErr != nil {
-			allStderr.WriteString(fmt.Sprintf("[update] podman compose not available for %s: %v\n", projectID, cmdErr))
-			continue
-		}
+		sortedProjects = append(sortedProjects, projectID)
+	}
+	sort.Strings(sortedProjects)
+	for _, projectID := range sortedProjects {
 
 		// Per project, inside the loop: locking once around the whole loop would
 		// let one slow project's 30-minute `up -d` block every other project in
@@ -442,6 +514,7 @@ func handleAutoupdateRun(w http.ResponseWriter, r *http.Request) {
 		if !locked {
 			shared.Log("warn", fmt.Sprintf("[update] skipping %s: another operation in progress", projectID))
 			allStderr.WriteString(fmt.Sprintf("[update] skipped %s: another operation is already in progress\n", projectID))
+			failures = append(failures, projectUpdateFailure{Project: projectID, Stage: "locked", Error: "another operation is already in progress"})
 			continue
 		}
 
@@ -452,6 +525,7 @@ func handleAutoupdateRun(w http.ResponseWriter, r *http.Request) {
 
 		if _, statErr := os.Stat(ref.ComposePath); statErr != nil {
 			allStderr.WriteString(fmt.Sprintf("[update] compose.yml not found for %s\n", projectID))
+			failures = append(failures, projectUpdateFailure{Project: projectID, Stage: "compose-missing", Error: fmt.Sprintf("compose.yml not found for %s", projectID)})
 			release()
 			continue
 		}
@@ -478,6 +552,7 @@ func handleAutoupdateRun(w http.ResponseWriter, r *http.Request) {
 
 		if exitPull != 0 {
 			shared.Log("error", fmt.Sprintf("[update] pull failed for %s (exit=%d)", projectID, exitPull))
+			failures = append(failures, projectUpdateFailure{Project: projectID, Stage: "pull", Error: fmt.Sprintf("pull failed with exit code %d", exitPull)})
 			release()
 			continue
 		}
@@ -497,6 +572,7 @@ func handleAutoupdateRun(w http.ResponseWriter, r *http.Request) {
 		if check == updateUnchanged {
 			shared.Log("info", fmt.Sprintf("[update] stack %s is already up to date", projectID))
 			job.SetProgress(fmt.Sprintf("Stack %s is already up to date", projectID))
+			upToDateCount++
 			release()
 			continue
 		}
@@ -516,6 +592,7 @@ func handleAutoupdateRun(w http.ResponseWriter, r *http.Request) {
 
 		if exitUp != 0 {
 			shared.Log("error", fmt.Sprintf("[update] 'up -d' failed for %s (exit=%d)", projectID, exitUp))
+			failures = append(failures, projectUpdateFailure{Project: projectID, Stage: "up", Error: fmt.Sprintf("'up -d' failed with exit code %d", exitUp)})
 			release()
 			continue
 		}
@@ -528,6 +605,7 @@ func handleAutoupdateRun(w http.ResponseWriter, r *http.Request) {
 			updatedCount++
 			shared.Log("info", fmt.Sprintf("[update] stack %s was updated", projectID))
 		} else {
+			recreatedCount++
 			shared.Log("info", fmt.Sprintf("[update] stack %s recreated (change inconclusive)", projectID))
 		}
 
@@ -563,20 +641,40 @@ func handleAutoupdateRun(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	job.Complete(map[string]interface{}{
-		"success":      true,
-		"updatedCount": updatedCount,
-		"prunedImages": prunedImages, "spaceReclaimed": prunedBytes,
-	})
+	result := map[string]interface{}{
+		"updatedCount":   updatedCount,
+		"upToDateCount":  upToDateCount,
+		"recreatedCount": recreatedCount,
+		"failedProjects": failures,
+		"unmatchedIds":   unmatchedIDs,
+		"prunedImages":   prunedImages, "spaceReclaimed": prunedBytes,
+	}
 
-	jsonResp(w, 200, map[string]interface{}{
-		"success":      true,
-		"jobId":        job.ID,
-		"updatedCount": updatedCount,
-		"prunedImages": prunedImages, "spaceReclaimed": prunedBytes,
-		"output":   allStdout.String(),
-		"warnings": allStderr.String(),
-	})
+	if len(failures) > 0 {
+		summary := autoupdateFailureSummary(updatedCount, upToDateCount, recreatedCount, failures)
+		job.Fail(errors.New(summary), 1)
+		result["success"] = false
+		result["error"] = summary
+		result["jobId"] = job.ID
+		result["output"] = allStdout.String()
+		result["warnings"] = allStderr.String()
+		jsonResp(w, http.StatusInternalServerError, result)
+		return
+	}
+
+	result["success"] = true
+	job.Complete(result)
+
+	// Copy before adding response-only fields: Complete stores the map by
+	// reference, and the job result should not carry the full output.
+	resp := map[string]interface{}{}
+	for k, v := range result {
+		resp[k] = v
+	}
+	resp["jobId"] = job.ID
+	resp["output"] = allStdout.String()
+	resp["warnings"] = allStderr.String()
+	jsonResp(w, 200, resp)
 }
 
 // stackImageRefs returns the normalized image references declared by a compose

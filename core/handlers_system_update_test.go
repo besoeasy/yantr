@@ -4,6 +4,8 @@ import (
 	"errors"
 	"strings"
 	"testing"
+
+	dockertypes "github.com/docker/docker/api/types"
 )
 
 func TestImageIDsDiffer(t *testing.T) {
@@ -182,5 +184,79 @@ func TestClassifyUpdate(t *testing.T) {
 				t.Errorf("classifyUpdate = %v, want %v", got, c.want)
 			}
 		})
+	}
+}
+
+func TestNormalizeContainerIDs(t *testing.T) {
+	cases := []struct {
+		name string
+		in   []string
+		want []string
+	}{
+		{"nil input", nil, []string{}},
+		{"empty string dropped", []string{""}, []string{}},
+		{"blank dropped, whitespace trimmed", []string{"  ", " abc ", "def"}, []string{"abc", "def"}},
+		{"duplicates removed, order kept", []string{"b", "a", "b", " a "}, []string{"b", "a"}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			got := normalizeContainerIDs(c.in)
+			if strings.Join(got, ",") != strings.Join(c.want, ",") {
+				t.Errorf("normalizeContainerIDs(%q) = %q, want %q", c.in, got, c.want)
+			}
+		})
+	}
+}
+
+func TestResolveAutoupdateProjects(t *testing.T) {
+	const fullID = "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789"
+	ctrs := []dockertypes.Container{
+		{ID: fullID, Labels: map[string]string{"com.docker.compose.project": "plex"}},
+		{ID: "1111111111111111111111111111111111111111111111111111111111111111", Labels: map[string]string{"io.podman.compose.project": "jellyfin"}},
+		{ID: "2222222222222222222222222222222222222222222222222222222222222222"}, // standalone: no project label
+	}
+
+	cases := []struct {
+		name          string
+		requested     []string
+		wantProjects  []string
+		wantUnmatched []string
+	}{
+		{"empty ID matches nothing", []string{""}, nil, nil},
+		{"blank IDs match nothing", []string{"  ", ""}, nil, nil},
+		{"short prefix does not match", []string{"abc123"}, nil, []string{"abc123"}},
+		{"full ID matches its project", []string{fullID}, []string{"plex"}, nil},
+		{"podman-compose label recognised", []string{"1111111111111111111111111111111111111111111111111111111111111111"}, []string{"jellyfin"}, nil},
+		{"standalone container excluded but matched", []string{"2222222222222222222222222222222222222222222222222222222222222222"}, nil, nil},
+		{"unknown full ID reported unmatched", []string{"9999999999999999999999999999999999999999999999999999999999999999"}, nil, []string{"9999999999999999999999999999999999999999999999999999999999999999"}},
+		{"mixed match and miss", []string{fullID, "nope"}, []string{"plex"}, []string{"nope"}},
+		{"duplicate request deduped", []string{fullID, fullID}, []string{"plex"}, nil},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			projects, unmatched := resolveAutoupdateProjects(ctrs, c.requested)
+			for _, p := range c.wantProjects {
+				if !projects[p] {
+					t.Errorf("projects = %v, want %q included", projects, p)
+				}
+			}
+			if len(projects) != len(c.wantProjects) {
+				t.Errorf("projects = %v, want exactly %v", projects, c.wantProjects)
+			}
+			if strings.Join(unmatched, ",") != strings.Join(c.wantUnmatched, ",") {
+				t.Errorf("unmatched = %q, want %q", unmatched, c.wantUnmatched)
+			}
+		})
+	}
+}
+
+func TestAutoupdateFailureSummary(t *testing.T) {
+	got := autoupdateFailureSummary(1, 2, 0, []projectUpdateFailure{
+		{Project: "plex", Stage: "pull", Error: "pull failed with exit code 1"},
+		{Project: "sonarr", Stage: "locked", Error: "another operation is already in progress"},
+	})
+	want := "auto-update failed for 2 project(s) [plex (pull), sonarr (locked)]; 1 updated, 2 already up to date, 0 recreated"
+	if got != want {
+		t.Errorf("autoupdateFailureSummary = %q, want %q", got, want)
 	}
 }
