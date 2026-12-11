@@ -36,3 +36,38 @@ func TestNormalizeInternetDataBogon(t *testing.T) {
 		t.Errorf("a bogon answer should give no identity, got %+v", id)
 	}
 }
+
+func TestNormalizeIP2LocationIO(t *testing.T) {
+	raw := decodeIPResponse(t, `{"ip":"8.8.8.8","country_code":"US","country_name":"United States of America","region_name":"California","city_name":"Mountain View","latitude":37.38605,"longitude":-122.08385,"zip_code":"94043","time_zone":"-08:00","asn":"15169","as":"Google LLC","is_proxy":false}`)
+
+	id := normalizeIPResponse("ip2location.io", raw, "2026-12-07T00:00:00Z")
+	if id == nil {
+		t.Fatal("got nil identity")
+	}
+	if id.IP != "8.8.8.8" || id.City != "Mountain View" || id.Region != "California" || id.Country != "United States of America" {
+		t.Errorf("unexpected location: %+v", id)
+	}
+	if id.ISP != "Google LLC" || id.Org != "Google LLC" {
+		t.Errorf("unexpected network: %+v", id)
+	}
+}
+
+func TestNormalizeIP2LocationIONullFields(t *testing.T) {
+	raw := decodeIPResponse(t, `{"ip":"10.0.0.1","country_code":null,"country_name":null,"region_name":null,"city_name":null,"asn":null,"as":null,"is_proxy":false}`)
+
+	id := normalizeIPResponse("ip2location.io", raw, "2026-12-07T00:00:00Z")
+	if id == nil {
+		t.Fatal("got nil identity")
+	}
+	if id.City != "" || id.Region != "" || id.Country != "" || id.ISP != "" {
+		t.Errorf("null fields should stay empty: %+v", id)
+	}
+}
+
+func TestNormalizeIP2LocationIOError(t *testing.T) {
+	raw := decodeIPResponse(t, `{"error":{"error_code":10000,"error_message":"Invalid API key."}}`)
+
+	if id := normalizeIPResponse("ip2location.io", raw, "2026-12-07T00:00:00Z"); id != nil {
+		t.Errorf("an error answer should give no identity, got %+v", id)
+	}
+}

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"os"
 	"strings"
 	"sync"
 	"time"
@@ -68,6 +69,7 @@ var providers = []provider{
 	{"ipinfo.io", "https://ipinfo.io/json"},
 	{"ifconfig.co", "https://ifconfig.co/json"},
 	{"internetdata.io", "https://api.internetdata.io/myip"},
+	{"ip2location.io", "https://api.ip2location.io/"},
 }
 
 func fetchPublicIP() (*IPIdentity, error) {
@@ -95,6 +97,12 @@ func fetchFromProvider(client *http.Client, p provider, fetchedAt string) (*IPId
 		return nil, err
 	}
 	req.Header.Set("User-Agent", "yantr")
+	if p.name == "ip2location.io" {
+		// Optional: without a key the lookup is limited to 1,000 a day per IP.
+		if key := strings.TrimSpace(os.Getenv("YANTR_IP2LOCATION_IO_API_KEY")); key != "" {
+			req.Header.Set("Authorization", "Bearer "+key)
+		}
+	}
 	resp, err := client.Do(req)
 	if err != nil {
 		return nil, err
@@ -186,6 +194,23 @@ func normalizeIPResponse(source string, raw map[string]interface{}, fetchedAt st
 				id.Org = name
 			}
 		}
+
+	case "ip2location.io":
+		// Works without a key (https://www.ip2location.io/pricing). The free answer
+		// has city, region, country and the AS name, which stands in for the ISP.
+		if _, failed := raw["error"]; failed {
+			return nil
+		}
+		str := func(key string) string {
+			v, _ := raw[key].(string)
+			return v
+		}
+		id.IP = str("ip")
+		id.City = str("city_name")
+		id.Region = str("region_name")
+		id.Country = str("country_name")
+		id.ISP = str("as")
+		id.Org = str("as")
 	}
 
 	return id
