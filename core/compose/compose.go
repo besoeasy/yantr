@@ -351,7 +351,6 @@ type TransformOptions struct {
 	ExpiresIn          float64
 	CustomPortMappings []PortOverride
 	ExtraEnv           map[string]interface{}
-	MasterApp          string
 	HostDockerSocket   string
 }
 
@@ -865,130 +864,6 @@ func parseComposePortString(s string) *portEntry {
 		return &portEntry{HostIP: parts[0], Published: parts[1], Target: target, Protocol: proto}
 	}
 	return nil
-}
-
-// SetServicePortBindings updates the ports list for a compose service.
-func SetServicePortBindings(svc map[string]interface{}, bindings []PortBinding) {
-	ports, _ := svc["ports"].([]interface{})
-
-	bindingMap := map[string]PortBinding{}
-	for _, b := range bindings {
-		key := fmt.Sprintf("%d/%s", b.ContainerPort, b.Protocol)
-		bindingMap[key] = b
-	}
-
-	seen := map[string]bool{}
-	var nextPorts []interface{}
-
-	for _, portRaw := range ports {
-		portStr, ok := portRaw.(string)
-		if !ok {
-			nextPorts = append(nextPorts, portRaw)
-			continue
-		}
-		parsed := parseComposePortString(portStr)
-		if parsed == nil {
-			nextPorts = append(nextPorts, portRaw)
-			continue
-		}
-		key := fmt.Sprintf("%d/%s", parsed.Target, parsed.Protocol)
-		binding, hasBind := bindingMap[key]
-		if !hasBind {
-			nextPorts = append(nextPorts, portRaw)
-			continue
-		}
-		nextPorts = append(nextPorts, formatPortBinding(binding))
-		seen[key] = true
-	}
-
-	for _, b := range bindings {
-		key := fmt.Sprintf("%d/%s", b.ContainerPort, b.Protocol)
-		if !seen[key] {
-			nextPorts = append(nextPorts, formatPortBinding(b))
-		}
-	}
-
-	svc["ports"] = nextPorts
-}
-
-// PortBinding is a host:container port binding.
-type PortBinding struct {
-	HostPort      *int
-	ContainerPort int
-	Protocol      string
-}
-
-func formatPortBinding(b PortBinding) string {
-	proto := ""
-	if b.Protocol != "tcp" {
-		proto = "/" + b.Protocol
-	}
-	if b.HostPort == nil {
-		return strconv.Itoa(b.ContainerPort) + proto
-	}
-	return strconv.Itoa(*b.HostPort) + ":" + strconv.Itoa(b.ContainerPort) + proto
-}
-
-type ParsedPort struct {
-	HostPort        *int
-	ContainerPort   int
-	Protocol        string
-	HasExplicitHost bool
-}
-
-// ParseComposePortInput parses a port specification string.
-func ParseComposePortInput(input string) *ParsedPort {
-	input = strings.TrimSpace(input)
-	if input == "" {
-		return nil
-	}
-
-	proto := "tcp"
-	if idx := strings.LastIndex(input, "/"); idx >= 0 {
-		p := strings.ToLower(input[idx+1:])
-		if p == "tcp" || p == "udp" {
-			proto = p
-			input = input[:idx]
-		}
-	}
-
-	parts := strings.Split(input, ":")
-	switch len(parts) {
-	case 1:
-		n, err := strconv.Atoi(parts[0])
-		if err != nil || !isValidPort(n) {
-			return nil
-		}
-		return &ParsedPort{ContainerPort: n, Protocol: proto}
-	case 2:
-		hostPort, err1 := strconv.Atoi(parts[0])
-		containerPort, err2 := strconv.Atoi(parts[1])
-		if err1 != nil || err2 != nil || !isValidPort(hostPort) || !isValidPort(containerPort) {
-			return nil
-		}
-		return &ParsedPort{HostPort: &hostPort, ContainerPort: containerPort, Protocol: proto, HasExplicitHost: true}
-	}
-	return nil
-}
-
-// ApplyCurrentPublishedPorts syncs published port bindings from running containers into the compose doc.
-func ApplyCurrentPublishedPorts(doc ComposeDoc, servicePorts map[string][]PortBinding) {
-	services := getServices(doc)
-	for svcName, bindings := range servicePorts {
-		svcRaw, ok := services[svcName]
-		if !ok {
-			continue
-		}
-		svc, ok := svcRaw.(map[string]interface{})
-		if !ok {
-			continue
-		}
-		SetServicePortBindings(svc, bindings)
-	}
-}
-
-func isValidPort(p int) bool {
-	return p >= 1 && p <= 65535
 }
 
 func unixNow() int64 {

@@ -3,7 +3,6 @@ package podman
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -109,30 +108,4 @@ func LibpodContainerList(ctx context.Context, all bool) ([]LibpodListContainer, 
 		return nil, err
 	}
 	return out, nil
-}
-
-func LibpodContainerExists(ctx context.Context, name string) (bool, error) {
-	resp, err := LibpodDo(ctx, http.MethodGet, "/libpod/containers/"+name+"/exists", nil)
-	if err != nil {
-		var le *LibpodResponseError
-		if errors.As(err, &le) && le.StatusCode == http.StatusNotFound {
-			return false, nil
-		}
-		return false, err
-	}
-	resp.Body.Close()
-	return true, nil
-}
-
-func LibpodImageExists(ctx context.Context, name string) (bool, error) {
-	resp, err := LibpodDo(ctx, http.MethodGet, "/libpod/images/"+name+"/exists", nil)
-	if err != nil {
-		var le *LibpodResponseError
-		if errors.As(err, &le) && le.StatusCode == http.StatusNotFound {
-			return false, nil
-		}
-		return false, err
-	}
-	resp.Body.Close()
-	return true, nil
 }

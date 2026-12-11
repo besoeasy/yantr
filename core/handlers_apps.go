@@ -123,7 +123,6 @@ func handleDeploy(w http.ResponseWriter, r *http.Request) {
 		ExtraEnv           map[string]interface{} `json:"extraEnv"`
 		ExpiresIn          float64                `json:"expiresIn"`
 		InstanceID         int                    `json:"instanceId"`
-		MasterApp          string                 `json:"masterApp"`
 		CustomPortMappings interface{}            `json:"customPortMappings"`
 	}
 	if !parseJSON(w, r, &body) {
@@ -224,7 +223,7 @@ func handleDeploy(w http.ResponseWriter, r *http.Request) {
 	modifiedContent, err := compose.BuildProjectComposeContent(string(baseContent), compose.TransformOptions{
 		ProjectID: projectName, AppID: body.AppID,
 		ExpiresIn: body.ExpiresIn, CustomPortMappings: compose.NormalizePortOverrides(body.CustomPortMappings),
-		ExtraEnv: extraEnv, MasterApp: body.MasterApp,
+		ExtraEnv:         extraEnv,
 		HostDockerSocket: podman.HostSocket(),
 	})
 	if err != nil {

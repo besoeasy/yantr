@@ -582,12 +582,3 @@ func parseComposePorts(composeStr string) []PortMapping {
 	}
 	return ports
 }
-
-func coalesce(vals ...string) string {
-	for _, v := range vals {
-		if strings.TrimSpace(v) != "" {
-			return v
-		}
-	}
-	return ""
-}
