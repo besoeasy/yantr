@@ -22,7 +22,15 @@ func handleImages(w http.ResponseWriter, r *http.Request) {
 		jsonErr(w, 500, "IMAGES_FETCH_FAILED", err.Error())
 		return
 	}
-	ctrs, _ := podman.ContainerList(podman.WithCtx(r.Context()), dockerctr.ListOptions{All: true})
+	// The used/unused partition is this endpoint's core output, so a failed
+	// container list must fail the request: treating it as "no containers"
+	// would brand every image unused — prune bait. Callers keep their
+	// previously loaded list on a 500.
+	ctrs, err := podman.ContainerList(podman.WithCtx(r.Context()), dockerctr.ListOptions{All: true})
+	if err != nil {
+		jsonErr(w, 500, "CONTAINERS_FETCH_FAILED", err.Error())
+		return
+	}
 	usedIDs := map[string]bool{}
 	for _, c := range ctrs {
 		usedIDs[c.ImageID] = true
@@ -56,7 +64,8 @@ func handleImages(w http.ResponseWriter, r *http.Request) {
 	if all == nil {
 		all = []imgItem{}
 	}
-	var used, unused []imgItem
+	used := []imgItem{}
+	unused := []imgItem{}
 	var total, unusedSize int64
 	for _, img := range all {
 		total += img.SizeBytes
@@ -162,22 +171,22 @@ func handleImageDetails(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			continue
 		}
-		
+
 		shortID := info.ID
 		if len(shortID) > 19 && strings.HasPrefix(shortID, "sha256:") {
 			shortID = shortID[7:19]
 		}
-		
+
 		tags := info.RepoTags
 		if len(tags) == 0 {
 			tags = []string{imgName}
 		}
-		
+
 		sizeMB := fmt.Sprintf("%.2f", float64(info.Size)/(1024*1024))
-		
+
 		createdTime, _ := time.Parse(time.RFC3339Nano, info.Created)
 		relativeTime := timeSince(createdTime)
-		
+
 		digest := ""
 		if len(info.RepoDigests) > 0 {
 			parts := strings.Split(info.RepoDigests[0], "@")
@@ -204,7 +213,7 @@ func handleImageDetails(w http.ResponseWriter, r *http.Request) {
 			Digest:       digest,
 		})
 	}
-	
+
 	if result == nil {
 		result = []imgDetail{}
 	}
@@ -214,4 +223,3 @@ func handleImageDetails(w http.ResponseWriter, r *http.Request) {
 		"images":  result,
 	})
 }
-

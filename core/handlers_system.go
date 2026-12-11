@@ -97,15 +97,30 @@ func sweepExpiredContainers() {
 		}
 		if !removed {
 			shared.Log("warn", fmt.Sprintf("[reaper] compose down failed for %s — force-removing containers", projectID))
-			if stale, listErr := podman.ContainerList(podman.Background(), dockerctr.ListOptions{All: true}); listErr == nil {
+			// Only retire the project's compose file and supervisor state once
+			// every container is verifiably gone. On any failure (including a
+			// failed list) leave both in place: the next tick retries while
+			// the containers still carry their expired label.
+			stale, listErr := podman.ContainerList(podman.Background(), dockerctr.ListOptions{All: true})
+			if listErr != nil {
+				shared.Log("warn", fmt.Sprintf("[reaper] could not list containers for %s, will retry: %v", projectID, listErr))
+			} else {
+				matching := []dockerctr.Summary{}
 				for _, c := range stale {
 					if compose.ComposeProjectLabel(c.Labels) == projectID {
-						_ = podman.ContainerRemove(podman.Background(), c.ID, dockerctr.RemoveOptions{Force: true})
+						matching = append(matching, c)
 					}
 				}
+				if _, failures := removeContainers(podman.Background(), matching, true); len(failures) > 0 {
+					for _, f := range failures {
+						shared.Log("warn", fmt.Sprintf("[reaper] force-remove failed for %s (%s): %s — will retry", f.ID, f.Stage, f.Error))
+					}
+				} else {
+					compose.DeleteProjectCompose(appPath, projectID)
+					supervisor.RecordStackRemoved(projectID)
+					shared.Log("info", fmt.Sprintf("[reaper] stack %s removed via force-remove fallback", projectID))
+				}
 			}
-			compose.DeleteProjectCompose(appPath, projectID)
-			supervisor.RecordStackRemoved(projectID)
 		}
 		supervisor.UnmarkStackRemoving(projectID)
 		release()
@@ -113,8 +128,15 @@ func sweepExpiredContainers() {
 
 	for _, id := range standaloneIDs {
 		shared.Log("info", fmt.Sprintf("[reaper] removing expired standalone container: %s", id))
-		_ = podman.ContainerStop(podman.Background(), id, dockerctr.StopOptions{})
-		_ = podman.ContainerRemove(podman.Background(), id, dockerctr.RemoveOptions{})
+		// Errors are logged, not fatal to the sweep: a container that survives
+		// its stop/remove still carries the expired label and is retried on
+		// the next tick.
+		if err := podman.ContainerStop(podman.Background(), id, dockerctr.StopOptions{}); err != nil {
+			shared.Log("warn", fmt.Sprintf("[reaper] stop failed for expired container %s: %v", id, err))
+		}
+		if err := podman.ContainerRemove(podman.Background(), id, dockerctr.RemoveOptions{}); err != nil {
+			shared.Log("warn", fmt.Sprintf("[reaper] remove failed for expired container %s: %v", id, err))
+		}
 	}
 }
 
@@ -328,7 +350,11 @@ func handlePortsSuggest(w http.ResponseWriter, r *http.Request) {
 	if !parseJSON(w, r, &body) {
 		return
 	}
-	ctrs, _ := podman.ContainerList(podman.WithCtx(r.Context()), dockerctr.ListOptions{})
+	ctrs, err := podman.ContainerList(podman.WithCtx(r.Context()), dockerctr.ListOptions{})
+	if err != nil {
+		jsonErr(w, 500, "CONTAINER_LIST_FAILED", err.Error())
+		return
+	}
 	used := map[int]bool{}
 	for _, c := range ctrs {
 		for _, p := range c.Ports {

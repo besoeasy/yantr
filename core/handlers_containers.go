@@ -455,6 +455,12 @@ func handleContainerDelete(w http.ResponseWriter, r *http.Request) {
 				}
 				job.Fail(fmt.Errorf("compose down failed: %s", shared.Coalesce(errStr, out)), exitCode)
 				shared.Log("error", fmt.Sprintf("[container] compose down failed: project=%s exit=%d", project, exitCode))
+				// Do not fall through to removing just this container: the
+				// stack's other containers, compose file and supervisor state
+				// would survive while the UI is told the deletion succeeded.
+				// Report the failure so the user can retry the whole teardown.
+				jsonErr(w, 500, "STACK_REMOVE_FAILED", fmt.Sprintf("podman compose down failed (exit %d) for stack '%s'", exitCode, project))
+				return
 			}
 		}
 	}

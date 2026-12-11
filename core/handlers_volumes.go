@@ -27,8 +27,16 @@ func handleVolumes(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Fetch real volume sizes via DiskUsage (VolumeList doesn't return sizes).
+	// Sizes are cosmetic (they don't affect the used/unused partition), so a
+	// DiskUsage failure degrades the response instead of failing it — but it
+	// is flagged, not silently presented as "every volume is 0 bytes".
+	var degraded []string
 	volSizes := map[string]int64{}
-	if du, duErr := podman.DiskUsage(podman.WithCtx(r.Context()), dockertypes.DiskUsageOptions{}); duErr == nil {
+	du, duErr := podman.DiskUsage(podman.WithCtx(r.Context()), dockertypes.DiskUsageOptions{})
+	if duErr != nil {
+		shared.Log("warn", "[volumes] DiskUsage failed, sizes unavailable: "+duErr.Error())
+		degraded = append(degraded, "volumeSizes")
+	} else {
 		for _, v := range du.Volumes {
 			if v != nil && v.UsageData != nil && v.UsageData.Size >= 0 {
 				volSizes[v.Name] = v.UsageData.Size
@@ -36,15 +44,15 @@ func handleVolumes(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	ctrs, _ := podman.ContainerList(podman.WithCtx(r.Context()), dockerctr.ListOptions{All: true})
-	usedVols := map[string]bool{}
-	for _, c := range ctrs {
-		for _, m := range c.Mounts {
-			if m.Type == "volume" {
-				usedVols[m.Name] = true
-			}
-		}
+	// The used/unused partition below is safety-critical (it drives the
+	// "delete unused volumes" actions), so a failed container list must fail
+	// the request rather than brand every volume unused.
+	ctrs, err := podman.ContainerList(podman.WithCtx(r.Context()), dockerctr.ListOptions{All: true})
+	if err != nil {
+		jsonErr(w, 500, "CONTAINERS_FETCH_FAILED", err.Error())
+		return
 	}
+	usedVols := usedVolumeNames(ctrs)
 
 	type volItem struct {
 		Name       string            `json:"name"`
@@ -74,7 +82,8 @@ func handleVolumes(w http.ResponseWriter, r *http.Request) {
 		enriched = []volItem{}
 	}
 
-	var used, unused []volItem
+	used := []volItem{}
+	unused := []volItem{}
 	var totalBytes, unusedBytes int64
 	for _, v := range enriched {
 		totalBytes += v.SizeBytes
@@ -85,12 +94,31 @@ func handleVolumes(w http.ResponseWriter, r *http.Request) {
 			unusedBytes += v.SizeBytes
 		}
 	}
-	jsonResp(w, 200, map[string]interface{}{
+	resp := map[string]interface{}{
 		"success": true, "total": len(enriched), "used": len(used), "unused": len(unused),
 		"totalSize":  fmt.Sprintf("%.2f", float64(totalBytes)/(1024*1024)),
 		"unusedSize": fmt.Sprintf("%.2f", float64(unusedBytes)/(1024*1024)),
 		"volumes":    enriched, "usedVolumes": used, "unusedVolumes": unused,
-	})
+	}
+	if len(degraded) > 0 {
+		resp["degraded"] = degraded
+	}
+	jsonResp(w, 200, resp)
+}
+
+// usedVolumeNames returns the set of volume names mounted by any container
+// (running or stopped). Only called with a successfully listed container
+// set — callers must propagate a list error instead of passing nil here.
+func usedVolumeNames(ctrs []dockertypes.Container) map[string]bool {
+	used := map[string]bool{}
+	for _, c := range ctrs {
+		for _, m := range c.Mounts {
+			if m.Type == "volume" {
+				used[m.Name] = true
+			}
+		}
+	}
+	return used
 }
 
 func handleVolumeCreate(w http.ResponseWriter, r *http.Request) {
@@ -267,7 +295,11 @@ func handleVolumeBrowseStart(w http.ResponseWriter, r *http.Request) {
 	}
 	_ = json.NewDecoder(r.Body).Decode(&body) // optional
 
-	vols, _ := podman.VolumeList(podman.WithCtx(r.Context()), dockervol.ListOptions{})
+	vols, err := podman.VolumeList(podman.WithCtx(r.Context()), dockervol.ListOptions{})
+	if err != nil {
+		jsonErr(w, 500, "VOLUMES_FETCH_FAILED", err.Error())
+		return
+	}
 	found := false
 	for _, v := range vols.Volumes {
 		if v.Name == name {

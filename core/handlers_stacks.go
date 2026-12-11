@@ -359,6 +359,44 @@ func handleStackDrift(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// Podman stop/remove seams, following the handlers_shell.go pattern, so the
+// removal-outcome logic below can be tested without a Podman socket.
+var (
+	containerStopFn   = podman.ContainerStop
+	containerRemoveFn = podman.ContainerRemove
+)
+
+// containerRemoveFailure is one container that survived a teardown attempt.
+// Stage is "stop" (still running; remove not attempted) or "remove".
+type containerRemoveFailure struct {
+	ID    string `json:"id"`
+	Stage string `json:"stage"`
+	Error string `json:"error"`
+}
+
+// removeContainers stops (unless force) and removes every container,
+// returning the IDs actually removed and one failure entry per survivor. It
+// never reports success for a container Podman refused to remove — callers
+// must gate compose-file/state cleanup on len(failures) == 0.
+func removeContainers(ctx context.Context, ctrs []dockerctr.Summary, force bool) (removed []string, failures []containerRemoveFailure) {
+	removed = []string{}
+	failures = []containerRemoveFailure{}
+	for _, c := range ctrs {
+		if c.State == "running" && !force {
+			if err := containerStopFn(ctx, c.ID, dockerctr.StopOptions{}); err != nil {
+				failures = append(failures, containerRemoveFailure{ID: c.ID, Stage: "stop", Error: err.Error()})
+				continue
+			}
+		}
+		if err := containerRemoveFn(ctx, c.ID, dockerctr.RemoveOptions{Force: force}); err != nil {
+			failures = append(failures, containerRemoveFailure{ID: c.ID, Stage: "remove", Error: err.Error()})
+			continue
+		}
+		removed = append(removed, c.ID)
+	}
+	return removed, failures
+}
+
 func handleStackDelete(w http.ResponseWriter, r *http.Request) {
 	projectID := chi.URLParam(r, "projectId")
 
@@ -432,13 +470,28 @@ func handleStackDelete(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	for _, c := range projectContainers {
-		id := c.ID
-		if c.State == "running" {
-			_ = podman.ContainerStop(podman.WithCtx(r.Context()), id, dockerctr.StopOptions{})
-		}
-		_ = podman.ContainerRemove(podman.WithCtx(r.Context()), id, dockerctr.RemoveOptions{})
+	// Fallback teardown (no rendered compose file, or no compose provider):
+	// remove the containers directly, but only retire the compose file and
+	// supervisor state once every container is verifiably gone. Reporting
+	// success here previously deleted that state even when stops/removes had
+	// silently failed, leaving live containers the UI claimed were removed.
+	removedIDs, failures := removeContainers(podman.WithCtx(r.Context()), projectContainers, false)
+	for _, id := range removedIDs {
 		supervisor.ForgetContainer(id)
+	}
+	if len(failures) > 0 {
+		for _, f := range failures {
+			shared.Log("error", fmt.Sprintf("[stack] fallback remove failed: project=%s container=%s stage=%s err=%s", projectID, f.ID, f.Stage, f.Error))
+		}
+		jsonResp(w, http.StatusInternalServerError, map[string]interface{}{
+			"success":          false,
+			"code":             "STACK_REMOVE_FAILED",
+			"message":          fmt.Sprintf("Stack '%s' could not be fully removed", projectID),
+			"error":            fmt.Sprintf("%d of %d container(s) could not be removed", len(failures), len(projectContainers)),
+			"removedIds":       removedIDs,
+			"failedContainers": failures,
+		})
+		return
 	}
 
 	compose.DeleteProjectCompose(appPath, projectID)
@@ -447,6 +500,7 @@ func handleStackDelete(w http.ResponseWriter, r *http.Request) {
 	jsonResp(w, 200, map[string]interface{}{
 		"success": true,
 		"message": fmt.Sprintf("Stack '%s' removed successfully", projectID),
+		"removed": true,
 	})
 }
 
