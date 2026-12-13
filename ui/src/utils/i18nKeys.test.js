@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 // Keys defined in en.json must be referenced somewhere in the source. Dead
-// keys are worse than no keys: they get faithfully translated into all seven
+// keys are worse than no keys: they get faithfully translated into all eight
 // locales forever, and every redesign leaves another orphan block behind
 // (the last sweep removed 186 of them, whole removed features among them).
 // This is the same guard cssClasses.test.js runs for the utility layer.
@@ -81,20 +81,27 @@ describe("i18n key usage", () => {
     ).toEqual([]);
   });
 
-  it("defines no key en.json lacks — en is the source of truth", () => {
+  it("defines no key en.json lacks, and lacks none en.json defines", () => {
     const enKeys = new Set(flatten(en));
     const localesDir = join(SRC, "i18n/locales");
     for (const file of readdirSync(localesDir)) {
       if (file === "en.json") continue;
       const tree = JSON.parse(readFileSync(join(localesDir, file), "utf8"));
-      const missing = flatten(tree).filter((key) => !enKeys.has(key));
+      const localeKeys = new Set(flatten(tree));
+      const extra = [...localeKeys].filter((key) => !enKeys.has(key));
       expect(
-        missing,
+        extra,
         `${file} defines keys en.json does not — en is the source of truth`,
       ).toEqual([]);
-      // Coverage the other way is checked by reading: a locale missing a key
-      // falls back to en at runtime, which is visible but survivable; a locale
-      // inventing its own keys silently drifts the surface apart.
+      // The other direction is parity too, not just checked by reading: a
+      // locale missing a key falls back to en at runtime, which left 22
+      // English strings hiding in six locales until this guard was added.
+      // Add the translation alongside the new en key, in the same commit.
+      const missing = [...enKeys].filter((key) => !localeKeys.has(key));
+      expect(
+        missing,
+        `${file} is missing keys en.json defines — translate every key; the English fallback hides untranslated UI`,
+      ).toEqual([]);
     }
   });
 });
