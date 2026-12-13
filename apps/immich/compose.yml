@@ -14,6 +14,8 @@ x-yantr:
       Run face and object detection on your own infrastructure.
     ]
   website: https://immich.app/
+  notes:
+    ["Back up the database before updating: on first start Immich migrates it from pgvecto.rs to VectorChord in place."]
   env_generators:
     DB_PASSWORD:
       length: 32
@@ -48,7 +50,7 @@ services:
     image: docker.io/redis:6.2-alpine@sha256:e3b17ba9479deec4b7d1eeec1548a253acc5374d68d3b27937fcfe4df8d18c7e
     restart: unless-stopped
   database:
-    image: docker.io/tensorchord/pgvecto-rs:pg14-v0.2.0@sha256:90724186f0a3517cf6914295b5ab410db9ce23190a2d9d0b9dd6463e3fa298f0
+    image: ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0@sha256:bcf63357191b76a916ae5eb93464d65c07511da41e3bf7a8416db519b40b1c23
     environment:
       POSTGRES_PASSWORD: ${DB_PASSWORD}
       POSTGRES_USER: postgres
@@ -56,21 +58,8 @@ services:
       POSTGRES_INITDB_ARGS: --data-checksums
     volumes:
       - immich_db:/var/lib/postgresql/data
+    shm_size: 128mb
     restart: unless-stopped
-    command:
-      - postgres
-      - -c
-      - shared_preload_libraries=vectors.so
-      - -c
-      - search_path="$$user", public, vectors
-      - -c
-      - logging_collector=on
-      - -c
-      - max_wal_size=2GB
-      - -c
-      - shared_buffers=512MB
-      - -c
-      - wal_compression=on
 
 volumes:
   immich_upload: null
