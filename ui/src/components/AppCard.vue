@@ -1,5 +1,5 @@
 <script setup>
-import { toRefs, computed, ref } from "vue";
+import { toRefs, computed } from "vue";
 import { useI18n } from 'vue-i18n'
 import AppLogo from "./AppLogo.vue";
 import {
@@ -35,17 +35,10 @@ const appState = computed(() => {
   return 'available';
 });
 
-const isInteractive = computed(() => appState.value !== 'installed');
-
-const rippling = ref(false);
-
+// Every state opens the detail page. Installed is a badge, not a dead
+// end: the card used to swallow the click with a ripple, so an installed
+// app could not be reached from the catalog grid at all.
 function handleClick() {
-  if (appState.value === 'installed') {
-    if (rippling.value) return;
-    rippling.value = true;
-    setTimeout(() => { rippling.value = false; }, 700);
-    return;
-  }
   emit('select');
 }
 </script>
@@ -56,12 +49,9 @@ function handleClick() {
     @keydown.enter.prevent="handleClick"
     @keydown.space.prevent="handleClick"
     :class="[
-      'group relative flex h-full flex-col overflow-hidden rounded-2xl bg-white dark:bg-black p-6 border',
+      'group relative flex h-full flex-col overflow-hidden rounded-2xl bg-white dark:bg-black p-6 border cursor-pointer',
       'border-zinc-200 dark:border-zinc-800 transition-[border-color,box-shadow,transform]',
-      'duration-200 hover:border-zinc-300 dark:hover:border-zinc-700',
-      isInteractive
-        ? 'cursor-pointer hover:shadow-lg hover:-translate-y-[3px]'
-        : 'cursor-default opacity-80'
+      'duration-200 hover:border-zinc-300 dark:hover:border-zinc-700 hover:shadow-lg hover:-translate-y-[3px]'
     ]"
     role="button"
     tabindex="0"

@@ -352,9 +352,8 @@ watch(developerRef, (next) => {
         <span><b>//</b> {{ t('developer.profileUnavailable') }}</span>
       </p>
 
-      <!-- Apps as cards. Custom cards rather than the catalog AppCard for
-           one reason: AppCard's installed state swallows the click, so an
-           installed app linked nowhere. A card here always navigates. -->
+      <!-- Apps as cards in this page's own style; the status line is the
+           same fact the facts strip counts, so it stays visible here. -->
       <section id="apps">
         <div class="dp-sechead">
           <div>
