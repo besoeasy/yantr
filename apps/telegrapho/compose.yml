@@ -14,7 +14,7 @@ x-yantr:
 
 services:
   telegrapho:
-    image: ghcr.io/egzola/telegrapho:latest
+    image: ghcr.io/egzola/telegrapho:1.0.1
     environment:
       PORT: "3712"
     ports:
