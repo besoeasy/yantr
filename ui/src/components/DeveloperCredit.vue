@@ -50,9 +50,9 @@ const developers = computed(() =>
       :key="dev.key"
       :href="dev.href"
       :title="`${dev.platformLabel}: ${dev.key}`"
-      class="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 py-0.5 pl-0.5 pr-2.5 text-[11px] font-semibold text-zinc-600 transition-colors hover:border-zinc-300 hover:text-zinc-900 dark:border-zinc-800 dark:text-zinc-400 dark:hover:border-zinc-700 dark:hover:text-zinc-100"
+      class="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 py-0.5 pl-0.5 pr-2.5 text-[11px] font-semibold text-zinc-600 transition-colors hover:border-zinc-300 hover:text-zinc-900 dark:border-zinc-800 dark:text-zinc-400 dark:hover:border-zinc-700 dark:hover:text-zinc-100"
     >
-      <span class="flex h-5 w-5 items-center justify-center rounded-full bg-zinc-900 text-[9px] font-black text-white dark:bg-zinc-100 dark:text-zinc-900">
+      <span class="flex h-5 w-5 items-center justify-center rounded-md border border-zinc-200 bg-zinc-50 text-[9px] font-black text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900/50 dark:text-zinc-100">
         {{ dev.initials }}
       </span>
       {{ dev.shortKey }}
