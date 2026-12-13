@@ -22,6 +22,7 @@ import {
   stackDetail,
   storageTab,
 } from "./routes.js";
+import ar from "../i18n/locales/ar.json";
 import de from "../i18n/locales/de.json";
 import en from "../i18n/locales/en.json";
 import es from "../i18n/locales/es.json";
@@ -30,7 +31,7 @@ import ja from "../i18n/locales/ja.json";
 import ru from "../i18n/locales/ru.json";
 import zh from "../i18n/locales/zh.json";
 
-const LOCALES = { en, zh, es, de, fr, ja, ru };
+const LOCALES = { en, zh, es, de, fr, ja, ru, ar };
 
 // The `:param` tokens a path declares, in the order they appear.
 function declaredParams(path) {

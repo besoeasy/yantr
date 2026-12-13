@@ -6,6 +6,7 @@ import de from './locales/de.json'
 import fr from './locales/fr.json'
 import ja from './locales/ja.json'
 import ru from './locales/ru.json'
+import ar from './locales/ar.json'
 
 const i18n = createI18n({
   legacy: false,
@@ -18,7 +19,8 @@ const i18n = createI18n({
     de,
     fr,
     ja,
-    ru
+    ru,
+    ar
   }
 })
 
