@@ -262,6 +262,7 @@ func (w *lineWriter) Flush() {
 // spawnExecJob runs external command with context, streaming lines directly into Job logs.
 func spawnExecJob(ctx context.Context, job *Job, name string, args []string, env map[string]string, cwd string) (string, string, int, error) {
 	cmd := exec.CommandContext(ctx, name, args...)
+	shared.ConfigureProcessGroupKill(cmd)
 	if cwd != "" {
 		cmd.Dir = cwd
 	}

@@ -22,18 +22,27 @@ import (
 // projects, because a stack can have some services intentionally stopped.
 type projectService struct{ project, service string }
 
+// resuscitateUpTimeout bounds one stack's boot `compose up`. Deploy
+// allows 30 minutes for image pulls (spawnTimeoutLong in main); 10
+// minutes here is the same order without letting one stack's slow pull
+// stall every later stack's resuscitation for half an hour. Anything
+// still Created afterwards is picked up by the reconciler.
+const resuscitateUpTimeout = 10 * time.Minute
+
 // servicesToResuscitate returns the compose services of a stack that boot
 // resuscitation should bring up: those declared by the project compose file,
 // minus the ones the user intentionally stopped, minus those already running.
 //
-// An empty result means there is nothing to do for this stack. A compose file
-// that cannot be read or parsed yields nil, which the caller treats as
-// "revive the whole project" — the safe direction, since a bare
-// `compose up -d` is the pre-existing behaviour.
-func servicesToResuscitate(composePath, projectID string, active map[projectService]bool) []string {
+// The second result separates the two meanings of "no services": parseOK
+// true with an empty list means there is genuinely nothing to do, while
+// parseOK false (compose file unreadable or unparseable) means the caller
+// should revive the whole project with a bare `compose up -d` — the safe
+// direction. Conflating the two (returning nil for both) silently skipped
+// stacks with a corrupt compose file on every boot.
+func servicesToResuscitate(composePath, projectID string, active map[projectService]bool) ([]string, bool) {
 	doc, err := readComposeDoc(composePath)
 	if err != nil {
-		return nil
+		return nil, false
 	}
 	stopped := GetStackStoppedServices(projectID)
 
@@ -47,7 +56,7 @@ func servicesToResuscitate(composePath, projectID string, active map[projectServ
 		}
 		want = append(want, name)
 	}
-	return want
+	return want, true
 }
 
 func readComposeDoc(path string) (compose.ComposeDoc, error) {
@@ -91,6 +100,12 @@ func Resuscitate(appsDir string, getComposeCmd func() (string, []string, error))
 	active := make(map[projectService]bool)
 	if err == nil {
 		for _, c := range activeContainers {
+			// All:false already narrows this to existing containers, but
+			// membership alone is not "up": a paused container must not
+			// count as active and suppress its service's revival.
+			if c.State != "running" {
+				continue
+			}
 			proj := compose.ComposeProjectLabel(c.Labels)
 			if proj == "" {
 				continue
@@ -103,15 +118,19 @@ func Resuscitate(appsDir string, getComposeCmd func() (string, []string, error))
 		}
 	}
 
+	// completed counts only stacks actually online at the end of their
+	// turn (nothing-to-do or a successful up). Failures and skips are
+	// logged but not counted, so boot status never claims full success
+	// for stacks that were skipped or failed.
 	completed := 0
 
-	for _, s := range stacks {
+	for idx, s := range stacks {
 		SetBootStatus(BootStatus{
 			Resuscitating: true,
 			Total:         total,
 			Completed:     completed,
 			CurrentStack:  s.ProjectID,
-			Message:       fmt.Sprintf("Resuscitating stack %s (%d/%d)", s.ProjectID, completed+1, total),
+			Message:       fmt.Sprintf("Resuscitating stack %s (%d/%d)", s.ProjectID, idx+1, total),
 		})
 
 		appPath := filepath.Join(appsDir, s.AppID)
@@ -120,25 +139,25 @@ func Resuscitate(appsDir string, getComposeCmd func() (string, []string, error))
 		// Determine the service subset to revive: every service declared by the
 		// project compose file, minus the ones the user intentionally stopped.
 		// When nothing is stopped this is the whole project, preserving the
-		// previous `compose up -d` behaviour.
-		upServices := servicesToResuscitate(ref.ComposePath, s.ProjectID, active)
-		if len(upServices) == 0 {
+		// previous `compose up -d` behaviour. An unparseable file (parseOK
+		// false) revives the whole project; only a parseable file with an
+		// empty want-list means there is genuinely nothing to do.
+		upServices, parseOK := servicesToResuscitate(ref.ComposePath, s.ProjectID, active)
+		if parseOK && len(upServices) == 0 {
 			shared.Log("info", fmt.Sprintf("[supervisor] stack %q needs nothing (all services up or intentionally stopped) (%d/%d)",
-				s.ProjectID, completed+1, total))
+				s.ProjectID, idx+1, total))
 			completed++
 			continue
 		}
 
 		if _, err := os.Stat(ref.ComposePath); err != nil {
 			shared.Log("warn", fmt.Sprintf("[supervisor] compose file missing for stack %q: %v", s.ProjectID, err))
-			completed++
 			continue
 		}
 
 		cmdName, cmdArgs, err := getComposeCmd()
 		if err != nil {
 			shared.Log("error", fmt.Sprintf("[supervisor] failed to get compose command for %q: %v", s.ProjectID, err))
-			completed++
 			continue
 		}
 
@@ -153,21 +172,28 @@ func Resuscitate(appsDir string, getComposeCmd func() (string, []string, error))
 		// a service the user stopped stays stopped across a reboot.
 		args = append(args, upServices...)
 		shared.Log("info", fmt.Sprintf("[supervisor] resuscitating stack %q (%d/%d) services=%v...",
-			s.ProjectID, completed+1, total, upServices))
+			s.ProjectID, idx+1, total, upServices))
 
 		// The HTTP server is already accepting requests at this point, so a
-		// concurrent deploy or delete could target the same project. Skip rather
-		// than block: a stack missed here is picked up by the next boot or the
-		// next restart, whereas blocking would stall every later stack.
+		// concurrent deploy or delete could target the same project. Wait a
+		// bounded grace (30s) for the lock instead of skipping outright:
+		// boot-time operations usually finish quickly, and unbounded
+		// blocking would stall every later stack. Still busy after the
+		// grace: skip this boot without counting it complete - the
+		// reconciler retries any Created services within a minute.
 		release, locked := shared.TryLockProject(s.ProjectID)
+		for waits := 0; !locked && waits < 60; waits++ {
+			time.Sleep(500 * time.Millisecond)
+			release, locked = shared.TryLockProject(s.ProjectID)
+		}
 		if !locked {
-			shared.Log("warn", fmt.Sprintf("[supervisor] stack %q busy, skipping this boot", s.ProjectID))
-			completed++
+			shared.Log("warn", fmt.Sprintf("[supervisor] stack %q busy after 30s grace, skipping this boot", s.ProjectID))
 			continue
 		}
 
-		execCtx, execCancel := context.WithTimeout(context.Background(), 2*time.Minute)
+		execCtx, execCancel := context.WithTimeout(context.Background(), resuscitateUpTimeout)
 		cmd := exec.CommandContext(execCtx, cmdName, args...)
+		shared.ConfigureProcessGroupKill(cmd)
 		cmd.Dir = appPath
 		cmd.Env = append(os.Environ(), envList...)
 
@@ -177,24 +203,27 @@ func Resuscitate(appsDir string, getComposeCmd func() (string, []string, error))
 
 		runErr := cmd.Run()
 		execCancel()
+		release()
 
 		if runErr != nil {
 			shared.Log("error", fmt.Sprintf("[supervisor] failed to resuscitate stack %q: %v\n%s", s.ProjectID, runErr, stderr.String()))
 		} else {
-			shared.Log("info", fmt.Sprintf("[supervisor] stack %q resuscitated successfully (%d/%d)", s.ProjectID, completed+1, total))
+			shared.Log("info", fmt.Sprintf("[supervisor] stack %q resuscitated successfully (%d/%d)", s.ProjectID, idx+1, total))
+			completed++
 		}
-		release()
-
-		completed++
 		// Gentle delay between sequential stack startups to prevent I/O and CPU spikes
 		time.Sleep(500 * time.Millisecond)
 	}
 
+	bootMessage := fmt.Sprintf("Resuscitation complete (%d/%d)", completed, total)
+	if completed < total {
+		bootMessage = fmt.Sprintf("Resuscitation finished with failures (%d/%d stacks online)", completed, total)
+	}
 	SetBootStatus(BootStatus{
 		Resuscitating: false,
 		Total:         total,
 		Completed:     completed,
-		Message:       fmt.Sprintf("Resuscitation complete (%d/%d)", completed, total),
+		Message:       bootMessage,
 	})
 	shared.Log("info", fmt.Sprintf("[supervisor] boot resuscitation complete: %d/%d stacks online", completed, total))
 }

@@ -619,8 +619,12 @@ func handleStackStop(w http.ResponseWriter, r *http.Request) {
 	jsonErr(w, 500, "STACK_STOP_FAILED", fmt.Sprintf("podman compose stop failed (exit %d)", exitCode))
 }
 
-// handleStackStart starts a previously stopped stack's containers (compose start),
+// handleStackStart starts a previously stopped stack (compose up -d),
 // clearing any intentional-stop marks so the watchdog can revive crashed services.
+// `up`, not `start`: start only acts on containers that already exist, so a
+// stack whose containers were removed or never created (failed deploy) would
+// "start" successfully while running nothing. Up recreates what is missing
+// and starts what is merely Created.
 func handleStackStart(w http.ResponseWriter, r *http.Request) {
 	projectID := chi.URLParam(r, "projectId")
 
@@ -648,7 +652,7 @@ func handleStackStart(w http.ResponseWriter, r *http.Request) {
 	}
 
 	env, _ := compose.GetComposeProcessEnv(appPath, projectID, podman.SocketPath, podman.HostSocket())
-	args := append(cmdArgs, "-p", projectID, "-f", ref.ComposeFile, "start")
+	args := append(cmdArgs, "-p", projectID, "-f", ref.ComposeFile, "up", "-d")
 	shared.Log("info", fmt.Sprintf("[stack] starting: project=%s", projectID))
 	job := globalJobs.Create("stack_start", projectID, fmt.Sprintf("Start stack %s", projectID))
 	job.SetProgress(fmt.Sprintf("Starting stack %s...", projectID))
@@ -657,6 +661,24 @@ func handleStackStart(w http.ResponseWriter, r *http.Request) {
 	startCancel()
 
 	if exitCode == 0 {
+		// Exit 0 from up -d does not guarantee every service started: a
+		// service can be left Created when its dependency never became
+		// healthy. Verify before recording desired state, or the stack
+		// is marked running (watchdog armed, resuscitated at boot) while
+		// a container sits Created forever.
+		created, createdErr := createdStackServices(projectID)
+		if createdErr != nil {
+			job.Fail(fmt.Errorf("compose up succeeded but state verification failed: %v", createdErr), 1)
+			shared.Log("error", fmt.Sprintf("[stack] start unverified: project=%s err=%v", projectID, createdErr))
+			jsonErr(w, 500, "STACK_START_FAILED", "stack state could not be verified after start")
+			return
+		}
+		if len(created) > 0 {
+			job.Fail(fmt.Errorf("compose up succeeded but service(s) %s still Created", strings.Join(created, ", ")), 1)
+			shared.Log("error", fmt.Sprintf("[stack] start left Created: project=%s services=%v", projectID, created))
+			jsonErr(w, 500, "STACK_START_FAILED", fmt.Sprintf("service(s) %s were created but never started", strings.Join(created, ", ")))
+			return
+		}
 		supervisor.RecordStackDeployed(projectID, baseID)
 		shared.Log("info", fmt.Sprintf("[stack] started: project=%s", projectID))
 		job.Complete(map[string]interface{}{"success": true, "started": true})
@@ -668,7 +690,7 @@ func handleStackStart(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	job.Fail(fmt.Errorf("compose start failed: %s", shared.Coalesce(errStr, out)), exitCode)
-	shared.Log("error", fmt.Sprintf("[stack] compose start failed: project=%s exit=%d err=%v", projectID, exitCode, err))
-	jsonErr(w, 500, "STACK_START_FAILED", fmt.Sprintf("podman compose start failed (exit %d)", exitCode))
+	job.Fail(fmt.Errorf("compose up failed: %s", shared.Coalesce(errStr, out)), exitCode)
+	shared.Log("error", fmt.Sprintf("[stack] compose up failed: project=%s exit=%d err=%v", projectID, exitCode, err))
+	jsonErr(w, 500, "STACK_START_FAILED", fmt.Sprintf("podman compose up failed (exit %d)", exitCode))
 }

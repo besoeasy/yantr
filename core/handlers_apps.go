@@ -14,6 +14,8 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -107,6 +109,102 @@ func waitForProjectReadiness(ctx context.Context, projectName string) []readines
 		results = []readinessResult{}
 	}
 	return results
+}
+
+// declaredStackServices returns the service names a plain `compose up`
+// would start for a project file, or nil when it cannot be read/parsed.
+// Readiness must be judged against this list: a service the provider never
+// created produces no container to wait on, so container-only checks
+// report false success. Services behind `profiles:` are excluded - Yantr
+// never activates a profile, so up never creates them either.
+func declaredStackServices(composePath string) []string {
+	data, err := os.ReadFile(composePath)
+	if err != nil {
+		return nil
+	}
+	doc, err := compose.Parse(string(data))
+	if err != nil {
+		return nil
+	}
+	svcs, _ := doc["services"].(map[string]interface{})
+	names := make([]string, 0, len(svcs))
+	for name, raw := range svcs {
+		if svc, ok := raw.(map[string]interface{}); ok {
+			if _, profiled := svc["profiles"]; profiled {
+				continue
+			}
+		}
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	return names
+}
+
+// serviceNameFromContainerName derives the compose service from a container
+// name ("<project>-<service>-1" / "<project>_<service>_1") when the service
+// label is absent. Returns "" when the name does not fit the pattern.
+func serviceNameFromContainerName(projectName, name string) string {
+	name = strings.TrimPrefix(name, "/")
+	rest := ""
+	for _, sep := range []string{"-", "_"} {
+		if strings.HasPrefix(name, projectName+sep) {
+			rest = strings.TrimPrefix(name, projectName+sep)
+			break
+		}
+	}
+	if rest == "" {
+		return ""
+	}
+	if i := strings.LastIndexAny(rest, "-_"); i > 0 {
+		if _, err := strconv.Atoi(rest[i+1:]); err == nil {
+			return rest[:i]
+		}
+	}
+	return rest
+}
+
+// projectServiceStates maps service name -> podman State ("running",
+// "created", "exited", ...) for every container of a project.
+func projectServiceStates(projectName string) (map[string]string, error) {
+	all, err := podman.ContainerList(podman.Background(), dockerctr.ListOptions{All: true})
+	if err != nil {
+		return nil, err
+	}
+	states := make(map[string]string)
+	for _, c := range all {
+		if compose.ComposeProjectLabel(c.Labels) != projectName {
+			continue
+		}
+		svc := compose.ComposeServiceLabel(c.Labels)
+		if svc == "" && len(c.Names) > 0 {
+			svc = serviceNameFromContainerName(projectName, firstName(c.Names))
+		}
+		if svc == "" {
+			continue
+		}
+		states[svc] = c.State
+	}
+	return states, nil
+}
+
+// createdStackServices lists a project's services whose container exists
+// but was never started (State "created" after compose up -d has exited).
+// These are the stuck containers nothing else starts: they emit no die or
+// health event for the watchdog, and compose up -d exiting 0 does not
+// guarantee every service was actually started.
+func createdStackServices(projectName string) ([]string, error) {
+	states, err := projectServiceStates(projectName)
+	if err != nil {
+		return nil, err
+	}
+	var created []string
+	for svc, st := range states {
+		if st == "created" {
+			created = append(created, svc)
+		}
+	}
+	sort.Strings(created)
+	return created, nil
 }
 
 func firstName(names []string) string {
@@ -270,13 +368,50 @@ func handleDeploy(w http.ResponseWriter, r *http.Request) {
 	readiness := waitForProjectReadiness(readinessCtx, projectName)
 	readinessCancel()
 
-	shared.Log("info", fmt.Sprintf("[deploy] SUCCESS: app=%s project=%s", body.AppID, projectName))
-	supervisor.RecordStackDeployed(projectName, body.AppID)
+	// A partial up can leave services in Created (a dependency never
+	// became healthy, a create raced its start). Nothing starts those
+	// later - the watchdog only sees die/health events - so retry up
+	// for just them once before judging readiness.
+	if created, cerr := createdStackServices(projectName); cerr == nil && len(created) > 0 {
+		shared.Log("warn", fmt.Sprintf("[deploy] services %v of %s still Created after up; retrying", created, projectName))
+		retryArgs := append(append([]string{}, args...), created...)
+		retryCtx, retryCancel := context.WithTimeout(context.Background(), spawnTimeoutMedium)
+		_, _, retryExit, _ := spawnExecJob(retryCtx, job, cmdName, retryArgs, composeEnv, appPath)
+		retryCancel()
+		if retryExit == 0 {
+			retryWaitCtx, retryWaitCancel := context.WithTimeout(context.Background(), 120*time.Second)
+			readiness = waitForProjectReadiness(retryWaitCtx, projectName)
+			retryWaitCancel()
+		}
+	}
 
 	failed := []readinessResult{}
+	failedServices := map[string]bool{}
 	for _, rr := range readiness {
 		if rr.Status != "ok" {
 			failed = append(failed, rr)
+			failedServices[rr.Service] = true
+		}
+	}
+	// Judge against the declared services, not just the containers that
+	// exist: a service that was never created, or is still Created after
+	// the retry, is a failed deploy even when every existing container
+	// waited fine.
+	states, statesErr := projectServiceStates(projectName)
+	if statesErr != nil {
+		failed = append(failed, readinessResult{Service: projectName, Status: "error", Error: statesErr.Error()})
+	} else {
+		for _, svc := range declaredStackServices(ref.ComposePath) {
+			if failedServices[svc] {
+				continue
+			}
+			st, ok := states[svc]
+			switch {
+			case !ok:
+				failed = append(failed, readinessResult{Service: svc, Condition: "running", Status: "error", Error: "service was not created"})
+			case st == "created":
+				failed = append(failed, readinessResult{Service: svc, Condition: "running", Status: "error", Error: "service created but never started"})
+			}
 		}
 	}
 	resp := map[string]interface{}{
@@ -295,6 +430,12 @@ func handleDeploy(w http.ResponseWriter, r *http.Request) {
 		jsonResp(w, 500, resp)
 		return
 	}
+	// Desired state is recorded only now that readiness has passed.
+	// Recording it before the verdict (as this used to) armed the
+	// watchdog and boot resuscitation for stacks that were in fact
+	// never running.
+	shared.Log("info", fmt.Sprintf("[deploy] SUCCESS: app=%s project=%s", body.AppID, projectName))
+	supervisor.RecordStackDeployed(projectName, body.AppID)
 	job.Complete(map[string]interface{}{
 		"appId":       body.AppID,
 		"projectName": projectName,

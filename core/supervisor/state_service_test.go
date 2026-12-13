@@ -239,7 +239,10 @@ func TestServicesToResuscitate(t *testing.T) {
 	path := writeProjectCompose(t, multiServiceCompose)
 
 	t.Run("nothing stopped, nothing running", func(t *testing.T) {
-		got := servicesToResuscitate(path, "immich", nil)
+		got, parseOK := servicesToResuscitate(path, "immich", nil)
+		if !parseOK {
+			t.Fatalf("expected parseOK for a valid compose file")
+		}
 		if len(got) != 3 {
 			t.Fatalf("expected all 3 services, got %v", got)
 		}
@@ -247,7 +250,10 @@ func TestServicesToResuscitate(t *testing.T) {
 
 	t.Run("excludes intentionally stopped service", func(t *testing.T) {
 		RecordStackServiceStopped("immich", "redis")
-		got := servicesToResuscitate(path, "immich", nil)
+		got, parseOK := servicesToResuscitate(path, "immich", nil)
+		if !parseOK {
+			t.Fatalf("expected parseOK for a valid compose file")
+		}
 		for _, name := range got {
 			if name == "redis" {
 				t.Fatalf("redis must not be resuscitated, got %v", got)
@@ -264,7 +270,10 @@ func TestServicesToResuscitate(t *testing.T) {
 			{"immich", "redis"}:    true,
 			{"immich", "database"}: true,
 		}
-		got := servicesToResuscitate(path, "immich", active)
+		got, parseOK := servicesToResuscitate(path, "immich", active)
+		if !parseOK {
+			t.Fatalf("expected parseOK for a valid compose file")
+		}
 		if len(got) != 1 || got[0] != "immich-server" {
 			t.Fatalf("expected only immich-server, got %v", got)
 		}
@@ -274,8 +283,8 @@ func TestServicesToResuscitate(t *testing.T) {
 		for _, s := range []string{"immich-server", "redis", "database"} {
 			RecordStackServiceStopped("immich", s)
 		}
-		if got := servicesToResuscitate(path, "immich", nil); len(got) != 0 {
-			t.Fatalf("expected nothing to resuscitate, got %v", got)
+		if got, parseOK := servicesToResuscitate(path, "immich", nil); !parseOK || len(got) != 0 {
+			t.Fatalf("expected parseOK with nothing to resuscitate, got %v (parseOK=%v)", got, parseOK)
 		}
 		for _, s := range []string{"immich-server", "redis", "database"} {
 			RecordStackServiceStarted("immich", s)
@@ -283,15 +292,15 @@ func TestServicesToResuscitate(t *testing.T) {
 	})
 
 	t.Run("missing compose file falls back to whole project", func(t *testing.T) {
-		if got := servicesToResuscitate(filepath.Join(t.TempDir(), "nope.yml"), "immich", nil); got != nil {
-			t.Fatalf("expected nil (revive whole project) for unreadable file, got %v", got)
+		if got, parseOK := servicesToResuscitate(filepath.Join(t.TempDir(), "nope.yml"), "immich", nil); parseOK || got != nil {
+			t.Fatalf("expected parseOK=false with nil services (revive whole project) for unreadable file, got %v (parseOK=%v)", got, parseOK)
 		}
 	})
 
 	t.Run("malformed compose file falls back to whole project", func(t *testing.T) {
 		bad := writeProjectCompose(t, "services: [this is not: valid: yaml")
-		if got := servicesToResuscitate(bad, "immich", nil); got != nil {
-			t.Fatalf("expected nil for malformed file, got %v", got)
+		if got, parseOK := servicesToResuscitate(bad, "immich", nil); parseOK || got != nil {
+			t.Fatalf("expected parseOK=false with nil services (revive whole project) for malformed file, got %v (parseOK=%v)", got, parseOK)
 		}
 	})
 }

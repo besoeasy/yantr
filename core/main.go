@@ -125,6 +125,7 @@ func getBaseAppID(projectID string) string {
 // Always pass a context with a deadline — use the spawnTimeout* constants.
 func spawnExec(ctx context.Context, name string, args []string, env map[string]string, cwd string) (string, string, int, error) {
 	cmd := exec.CommandContext(ctx, name, args...)
+	shared.ConfigureProcessGroupKill(cmd)
 	if cwd != "" {
 		cmd.Dir = cwd
 	}
@@ -441,6 +442,7 @@ func main() {
 	supervisor.Init(appsPath)
 	go supervisor.Resuscitate(appsPath, getComposeCommand)
 	go supervisor.StartWatchdog(context.Background())
+	go supervisor.StartReconciler(context.Background(), appsPath, getComposeCommand)
 	go supervisor.StartHistorySweeper(context.Background())
 
 	r := chi.NewRouter()
