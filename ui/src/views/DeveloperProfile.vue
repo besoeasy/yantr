@@ -352,9 +352,9 @@ watch(developerRef, (next) => {
         <span><b>//</b> {{ t('developer.profileUnavailable') }}</span>
       </p>
 
-      <!-- Apps as ledger rows in one panel. Rows, not catalog cards: an
-           installed app linked nowhere on the old page, because AppCard's
-           installed state swallows the click. A row always navigates. -->
+      <!-- Apps as cards. Custom cards rather than the catalog AppCard for
+           one reason: AppCard's installed state swallows the click, so an
+           installed app linked nowhere. A card here always navigates. -->
       <section id="apps">
         <div class="dp-sechead">
           <div>
@@ -372,41 +372,39 @@ watch(developerRef, (next) => {
           </button>
         </div>
 
-        <div v-else class="dp-panel dp-rows">
+        <div v-else class="dp-cards">
           <button
-            v-for="(app, i) in developerApps"
+            v-for="app in developerApps"
             :key="app.id"
             type="button"
-            class="dp-row"
+            class="dp-card"
             @click="viewAppDetail(app.id)"
           >
-            <span class="dp-row-no">{{ '#' + String(i + 1).padStart(2, '0') }}</span>
-            <span class="dp-row-main">
-              <span class="dp-row-logo">
+            <span class="dp-card-top">
+              <span class="dp-card-logo">
                 <AppLogo
                   :logo="app.logo"
                   :name="app.name"
                   :seed="app.id"
-                  img-class="dp-row-logo-img"
-                  icon-class="dp-row-logo-icon"
+                  img-class="dp-card-logo-img"
+                  icon-class="dp-card-logo-icon"
                 />
               </span>
-              <span class="dp-row-text">
-                <span class="dp-row-name">{{ app.name || t('appCard.unknownApp') }}</span>
-                <span class="dp-row-desc">{{ app.description || app.short_description || t('appCard.noDescription') }}</span>
-                <span v-if="app.tags && app.tags.length" class="dp-row-tags">
-                  <b>{{ app.tags[0] }}</b>
-                  <template v-for="tag in app.tags.slice(1, 4)" :key="tag">
-                    <span class="dp-row-sep" aria-hidden="true">·</span><span>{{ tag }}</span>
-                  </template>
-                </span>
+              <span class="dp-card-status" :class="{ 'dp-card-status-live': appStatus(app).live }">
+                <span v-if="appStatus(app).live" class="dp-card-dot" aria-hidden="true"></span>{{ appStatus(app).label }}
               </span>
             </span>
-            <span class="dp-row-side">
-              <span class="dp-row-status" :class="{ 'dp-row-status-live': appStatus(app).live }">
-                <span v-if="appStatus(app).live" class="dp-row-dot" aria-hidden="true"></span>{{ appStatus(app).label }}
+            <span class="dp-card-name">{{ app.name || t('appCard.unknownApp') }}</span>
+            <span class="dp-card-desc">{{ app.short_description || app.description || t('appCard.noDescription') }}</span>
+            <span class="dp-card-foot">
+              <span v-if="app.tags && app.tags.length" class="dp-card-tags">
+                <b>{{ app.tags[0] }}</b>
+                <template v-for="tag in app.tags.slice(1, 4)" :key="tag">
+                  <span class="dp-card-sep" aria-hidden="true">·</span><span>{{ tag }}</span>
+                </template>
               </span>
-              <span class="dp-row-arrow" aria-hidden="true"><ArrowRight :size="15" /></span>
+              <span v-else></span>
+              <span class="dp-card-arrow" aria-hidden="true"><ArrowRight :size="15" /></span>
             </span>
           </button>
         </div>
@@ -614,7 +612,7 @@ watch(developerRef, (next) => {
 .dp-btn-wide { width: 100%; }
 .dp-btn-light { background-color: #fff; border-color: #fff; color: #000; }
 .dp-btn-light:hover { background-color: #e5e7eb; border-color: #e5e7eb; }
-.dp-btn:focus-visible, .dp-row:focus-visible, .dp-back:focus-visible, .dp-copychip:focus-visible {
+.dp-btn:focus-visible, .dp-card:focus-visible, .dp-back:focus-visible, .dp-copychip:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -731,32 +729,41 @@ watch(developerRef, (next) => {
   font-variant-numeric: tabular-nums;
 }
 
-.dp-rows { padding: 0.4rem 0.6rem; }
-.dp-row {
+.dp-cards {
   display: grid;
-  grid-template-columns: 3rem minmax(0, 1fr) auto;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: 1rem;
-  align-items: start;
-  width: 100%;
-  padding: 1.15rem 0.8rem;
-  border: 0;
-  border-radius: 0.75rem;
-  background: none;
+}
+.dp-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 1.25rem;
+  border: 1px solid var(--card-border);
+  border-radius: 1rem;
+  background-color: var(--card-bg);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
   cursor: pointer;
   text-align: left;
   font: inherit;
   color: inherit;
+  transition:
+    border-color var(--yantra-dur-fast) var(--yantra-ease),
+    box-shadow var(--yantra-dur-fast) var(--yantra-ease),
+    transform var(--yantra-dur-fast) var(--yantra-ease);
 }
-.dp-row + .dp-row { border-top: 1px solid var(--card-border); border-radius: 0 0 0.75rem 0.75rem; }
-.dp-row:hover { background-color: var(--card-inset); }
-.dp-row-no {
-  padding-top: 0.85rem;
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  color: var(--text-secondary);
+.dp-card:hover {
+  border-color: var(--card-border-strong);
+  box-shadow: var(--card-shadow-hover);
+  transform: translateY(-2px);
 }
-.dp-row-main { display: flex; gap: 1rem; min-width: 0; }
-.dp-row-logo {
+.dp-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.dp-card-logo {
   width: 46px;
   height: 46px;
   flex: none;
@@ -769,53 +776,13 @@ watch(developerRef, (next) => {
   background-color: var(--card-bg);
   padding: 6px;
 }
-.dp-row-logo-img { width: 100%; height: 100%; object-fit: contain; }
-.dp-row-logo-icon { width: 100%; height: 100%; color: var(--text-secondary); }
-.dp-row-text { display: flex; flex-direction: column; min-width: 0; }
-.dp-row-name {
-  font-size: 1.15rem;
-  font-weight: 800;
-  letter-spacing: -0.015em;
-  line-height: 1.3;
-  color: var(--text-primary);
-}
-.dp-row:hover .dp-row-name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
-.dp-row-desc {
-  margin-top: 0.2rem;
-  font-size: 0.92rem;
-  line-height: 1.6;
-  color: var(--text-secondary);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.dp-row-tags {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.35rem;
-  margin-top: 0.55rem;
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-secondary);
-}
-.dp-row-tags b { color: var(--text-primary); font-weight: 700; }
-.dp-row-sep { opacity: 0.6; }
-.dp-row-side {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.35rem;
-  padding-top: 0.45rem;
-  text-align: right;
-}
-.dp-row-status {
+.dp-card-logo-img { width: 100%; height: 100%; object-fit: contain; }
+.dp-card-logo-icon { width: 100%; height: 100%; color: var(--text-secondary); }
+.dp-card-status {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
+  padding-top: 0.3rem;
   font-family: var(--font-mono);
   font-size: 0.68rem;
   font-weight: 700;
@@ -824,15 +791,54 @@ watch(developerRef, (next) => {
   color: var(--text-secondary);
   white-space: nowrap;
 }
-.dp-row-status-live { color: var(--text-primary); }
-.dp-row-dot { width: 7px; height: 7px; border-radius: 2px; background-color: var(--ok); flex: none; }
-.dp-row-arrow {
+.dp-card-status-live { color: var(--text-primary); }
+.dp-card-dot { width: 7px; height: 7px; border-radius: 2px; background-color: var(--ok); flex: none; }
+.dp-card-name {
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+  color: var(--text-primary);
+}
+.dp-card:hover .dp-card-name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.dp-card-desc {
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: var(--text-secondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.dp-card-foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: auto;
+  padding-top: 0.4rem;
+}
+.dp-card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+.dp-card-tags b { color: var(--text-primary); font-weight: 700; }
+.dp-card-sep { opacity: 0.6; }
+.dp-card-arrow {
+  flex: none;
   color: var(--text-primary);
   opacity: 0;
   transform: translateX(-0.3rem);
   transition: opacity var(--yantra-dur-fast) var(--yantra-ease), transform var(--yantra-dur-fast) var(--yantra-ease);
 }
-.dp-row:hover .dp-row-arrow, .dp-row:focus-visible .dp-row-arrow { opacity: 1; transform: translateX(0); }
+.dp-card:hover .dp-card-arrow, .dp-card:focus-visible .dp-card-arrow { opacity: 1; transform: translateX(0); }
 
 .dp-support {
   padding: 1.6rem;
@@ -921,15 +927,11 @@ watch(developerRef, (next) => {
 @media (max-width: 640px) {
   .dp-facts { grid-template-columns: 1fr; }
   .dp-fact + .dp-fact { border-left: 0; border-top: 1px solid var(--card-border); }
-  .dp-row { grid-template-columns: 1fr; padding: 1.1rem 0.6rem; }
-  .dp-row-no { display: none; }
-  .dp-row-side { order: -1; flex-direction: row; align-items: center; padding-top: 0; }
-  .dp-row-arrow { display: none; }
   .dp-rails { grid-template-columns: 1fr; }
   .dp-avatar { width: 56px; height: 56px; border-radius: 0.85rem; font-size: 1.15rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .dp-row-arrow, .dp-btn { transition: none; }
+  .dp-card-arrow, .dp-card, .dp-btn { transition: none; }
   .dp-spinner { animation-duration: 1.6s; }
 }
 </style>
