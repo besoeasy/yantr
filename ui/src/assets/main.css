@@ -284,7 +284,7 @@ body {
 
 /* ── The sign-in vocabulary ───────────────────────────────────────────────────
    The pieces the gate shares with the rest of the app: a primary action, a
-   quiet input, an inset surface, a key well. They live here rather than in the
+   quiet input, an inline code span. They live here rather than in the
    SFC because they are a vocabulary, not a layout — the same "a primary
    action" and "a quiet input" recur on every screen. What is specific to the
    sign-in screen itself is further down, under "The sign-in screen". */
@@ -328,18 +328,6 @@ body {
     box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
-
-/* A Nostr public key is code, and code sits on a dark well in every editor
-   ever shipped — in both themes here, which is why this is a class and not a
-   dark: variant. The accent is the text; the selection is its soft tone. */
-.yantra-keywell {
-    background-color: #0b1220;
-    border: 1px solid var(--card-border);
-    color: var(--accent);
-}
-.yantra-keywell::selection {
-    background-color: var(--accent-soft);
-}
 
 /* An inline code span inside prose — a flag, a command, a key. A surface like
    any other, so it themes like any other. */

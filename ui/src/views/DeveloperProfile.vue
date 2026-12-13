@@ -443,7 +443,7 @@ watch(developerRef, (next) => {
 /* Developer page — a softened ledger: hairline rules and mono metadata over
    quiet panels, instead of the stack of coloured cards this page used to
    be. Colours come from the theme tokens, so both themes read the same;
-   only the support panel stays dark in both, like .yantra-keywell. */
+   only the support panel stays dark in both. */
 .dp-back {
   display: inline-flex;
   align-items: center;
