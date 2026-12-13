@@ -88,10 +88,20 @@ func sweepExpiredContainers() {
 				_, _, exitCode, _ := spawnExec(reaperCtx, cmdName, args, env, appPath)
 				reaperCancel()
 				if exitCode == 0 {
-					compose.DeleteProjectCompose(appPath, projectID)
-					supervisor.RecordStackRemoved(projectID)
-					shared.Log("info", fmt.Sprintf("[reaper] stack %s removed", projectID))
-					removed = true
+					// Verify before retiring file/state: a down that exits
+					// 0 while leaving containers behind must fall through
+					// to the force-remove fallback below, not orphan them.
+					remaining, listErr := listProjectContainers(context.Background(), projectID)
+					if listErr == nil && len(remaining) == 0 {
+						compose.DeleteProjectCompose(appPath, projectID)
+						supervisor.RecordStackRemoved(projectID)
+						shared.Log("info", fmt.Sprintf("[reaper] stack %s removed", projectID))
+						removed = true
+					} else if listErr != nil {
+						shared.Log("warn", fmt.Sprintf("[reaper] down succeeded for %s but listing leftovers failed: %v — force-removing", projectID, listErr))
+					} else {
+						shared.Log("warn", fmt.Sprintf("[reaper] down succeeded for %s but %d container(s) remain — force-removing", projectID, len(remaining)))
+					}
 				}
 			}
 		}
@@ -111,7 +121,7 @@ func sweepExpiredContainers() {
 						matching = append(matching, c)
 					}
 				}
-				if _, failures := removeContainers(podman.Background(), matching, true); len(failures) > 0 {
+				if _, failures := removeContainers(context.Background(), matching, true); len(failures) > 0 {
 					for _, f := range failures {
 						shared.Log("warn", fmt.Sprintf("[reaper] force-remove failed for %s (%s): %s — will retry", f.ID, f.Stage, f.Error))
 					}

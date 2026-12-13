@@ -443,10 +443,30 @@ func handleContainerDelete(w http.ResponseWriter, r *http.Request) {
 				out, errStr, exitCode, _ := spawnExecJob(downCtx, job, cmdName, args, env, appPath)
 				downCancel()
 				if exitCode == 0 {
+					// Verify the down actually removed the stack before
+					// retiring its compose file and state (see stack delete).
+					extraRemoved, failures, verifyErr := teardownRemainingProjectContainers(context.Background(), project)
+					if verifyErr != nil || len(failures) > 0 {
+						verifyMsg := fmt.Sprintf("compose down succeeded but stack '%s' could not be fully removed", project)
+						if verifyErr != nil {
+							verifyMsg = fmt.Sprintf("%s: %v", verifyMsg, verifyErr)
+						}
+						job.Fail(fmt.Errorf("%s", verifyMsg), 1)
+						shared.Log("error", fmt.Sprintf("[container] %s (failures=%v)", verifyMsg, failures))
+						jsonResp(w, http.StatusInternalServerError, map[string]interface{}{
+							"success":          false,
+							"code":             "STACK_REMOVE_FAILED",
+							"message":          verifyMsg,
+							"removedIds":       append(extraRemoved, id),
+							"failedContainers": failures,
+						})
+						return
+					}
 					shared.Log("info", fmt.Sprintf("[container] stack removed: project=%s", project))
 					compose.DeleteProjectCompose(appPath, project)
 					supervisor.RecordStackRemoved(project)
 					supervisor.ForgetContainer(id)
+					forgetContainerIDs(extraRemoved)
 					job.Complete(map[string]interface{}{"success": true, "stackRemoved": true})
 					jsonResp(w, 200, map[string]interface{}{
 						"success": true, "jobId": job.ID, "message": fmt.Sprintf("App stack '%s' removed successfully", project),
@@ -464,6 +484,41 @@ func handleContainerDelete(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		}
+
+		// No compose path available (project file missing, or no compose
+		// provider): tear the whole stack down directly. Falling through
+		// to the single-container remove below would delete only this
+		// container while its siblings, the compose file, and the
+		// supervisor state (still "running") survive - and boot
+		// resuscitation would then recreate the container just deleted.
+		remaining, listErr := listProjectContainers(context.Background(), project)
+		if listErr != nil {
+			jsonErr(w, 500, "STACK_REMOVE_FAILED", fmt.Sprintf("could not list containers for stack '%s': %v", project, listErr))
+			return
+		}
+		removedIDs, failures := removeContainers(context.Background(), remaining, false)
+		forgetContainerIDs(removedIDs)
+		if len(failures) > 0 {
+			for _, f := range failures {
+				shared.Log("error", fmt.Sprintf("[container] stack fallback remove failed: project=%s container=%s stage=%s err=%s", project, f.ID, f.Stage, f.Error))
+			}
+			jsonResp(w, http.StatusInternalServerError, map[string]interface{}{
+				"success":          false,
+				"code":             "STACK_REMOVE_FAILED",
+				"message":          fmt.Sprintf("Stack '%s' could not be fully removed", project),
+				"removedIds":       removedIDs,
+				"failedContainers": failures,
+			})
+			return
+		}
+		compose.DeleteProjectCompose(appPath, project)
+		supervisor.RecordStackRemoved(project)
+		shared.Log("info", fmt.Sprintf("[container] stack removed via fallback: project=%s", project))
+		jsonResp(w, 200, map[string]interface{}{
+			"success": true, "message": fmt.Sprintf("App stack '%s' removed successfully", project),
+			"container": name, "stackRemoved": true,
+		})
+		return
 	}
 
 	if err := podman.ContainerRemove(podman.WithCtx(r.Context()), id, dockerctr.RemoveOptions{Force: true}); err != nil {

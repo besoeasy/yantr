@@ -1,9 +1,12 @@
 package supervisor
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"testing"
+
+	dockertypes "github.com/docker/docker/api/types"
 
 	"core/compose"
 )
@@ -96,10 +99,67 @@ func TestSupervisorAutoDiscovery(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// Discovery only resurrects projects with live containers (the
+	// state-lost-after-deploy case); give discovered-proj a running one.
+	origList := listContainersForResync
+	defer func() { listContainersForResync = origList }()
+	listContainersForResync = func(ctx context.Context) ([]dockertypes.Container, error) {
+		return []dockertypes.Container{
+			{ID: "c1", State: "running", Labels: map[string]string{"com.docker.compose.project": "discovered-proj"}},
+		}, nil
+	}
+
 	Init(appsDir)
 
 	if !IsStackRunning("discovered-proj") {
 		t.Fatalf("expected discovered-proj to be auto-discovered and marked running")
+	}
+}
+
+func TestInitDiscoverySkipsProjectsWithoutLiveContainers(t *testing.T) {
+	newTestState(t)
+
+	appsDir := t.TempDir()
+	for _, tc := range []struct{ app, proj string }{
+		{"liveapp", "liveproj"},
+		{"stoppedapp", "stoppedproj"},
+		{"ghostapp", "ghostproj"},
+	} {
+		dir := filepath.Join(appsDir, tc.app)
+		if err := os.MkdirAll(dir, 0755); err != nil {
+			t.Fatal(err)
+		}
+		p := filepath.Join(dir, compose.ProjectComposeFileName(tc.proj))
+		if err := os.WriteFile(p, []byte("services: {}"), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	origList := listContainersForResync
+	defer func() { listContainersForResync = origList }()
+	listContainersForResync = func(ctx context.Context) ([]dockertypes.Container, error) {
+		return []dockertypes.Container{
+			{ID: "c1", State: "running", Labels: map[string]string{"com.docker.compose.project": "liveproj"}},
+			{ID: "c2", State: "exited", Labels: map[string]string{"com.docker.compose.project": "stoppedproj"}},
+			// ghostproj has a compose file but no containers at all.
+		}, nil
+	}
+
+	Init(appsDir)
+
+	if !IsStackRunning("liveproj") {
+		t.Fatal("liveproj (running container) should be discovered as running")
+	}
+	for _, proj := range []string{"stoppedproj", "ghostproj"} {
+		if IsStackRunning(proj) {
+			t.Fatalf("%s must not be resurrected by discovery", proj)
+		}
+		stateMu.RLock()
+		_, present := appState.Stacks[proj]
+		stateMu.RUnlock()
+		if present {
+			t.Fatalf("%s must not gain a state entry from discovery", proj)
+		}
 	}
 }
 

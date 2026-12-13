@@ -35,6 +35,10 @@ func ContainerStop(ctx context.Context, containerID string, options dockerctr.St
 	return Client.ContainerStop(ctx, containerID, options)
 }
 
+func ContainerUnpause(ctx context.Context, containerID string) error {
+	return Client.ContainerUnpause(ctx, containerID)
+}
+
 func ContainerRemove(ctx context.Context, containerID string, options dockerctr.RemoveOptions) error {
 	return Client.ContainerRemove(ctx, containerID, options)
 }

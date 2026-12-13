@@ -1,7 +1,9 @@
 package supervisor
 
 import (
+	"context"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"sort"
@@ -99,26 +101,66 @@ func Init(appsDir string) {
 		// The pattern comes from the compose package, which owns the filename
 		// convention, so the glob cannot drift from what is actually written.
 		matches, err := filepath.Glob(filepath.Join(appsDir, "*", compose.ProjectComposeGlobPattern))
-		if err == nil {
+		if err == nil && len(matches) > 0 {
+			// Discovery must not resurrect every leftover compose file as
+			// "running": a deploy that failed after writing its project
+			// file, or an intentionally stopped stack whose state entry
+			// was lost, would come back at boot. A discovered project is
+			// only marked running when it has live containers - that is
+			// the state-lost-after-successful-deploy case discovery
+			// exists for. When Podman cannot be listed at all, fall back
+			// to marking running rather than stranding recovered stacks.
+			live, listErr := liveDiscoveredProjects()
+			if listErr != nil {
+				shared.Log("warn", fmt.Sprintf("[supervisor] discovery: container list failed (%v); marking discovered stacks running", listErr))
+			}
 			for _, m := range matches {
 				projectID := compose.ProjectIDFromComposeFileName(filepath.Base(m))
 				if projectID == "" {
 					continue
 				}
 				appID := filepath.Base(filepath.Dir(m))
-				if _, exists := appState.Stacks[projectID]; !exists {
-					appState.Stacks[projectID] = StackState{
-						ProjectID: projectID,
-						AppID:     appID,
-						Status:    "running",
-						UpdatedAt: time.Now().Unix(),
-					}
+				if _, exists := appState.Stacks[projectID]; exists {
+					continue
+				}
+				if listErr == nil && !live[projectID] {
+					shared.Log("info", fmt.Sprintf("[supervisor] discovery: skipping %q (no live containers)", projectID))
+					continue
+				}
+				appState.Stacks[projectID] = StackState{
+					ProjectID: projectID,
+					AppID:     appID,
+					Status:    "running",
+					UpdatedAt: time.Now().Unix(),
 				}
 			}
 		}
 	}
 
 	saveStateLocked()
+}
+
+// liveDiscoveredProjects returns the set of compose projects that have at
+// least one live (running/paused/created/restarting/configuring)
+// container. Exited-only projects are excluded: they are stopped stacks,
+// failed deploys that never started, or one-shot leftovers - none of
+// which boot discovery should resurrect as running. Reuses the watchdog
+// resync list seam so tests can stub it.
+func liveDiscoveredProjects() (map[string]bool, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	containers, err := listContainersForResync(ctx)
+	if err != nil {
+		return nil, err
+	}
+	live := make(map[string]bool)
+	for _, c := range containers {
+		switch c.State {
+		case "running", "paused", "created", "restarting", "configuring":
+			live[compose.ComposeProjectLabel(c.Labels)] = true
+		}
+	}
+	return live, nil
 }
 
 // saveStateLocked persists appState atomically. Callers must hold stateMu.
