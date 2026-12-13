@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	dockertypes "github.com/docker/docker/api/types"
 	dockerevents "github.com/docker/docker/api/types/events"
 )
 
@@ -166,10 +167,17 @@ func TestShortIDHandlesEveryLengthUpToBoundary(t *testing.T) {
 func TestStartWatchdogClosedErrChDoesNotSpin(t *testing.T) {
 	origEvents := watchEvents
 	origSleep := watchSleep
+	origList := listContainersForResync
 	defer func() {
 		watchEvents = origEvents
 		watchSleep = origSleep
+		listContainersForResync = origList
 	}()
+	// Resync runs on every (re)connect; stub it so this test never
+	// dials a real Podman socket.
+	listContainersForResync = func(ctx context.Context) ([]dockertypes.Container, error) {
+		return nil, nil
+	}
 
 	var eventCalls atomic.Int32
 	var sleepCalls atomic.Int32
@@ -211,5 +219,28 @@ func TestStartWatchdogClosedErrChDoesNotSpin(t *testing.T) {
 	// loop would spin inside the inner select and never call watchSleep.
 	if got := eventCalls.Load(); got > 20 {
 		t.Fatalf("watchEvents called %d times; watchdog may be spinning", got)
+	}
+}
+
+func TestDeadContainersToResync(t *testing.T) {
+	shouldRestart := func(project, service string) bool {
+		return project == "immich" && service != "redis"
+	}
+	cands := []resyncCandidate{
+		{id: "a", project: "immich", service: "server", state: "exited"},
+		{id: "b", project: "immich", service: "redis", state: "exited"},      // intentionally stopped
+		{id: "c", project: "jellyfin", service: "jellyfin", state: "exited"}, // stack desired-stopped
+		{id: "d", project: "immich", service: "database", state: "running"},
+		{id: "e", project: "immich", service: "worker", state: "created"}, // reconciler's domain
+		{id: "f", project: "immich", service: "proxy", state: "paused"},
+		{id: "", project: "immich", service: "noid", state: "exited"},
+		{id: "g", project: "", service: "orphan", state: "exited"},
+	}
+	got := deadContainersToResync(cands, shouldRestart)
+	if len(got) != 1 || got[0].id != "a" {
+		t.Fatalf("expected only candidate a, got %v", got)
+	}
+	if got := deadContainersToResync(nil, shouldRestart); len(got) != 0 {
+		t.Fatalf("expected empty for no candidates, got %v", got)
 	}
 }

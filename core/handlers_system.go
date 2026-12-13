@@ -524,6 +524,7 @@ func handleAutoupdateRun(w http.ResponseWriter, r *http.Request) {
 	failures := []projectUpdateFailure{}
 
 	job := globalJobs.Create("autoupdate", "system", "Auto-update containers")
+	defer job.FailIfRunning(fmt.Errorf("auto-update interrupted before completion"))
 	job.SetProgress("Checking for updates...")
 
 	sortedProjects := make([]string, 0, len(projectSet))

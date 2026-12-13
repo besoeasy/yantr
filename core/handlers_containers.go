@@ -437,6 +437,7 @@ func handleContainerDelete(w http.ResponseWriter, r *http.Request) {
 				args := append(cmdArgs, "-p", project, "-f", ref.ComposeFile, "down")
 				shared.Log("info", fmt.Sprintf("[container] removing stack: project=%s container=%s", project, name))
 				job := globalJobs.Create("container_delete", id, fmt.Sprintf("Delete container %s", name))
+				defer job.FailIfRunning(fmt.Errorf("container delete interrupted before completion"))
 				job.SetProgress(fmt.Sprintf("Removing stack for container %s...", name))
 				downCtx, downCancel := context.WithTimeout(context.Background(), spawnTimeoutMedium)
 				out, errStr, exitCode, _ := spawnExecJob(downCtx, job, cmdName, args, env, appPath)

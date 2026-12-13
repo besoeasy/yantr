@@ -74,6 +74,29 @@ func (j *Job) Complete(result map[string]interface{}) {
 	}
 }
 
+// FailIfRunning marks the job failed only if it has no terminal state
+// yet. Handlers defer it right after Create: normal paths call Complete
+// or Fail first and this becomes a no-op, while a panic (recovered by
+// middleware above the handler) or any missed failure path still leaves
+// the job terminal instead of `running` forever.
+func (j *Job) FailIfRunning(err error) {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	if j.Status != JobStatusRunning {
+		return
+	}
+	now := time.Now()
+	j.CompletedAt = &now
+	j.Status = JobStatusFailed
+	j.ExitCode = 1
+	if err != nil {
+		j.Error = err.Error()
+	}
+	if j.Progress == "" || j.Progress == "Started" {
+		j.Progress = "Failed"
+	}
+}
+
 func (j *Job) Fail(err error, exitCode int) {
 	j.mu.Lock()
 	defer j.mu.Unlock()
@@ -164,10 +187,32 @@ func (s *JobStore) Create(jobType, target, title string) *Job {
 	s.jobs[id] = j
 	s.seq = append(s.seq, id)
 
-	if len(s.seq) > maxRetainedJobs {
-		removeID := s.seq[0]
-		s.seq = s.seq[1:]
-		delete(s.jobs, removeID)
+	// Retention evicts only terminal jobs. Evicting a running job (the
+	// old FIFO behaviour) orphans it: its later Complete/Fail lands on a
+	// struct nobody can poll, and pollers see JOB_NOT_FOUND while the
+	// operation is still in flight. If every retained job is running,
+	// exceed the cap until some finish.
+	for len(s.seq) > maxRetainedJobs {
+		evictIndex := -1
+		for i, candidateID := range s.seq {
+			candidate := s.jobs[candidateID]
+			if candidate == nil {
+				evictIndex = i
+				break
+			}
+			candidate.mu.RLock()
+			running := candidate.Status == JobStatusRunning
+			candidate.mu.RUnlock()
+			if !running {
+				evictIndex = i
+				break
+			}
+		}
+		if evictIndex < 0 {
+			break
+		}
+		delete(s.jobs, s.seq[evictIndex])
+		s.seq = append(s.seq[:evictIndex], s.seq[evictIndex+1:]...)
 	}
 
 	return j
@@ -279,8 +324,10 @@ func spawnExecJob(ctx context.Context, job *Job, name string, args []string, env
 	logHandler := func(line string) {
 		if job != nil {
 			job.AddLog(line)
+			shared.Log("info", fmt.Sprintf("[%s] %s", job.Type, line))
+		} else {
+			shared.Log("info", fmt.Sprintf("[exec] %s", line))
 		}
-		shared.Log("info", fmt.Sprintf("[%s] %s", job.Type, line))
 	}
 
 	outW := newLineWriter(&stdout, logHandler)

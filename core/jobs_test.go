@@ -79,7 +79,9 @@ func TestJobStoreRetention(t *testing.T) {
 	}
 
 	for i := 0; i < 60; i++ {
-		store.Create("deploy", fmt.Sprintf("app-%d", i), "title")
+		// Retention evicts terminal jobs only; complete each so the cap
+		// applies (running-job retention is covered separately below).
+		store.Create("deploy", fmt.Sprintf("app-%d", i), "title").Complete(nil)
 	}
 
 	list := store.List(100)
@@ -89,6 +91,64 @@ func TestJobStoreRetention(t *testing.T) {
 	// Newest should be app-59
 	if list[0].Target != "app-59" {
 		t.Fatalf("expected newest target app-59, got %s", list[0].Target)
+	}
+}
+
+func TestFailIfRunning(t *testing.T) {
+	store := &JobStore{
+		jobs: make(map[string]*Job),
+		seq:  make([]string, 0),
+	}
+
+	j := store.Create("deploy", "app", "Deploy app")
+	j.FailIfRunning(errors.New("interrupted"))
+	if j.Status != JobStatusFailed {
+		t.Fatalf("expected failed after FailIfRunning on running job, got %s", j.Status)
+	}
+	if j.CompletedAt == nil {
+		t.Fatal("expected non-nil completedAt after FailIfRunning")
+	}
+	if j.Error != "interrupted" {
+		t.Fatalf("expected interrupted error, got %q", j.Error)
+	}
+
+	// A second FailIfRunning must not overwrite the terminal state.
+	j.FailIfRunning(errors.New("again"))
+	if j.Error != "interrupted" {
+		t.Fatalf("second FailIfRunning overwrote terminal state: %q", j.Error)
+	}
+
+	// A completed job is untouched.
+	done := store.Create("deploy", "app2", "Deploy app2")
+	done.Complete(nil)
+	done.FailIfRunning(errors.New("late"))
+	if done.Status != JobStatusCompleted {
+		t.Fatalf("FailIfRunning must not fail a completed job, got %s", done.Status)
+	}
+}
+
+func TestJobStoreRetentionKeepsRunningJobs(t *testing.T) {
+	store := &JobStore{
+		jobs: make(map[string]*Job),
+		seq:  make([]string, 0),
+	}
+
+	// Oldest job stays running; everything after it finishes. Retention
+	// must evict finished jobs and keep the running one pollable, even
+	// though it is the oldest entry.
+	oldest := store.Create("deploy", "long-running", "Deploy long-running")
+	for i := 0; i < maxRetainedJobs+5; i++ {
+		store.Create("deploy", fmt.Sprintf("app-%d", i), "title").Complete(nil)
+	}
+
+	if got := store.Get(oldest.ID); got != oldest {
+		t.Fatal("running job was evicted by retention; its pollers would see JOB_NOT_FOUND mid-operation")
+	}
+	if active := store.FindActiveByTarget("long-running"); active == nil {
+		t.Fatal("running job no longer findable by target after retention pressure")
+	}
+	if list := store.List(100); len(list) > maxRetainedJobs+1 {
+		t.Fatalf("retention kept %d jobs, want at most %d once terminal jobs are evictable", len(list), maxRetainedJobs+1)
 	}
 }
 

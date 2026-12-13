@@ -353,6 +353,7 @@ func handleDeploy(w http.ResponseWriter, r *http.Request) {
 	shared.Log("info", fmt.Sprintf("[deploy] starting: app=%s project=%s cmd=%s %s", body.AppID, projectName, cmdName, strings.Join(args, " ")))
 	
 	job := globalJobs.Create("deploy", projectName, fmt.Sprintf("Deploy %s", body.AppID))
+	defer job.FailIfRunning(fmt.Errorf("deploy interrupted before completion"))
 	job.SetProgress(fmt.Sprintf("Deploying %s...", body.AppID))
 
 	deployCtx, deployCancel := context.WithTimeout(context.Background(), spawnTimeoutLong)

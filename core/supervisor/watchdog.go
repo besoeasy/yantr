@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	dockertypes "github.com/docker/docker/api/types"
 	dockerctr "github.com/docker/docker/api/types/container"
 	dockerevents "github.com/docker/docker/api/types/events"
 	dockerfilters "github.com/docker/docker/api/types/filters"
@@ -97,7 +98,22 @@ var (
 		return podman.Client.Events(ctx, opts)
 	}
 	watchSleep = time.Sleep
+	// listContainersForResync is a var so tests can stub the resync sweep
+	// instead of dialling the real Podman socket.
+	listContainersForResync = func(ctx context.Context) ([]dockertypes.Container, error) {
+		return podman.ContainerList(ctx, dockerctr.ListOptions{All: true})
+	}
 )
+
+// resyncInterval bounds how long a death can go unnoticed when the event
+// stream stalls or a death happens during a disconnect: the periodic
+// list-and-compare sweep below restarts it within one interval
+// regardless of what the stream is doing.
+const resyncInterval = time.Minute
+
+// restartBackoff paces the retries after a failed watchdog restart
+// attempt. The first attempt is always inline; these pace the follow-ups.
+var restartBackoff = []time.Duration{5 * time.Second, 15 * time.Second, 45 * time.Second}
 
 // StartWatchdog runs the background event stream listener that detects and revives crashed containers.
 func StartWatchdog(ctx context.Context) {
@@ -119,23 +135,39 @@ func StartWatchdog(ctx context.Context) {
 
 		msgCh, errCh := watchEvents(ctx, dockerevents.ListOptions{Filters: filters})
 
+		// List-and-compare resync on every (re)connect: deaths that
+		// happened while the stream was down produce no replay, so
+		// without this they stay Exited forever. The ticker repeats the
+		// sweep while connected, which also covers a stream that stalls
+		// half-open (no error, no messages) - the select below stays
+		// responsive to the ticker even then.
+		resyncDeadContainers(ctx)
+		ticker := time.NewTicker(resyncInterval)
+
 		for {
 			select {
 			case <-ctx.Done():
+				ticker.Stop()
 				return
+
+			case <-ticker.C:
+				resyncDeadContainers(ctx)
 
 			case err, ok := <-errCh:
 				if !ok || err == nil {
 					shared.Log("warn", "[watchdog] event stream closed, reconnecting in 5s...")
 					watchSleep(5 * time.Second)
+					ticker.Stop()
 					goto reconnect
 				}
 				shared.Log("warn", fmt.Sprintf("[watchdog] event stream error: %v, reconnecting in 5s...", err))
 				watchSleep(5 * time.Second)
+				ticker.Stop()
 				goto reconnect
 
 			case msg, ok := <-msgCh:
 				if !ok {
+					ticker.Stop()
 					goto reconnect
 				}
 				action := string(msg.Action)
@@ -187,6 +219,15 @@ func handleDieEvent(ctx context.Context, msg dockerevents.Message) {
 		return
 	}
 
+	restartCrashedContainer(ctx, containerID, projectID, service)
+}
+
+// restartCrashedContainer inspects one container and starts it again when
+// its death looks like a crash. Shared by the die-event path and the
+// resync sweep, which discovers the same deaths by listing instead of
+// events. The decision chain (clean exit / SIGTERM / restart-policy /
+// flap suppression) lives here exactly once.
+func restartCrashedContainer(ctx context.Context, containerID, projectID, service string) {
 	inspectCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	info, err := podman.ContainerInspect(inspectCtx, containerID)
 	cancel()
@@ -244,14 +285,106 @@ func handleDieEvent(ctx context.Context, msg dockerevents.Message) {
 	// until it exits on its own and `restart: unless-stopped` reorders the
 	// stack. Accepted deliberately — see issue #96. Compose reordering on every
 	// crash is the more expensive failure.
-	startCtx, startCancel := context.WithTimeout(context.Background(), 10*time.Second)
+	startCtx, startCancel := context.WithTimeout(context.Background(), podman.DefaultCallTimeout)
 	startErr := podman.ContainerStart(startCtx, containerID, dockerctr.StartOptions{})
 	startCancel()
 
 	if startErr != nil {
-		shared.Log("error", fmt.Sprintf("[watchdog] failed to restart container %s: %v", shortID(containerID), startErr))
+		shared.Log("error", fmt.Sprintf("[watchdog] failed to restart container %s: %v (retrying in background)", shortID(containerID), startErr))
+		go retryContainerStart(ctx, containerID, projectID, service)
 	} else {
 		shared.Log("info", fmt.Sprintf("[watchdog] container %s restarted successfully", shortID(containerID)))
+	}
+}
+
+// retryContainerStart re-attempts a failed watchdog start with backoff.
+// The first attempt is inline (in restartCrashedContainer); retries run
+// off the event loop so a slow Podman cannot stall event processing.
+// Each attempt re-checks desired state, so a service stopped or a stack
+// torn down mid-backoff is not revived, and stops as soon as the
+// container is running again (e.g. revived by its own restart policy).
+func retryContainerStart(ctx context.Context, containerID, projectID, service string) {
+	for _, backoff := range restartBackoff {
+		watchSleep(backoff)
+		if !ShouldAutoRestart(projectID, service) {
+			return
+		}
+		inspectCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		info, err := podman.ContainerInspect(inspectCtx, containerID)
+		cancel()
+		if err != nil {
+			continue
+		}
+		if info.State != nil && info.State.Running {
+			return
+		}
+		startCtx, startCancel := context.WithTimeout(ctx, podman.DefaultCallTimeout)
+		startErr := podman.ContainerStart(startCtx, containerID, dockerctr.StartOptions{})
+		startCancel()
+		if startErr == nil {
+			shared.Log("info", fmt.Sprintf("[watchdog] container %s restarted on retry", shortID(containerID)))
+			return
+		}
+		shared.Log("warn", fmt.Sprintf("[watchdog] retry start for container %s failed: %v", shortID(containerID), startErr))
+	}
+	shared.Log("error", fmt.Sprintf("[watchdog] container %s still down after retries (project %s, service %s)", shortID(containerID), projectID, service))
+}
+
+// resyncCandidate is the minimal per-container view the resync sweep
+// decides on.
+type resyncCandidate struct {
+	id      string
+	project string
+	service string
+	state   string
+}
+
+// deadContainersToResync selects Exited containers the watchdog may
+// restart. The predicate carries the stack/service desired-state rules
+// (ShouldAutoRestart in production), so intentionally stopped services
+// and stacks being torn down are excluded here; the crash-vs-clean-exit
+// decision still happens per container in restartCrashedContainer.
+func deadContainersToResync(cands []resyncCandidate, shouldRestart func(project, service string) bool) []resyncCandidate {
+	var out []resyncCandidate
+	for _, c := range cands {
+		if c.state != "exited" || c.id == "" || c.project == "" {
+			continue
+		}
+		if !shouldRestart(c.project, c.service) {
+			continue
+		}
+		out = append(out, c)
+	}
+	return out
+}
+
+// resyncDeadContainers lists all containers and restarts those found
+// Exited unexpectedly. Runs on every watchdog (re)connect and then
+// periodically, covering deaths missed during a stream disconnect and
+// a silently stalled stream.
+func resyncDeadContainers(ctx context.Context) {
+	listCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	containers, err := listContainersForResync(listCtx)
+	cancel()
+	if err != nil {
+		shared.Log("warn", fmt.Sprintf("[watchdog] resync list failed: %v", err))
+		return
+	}
+	cands := make([]resyncCandidate, 0, len(containers))
+	for _, c := range containers {
+		cands = append(cands, resyncCandidate{
+			id:      c.ID,
+			project: compose.ComposeProjectLabel(c.Labels),
+			service: compose.ComposeServiceLabel(c.Labels),
+			state:   c.State,
+		})
+	}
+	targets := deadContainersToResync(cands, ShouldAutoRestart)
+	if len(targets) > 0 {
+		shared.Log("warn", fmt.Sprintf("[watchdog] resync found %d exited container(s) to restart", len(targets)))
+	}
+	for _, tc := range targets {
+		restartCrashedContainer(ctx, tc.id, tc.project, tc.service)
 	}
 }
 
@@ -280,12 +413,55 @@ func handleHealthStatusEvent(ctx context.Context, msg dockerevents.Message) {
 	}
 
 	shared.Log("warn", fmt.Sprintf("[watchdog] container %s (project %s, service %s) became unhealthy. Restarting...", shortID(containerID), projectID, service))
-	restartCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	restartCtx, cancel := context.WithTimeout(context.Background(), podman.DefaultCallTimeout)
 	err := podman.ContainerRestart(restartCtx, containerID, dockerctr.StopOptions{})
 	cancel()
 	if err != nil {
-		shared.Log("error", fmt.Sprintf("[watchdog] failed to restart unhealthy container %s: %v", shortID(containerID), err))
+		shared.Log("error", fmt.Sprintf("[watchdog] failed to restart unhealthy container %s: %v (retrying in background)", shortID(containerID), err))
+		go retryHealthRestart(ctx, containerID, projectID, service)
 	} else {
 		shared.Log("info", fmt.Sprintf("[watchdog] unhealthy container %s restarted successfully", shortID(containerID)))
 	}
+}
+
+// retryHealthRestart re-attempts recovery of an unhealthy container
+// whose first restart failed. A restart cancelled mid-stop can leave
+// the container exited rather than running-unhealthy, so each attempt
+// inspects first and picks start vs restart accordingly. Stops when
+// the container is running and no longer unhealthy, or when desired
+// state changed under it (stopped service / stack teardown).
+func retryHealthRestart(ctx context.Context, containerID, projectID, service string) {
+	for _, backoff := range restartBackoff {
+		watchSleep(backoff)
+		if !ShouldAutoRestart(projectID, service) {
+			return
+		}
+		inspectCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		info, err := podman.ContainerInspect(inspectCtx, containerID)
+		cancel()
+		if err != nil || info.State == nil {
+			continue
+		}
+		health := ""
+		if info.State.Health != nil {
+			health = info.State.Health.Status
+		}
+		if info.State.Running && health != "unhealthy" {
+			return
+		}
+		callCtx, callCancel := context.WithTimeout(ctx, podman.DefaultCallTimeout)
+		var callErr error
+		if info.State.Running {
+			callErr = podman.ContainerRestart(callCtx, containerID, dockerctr.StopOptions{})
+		} else {
+			callErr = podman.ContainerStart(callCtx, containerID, dockerctr.StartOptions{})
+		}
+		callCancel()
+		if callErr == nil {
+			shared.Log("info", fmt.Sprintf("[watchdog] unhealthy container %s recovered on retry", shortID(containerID)))
+			return
+		}
+		shared.Log("warn", fmt.Sprintf("[watchdog] retry for unhealthy container %s failed: %v", shortID(containerID), callErr))
+	}
+	shared.Log("error", fmt.Sprintf("[watchdog] unhealthy container %s still unhealthy/down after retries (project %s, service %s)", shortID(containerID), projectID, service))
 }
