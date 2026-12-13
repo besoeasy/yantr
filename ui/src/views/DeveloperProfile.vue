@@ -309,7 +309,7 @@ watch(developerRef, (next) => {
             <div class="dp-qrbox">
               <NostrQrCode :value="nostrDm" :label="nostrQrLabel" :size="140" />
             </div>
-            <div class="yantra-keywell dp-keywell">{{ key }}</div>
+            <div class="dp-keywell">{{ key }}</div>
             <a
               v-if="profileUrl"
               class="dp-btn dp-btn-solid dp-btn-wide"
@@ -647,13 +647,21 @@ watch(developerRef, (next) => {
   line-height: 0;
 }
 .dp-qrbox-sup { align-self: flex-start; }
+/* The printed key is for reading and manual copying, so it takes the
+   inset-well treatment (primary on inset, both themes) — the dark
+   sky-on-navy keywell it replaced was unreadable at rail width. */
 .dp-keywell {
-  border-radius: 0.5rem;
-  padding: 0.6rem 0.7rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--card-border);
+  border-radius: 0.625rem;
+  background-color: var(--card-inset);
+  color: var(--text-primary);
   font-family: var(--font-mono);
-  font-size: 0.62rem;
-  line-height: 1.6;
+  font-size: 0.8rem;
+  line-height: 1.8;
   word-break: break-all;
+  cursor: text;
+  user-select: all;
 }
 
 .dp-facts {
