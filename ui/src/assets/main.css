@@ -115,16 +115,12 @@ body {
     overscroll-behavior: none;
 }
 
-.smooth-shadow {
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
-}
-
 /* ── Dashboard card helpers ─────────────────────────────────────────
    The chrome every widget shares, so a card reads the theme instead of
    restating the palette in its own classes:
      .yantra-card   the card surface, with the shared hover lift
-     .yantra-tile   an icon block (—accent / —danger / —round)
-     .yantra-panel  a bordered block of .yantra-row label/value pairs
+     .yantra-tile   an icon block (—accent)
+     .yantra-panel  a bordered block
      .yantra-text-* the theme's text colours, which the utility layer has
                     no equivalent for (Tailwind's palette, not the theme's)
    Layout, type, spacing and radius on the element still come from the
@@ -166,32 +162,10 @@ body {
     color: var(--text-secondary);
 }
 
-.yantra-tile--round {
-    border-radius: var(--radius-2xl);
-}
-
 .yantra-tile--accent {
     border-color: var(--accent-border);
     background-color: var(--accent-soft);
     color: var(--accent);
-}
-
-.yantra-tile--danger {
-    border-color: var(--danger-border);
-    background-color: var(--danger-soft);
-    color: var(--danger-text);
-}
-
-/* Amber: the tone for storage, and for a stack that has fallen behind its
-   catalog entry. */
-.yantra-tile--warn {
-    border-color: rgb(245 158 11 / 0.35);
-    background-color: rgb(245 158 11 / 0.12);
-    color: #b45309;
-}
-
-:root.dark .yantra-tile--warn {
-    color: var(--color-amber-400);
 }
 
 .yantra-panel {
@@ -225,33 +199,6 @@ body {
         border-top: 0;
         border-left: 1px solid var(--card-border);
     }
-}
-
-.yantra-row {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0.625rem 0.875rem;
-}
-
-.yantra-row + .yantra-row {
-    border-top: 1px solid var(--card-border);
-}
-
-.yantra-row__label {
-    color: var(--text-secondary);
-    font-size: 9px;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-}
-
-.yantra-row__value {
-    color: var(--text-primary);
-    font-size: 0.875rem;
-    font-weight: 900;
-    font-variant-numeric: tabular-nums;
 }
 
 .yantra-text-primary {
@@ -823,12 +770,6 @@ body {
     color: #f87171;
 }
 
-.yantra-chip--danger {
-    border-color: var(--danger-border);
-    background-color: var(--danger-soft);
-    color: var(--danger-text);
-}
-
 /* A button. Ghost by default, so a row of actions reads as one strong action
    with the rest not competing with it. */
 .yantra-btn {
@@ -1046,12 +987,6 @@ svg.lucide {
     stroke-linecap: round;
     stroke-linejoin: round;
     vector-effect: non-scaling-stroke;
-}
-
-/* NOTE: @keyframes fadeIn lives in Section 2 (last definition wins);
-   .animate-fadeIn below resolves to it. */
-.animate-fadeIn {
-    animation: fadeIn var(--yantra-dur-enter) var(--yantra-ease) forwards;
 }
 
 /* ── Section 2 · utility layer (curated from prior Tailwind build) ── */
@@ -1382,7 +1317,6 @@ input:where([type=button],[type=reset],[type=submit]){-webkit-appearance:button;
 .translate-y-10{--tw-translate-y:calc(var(--spacing) * 10);translate:var(--tw-translate-x) var(--tw-translate-y);}
 .scale-95{--tw-scale-x:95%;--tw-scale-y:95%;--tw-scale-z:95%;scale:var(--tw-scale-x) var(--tw-scale-y);}
 .scale-100{--tw-scale-x:100%;--tw-scale-y:100%;--tw-scale-z:100%;scale:var(--tw-scale-x) var(--tw-scale-y);}
-.animate-fadeIn{animation:.4s ease-out both fadeIn;}
 .animate-ping{animation:var(--animate-ping);}
 .animate-pulse{animation:var(--animate-pulse);}
 .animate-spin{animation:var(--animate-spin);}
@@ -1993,7 +1927,6 @@ textarea:focus{border-color:#3b82f6;outline:none;box-shadow:0 0 0 4px #3b82f633;
 .dark ::-webkit-scrollbar-thumb:hover{background:#94a3b88c;}
 .line-clamp-1{-webkit-line-clamp:1;-webkit-box-orient:vertical;display:-webkit-box;overflow:hidden;}
 .line-clamp-2{-webkit-line-clamp:2;-webkit-box-orient:vertical;display:-webkit-box;overflow:hidden;}
-.animate-fadeIn{animation:fadeIn var(--yantra-dur-enter) var(--yantra-ease) forwards;}
 @supports (((-webkit-hyphens:none)) and (not (margin-trim:inline))) or ((-moz-orient:inline) and (not (color:rgb(from red r g b)))){*,
 :before,
 :after,
@@ -2333,15 +2266,12 @@ textarea:focus{border-color:#3b82f6;outline:none;box-shadow:0 0 0 4px #3b82f633;
    --yantr-via (set by a via-* utility), so one gradient rule serves every
    accent the bands use. */
 .bg-gradient-to-r{background-image:linear-gradient(to right,transparent,var(--yantr-via,transparent) 50%,transparent);}
-.via-sky-500\/30{--yantr-via:color-mix(in srgb,var(--color-sky-500) 30%,transparent);}
 .via-amber-500\/30{--yantr-via:color-mix(in srgb,var(--color-amber-500) 30%,transparent);}
 .dark\:via-amber-500\/40{--yantr-via:color-mix(in srgb,var(--color-amber-500) 40%,transparent);}
 .via-indigo-500\/30{--yantr-via:color-mix(in srgb,var(--color-indigo-500) 30%,transparent);}
 .dark\:via-indigo-500\/40{--yantr-via:color-mix(in srgb,var(--color-indigo-500) 40%,transparent);}
 .via-emerald-500\/30{--yantr-via:color-mix(in srgb,var(--color-emerald-500) 30%,transparent);}
 .dark\:via-emerald-500\/40{--yantr-via:color-mix(in srgb,var(--color-emerald-500) 40%,transparent);}
-.via-zinc-300\/40{--yantr-via:color-mix(in srgb,var(--color-zinc-300) 40%,transparent);}
-.dark\:via-zinc-700\/40{--yantr-via:color-mix(in srgb,var(--color-zinc-700) 40%,transparent);}
 .via-red-500\/30{--yantr-via:color-mix(in srgb,var(--color-red-500) 30%,transparent);}
 .via-teal-500\/30{--yantr-via:color-mix(in srgb,var(--color-teal-500) 30%,transparent);}
 .dark\:via-red-500\/40{--yantr-via:color-mix(in srgb,var(--color-red-500) 40%,transparent);}
@@ -2362,57 +2292,25 @@ textarea:focus{border-color:#3b82f6;outline:none;box-shadow:0 0 0 4px #3b82f633;
 .h-px{height:1px;}
 .inset-x-0{left:0;right:0;}
 
-/* Shelf dividers. The band's columns touch, so the left edge of a shelf is
-   the separator; the colour has to be named explicitly because a border with
-   no colour is not drawn. */
-.lg\:border-zinc-200{border-color:var(--color-zinc-200);}
-.dark\:lg\:border-zinc-800:is(.dark *){border-color:var(--color-zinc-800);}
 
 /* Named groups: a hover scoped to one part of a card rather than the whole
    card. `:hover` lives in the descendant selector — without it these would be
    permanently on, which is the opposite of a hover. */
-.group\/app{display:group;}
-.group-hover\/app\:scale-105:is(:where(.group\/app):hover *){--tw-scale-x:105%;--tw-scale-y:105%;--tw-scale-z:105%;scale:var(--tw-scale-x) var(--tw-scale-y);}
-.group-hover\/app\:-translate-y-\[3px\]:is(:where(.group\/app):hover *){--tw-translate-y:-3px;translate:0 var(--tw-translate-y);}
-.group-hover\/app\:text-zinc-900:is(:where(.group\/app):hover *){color:var(--color-zinc-900);}
-.dark\:group-hover\/app\:text-zinc-100:is(.dark *):is(:where(.group\/app):hover *){color:var(--color-zinc-100);}
 .group-hover\:text-zinc-900:is(:where(.group):hover *){color:var(--color-zinc-900);}
-.dark\:group-hover\:text-zinc-100:is(.dark *):is(:where(.group):hover *){color:var(--color-zinc-100);}
 .dark\:hover\:text-zinc-100:is(.dark *):hover{color:var(--color-zinc-100);}
 
-/* Sizing: w-fit keeps a control at its content's width inside a flex column,
-   max-w-full lets a long value shrink instead of overflowing, and the w-*
-   values are the column widths the bands' fixed zones are sized in. */
-.w-fit{width:fit-content;}
+/* Sizing: max-w-full lets a long value shrink instead of overflowing, and
+   the w-* values are the column widths the bands' fixed zones are sized in. */
 .max-w-full{max-width:100%;}
 .w-28{width:calc(var(--spacing) * 28);}
-.w-60{width:calc(var(--spacing) * 60);}
 .max-w-64{max-width:calc(var(--spacing) * 64);}
-.min-h-\[280px\]{min-height:280px;}
 
 /* Layout and spacing the bands share. */
 .flex-row{flex-direction:row;}
 .object-cover{object-fit:cover;}
 .pr-3{padding-inline-end:calc(var(--spacing) * 3);}
-.gap-8{gap:calc(var(--spacing) * 8);}
-.mt-10{margin-top:calc(var(--spacing) * 10);}
-.gap-x-5{gap-inline:calc(var(--spacing) * 5);}
-.gap-x-8{gap-inline:calc(var(--spacing) * 8);}
-.gap-y-2{gap-block:calc(var(--spacing) * 2);}
-.gap-y-3{gap-block:calc(var(--spacing) * 3);}
 .leading-\[1.05\]{line-height:1.05;}
 
-@media (min-width:40rem){.sm\:h-14{height:calc(var(--spacing) * 14);}
-.sm\:w-14{width:calc(var(--spacing) * 14);}
-.sm\:gap-10{gap:calc(var(--spacing) * 10);}
-}
-@media (min-width:64rem){.lg\:gap-0{gap:0;}
-.lg\:pr-8{padding-inline-end:calc(var(--spacing) * 8);}
-.lg\:pl-8{padding-inline-start:calc(var(--spacing) * 8);}
-.lg\:pt-2{padding-top:calc(var(--spacing) * 2);}
-.lg\:w-60{width:calc(var(--spacing) * 60);}
-.lg\:shrink-0{flex-shrink:0;}
-}
 
 /* ── Section 2c · utilities the components ask for by name ───────────────────
    The classes below were found by `utils/cssClasses.test.js`: markup across
@@ -2445,29 +2343,17 @@ textarea:focus{border-color:#3b82f6;outline:none;box-shadow:0 0 0 4px #3b82f633;
 
 /* Small alignments. */
 .h-1{height:calc(var(--spacing) * 1);}
-.flex-none{flex:none;}
 .normal-case{text-transform:none;}
 .tracking-normal{letter-spacing:0;}
 .pl-0\.5{padding-inline-start:calc(var(--spacing) * .5);}
 .pr-2\.5{padding-inline-end:calc(var(--spacing) * 2.5);}
 .gap-x-4{gap-inline:calc(var(--spacing) * 4);}
-.gap-y-4{gap-block:calc(var(--spacing) * 4);}
 .leading-\[1.2\]{line-height:1.2;}
-.max-w-\[38ch\]{max-width:38ch;}
 
 /* Colours with alpha, expressed the way the rest of this file does it. */
-.bg-gray-50\/40{background-color:color-mix(in srgb,var(--color-gray-50) 40%,transparent);}
-.dark\:bg-zinc-900\/20:is(.dark *){background-color:color-mix(in srgb,var(--color-zinc-900) 20%,transparent);}
-.dark\:bg-zinc-900\/30:is(.dark *){background-color:color-mix(in srgb,var(--color-zinc-900) 30%,transparent);}
 .dark\:text-amber-400\/90:is(.dark *){color:color-mix(in srgb,var(--color-amber-400) 90%,transparent);}
-.hover\:bg-gray-700:hover{background-color:var(--color-gray-700);}
 .hover\:border-blue-700:hover{border-color:var(--color-blue-700);}
 
-/* The sign-in surface's tokens, in their interactive forms. */
-.hover\:text-zinc-700:hover{color:var(--color-zinc-700);}
-.hover\:yantra-text-primary:hover{color:var(--text-primary);}
-.hover\:yantra-text-accent:hover{color:var(--accent);}
-.placeholder\:yantra-text-secondary::placeholder{color:var(--text-secondary);}
 
 /* A transparent scrollbar track: the log panes keep a visible thumb while
    the gutter shows nothing until the pointer is over it. */
@@ -2476,11 +2362,8 @@ textarea:focus{border-color:#3b82f6;outline:none;box-shadow:0 0 0 4px #3b82f633;
 @media (min-width:40rem){.sm\:items-start{align-items:flex-start;}
 .sm\:items-end{align-items:flex-end;}
 .sm\:ml-auto{margin-left:auto;}
-.sm\:grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr));}
 .sm\:border{border-width:1px;border-style:var(--tw-border-style);}
-.sm\:border-zinc-200{border-color:var(--color-zinc-200);}
 }
-.dark\:sm\:border-zinc-800:is(.dark *){border-color:var(--color-zinc-800);}
 
 /* ── Dashboard widget spans ─────────────────────────────────────────
    Each widget in src/Widgets/ declares how many of the desktop
@@ -2511,11 +2394,6 @@ to{opacity:1;transform:translateY(0);}
 @keyframes ping{75%,
 to{opacity:0;transform:scale(2);}
 }
-
-/* ─── Fluid sizing utilities ─────────────────────────────────────────────────
-   For media that scales with its container instead of owning a fixed box.
-   The per-developer QR plate on the developer page is the consumer. */
-.aspect-square{aspect-ratio:1/1;}
 
 /* ─── Accessibility utilities ────────────────────────────────────────────────
    There is no Tailwind runtime: main.css is a hand-curated set of only the
