@@ -115,15 +115,10 @@ watch(
     v-else-if="pickedKey"
     class="yantra-card yantra-card-min group relative flex h-full w-full flex-col overflow-hidden p-7 text-left"
   >
-    <div
-      aria-hidden="true"
-      class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-fuchsia-500/30 to-transparent dark:via-fuchsia-500/40"
-    ></div>
-
     <div class="flex flex-1 flex-col gap-5">
       <!-- Eyebrow row: title and stats -->
       <div class="flex w-full items-center justify-between gap-3">
-        <div class="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-fuchsia-600 dark:text-fuchsia-400">
+        <div class="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest yantra-text-secondary">
           <Sparkles class="h-3.5 w-3.5" />
           {{ t("home.dailyDeveloper.title") }}
         </div>
@@ -153,7 +148,7 @@ watch(
         @click="viewDeveloper"
         class="flex min-w-0 items-center gap-4 text-left"
       >
-        <div class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-fuchsia-200 bg-fuchsia-50 transition-transform duration-200 group-hover:scale-105 dark:border-fuchsia-900/50 dark:bg-fuchsia-900/20">
+        <div class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50 transition-transform duration-200 group-hover:scale-105 dark:border-zinc-800 dark:bg-zinc-900/50">
           <img
             v-if="avatarUrl && !avatarError"
             :src="avatarUrl"
@@ -162,7 +157,7 @@ watch(
             @error="avatarError = true"
             class="h-full w-full object-cover"
           />
-          <span v-else class="text-lg font-black tracking-tight text-fuchsia-600 dark:text-fuchsia-400">
+          <span v-else class="text-lg font-black tracking-tight text-zinc-900 dark:text-white">
             {{ initials }}
           </span>
         </div>
@@ -172,13 +167,13 @@ watch(
             <span class="block max-w-full truncate text-xl font-bold tracking-tight yantra-text-primary transition-opacity hover:opacity-70">
               {{ displayName }}
             </span>
-            <span class="inline-flex items-center rounded-md border border-fuchsia-200 bg-fuchsia-50 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-fuchsia-700 dark:border-fuchsia-900/50 dark:bg-fuchsia-900/20 dark:text-fuchsia-400">
+            <span class="inline-flex items-center rounded-md border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900/50 dark:text-zinc-300">
               {{ DEVELOPER_LABEL }}
             </span>
           </div>
 
           <div class="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] yantra-text-secondary">
-            <span v-if="profile?.nip05" class="inline-flex max-w-full items-center gap-1 truncate font-medium text-fuchsia-700 dark:text-fuchsia-400">
+            <span v-if="profile?.nip05" class="inline-flex max-w-full items-center gap-1 truncate font-medium text-zinc-700 dark:text-zinc-300">
               <AtSign :size="12" class="shrink-0" />
               <span class="truncate">{{ profile.nip05 }}</span>
             </span>
@@ -241,7 +236,7 @@ watch(
         <button
           type="button"
           @click="viewDeveloper"
-          class="group/cta flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-fuchsia-200 bg-fuchsia-50 text-[10px] font-bold uppercase tracking-widest text-fuchsia-700 transition-colors duration-200 hover:bg-fuchsia-100 dark:border-fuchsia-900/50 dark:bg-fuchsia-900/20 dark:text-fuchsia-400 dark:hover:bg-fuchsia-900/30 active:scale-[0.98]"
+          class="group/cta flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-zinc-200 bg-zinc-50 text-[10px] font-bold uppercase tracking-widest text-zinc-900 transition-colors duration-200 hover:border-zinc-300 hover:bg-white dark:border-zinc-800 dark:bg-zinc-900/50 dark:text-zinc-100 dark:hover:border-zinc-700 dark:hover:bg-zinc-900 active:scale-[0.98]"
         >
           <span>{{ t("home.dailyDeveloper.viewProfile") }}</span>
           <ArrowUpRight :size="13" class="transition-transform duration-200 group-hover/cta:-translate-y-1 group-hover/cta:translate-x-1" />
