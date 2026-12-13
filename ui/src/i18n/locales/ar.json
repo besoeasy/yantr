@@ -604,10 +604,6 @@
   "authGate": {
     "bootingTitle": "جارٍ التحضير",
     "bootingState": "جارٍ استعادة الجلسة…",
-    "brandKicker": "لوحة تحكم مستضافة ذاتيًا",
-    "brandTitle": "مكدّسك،",
-    "brandTitleAccent": "على جهازك.",
-    "brandLead": "الحاويات ووحدات التخزين والمنافذ في صفحة واحدة. لا سحابة في المنتصف، ولا حساب لإنشائه.",
     "proofLocal": "المفتاح لا يغادر المتصفح أبدًا",
     "loginEyebrow": "مرحبًا بعودتك",
     "loginHeading": "فتح Yantr",
@@ -648,7 +644,6 @@
     "hidePin": "إخفاء رمز PIN",
     "generatedKey": "مفتاح Ed25519 العام المولّد",
     "fingerprint": "البصمة {key}",
-    "awaitingCredentials": "في انتظار كلمة المرور ورمز PIN",
     "computingKey": "جارٍ حساب مفتاح Ed25519…",
     "keyPending": "يُشتق المفتاح عند إدخال كلمة المرور ورمز PIN.",
     "backupLead": "احفظ هذا المفتاح: مرّره بوصفه",

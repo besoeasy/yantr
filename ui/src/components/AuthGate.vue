@@ -2,9 +2,8 @@
 import { computed, onMounted, onUnmounted, ref, watch, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
-  Copy, Check, LoaderCircle, LockKeyhole, Eye, EyeOff, AlertTriangle,
-  ShieldCheck, Sparkles, Download,
-  ArrowRight, ArrowLeft
+  Copy, Check, LoaderCircle, Eye, EyeOff, AlertTriangle,
+  Download, ArrowLeft
 } from '@lucide/vue'
 import { useNotification } from '../composables/useNotification'
 import { useYantrAuth } from '../composables/useYantrAuth'
@@ -100,16 +99,6 @@ const formattedPublicKey = computed(() => {
   return derivedPublicKey.value.match(/.{1,8}/g)?.join(' ') || derivedPublicKey.value
 })
 
-const keyAvatarGradient = computed(() => {
-  if (!derivedPublicKey.value || derivedPublicKey.value.length < 64) {
-    return 'linear-gradient(135deg, #0ea5e9 0%, #7c3aed 100%)'
-  }
-  const hex = derivedPublicKey.value
-  const c1 = `#${hex.slice(0, 6)}`
-  const c2 = `#${hex.slice(10, 16)}`
-  const c3 = `#${hex.slice(20, 26)}`
-  return `linear-gradient(135deg, ${c1} 0%, ${c2} 50%, ${c3} 100%)`
-})
 
 async function copyPublicKey() {
   if (!derivedPublicKey.value) return
@@ -148,161 +137,8 @@ on the server or database. If lost, your account cannot be recovered.
   toast.success(t('authGate.messages.backupDownloaded'))
 }
 
-// ─── The graph on the brand half ─────────────────────────────────────────────
-// The left half is the stack itself: nodes drift, edges fade in and out between
-// neighbours, and a packet crosses an edge now and then. It is drawn in script,
-// so its palette lives in main.css as channel triples and is read once — the
-// panel is the same deep navy in both themes, so the palette never changes.
-const brandCanvas = ref(null)
-const host = ref('')
-
-let frame = null
-let ctx = null
-let palette = null
-let observer = null
-let lastTick = 0
-let spawnClock = 0
-let width = 0
-let height = 0
-
-const nodes = []
-let pulses = []
-
-function channelColor(channels, alpha) {
-  return `rgba(${channels.trim().split(/\s+/).join(', ')}, ${alpha})`
-}
-
-function readPalette() {
-  const cs = getComputedStyle(document.documentElement)
-  const chan = (name, fallback) => (cs.getPropertyValue(name) || fallback).trim()
-  return {
-    node: chan('--canvas-node', '125 211 252'),
-    particle: chan('--canvas-particle', '148 163 184'),
-    thread: chan('--canvas-thread', '56 189 248'),
-    pulse: chan('--canvas-pulse', '186 230 253'),
-  }
-}
-
-function seedNodes() {
-  nodes.length = 0
-  pulses = []
-  const count = Math.round(Math.min(44, (width * height) / 9000))
-  for (let i = 0; i < count; i++) {
-    nodes.push({
-      x: Math.random() * width,
-      y: Math.random() * height,
-      vx: (Math.random() - 0.5) * 0.18,
-      vy: (Math.random() - 0.5) * 0.18,
-      r: 1.1 + Math.random() * 1.5,
-      service: Math.random() > 0.74,
-    })
-  }
-}
-
-function sizeGraph() {
-  const canvas = brandCanvas.value
-  const box = canvas?.parentElement?.getBoundingClientRect()
-  if (!canvas || !box) return
-  const dpr = Math.min(2, window.devicePixelRatio || 1)
-  width = Math.max(1, Math.round(box.width))
-  height = Math.max(1, Math.round(box.height))
-  canvas.width = Math.round(width * dpr)
-  canvas.height = Math.round(height * dpr)
-  ctx = canvas.getContext('2d')
-  if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-  seedNodes()
-  drawGraph()
-}
-
-function spawnPulse() {
-  if (nodes.length < 2) return
-  const a = nodes[Math.floor(Math.random() * nodes.length)]
-  const near = nodes.filter((n) => n !== a && Math.hypot(n.x - a.x, n.y - a.y) < 130)
-  if (!near.length) return
-  pulses.push({ a, b: near[Math.floor(Math.random() * near.length)], t: 0, speed: 0.006 + Math.random() * 0.006 })
-}
-
-function drawGraph() {
-  if (!ctx || !palette) return
-  ctx.clearRect(0, 0, width, height)
-
-  for (let i = 0; i < nodes.length; i++) {
-    const a = nodes[i]
-    for (let j = i + 1; j < nodes.length; j++) {
-      const b = nodes[j]
-      const d = Math.hypot(a.x - b.x, a.y - b.y)
-      if (d >= 132) continue
-      ctx.strokeStyle = channelColor(palette.thread, (0.16 * (1 - d / 132)).toFixed(3))
-      ctx.lineWidth = 0.7
-      ctx.beginPath()
-      ctx.moveTo(a.x, a.y)
-      ctx.lineTo(b.x, b.y)
-      ctx.stroke()
-    }
-  }
-
-  for (const p of pulses) {
-    const x = p.a.x + (p.b.x - p.a.x) * p.t
-    const y = p.a.y + (p.b.y - p.a.y) * p.t
-    const glow = ctx.createRadialGradient(x, y, 0, x, y, 7)
-    glow.addColorStop(0, channelColor(palette.pulse, 0.9))
-    glow.addColorStop(1, channelColor(palette.pulse, 0))
-    ctx.fillStyle = glow
-    ctx.beginPath()
-    ctx.arc(x, y, 7, 0, Math.PI * 2)
-    ctx.fill()
-  }
-
-  for (const n of nodes) {
-    const x = n.x
-    const y = n.y
-    if (n.service) {
-      const s = 9
-      ctx.strokeStyle = channelColor(palette.node, 0.42)
-      ctx.lineWidth = 1
-      ctx.beginPath()
-      if (ctx.roundRect) ctx.roundRect(x - s / 2, y - s / 2, s, s, 2.5)
-      else ctx.rect(x - s / 2, y - s / 2, s, s)
-      ctx.stroke()
-      ctx.fillStyle = channelColor(palette.node, 0.85)
-      ctx.beginPath()
-      ctx.arc(x, y, 1.6, 0, Math.PI * 2)
-      ctx.fill()
-    } else {
-      ctx.fillStyle = channelColor(palette.particle, 0.42)
-      ctx.beginPath()
-      ctx.arc(x, y, n.r, 0, Math.PI * 2)
-      ctx.fill()
-    }
-  }
-}
-
-function tick(now) {
-  if (lastTick) {
-    const step = Math.min(48, now - lastTick) / 16.67
-    for (const n of nodes) {
-      n.x += n.vx * step
-      n.y += n.vy * step
-      if (n.x < -20 || n.x > width + 20) n.vx *= -1
-      if (n.y < -20 || n.y > height + 20) n.vy *= -1
-    }
-    for (const p of pulses) p.t += p.speed * step
-    pulses = pulses.filter((p) => p.t < 1)
-    spawnClock += now - lastTick
-    if (spawnClock > 900) {
-      spawnClock = 0
-      spawnPulse()
-    }
-  }
-  lastTick = now
-  drawGraph()
-  frame = requestAnimationFrame(tick)
-}
-
 // ─── Steps ───────────────────────────────────────────────────────────────────
 const activeTab = ref(0)
-
-const steps = [{ id: 0 }, { id: 1 }, { id: 2 }]
 
 const stepHeading = computed(() => [
   t('authGate.setupHeading'),
@@ -401,69 +237,31 @@ async function submit() {
 }
 
 onMounted(() => {
-  host.value = window.location.host || 'localhost'
   nextTick(() => passwordInput.value?.focus())
-  requestAnimationFrame(() => {
-    palette = readPalette()
-    sizeGraph()
-    const brand = brandCanvas.value?.parentElement
-    if (brand && typeof ResizeObserver !== 'undefined') {
-      observer = new ResizeObserver(() => sizeGraph())
-      observer.observe(brand)
-    }
-    // A still graph is the reduced-motion version: the same picture, one frame
-    // of it, because the field is decoration and nothing depends on its drift.
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-      drawGraph()
-      return
-    }
-    frame = requestAnimationFrame(tick)
-  })
 })
 
 onUnmounted(() => {
-  if (frame) cancelAnimationFrame(frame)
-  observer?.disconnect()
   clearTimeout(deriveTimer)
 })
 </script>
 
 <template>
   <div class="yantra-auth">
-    <!-- The host: a quiet network field behind a short product introduction. -->
-    <section class="yantra-auth__brand">
-      <canvas ref="brandCanvas" class="yantra-auth__canvas" aria-hidden="true" />
-
-      <div class="yantra-auth__brand-inner">
-        <div class="yantra-auth__wordmark">
-          YANTR <span>{{ t('authGate.brandKicker') }}</span>
-        </div>
-
-        <div class="yantra-auth__copy">
-          <h1 class="yantra-auth__headline">
-            {{ t('authGate.brandTitle') }}<br />
-            <em>{{ t('authGate.brandTitleAccent') }}</em>
-          </h1>
-          <p class="yantra-auth__lead">{{ t('authGate.brandLead') }}</p>
-          <p class="yantra-auth__trust">
-            <ShieldCheck class="yantra-auth__icon" />
-            <span>{{ t('authGate.proofLocal') }}</span>
-          </p>
-
-          <div class="yantra-auth__status">
-            <span class="yantra-auth__host">{{ host }}</span>
-            <span class="yantra-auth__status-right">
-              Ed25519 <span class="yantra-auth__sep">·</span> Podman
-            </span>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- The door. -->
+    <!-- The door: one quiet column. The wordmark and the step sit on a
+         hairline above the form; nothing else competes with the fields. -->
     <section class="yantra-auth__form">
+      <div class="yantra-auth__topbar">
+        <span class="yantra-auth__wordmark">YANTR</span>
+        <span class="yantra-auth__steptext">
+          {{
+            isSetup
+              ? `${t('authGate.setupEyebrow')} · ${t('authGate.stepOf', { n: activeTab + 1 })}`
+              : t('authGate.loginEyebrow')
+          }}
+        </span>
+      </div>
+
       <div class="yantra-auth__panel">
-        <div class="yantra-auth__mobilebrand">YANTR</div>
 
         <div v-if="authState.booting" class="anim-stagger">
           <span class="yantra-auth__eyebrow">{{ t('authGate.bootingTitle') }}</span>
@@ -476,7 +274,6 @@ onUnmounted(() => {
         <form v-else @submit.prevent="handleFormSubmit">
           <!-- Sign in -->
           <div v-if="!isSetup" key="login" class="anim-stagger">
-            <span class="yantra-auth__eyebrow">{{ t('authGate.loginEyebrow') }}</span>
             <h2 class="yantra-auth__title">{{ t('authGate.loginHeading') }}</h2>
             <p class="yantra-auth__sub">{{ t('authGate.loginSubtitle') }}</p>
 
@@ -502,6 +299,19 @@ onUnmounted(() => {
                   <EyeOff v-if="showPassword" class="yantra-auth__icon" />
                   <Eye v-else class="yantra-auth__icon" />
                 </button>
+              </div>
+
+              <div v-if="password || pin" class="yantra-auth__strengthline">
+                <span>{{ t('authGate.strengthTitle') }}</span>
+                <span class="yantra-auth__bars" aria-hidden="true">
+                  <span
+                    v-for="i in 4"
+                    :key="i"
+                    class="yantra-auth__bar"
+                    :class="i <= strength.score ? strength.bar : ''"
+                  />
+                </span>
+                <span :class="strength.textColor">{{ strength.label }}</span>
               </div>
             </div>
 
@@ -535,7 +345,7 @@ onUnmounted(() => {
 
             <div
               v-if="localError || authState.error"
-              class="yantra-chip--danger yantra-auth__error"
+              class="yantra-auth__error"
               role="alert"
             >
               <AlertTriangle class="yantra-auth__icon yantra-text-danger" />
@@ -548,30 +358,22 @@ onUnmounted(() => {
               class="yantra-cta yantra-auth__submit"
             >
               <LoaderCircle v-if="submitting" class="yantra-auth__spinner" />
-              <LockKeyhole v-else class="yantra-auth__icon" />
               <span>{{ submitting ? t('authGate.working') : t('authGate.loginAction') }}</span>
             </button>
+
+            <p class="yantra-auth__trustline">{{ t('authGate.proofLocal') }}</p>
 
           </div>
 
           <!-- First run: credentials → confirm → key -->
           <div v-else :key="`setup-${activeTab}`" class="anim-stagger">
-            <span class="yantra-auth__eyebrow">
-              {{ t('authGate.setupEyebrow') }} · {{ t('authGate.stepOf', { n: activeTab + 1 }) }}
-            </span>
             <h2 class="yantra-auth__title">{{ stepHeading }}</h2>
             <p class="yantra-auth__sub">{{ stepSubtitle }}</p>
 
-            <div class="yantra-auth__steps" role="group" :aria-label="t('authGate.setupEyebrow')">
-              <button
-                v-for="step in steps"
-                :key="step.id"
-                type="button"
-                class="yantra-auth__step"
-                :class="{ 'yantra-auth__step--done': activeTab > step.id, 'yantra-auth__step--now': activeTab === step.id }"
-                :aria-label="t('authGate.stepOf', { n: step.id + 1 })"
-                :aria-current="activeTab === step.id ? 'step' : undefined"
-                @click="goToStep(step.id)"
+            <div class="yantra-auth__steps" aria-hidden="true">
+              <span
+                class="yantra-auth__steps-fill"
+                :style="{ width: `${((activeTab + 1) / 3) * 100}%` }"
               />
             </div>
 
@@ -580,13 +382,6 @@ onUnmounted(() => {
               <div class="yantra-auth__field">
                 <div class="yantra-auth__label">
                   <label for="yantr-password">{{ t('authGate.password') }}</label>
-                  <span
-                    v-if="password"
-                    class="yantra-auth__hint"
-                    :class="strength.textColor"
-                  >
-                    {{ strength.label }}
-                  </span>
                 </div>
                 <div class="yantra-auth__control">
                   <input
@@ -639,24 +434,9 @@ onUnmounted(() => {
                 </div>
               </div>
 
-              <div v-if="password || pin" class="yantra-surface-muted yantra-auth__strength">
-                <div class="yantra-auth__strength-head">
-                  <span>{{ t('authGate.strengthTitle') }}</span>
-                  <span :class="strength.textColor">{{ strength.label }}</span>
-                  <span class="yantra-auth__bars" aria-hidden="true">
-                    <span
-                      v-for="i in 4"
-                      :key="i"
-                      class="yantra-auth__bar"
-                      :class="i <= strength.score ? strength.bar : ''"
-                    />
-                  </span>
-                </div>
-              </div>
-
               <div
                 v-if="localError || authState.error"
-                class="yantra-chip--danger yantra-auth__error"
+                class="yantra-auth__error"
                 role="alert"
               >
                 <AlertTriangle class="yantra-auth__icon yantra-text-danger" />
@@ -668,19 +448,19 @@ onUnmounted(() => {
                 class="yantra-auth__ghost"
                 @click="generateRandomSecret"
               >
-                <Sparkles class="yantra-auth__icon" />
                 <span>{{ t('authGate.autoGenerate') }}</span>
               </button>
 
               <button type="submit" class="yantra-cta yantra-auth__submit">
                 <span>{{ t('authGate.continueAction') }}</span>
-                <ArrowRight class="yantra-auth__icon" />
               </button>
+
+              <p class="yantra-auth__trustline">{{ t('authGate.proofLocal') }}</p>
             </template>
 
             <!-- Step 2 · confirm -->
             <template v-else-if="activeTab === 1">
-              <div class="yantra-chip--warn yantra-auth__error">
+              <div class="yantra-auth__error yantra-auth__error--warn">
                 <AlertTriangle class="yantra-auth__icon yantra-text-warn" />
                 <span>{{ t('authGate.confirmWarning') }}</span>
               </div>
@@ -729,7 +509,7 @@ onUnmounted(() => {
 
               <div
                 v-if="localError"
-                class="yantra-chip--danger yantra-auth__error"
+                class="yantra-auth__error"
                 role="alert"
               >
                 <AlertTriangle class="yantra-auth__icon yantra-text-danger" />
@@ -737,7 +517,7 @@ onUnmounted(() => {
               </div>
 
               <div class="yantra-auth__actions">
-                <button type="button" class="yantra-btn yantra-auth__back" @click="goToStep(0)">
+                <button type="button" class="yantra-auth__back" @click="goToStep(0)">
                   <ArrowLeft class="yantra-auth__icon" />
                   <span>{{ t('authGate.backAction') }}</span>
                 </button>
@@ -747,56 +527,38 @@ onUnmounted(() => {
                   class="yantra-cta yantra-auth__submit"
                 >
                   <span>{{ t('authGate.reviewAction') }}</span>
-                  <ArrowRight class="yantra-auth__icon" />
                 </button>
               </div>
             </template>
 
             <!-- Step 3 · the key -->
             <template v-else>
-              <div class="yantra-auth__key">
-                <span
-                  class="yantra-auth__fingerprint"
-                  :class="{ 'yantra-auth__fingerprint--live': derivingKey }"
-                  :style="{ background: keyAvatarGradient }"
-                />
-                <span class="yantra-auth__keytext">
-                  <span class="yantra-auth__keylabel">{{ t('authGate.generatedKey') }}</span>
-                  <span class="yantra-auth__keysub">
-                    {{
-                      derivedPublicKey
-                        ? t('authGate.fingerprint', { key: derivedPublicKey.slice(0, 8) })
-                        : t('authGate.awaitingCredentials')
-                    }}
-                  </span>
-                </span>
-                <span v-if="derivedPublicKey" class="yantra-auth__keyactions">
-                  <button
-                    type="button"
-                    class="yantra-btn-icon yantra-auth__keybtn"
-                    :title="t('authGate.copyKey')"
-                    @click="copyPublicKey"
-                  >
-                    <Check v-if="copied" class="yantra-auth__icon yantra-text-ok" />
-                    <Copy v-else class="yantra-auth__icon" />
-                  </button>
-                  <button
-                    type="button"
-                    class="yantra-btn-icon yantra-auth__keybtn"
-                    :title="t('authGate.downloadKey')"
-                    @click="downloadKeyBackup"
-                  >
-                    <Download class="yantra-auth__icon" />
-                  </button>
-                </span>
-                <span v-else class="yantra-auth__keytag">Ed25519</span>
+              <div class="yantra-auth__keylabelrow">
+                <span>{{ t('authGate.generatedKey') }}</span>
+                <span>{{
+                  derivedPublicKey
+                    ? t('authGate.fingerprint', { key: derivedPublicKey.slice(0, 8) })
+                    : 'Ed25519'
+                }}</span>
+              </div>
+
+              <div v-if="derivedPublicKey" class="yantra-auth__keyactions">
+                <button type="button" class="yantra-btn yantra-auth__keyaction" @click="copyPublicKey">
+                  <Check v-if="copied" class="yantra-auth__icon yantra-text-ok" />
+                  <Copy v-else class="yantra-auth__icon" />
+                  <span>{{ copied ? t('authGate.messages.publicKeyCopied') : t('authGate.copyKey') }}</span>
+                </button>
+                <button type="button" class="yantra-btn yantra-auth__keyaction" @click="downloadKeyBackup">
+                  <Download class="yantra-auth__icon" />
+                  <span>{{ t('authGate.downloadKey') }}</span>
+                </button>
               </div>
 
               <div v-if="derivingKey" class="yantra-auth__booting">
                 <LoaderCircle class="yantra-auth__spinner yantra-text-accent" />
                 <span>{{ t('authGate.computingKey') }}</span>
               </div>
-              <div v-else-if="derivedPublicKey" class="yantra-keywell yantra-auth__well">
+              <div v-else-if="derivedPublicKey" class="yantra-auth__well">
                 {{ formattedPublicKey }}
               </div>
               <p v-else class="yantra-auth__keynote">{{ t('authGate.keyPending') }}</p>
@@ -809,7 +571,7 @@ onUnmounted(() => {
 
               <div
                 v-if="localError || authState.error"
-                class="yantra-chip--danger yantra-auth__error"
+                class="yantra-auth__error"
                 role="alert"
               >
                 <AlertTriangle class="yantra-auth__icon yantra-text-danger" />
@@ -822,7 +584,7 @@ onUnmounted(() => {
               </p>
 
               <div class="yantra-auth__actions">
-                <button type="button" class="yantra-btn yantra-auth__back" @click="goToStep(1)">
+                <button type="button" class="yantra-auth__back" @click="goToStep(1)">
                   <ArrowLeft class="yantra-auth__icon" />
                   <span>{{ t('authGate.backAction') }}</span>
                 </button>
@@ -832,7 +594,6 @@ onUnmounted(() => {
                   class="yantra-cta yantra-auth__submit"
                 >
                   <LoaderCircle v-if="submitting" class="yantra-auth__spinner" />
-                  <Sparkles v-else class="yantra-auth__icon" />
                   <span>{{ submitting ? t('authGate.working') : t('authGate.setupAction') }}</span>
                 </button>
               </div>

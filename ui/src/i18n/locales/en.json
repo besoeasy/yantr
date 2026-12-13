@@ -604,10 +604,6 @@
   "authGate": {
     "bootingTitle": "Preparing",
     "bootingState": "Restoring session…",
-    "brandKicker": "self-hosted control plane",
-    "brandTitle": "Your stack,",
-    "brandTitleAccent": "on your machine.",
-    "brandLead": "Containers, volumes and ports on one page. No cloud in the middle, no account to create.",
     "proofLocal": "The key never leaves the browser",
     "loginEyebrow": "Welcome back",
     "loginHeading": "Unlock Yantr",
@@ -648,7 +644,6 @@
     "hidePin": "Hide PIN",
     "generatedKey": "Generated Ed25519 public key",
     "fingerprint": "Fingerprint {key}",
-    "awaitingCredentials": "Waiting for password and PIN",
     "computingKey": "Computing the Ed25519 key…",
     "keyPending": "The key is derived when password and PIN are entered.",
     "backupLead": "Save this key: pass it as",

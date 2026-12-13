@@ -367,22 +367,27 @@ only.
 
 ## 10. The sign-in screen
 
-`AuthGate` is a full-bleed split screen: a quiet host/brand panel on the left
-and the focused sign-in or first-run form on the right. Keep the copy short,
-the typography large, and the controls generously sized; avoid extra badges,
-proof lists and animated decoration that compete with the form.
+`AuthGate` is one quiet column, centred on the page background: a wordmark
+row on a hairline, then the sign-in or first-run form at most 25rem wide.
+Nothing on the screen moves — no brand panel, no canvas field, no sweeping
+sheen or progress animation — because the one job here is a credential the
+user has to get right, and decoration competing with it only slows that
+down. Keep the copy short, the typography large, and the controls generous;
+state each fact once.
 
-- **Left half** — one large product statement, a short description and a
-  concise privacy note over a restrained, slow network field. The panel stays
-  deep navy in both themes.
-- **Right half** — follows the active theme, with one column, readable labels,
-  large inputs and one clear primary action. The first-run credential,
-  confirmation and identity-key steps remain explicit.
-- **The graph's palette** is canvas-drawn, so it lives in `main.css` as channel
-  triples (`--canvas-node`, `--canvas-particle`, `--canvas-thread`,
-  `--canvas-pulse`) and is read once. Convert channels to CSS `rgba()` syntax
-  in the canvas code; do not use raw channel strings as a color.
-- **Reduced motion** — the graph draws one frame and stops. The field is
-  decoration; nothing depends on its drift.
-- **Below 900px** the brand half drops away, the form takes the screen, and the
-  wordmark moves above it.
+- **Topbar** — the wordmark left, the step (`First run · Step n of 3`) or
+  the login eyebrow right, both small mono on a hairline rule.
+- **Form** — follows the active theme via the tokens: sentence-case heading,
+  one subtitle line, readable labels, 48px inputs at a 10px radius, and one
+  ink primary action with a text-only label. Errors are a line of coloured
+  text, not a filled box. The first-run credential, confirmation and
+  identity-key steps remain explicit; progress is a single filling hairline.
+- **Strength** appears once, as a word and four bars under the password
+  field — never as both a label hint and a panel.
+- **The identity key** (step 3) sits in a quiet inset well under a label row
+  naming it and its fingerprint, with labelled Copy / Download actions. No
+  colour-chip avatar: the text already says what it is.
+- **Reduced motion** needs no special case — there is no decoration left
+  to stop. Transitions are colour, opacity and the progress fill only.
+- **Below 480px** the column keeps its measure; only padding and the
+  heading size tighten.
