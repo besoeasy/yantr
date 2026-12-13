@@ -6,6 +6,7 @@ import { ArrowRight, ExternalLink } from "@lucide/vue";
 import AppLogo from "./AppLogo.vue";
 import { stackDetail } from "../utils/routes.js";
 import { appUrl, isNavigableProtocol } from "../utils/url.js";
+import { stackServiceState } from "../utils/stackServices.js";
 
 const { t } = useI18n();
 const props = defineProps({
@@ -90,11 +91,10 @@ function accessPorts(group) {
   return ports;
 }
 
+// The shared collapse from stackServices.js, so the grid names a `created`
+// stack "created" instead of "stopped", exactly like StackView does.
 function groupState(group) {
-  const states = group.containers.map((c) => c.state);
-  if (states.every((s) => s === "running")) return "running";
-  if (states.some((s) => s === "running")) return "partial";
-  return "stopped";
+  return stackServiceState(group.containers);
 }
 
 function stateClass(group) {
@@ -105,8 +105,9 @@ function stateClass(group) {
 }
 
 function stateLabel(group) {
-  const state = groupState(group);
-  return t(state === "partial" ? "stackView.partial" : `stackView.${state}`);
+  // Every state stackServiceState can return has a stackView.* label:
+  // running, partial, created, restarting, paused, exited, stopped.
+  return t(`stackView.${groupState(group)}`);
 }
 
 function hasTemporary(group) {

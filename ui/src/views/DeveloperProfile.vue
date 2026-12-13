@@ -100,14 +100,20 @@ const blogUrl = computed(() => {
   return /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
 });
 
+// Installed means present in ANY state (see Apps.vue): a created/exited
+// instance is installed, it just is not running yet.
 const installedAppIds = computed(() => {
   const ids = new Set(containers.value.map((c) => c?.app?.id).filter(Boolean));
   return ids;
 });
 
+// Running-only on purpose: activeAppsCount ("Active (n)" below) and
+// AppCard's green badge both key on this > 0, and counting every state
+// would paint an exited container active.
 const appInstanceCounts = computed(() => {
   const projectsByApp = {};
   containers.value.forEach((c) => {
+    if (c?.state !== "running") return;
     const appId = c?.app?.id;
     const projectId = c?.app?.projectId;
     if (appId && projectId) {
@@ -134,9 +140,9 @@ async function fetchContainers() {
   try {
     const res = await fetch(`${apiUrl.value}/api/containers`);
     const data = await res.json();
-    containers.value = Array.isArray(data.containers)
-      ? data.containers.filter((c) => c.state === "running")
-      : [];
+    // Unfiltered: installedAppIds reads every state, appInstanceCounts
+    // applies its own running-only filter. Filtering here collapsed both.
+    containers.value = Array.isArray(data.containers) ? data.containers : [];
   } catch {
     // Installed badges are a nicety on this page. The catalogue half already
     // decided whether the page renders at all.

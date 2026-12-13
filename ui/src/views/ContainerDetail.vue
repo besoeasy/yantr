@@ -167,9 +167,15 @@ const accessPortMappings = computed(() => allPortMappings.value.filter(m => m.sh
 const hasAccessPorts = computed(() => accessPortMappings.value.length > 0)
 
 // The one the hero offers to open: a published port the catalog says is a UI.
-const primaryPort = computed(() => accessPortMappings.value.find(
-  (m) => m.hostPort && m.protocol === 'tcp' && isNavigableProtocol(m.labeledProtocol)
-) || null)
+// Only while running — a created/exited container has a host port on paper
+// and nothing listening on it, so the hero must offer Start instead of a
+// dead Open link (the template's v-else-if on state does the rest).
+const primaryPort = computed(() => {
+  if (selectedContainer.value?.state !== 'running') return null
+  return accessPortMappings.value.find(
+    (m) => m.hostPort && m.protocol === 'tcp' && isNavigableProtocol(m.labeledProtocol)
+  ) || null
+})
 
 const filteredPortMappings = computed(() => {
   if (!showAccessPorts.value) {
@@ -212,22 +218,40 @@ const appTags = computed(() => (selectedContainer.value?.app?.tags || []).slice(
 const projectId = computed(() => selectedContainer.value?.app?.projectId || '')
 const appId = computed(() => selectedContainer.value?.app?.id || '')
 
-async function fetchContainerDetail() {
+// `silent` is the poll's mode: a transient failure mid-watch keeps the
+// current container on screen instead of toasting every 5s and ejecting the
+// user to the dashboard. The initial mount fetch (and the post-lifecycle
+// refetch) keep the loud behaviour — there is no page yet to keep showing.
+// Shell detection is only (re)run when the container newly reaches running
+// or no shell has been detected yet, so a poll tick does not blank the
+// shell chip/command and re-detect it every few seconds.
+async function fetchContainerDetail({ silent = false } = {}) {
+  const wasRunning = selectedContainer.value?.state === 'running'
   try {
     const response = await fetch(`${apiUrl.value}/api/containers/${route.params.containerId}`)
     const data = await expectApiSuccess(response, t('containerDetail.error.containerNotFound'))
     selectedContainer.value = data.container
     containerHealth.value = data.container?.stateDetails?.Health || null
-    shellPath.value = ''
-    shellError.value = ''
-    if (data.container.state === 'running') fetchContainerShell(data.container.id)
+    if (data.container.state === 'running') {
+      if (!wasRunning || !shellPath.value) {
+        shellPath.value = ''
+        shellError.value = ''
+        fetchContainerShell(data.container.id)
+      }
+    } else {
+      shellPath.value = ''
+      shellError.value = ''
+    }
   } catch (error) {
+    if (silent) return
     toast.error(error.message || t('containerDetail.error.failedToLoadDetails'))
     router.push(dashboard())
   }
 }
 
 async function fetchContainerShell(id) {
+  // Poll ticks can ask while a detection is already in flight; one is enough.
+  if (shellLoading.value) return
   shellLoading.value = true
   try {
     const response = await fetch(`${apiUrl.value}/api/containers/${id}/shell`)
@@ -406,6 +430,20 @@ async function browseVolume(volumeName, expiryMinutes = 60) {
   }
 }
 
+// The container's own state transitions without a manual reload — a stuck
+// `created` container that starts, or a running one that exits, updates the
+// chip, the Open/Start hero and the shell section within one tick. Silently:
+// a failed tick keeps the current UI (see fetchContainerDetail). Wrapped in
+// an arrow because usePolling passes its AbortSignal as the first argument,
+// which would otherwise be destructured as these options. immediate: false
+// because onMounted does the first fetch itself; usePolling owns the timer,
+// the in-flight guard and the unmount cleanup.
+const { start: startDetailPolling } = usePolling(
+  () => fetchContainerDetail({ silent: true }),
+  5000,
+  { immediate: false }
+)
+
 // Stats are polled only while the Resources tab is actually on screen. Before
 // this, a 2s /stats poll ran even on the Output and Env tabs, and each poll
 // opened a podman stats stream on the host.
@@ -423,6 +461,7 @@ onMounted(async () => {
     fetchContainerStats(),
     fetchContainerLogs()
   ])
+  startDetailPolling()
   startStatsPolling()
 })
 

@@ -10,7 +10,7 @@ import { buildIssueReportUrl } from "../utils/developer";
 import { appDetail, dashboard } from "../utils/routes.js";
 import { formatDuration } from "../utils/metrics";
 import { isNavigableProtocol } from "../utils/url";
-import { groupStackServices, stackServiceHealthy } from "../utils/stackServices.js";
+import { groupStackServices, stackServiceHealthy, stackServiceState } from "../utils/stackServices.js";
 import { useCurrentTime } from "../composables/useCurrentTime";
 import AppLogo from "../components/AppLogo.vue";
 import DeveloperCredit from "../components/DeveloperCredit.vue";
@@ -123,19 +123,22 @@ const reportIssueUrl = computed(() =>
 // ── helpers ───────────────────────────────────────────────────────────────────
 
 
+// One shared collapse (stackServiceState): a stack whose containers are all
+// `created` reads "created" here too, not "stopped", and the Start button
+// below keys on !== 'running', so it shows for `created` as well.
 const overallStateKey = computed(() => {
   if (!stack.value) return "unknown";
-  const services = stack.value.services ?? [];
-  if (services.length === 0) return "stopped";
-  if (services.every((s) => s.state === "running")) return "running";
-  if (services.some((s) => s.state === "running")) return "partial";
-  return "stopped";
+  return stackServiceState(stack.value.services ?? []);
 });
 
 const overallState = computed(() => {
   if (overallStateKey.value === "unknown") return "unknown";
   if (overallStateKey.value === "running") return t("stackView.running");
   if (overallStateKey.value === "partial") return t("stackView.partial");
+  if (overallStateKey.value === "created") return t("stackView.created");
+  if (overallStateKey.value === "restarting") return t("stackView.restarting");
+  if (overallStateKey.value === "paused") return t("stackView.paused");
+  if (overallStateKey.value === "exited") return t("stackView.exited");
   return t("stackView.stopped");
 });
 

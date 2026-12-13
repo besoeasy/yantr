@@ -51,14 +51,23 @@ function clearLoadError(key) {
 }
 
 // Computed
+// Installed means present in ANY state: a created/exited instance is
+// installed (AppCard shows its grey "Ready" badge from isInstalled alone),
+// it just is not active yet. Filtering to running here made a stuck
+// `created` instance read as "available" again.
 const installedAppIds = computed(() => {
   const ids = new Set(containers.value.map((c) => c?.app?.id).filter(Boolean));
   return ids;
 });
 
+// Deliberately running-only, unlike installedAppIds above: this count feeds
+// AppCard's instanceCount, whose > 0 is the green pulsing "Active" badge.
+// Counting every state would paint an exited container active; the
+// all-state fact already lives in installedAppIds / isInstalled.
 const appInstanceCounts = computed(() => {
   const projectsByApp = {};
   containers.value.forEach((c) => {
+    if (c?.state !== "running") return;
     const appId = c?.app?.id;
     const projectId = c?.app?.projectId;
     if (appId && projectId) {
@@ -174,13 +183,14 @@ async function fetchApps() {
 async function fetchContainers() {
   try {
     const response = await fetch(`${apiUrl.value}/api/containers`);
-    const data = await expectApiSuccess(response, "Failed to load running containers");
-    containers.value = Array.isArray(data.containers)
-      ? data.containers.filter((c) => c.state === "running")
-      : [];
+    const data = await expectApiSuccess(response, "Failed to load containers");
+    // Unfiltered on purpose: installedAppIds reads every state, and
+    // appInstanceCounts applies its own running-only filter for the
+    // "Active" badge. Filtering here collapsed both derivations to running.
+    containers.value = Array.isArray(data.containers) ? data.containers : [];
     clearLoadError("containers");
   } catch (error) {
-    notifyLoadErrorOnce("containers", error.message || "Failed to load running containers");
+    notifyLoadErrorOnce("containers", error.message || "Failed to load containers");
   }
 }
 

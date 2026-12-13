@@ -10,11 +10,24 @@ export function stackServiceKey(svc) {
   return svc?.composeService || svc?.service || svc?.name || svc?.id || 'unknown'
 }
 
+// The one place a list of container states collapses to one honest label.
+// StackView's overall chip, the dashboard grid and the per-service rows all
+// read it, so a stack stuck in `created` says "created" everywhere instead
+// of three copies of the logic each calling it "stopped".
+//
+// Precedence when nothing is running: created (never started — the state a
+// stuck deploy sits in, and the one Start can fix) outranks restarting,
+// which outranks paused, which outranks exited/dead. Anything else, and an
+// empty list, is `stopped`.
 export function stackServiceState(containers) {
   const list = containers ?? []
   if (list.length === 0) return 'stopped'
   if (list.every((c) => c.state === 'running')) return 'running'
   if (list.some((c) => c.state === 'running')) return 'partial'
+  if (list.some((c) => c.state === 'created')) return 'created'
+  if (list.some((c) => c.state === 'restarting')) return 'restarting'
+  if (list.some((c) => c.state === 'paused')) return 'paused'
+  if (list.some((c) => c.state === 'exited' || c.state === 'dead')) return 'exited'
   return 'stopped'
 }
 
