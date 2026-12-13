@@ -94,6 +94,10 @@ async function deploy() {
         appId: 'cloudflared',
         environment: { TUNNEL_TOKEN: tunnelToken.value.trim() },
       }),
+      // Same /api/deploy route as AppDeployForm: backend is allowed ~30min
+      // (compose pull) plus readiness, so bound by roughly that (35m) via
+      // the fetch interceptor's `timeout` option instead of forever.
+      timeout: 35 * 60 * 1000,
     })
     await expectApiSuccess(res, 'Deployment failed')
     deploySuccess.value = true

@@ -53,7 +53,10 @@ function setUnauthenticated(message = '') {
 
 async function loginWithPrivateKey(privateKeyHex) {
   const token    = await createToken(privateKeyHex)
-  const response = await nativeFetch('/api/auth/login', {
+  // Public path: the wrapped fetch attaches no auth header (the one below
+  // is our own) but does bound the request with its timeout. Calling the
+  // raw nativeFetch here would bypass that bound entirely.
+  const response = await fetch('/api/auth/login', {
     method:  'POST',
     headers: { Authorization: `Bearer ${token}` },
   })
@@ -86,7 +89,7 @@ export async function bootstrapYantrAuth() {
     authState.booting = true
     authState.error   = ''
 
-    const response = await nativeFetch('/api/setup/status')
+    const response = await fetch('/api/setup/status')
     const data     = await response.json().catch(() => ({}))
     authState.configured = !!data.configured
 
@@ -154,7 +157,7 @@ export async function setupYantrAdmin({ password, pin }) {
   const privateKeyHex = await derivePrivateKey(password, pin)
   const publicKeyHex  = getPublicKey(privateKeyHex)
 
-  const response = await nativeFetch('/api/setup/admin', {
+  const response = await fetch('/api/setup/admin', {
     method:  'POST',
     headers: { 'Content-Type': 'application/json' },
     body:    JSON.stringify({ publicKeyHex }),

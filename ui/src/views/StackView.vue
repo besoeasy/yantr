@@ -62,6 +62,10 @@ async function updateStack() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ containerIds }),
+      // Backend route carries the long (30m) write deadline, like deploy:
+      // the interceptor's `timeout` option bounds the spinner by roughly
+      // that, after which the recovery poll below takes over.
+      timeout: 35 * 60 * 1000,
     });
     const data = await res.json();
     if (data.success) {
@@ -98,7 +102,7 @@ async function updateStack() {
       console.warn("Failed checking active autoupdate job:", checkErr);
     }
 
-    if (e?.message?.includes("timed out") || String(e).toLowerCase().includes("timeout")) {
+    if (e?.name === "AbortError" || e?.message?.includes("timed out") || String(e).toLowerCase().includes("timeout")) {
       toast.error(t("stackView.updateTimedOut"));
     } else {
       toast.error(t("stackView.updateFailed"));
@@ -181,9 +185,9 @@ const stackUptime = computed(() => {
 
 // ── API ────────────────────────────────────────────────────────────────────────
 
-async function fetchStack() {
+async function fetchStack(signal) {
   try {
-    const res = await fetch(`${apiUrl.value}/api/stacks/${projectId.value}`);
+    const res = await fetch(`${apiUrl.value}/api/stacks/${projectId.value}`, { signal });
     const data = await res.json();
     if (data.success) {
       stack.value = data.stack;
@@ -236,7 +240,9 @@ async function removeStack() {
     //
     // It also keyed its job on the container ID, so the fetchActiveJob
     // recovery below could never match; the stack endpoint keys on projectId.
-    const res = await fetch(`${apiUrl.value}/api/stacks/${projectId.value}`, { method: "DELETE" });
+    // compose down on the backend is bounded by the medium (10m) deadline;
+    // mirror it frontend-side via the interceptor's `timeout` option.
+    const res = await fetch(`${apiUrl.value}/api/stacks/${projectId.value}`, { method: "DELETE", timeout: 10 * 60 * 1000 });
     const data = await res.json();
 
     if (data.success && data.removed) {
@@ -283,7 +289,7 @@ async function restartStack() {
   toast.info(t("stackView.restartingStack", { name: stack.value?.app?.name || projectId.value }));
 
   try {
-    const res = await fetch(`${apiUrl.value}/api/stacks/${projectId.value}/restart`, { method: "POST" });
+    const res = await fetch(`${apiUrl.value}/api/stacks/${projectId.value}/restart`, { method: "POST", timeout: 10 * 60 * 1000 });
     const data = await res.json();
     if (!res.ok || !data.success) {
       throw new Error(data.message || t("stackView.restartFailed"));

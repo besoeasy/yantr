@@ -169,9 +169,9 @@ function shuffleWithSeed(array) {
 }
 
 // API Functions
-async function fetchApps() {
+async function fetchApps(signal) {
   try {
-    const response = await fetch(`${apiUrl.value}/api/apps`);
+    const response = await fetch(`${apiUrl.value}/api/apps`, { signal });
     const data = await expectApiSuccess(response, "Failed to load apps");
     apps.value = Array.isArray(data.apps) ? data.apps : [];
     clearLoadError("apps");
@@ -180,9 +180,9 @@ async function fetchApps() {
   }
 }
 
-async function fetchContainers() {
+async function fetchContainers(signal) {
   try {
-    const response = await fetch(`${apiUrl.value}/api/containers`);
+    const response = await fetch(`${apiUrl.value}/api/containers`, { signal });
     const data = await expectApiSuccess(response, "Failed to load containers");
     // Unfiltered on purpose: installedAppIds reads every state, and
     // appInstanceCounts applies its own running-only filter for the

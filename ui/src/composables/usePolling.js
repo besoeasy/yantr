@@ -30,9 +30,15 @@ import { onUnmounted, ref } from 'vue'
  * @param {object}   [opts]
  * @param {boolean}  [opts.immediate=true]  run once on start
  * @param {Function} [opts.shouldRun]       extra predicate, e.g. a tab is active
+ * @param {number|false} [opts.timeoutMs=25000]  per-tick bound. A tick still
+ *        running after this is aborted and counted as failed, so one hung
+ *        fetch cannot latch `inFlight` forever (callers that ignore the
+ *        signal would otherwise never settle). 25s sits just under the fetch
+ *        interceptor's 30s default, which aborts the orphaned request
+ *        itself. `false` (or <= 0) disables the bound.
  */
 export function usePolling(fn, ms, opts = {}) {
-  const { immediate = true, shouldRun = null } = opts
+  const { immediate = true, shouldRun = null, timeoutMs = opts.timeout ?? 25_000 } = opts
 
   const running = ref(false)
   const inFlight = ref(false)
@@ -51,17 +57,59 @@ export function usePolling(fn, ms, opts = {}) {
 
     inFlight.value = true
     controller = typeof AbortController === 'function' ? new AbortController() : null
+    const signal = controller ? controller.signal : undefined
+    const boundedTimeoutMs =
+      typeof timeoutMs === 'number' && Number.isFinite(timeoutMs) && timeoutMs > 0
+        ? timeoutMs
+        : null
+    let taskPromise = null
+    let timeoutTimer = null
+    let timedOut = false
+    let timeoutError = null
     try {
-      await fn(controller ? controller.signal : undefined)
+      // Invoke synchronously, as before, but normalise a synchronous throw
+      // into a rejection so the race below sees one shape.
+      try {
+        taskPromise = Promise.resolve(fn(signal))
+      } catch (syncError) {
+        taskPromise = Promise.reject(syncError)
+      }
+      if (boundedTimeoutMs === null) {
+        await taskPromise
+      } else {
+        // Race the task against the bound: a task that ignores its signal
+        // must not be able to latch inFlight (and with it every later tick)
+        // forever on one hung fetch. On timeout we abort the controller —
+        // tasks that do listen settle at once, and the interceptor's own
+        // timeout aborts the underlying request either way.
+        const timeoutPromise = new Promise((_, reject) => {
+          timeoutTimer = setTimeout(() => {
+            timedOut = true
+            timeoutError = new Error(`Polling timed out after ${boundedTimeoutMs}ms`)
+            timeoutError.name = 'TimeoutError'
+            if (controller) controller.abort()
+            reject(timeoutError)
+          }, boundedTimeoutMs)
+        })
+        await Promise.race([taskPromise, timeoutPromise])
+      }
       lastError.value = null
     } catch (e) {
       // A poll failing is normal (backend restarting, container stopped). Record
       // it for the caller but never throw into the timer, which would otherwise
       // surface as an unhandled rejection every tick.
-      if (e && e.name !== 'AbortError') {
+      if (timedOut) {
+        // The race may settle with the task's AbortError (from the abort
+        // above) rather than our TimeoutError, depending on listener order,
+        // so record the timeout itself. Swallow the orphaned task's late
+        // settlement: the tick is already counted as failed.
+        if (taskPromise) taskPromise.catch(() => {})
+        lastError.value = timeoutError
+      } else if (e && e.name !== 'AbortError') {
         lastError.value = e
       }
     } finally {
+      if (timeoutTimer !== null) clearTimeout(timeoutTimer)
       inFlight.value = false
       controller = null
     }

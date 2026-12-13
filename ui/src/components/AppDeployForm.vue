@@ -25,11 +25,24 @@ const router = useRouter();
 const toast = useNotification();
 const { apiUrl } = useApiUrl();
 const { t } = useI18n();
-const { fetchActiveJob, pollJobUntilDone } = useJobs();
+const { fetchActiveJob, fetchActiveJobs, pollJobUntilDone } = useJobs();
 
 onMounted(async () => {
   try {
-    const active = await fetchActiveJob(props.app.id);
+    // Which instance was deploying is unknown at mount, and deploy jobs are
+    // keyed by project name (`${appId}-${instanceId}` for instances > 1),
+    // so the exact app-id lookup misses instance >= 2 recovery. Scan the
+    // running jobs for this app's project names instead, and keep the
+    // exact instance-1 lookup alongside it: the list endpoint only scans
+    // the recent jobs, the exact endpoint scans them all, so instance 1
+    // keeps its previous behaviour bit-for-bit.
+    const [runningJobs, instanceOneJob] = await Promise.all([
+      fetchActiveJobs(),
+      fetchActiveJob(props.app.id),
+    ]);
+    const active =
+      runningJobs.find((job) => job && job.status === "running" && isProjectNameForApp(job.target)) ||
+      instanceOneJob;
     if (active && active.status === "running") {
       deploying.value = true;
       toast.info(t('appDetail.deploymentStillRunning', { name: props.app.name }) || `Deployment for ${props.app.name} is in progress...`);
@@ -77,6 +90,26 @@ function instanceNumber(projectId) {
   const rest = projectId.slice(props.app.id.length + 1);
   const n = parseInt(rest, 10);
   return Number.isInteger(n) && n > 1 ? n : 0;
+}
+
+// Deploy jobs are keyed by project name: the app id for instance 1,
+// `${appId}-${instanceId}` above that (see handlers_apps.go). Recovery has
+// to query that name, not the app id, or an instance >= 2 deploy can never
+// be found again.
+function projectNameForInstance(instanceNum) {
+  return instanceNum > 1 ? `${props.app.id}-${instanceNum}` : props.app.id;
+}
+
+function isProjectNameForApp(target) {
+  if (!target) return false;
+  if (target === props.app.id) return true;
+  if (!target.startsWith(`${props.app.id}-`)) return false;
+  // The suffix is a bare integer instance number. Requiring the exact
+  // spelling keeps a sibling app whose id merely starts with this app's
+  // id (e.g. `<appId>-extra`) from matching as an "instance".
+  const rest = target.slice(props.app.id.length + 1);
+  const n = parseInt(rest, 10);
+  return Number.isInteger(n) && n > 1 && String(n) === rest;
 }
 
 const instanceCount = computed(() => appInstances.value.length);
@@ -366,6 +399,10 @@ async function deployApp() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(requestBody),
+      // The backend route is allowed ~30min (compose pull) plus readiness;
+      // bound the spinner by roughly that deadline (via the fetch
+      // interceptor's `timeout` option) instead of forever.
+      timeout: 35 * 60 * 1000,
     });
 
     const result = await readJsonResponse(response);
@@ -387,7 +424,10 @@ async function deployApp() {
     }
   } catch (error) {
     try {
-      const activeJob = await fetchActiveJob(props.app.id);
+      // Recover by the project name of the instance just deployed, not the
+      // app id: instance >= 2 jobs are keyed `${appId}-${instanceId}`.
+      const targetProject = editing ? editProjectId.value : projectNameForInstance(instanceNum);
+      const activeJob = await fetchActiveJob(targetProject);
       if (activeJob && activeJob.status === "running") {
         toast.info(t('appDetail.deploymentStillRunning', { name: props.app.name }) || `Deployment for ${props.app.name} is in progress...`);
         const pollResult = await pollJobUntilDone(activeJob.id);
@@ -410,7 +450,7 @@ async function deployApp() {
       console.warn("Failed checking active job:", checkErr);
     }
 
-    if (error.message && error.message.includes("timeout")) {
+    if (error.name === "AbortError" || (error.message && error.message.includes("timeout"))) {
       toast.error(t('appDetail.deploymentTimeout', { name: props.app.name }));
     } else {
       toast.error(t('appDetail.deploymentFailedMessage', { message: error.message }));

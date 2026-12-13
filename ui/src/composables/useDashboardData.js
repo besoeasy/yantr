@@ -32,8 +32,8 @@ function apiBase() {
 // The default reader is one endpoint and a projection; a resource may bring
 // its own (the storage counts pair two endpoints), and is then handed the
 // resolved base URL rather than reaching for one.
-async function defaultRead(apiUrl, { key, path, pick }) {
-  const response = await fetch(`${apiUrl}${path}`);
+async function defaultRead(apiUrl, { key, path, pick }, signal) {
+  const response = await fetch(`${apiUrl}${path}`, { signal });
   const body = await expectApiSuccess(response, `Failed to load ${key}`);
   return pick(body);
 }
@@ -53,18 +53,29 @@ function createResource({ key, empty, interval, path, pick, read }) {
   let liveSubscribers = 0;
   let ticker = null;
 
-  const reader = read || ((apiUrl) => defaultRead(apiUrl, { key, path, pick }));
+  const reader = read || ((apiUrl, signal) => defaultRead(apiUrl, { key, path, pick }, signal));
 
-  async function loadOnce() {
-    return reader(apiBase());
+  async function loadOnce(signal) {
+    return reader(apiBase(), signal);
   }
 
   // One in-flight request per resource: four cards mounting in the same tick
-  // ask once, and a slow response cannot be overtaken by a newer one.
+  // ask once, and a slow response cannot be overtaken by a newer one. Each
+  // load gets an AbortController aborted after 25s (just under the fetch
+  // interceptor's 30s default): this resource does not go through
+  // usePolling, so without its own bound one hung fetch would latch
+  // `inFlight` and every later tick would join the dead request.
+  const LOAD_TIMEOUT_MS = 25_000;
+
   function refresh() {
     if (inFlight) return inFlight;
     loading.value = true;
-    inFlight = loadOnce()
+    const controller =
+      typeof AbortController === "function" ? new AbortController() : null;
+    const timer = controller
+      ? setTimeout(() => controller.abort(), LOAD_TIMEOUT_MS)
+      : null;
+    inFlight = loadOnce(controller ? controller.signal : undefined)
       .then((value) => {
         data.value = value;
         loaded.value = true;
@@ -76,6 +87,7 @@ function createResource({ key, empty, interval, path, pick, read }) {
         return null;
       })
       .finally(() => {
+        if (timer !== null) clearTimeout(timer);
         loading.value = false;
         inFlight = null;
       });
@@ -161,10 +173,10 @@ const storage = createResource({
   // One resource reads them together, so the tools card and the reclaim card
   // make one logical fetch and share one ticker instead of racing two copies
   // of the same two requests.
-  read: async (apiUrl) => {
+  read: async (apiUrl, signal) => {
     const [imagesRes, volumesRes] = await Promise.all([
-      fetch(`${apiUrl}/api/images`),
-      fetch(`${apiUrl}/api/volumes`),
+      fetch(`${apiUrl}/api/images`, { signal }),
+      fetch(`${apiUrl}/api/volumes`, { signal }),
     ]);
     const [images, volumes] = await Promise.all([
       expectApiSuccess(imagesRes, "images"),

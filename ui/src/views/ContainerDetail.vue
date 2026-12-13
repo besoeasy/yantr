@@ -225,10 +225,10 @@ const appId = computed(() => selectedContainer.value?.app?.id || '')
 // Shell detection is only (re)run when the container newly reaches running
 // or no shell has been detected yet, so a poll tick does not blank the
 // shell chip/command and re-detect it every few seconds.
-async function fetchContainerDetail({ silent = false } = {}) {
+async function fetchContainerDetail({ silent = false, signal } = {}) {
   const wasRunning = selectedContainer.value?.state === 'running'
   try {
-    const response = await fetch(`${apiUrl.value}/api/containers/${route.params.containerId}`)
+    const response = await fetch(`${apiUrl.value}/api/containers/${route.params.containerId}`, { signal })
     const data = await expectApiSuccess(response, t('containerDetail.error.containerNotFound'))
     selectedContainer.value = data.container
     containerHealth.value = data.container?.stateDetails?.Health || null
@@ -301,11 +301,11 @@ async function runContainerHealthcheck() {
   }
 }
 
-async function fetchContainerStats() {
+async function fetchContainerStats(signal) {
   if (!selectedContainer.value) return
-  
+
   try {
-    const response = await fetch(`${apiUrl.value}/api/containers/${selectedContainer.value.id}/stats`)
+    const response = await fetch(`${apiUrl.value}/api/containers/${selectedContainer.value.id}/stats`, { signal })
     const data = await expectApiSuccess(response, 'Failed to load container stats')
     containerStats.value = data.stats
     clearLoadError('stats')
@@ -434,12 +434,13 @@ async function browseVolume(volumeName, expiryMinutes = 60) {
 // `created` container that starts, or a running one that exits, updates the
 // chip, the Open/Start hero and the shell section within one tick. Silently:
 // a failed tick keeps the current UI (see fetchContainerDetail). Wrapped in
-// an arrow because usePolling passes its AbortSignal as the first argument,
-// which would otherwise be destructured as these options. immediate: false
-// because onMounted does the first fetch itself; usePolling owns the timer,
-// the in-flight guard and the unmount cleanup.
+// an arrow because usePolling passes its AbortSignal as the first argument
+// and fetchContainerDetail takes an options object: the signal is forwarded
+// explicitly as `signal`, never destructured as those options. immediate:
+// false because onMounted does the first fetch itself; usePolling owns the
+// timer, the in-flight guard and the unmount cleanup.
 const { start: startDetailPolling } = usePolling(
-  () => fetchContainerDetail({ silent: true }),
+  (signal) => fetchContainerDetail({ silent: true, signal }),
   5000,
   { immediate: false }
 )
@@ -448,9 +449,9 @@ const { start: startDetailPolling } = usePolling(
 // this, a 2s /stats poll ran even on the Output and Env tabs, and each poll
 // opened a podman stats stream on the host.
 const { start: startStatsPolling, stop: stopStatsPolling } = usePolling(
-  async () => {
+  async (signal) => {
     if (activeTab.value !== 'resources') return
-    await fetchContainerStats()
+    await fetchContainerStats(signal)
   },
   2000
 )

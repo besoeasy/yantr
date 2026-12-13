@@ -26,6 +26,11 @@ import { expectApiSuccess } from "./useApiResponse";
 
 const SYSTEM_POLL_MS = 30000;
 const METRICS_POLL_MS = 2000;
+// Per-fetch bound, just under the fetch interceptor's 30s default. This
+// module keeps its own in-flight flags rather than usePolling's, so the
+// abort has to be wired here or one hung fetch latches the flag (and every
+// later tick with it) until the interceptor's timeout lands.
+const FETCH_TIMEOUT_MS = 25000;
 // 120 samples at 2s is a 4 minute window — long enough to read a trend,
 // short enough that the ring buffer stays trivial to render.
 const HISTORY_POINTS = 120;
@@ -56,6 +61,13 @@ let systemInFlight = false;
 let metricsInFlight = false;
 let hidden = typeof document !== "undefined" ? document.hidden : false;
 
+function fetchController() {
+  if (typeof AbortController !== "function") return { signal: undefined, timer: null };
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  return { signal: controller.signal, timer };
+}
+
 // apiUrl is resolved inside each fetch rather than at module scope: useApiUrl()
 // reads window.VITE_API_URL, and Home.vue globs every widget eagerly, so a
 // module-level call here made the whole dashboard unimportable outside a
@@ -66,13 +78,14 @@ async function fetchSystem() {
   if (systemInFlight) return;
   systemInFlight = true;
   const { apiUrl } = useApiUrl();
+  const { signal, timer } = fetchController();
   try {
     // /api/volumes walks every volume on the host and is far slower than the
     // few reads /api/system/info does, which is why the metrics poll below runs
     // on its own timer instead of sharing this one.
     const [systemRes, volumeRes] = await Promise.all([
-      fetch(`${apiUrl.value}/api/system/info`),
-      fetch(`${apiUrl.value}/api/volumes`),
+      fetch(`${apiUrl.value}/api/system/info`, { signal }),
+      fetch(`${apiUrl.value}/api/volumes`, { signal }),
     ]);
 
     const [systemData, volumeData] = await Promise.all([
@@ -86,6 +99,7 @@ async function fetchSystem() {
   } catch (err) {
     error.value = err.message;
   } finally {
+    if (timer !== null) clearTimeout(timer);
     loading.value = false;
     systemInFlight = false;
   }
@@ -95,8 +109,9 @@ async function fetchMetrics() {
   if (metricsInFlight) return;
   metricsInFlight = true;
   const { apiUrl } = useApiUrl();
+  const { signal, timer } = fetchController();
   try {
-    const res = await fetch(`${apiUrl.value}/api/system/metrics`);
+    const res = await fetch(`${apiUrl.value}/api/system/metrics`, { signal });
     const data = await expectApiSuccess(res, "Failed to fetch host metrics");
     metrics.value = data.metrics;
     metricsStale.value = false;
@@ -125,6 +140,7 @@ async function fetchMetrics() {
     // live readings are no longer live".
     metricsStale.value = true;
   } finally {
+    if (timer !== null) clearTimeout(timer);
     metricsInFlight = false;
   }
 }

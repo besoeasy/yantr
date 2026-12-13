@@ -86,9 +86,9 @@ const otherContainers = computed(() => {
   return containers.value.filter((c) => !c.appLabels?.app);
 });
 
-async function fetchContainers() {
+async function fetchContainers(signal) {
   try {
-    const response = await fetch(`${apiUrl.value}/api/containers`);
+    const response = await fetch(`${apiUrl.value}/api/containers`, { signal });
     const data = await expectApiSuccess(response, "Failed to load containers");
     containers.value = Array.isArray(data.containers) ? data.containers : [];
     clearLoadError("containers");
@@ -97,9 +97,9 @@ async function fetchContainers() {
   }
 }
 
-async function fetchVolumeBrowsers() {
+async function fetchVolumeBrowsers(signal) {
   try {
-    const response = await fetch(`${apiUrl.value}/api/volumes/browsers`);
+    const response = await fetch(`${apiUrl.value}/api/volumes/browsers`, { signal });
     const data = await response.json().catch(() => []);
     volumeBrowsers.value = Array.isArray(data) ? data : [];
     clearLoadError("volumeBrowsers");
@@ -123,8 +123,8 @@ function viewContainerDetail(container) {
   router.push(containerDetail(container.id));
 }
 
-async function refreshAll() {
-  await Promise.all([fetchContainers(), fetchVolumeBrowsers()]);
+async function refreshAll(signal) {
+  await Promise.all([fetchContainers(signal), fetchVolumeBrowsers(signal)]);
 }
 
 // One poller for the two dashboard fetches, so the in-flight guard also covers
