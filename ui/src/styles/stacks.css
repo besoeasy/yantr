@@ -58,7 +58,7 @@
 .allnodes-node-title .status {
   padding: 2px 8px;
   border: 1px solid var(--accent-border);
-  border-radius: 999px;
+  border-radius: var(--radius);
   background: var(--accent-soft);
   color: var(--accent-strong);
 }
@@ -69,7 +69,7 @@
 }
 .allnodes-open-node {
   text-decoration: none;
-  border-radius: 999px;
+  border-radius: var(--radius);
   padding: 7px 11px;
 }
 .allnodes-back {
@@ -115,7 +115,6 @@
   background: var(--bg);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-modal);
 }
 [dir="rtl"] .allstacks-deploy-menu { right: auto; left: 0; }
 .allstacks-deploy-node {

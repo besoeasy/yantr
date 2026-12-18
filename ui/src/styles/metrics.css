@@ -51,9 +51,7 @@
   animation-delay: calc(var(--i, 0) * 35ms);
 }
 .metric-widget:hover {
-  transform: translateY(-2px);
   border-color: var(--accent-border);
-  box-shadow: var(--card-sheen), var(--shadow-card-hover);
 }
 .metric-widget:focus-visible {
   outline: 2px solid var(--accent);

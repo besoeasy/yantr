@@ -157,22 +157,23 @@ const statusLabel = computed(() => {
 .mv-relay-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
 }
 .mv-relay-item {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
   min-width: 0;
   padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--panel);
-  transition: border-color 0.18s ease, transform 0.18s ease;
+  background: var(--bg);
+  transition: background 0.16s ease;
 }
 .mv-relay-item:hover {
-  border-color: var(--accent-border);
-  transform: translateY(-1px);
+  background: var(--panel);
 }
 .mv-relay-label {
   font-size: max(9.5px, 0.5625rem);

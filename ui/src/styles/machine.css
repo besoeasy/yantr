@@ -102,7 +102,7 @@
   color: var(--muted);
 }
 .mv-head-actions { gap: 6px; align-items: center; }
-.mv-head-actions .small { border-radius: 999px; padding: 7px 11px; }
+.mv-head-actions .small { border-radius: var(--radius); padding: 6px 10px; }
 .mv-head-actions .ghost {
   border-color: transparent;
   color: var(--muted);
@@ -112,7 +112,6 @@
   background: var(--panel-2);
   border-color: transparent;
   color: var(--text);
-  transform: translateY(-1px);
 }
 
 .mv-feedback { display: flex; flex-direction: column; gap: 8px; }
@@ -126,15 +125,13 @@
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
   border: 1px solid var(--border);
-  border-radius: var(--mv-radius);
+  border-radius: var(--radius);
   background: var(--bg);
   padding: var(--mv-pad);
-  box-shadow: var(--card-sheen), var(--shadow-card);
-  transition: border-color 0.18s ease, box-shadow 0.2s ease;
+  transition: border-color 0.18s ease;
 }
 .mv-metal:hover {
-  border-color: var(--accent-border);
-  box-shadow: var(--card-sheen), var(--shadow-card-hover);
+  border-color: var(--border-strong);
 }
 .mv-metal-main { padding-right: 15px; min-width: 0; }
 .mv-metal-id { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -142,7 +139,7 @@
   width: 34px;
   height: 34px;
   border-radius: var(--radius);
-  background: var(--accent-soft);
+  background: var(--panel);
   border-color: var(--accent-border);
   color: var(--accent-strong);
 }
@@ -246,13 +243,10 @@
   gap: 6px;
   min-width: 0;
   overflow: hidden;
-  box-shadow: var(--card-sheen), var(--shadow-card);
   transition: transform 0.2s ease, border-color 0.18s ease, box-shadow 0.2s ease;
 }
 .mv-vital:hover {
-  transform: translateY(-2px);
   border-color: var(--accent-border);
-  box-shadow: var(--card-sheen), var(--shadow-card-hover);
 }
 .mv-vital-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .mv-vital-label {
@@ -274,7 +268,7 @@
   color: var(--muted);
   border: 1px solid var(--border);
   background: var(--bg);
-  border-radius: 999px;
+  border-radius: var(--radius);
   padding: 1px 6px;
 }
 .mv-vital-value { display: flex; align-items: baseline; gap: 4px; min-width: 0; flex-wrap: wrap; }
@@ -291,7 +285,7 @@
 }
 .mv-vital-meter {
   height: 5px;
-  border-radius: 999px;
+  border-radius: var(--radius);
   background: var(--panel-2);
   overflow: hidden;
   margin-top: 2px;
@@ -330,12 +324,10 @@
   flex-direction: column;
   gap: 14px;
   min-width: 0;
-  box-shadow: var(--card-sheen), var(--shadow-card);
   transition: border-color 0.18s ease, box-shadow 0.2s ease;
 }
 .mv-card:hover {
   border-color: var(--accent-border);
-  box-shadow: var(--card-sheen), var(--shadow-card-hover);
 }
 .mv-card-head {
   display: flex;
@@ -365,7 +357,7 @@
   padding: 3px;
   border: 1px solid var(--border);
   background: var(--panel);
-  border-radius: 999px;
+  border-radius: var(--radius);
   flex: none;
   max-width: 100%;
   overflow-x: auto;
@@ -382,7 +374,7 @@
   letter-spacing: 0.04em;
   text-transform: uppercase;
   padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius);
   line-height: 1.2;
   transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
 }
@@ -391,7 +383,6 @@
   background: var(--bg);
   color: var(--accent-strong);
   border-color: var(--accent-border);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
 }
 .mv-seg-mini { padding: 2px; }
 .mv-seg-mini button { font-size: max(10.5px, 0.59375rem); padding: 3px 8px; }
@@ -439,7 +430,7 @@
   color: var(--accent-strong);
   border: 1px solid var(--accent-border);
   background: var(--accent-soft);
-  border-radius: 999px;
+  border-radius: var(--radius);
   padding: 3px 9px;
   white-space: nowrap;
 }
@@ -515,7 +506,6 @@
   font-size: max(10.5px, 0.59375rem);
   line-height: 1.3;
   pointer-events: none;
-  box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.45);
   z-index: 2;
   white-space: nowrap;
 }
@@ -631,7 +621,6 @@
 .mv-stack:hover {
   border-color: transparent;
   background: var(--panel-2);
-  transform: translateY(-2px);
 }
 .mv-stack-head { display: flex; align-items: center; gap: 9px; min-width: 0; }
 .mv-stack-head .tile {
@@ -685,7 +674,7 @@
   transition: border-color 0.15s, background 0.15s, color 0.15s, transform 0.15s;
 }
 .mv-port-chip:hover { border-color: var(--border-strong); color: var(--text); }
-a.mv-port-chip:hover { transform: translateY(-1px); background: rgba(16, 185, 129, 0.12); }
+a.mv-port-chip:hover { background: rgba(16, 185, 129, 0.12); }
 .mv-port-chip.chip-open {
   border-color: rgba(16, 185, 129, 0.4);
   background: rgba(16, 185, 129, 0.08);
@@ -744,7 +733,6 @@ a.mv-port-chip:hover { transform: translateY(-1px); background: rgba(16, 185, 12
   background: var(--warn-bg);
   border-radius: var(--radius);
   padding: 12px var(--mv-pad);
-  box-shadow: var(--shadow-card);
 }
 .mv-attn-icon {
   width: 26px;
@@ -928,7 +916,7 @@ a.mv-port-chip:hover { transform: translateY(-1px); background: rgba(16, 185, 12
   letter-spacing: 0.05em;
   text-transform: uppercase;
   padding: 5px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius);
   display: inline-flex;
   gap: 5px;
   transition: color 0.16s ease, background 0.16s ease, border-color 0.16s ease;
@@ -1012,7 +1000,6 @@ a.mv-port-chip:hover { transform: translateY(-1px); background: rgba(16, 185, 12
 }
 .mv-kv > div:hover {
   background: var(--panel-2);
-  transform: translateY(-1px);
 }
 .mv-kv > div.wide { grid-column: 1 / -1; }
 .mv-kv dt, .mv-kv-label {
@@ -1596,7 +1583,7 @@ a.mv-port-chip:hover { transform: translateY(-1px); background: rgba(16, 185, 12
   background: var(--panel);
   color: var(--text);
 }
-.compose-editor:focus { border-color: var(--text); box-shadow: 0 0 0 3px var(--focus-ring); }
+.compose-editor:focus { border-color: var(--text); }
 .env-rows {
   display: flex;
   flex-direction: column;
@@ -1944,7 +1931,7 @@ a.mv-port-chip:hover { transform: translateY(-1px); background: rgba(16, 185, 12
   gap: 5px;
   padding: 3px 8px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius);
   font-family: var(--font-ui);
   font-size: max(10.5px, 0.5625rem);
   font-weight: 600;
