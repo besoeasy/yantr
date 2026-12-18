@@ -179,10 +179,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   <IdentityGate v-if="!state.identity" />
   <div v-else class="shell">
     <aside class="sidebar">
-      <RouterLink to="/nodes" class="sidebar-brand" title="yantr" aria-label="yantr">
-        <DoorOpen :size="18" />
-      </RouterLink>
-
       <nav class="sidebar-nav" :aria-label="t('app.mainNav')">
         <RouterLink
           to="/nodes"

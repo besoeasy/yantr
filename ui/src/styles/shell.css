@@ -22,24 +22,6 @@
   position: relative;
   z-index: 40;
 }
-.sidebar-brand {
-  width: 42px;
-  height: 42px;
-  flex: none;
-  display: grid;
-  place-items: center;
-  border-radius: 14px;
-  border: 1px solid var(--accent-border);
-  background: var(--accent-soft);
-  color: var(--accent-strong);
-  text-decoration: none;
-  transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
-}
-.sidebar-brand:hover {
-  border-color: var(--accent);
-  transform: translateY(-1px);
-  box-shadow: 0 8px 18px -12px var(--accent-glow);
-}
 .sidebar-nav,
 .sidebar-actions {
   display: flex;
@@ -47,6 +29,7 @@
   align-items: center;
   gap: 10px;
 }
+.sidebar-nav { padding-top: 10px; }
 .sidebar-spacer { flex: 1; }
 
 .shell-icon {
