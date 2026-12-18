@@ -10,6 +10,21 @@ import { isOnline, pollStates, state } from '../composables/useDashboard.js'
 const { t } = useI18n()
 const refreshing = ref(false)
 
+const currentNode = computed(
+  () =>
+    state.machines.find((machine) => machine.id === state.selectedId) ||
+    state.machines[0] ||
+    null,
+)
+
+const backTarget = computed(() =>
+  currentNode.value ? `/nodes/${currentNode.value.id}` : '/nodes',
+)
+
+const backLabel = computed(() =>
+  currentNode.value ? t('app.backToNode') : t('app.backToNodes'),
+)
+
 const groups = computed(() => {
   const rows = []
   for (const machine of state.machines) {
@@ -36,7 +51,7 @@ async function refresh() {
 
 <template>
   <div class="page mv allnodes-page">
-    <PageBack to="/nodes" />
+    <PageBack :to="backTarget" :label="backLabel" />
 
     <div class="page-head">
       <div>

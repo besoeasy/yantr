@@ -11,6 +11,21 @@ const { t } = useI18n()
 const refreshing = ref(false)
 const deployOpen = ref(false)
 
+const currentNode = computed(
+  () =>
+    state.machines.find((machine) => machine.id === state.selectedId) ||
+    state.machines[0] ||
+    null,
+)
+
+const backTarget = computed(() =>
+  currentNode.value ? `/nodes/${currentNode.value.id}` : '/nodes',
+)
+
+const backLabel = computed(() =>
+  currentNode.value ? t('app.backToNode') : t('app.backToNodes'),
+)
+
 const deployNodes = computed(() =>
   [...state.machines]
     .map((machine) => ({ machine, online: isOnline(machine) }))
@@ -51,7 +66,7 @@ async function refresh() {
 
 <template>
   <div class="page mv allnodes-page">
-    <PageBack to="/nodes" />
+    <PageBack :to="backTarget" :label="backLabel" />
     <div class="page-head">
       <div>
         <h2>{{ t('allStacks.title') }}</h2>
