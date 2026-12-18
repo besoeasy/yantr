@@ -55,7 +55,7 @@ const statusLabel = computed(() => {
         <span class="mv-relay-label">{{ t('nodePage.relayRevision') }}</span>
         <strong class="mv-relay-value">{{ appliedRev }} / {{ state.relayRev }}</strong>
       </div>
-      <div class="mv-relay-item is-wide" :title="relays.join(', ') || t('nodePage.relayUnknown')">
+      <div class="mv-relay-item" :title="relays.join(', ') || t('nodePage.relayUnknown')">
         <span class="mv-relay-label">{{ t('nodePage.relayList') }}</span>
         <strong class="mv-relay-value mono">
           {{ relays.length }} · {{ relaySummary }}
@@ -119,7 +119,7 @@ const statusLabel = computed(() => {
 @keyframes mv-relay-spin { to { transform: rotate(360deg); } }
 .mv-relay-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
 .mv-relay-item {
@@ -137,7 +137,6 @@ const statusLabel = computed(() => {
   border-color: var(--accent-border);
   transform: translateY(-1px);
 }
-.mv-relay-item.is-wide { grid-column: 1 / -1; }
 .mv-relay-label {
   font-size: max(9.5px, 0.5625rem);
   font-weight: 650;
@@ -151,8 +150,4 @@ const statusLabel = computed(() => {
   white-space: nowrap;
   font-size: 0.71875rem;
   font-weight: 550;
-}
-@media (max-width: 640px) {
-  .mv-relay-grid { grid-template-columns: 1fr; }
-}
-</style>
+}</style>
