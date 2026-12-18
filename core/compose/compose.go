@@ -30,12 +30,15 @@ type EnvGenerator struct {
 
 // Metadata is the x-yantr extension block in a compose file.
 type Metadata struct {
-	Name          string                  `yaml:"name" json:"name"`
-	Description   string                  `yaml:"description" json:"description,omitempty"`
-	Website       string                  `yaml:"website" json:"website,omitempty"`
-	Notes         []string                `yaml:"notes" json:"notes,omitempty"`
-	EnvGenerators map[string]EnvGenerator `yaml:"env_generators" json:"env_generators,omitempty"`
-	Ports         []Port                  `yaml:"ports" json:"ports,omitempty"`
+	Name             string                  `yaml:"name" json:"name"`
+	Tags             []string                `yaml:"tags" json:"tags,omitempty"`
+	ShortDescription string                  `yaml:"short_description" json:"short_description,omitempty"`
+	Description      string                  `yaml:"description" json:"description,omitempty"`
+	Usecases         []string                `yaml:"usecases" json:"usecases,omitempty"`
+	Website          string                  `yaml:"website" json:"website,omitempty"`
+	Notes            []string                `yaml:"notes" json:"notes,omitempty"`
+	EnvGenerators    map[string]EnvGenerator `yaml:"env_generators" json:"env_generators,omitempty"`
+	Ports            []Port                  `yaml:"ports" json:"ports,omitempty"`
 }
 
 // Port describes a port an app exposes. show defaults to false: a port must be
@@ -61,7 +64,7 @@ type Service struct {
 
 // document mirrors the top-level compose keys we care about.
 type document struct {
-	XYantr Metadata           `yaml:"x-yantr"`
+	XYantr   Metadata           `yaml:"x-yantr"`
 	Services map[string]Service `yaml:"services"`
 }
 
@@ -82,6 +85,7 @@ func Parse(data []byte) (*File, error) {
 
 func normalize(meta *Metadata, services map[string]Service) error {
 	meta.Name = strings.TrimSpace(meta.Name)
+	meta.ShortDescription = strings.TrimSpace(meta.ShortDescription)
 	meta.Description = strings.TrimSpace(meta.Description)
 	meta.Website = strings.TrimSpace(meta.Website)
 
@@ -89,8 +93,17 @@ func normalize(meta *Metadata, services map[string]Service) error {
 		return fmt.Errorf("x-yantr.name is required")
 	}
 
+	for i, tag := range meta.Tags {
+		meta.Tags[i] = strings.TrimSpace(tag)
+	}
+	for i, uc := range meta.Usecases {
+		meta.Usecases[i] = strings.TrimSpace(uc)
+	}
 	for i, note := range meta.Notes {
 		meta.Notes[i] = strings.TrimSpace(note)
+	}
+	if len(meta.Notes) > 6 {
+		return fmt.Errorf("x-yantr.notes: at most 6 entries allowed")
 	}
 
 	for name, gen := range meta.EnvGenerators {
@@ -110,7 +123,7 @@ func normalize(meta *Metadata, services map[string]Service) error {
 		p := &meta.Ports[i]
 		p.Protocol = strings.ToUpper(strings.TrimSpace(p.Protocol))
 		if p.Protocol == "" {
-			p.Protocol = "HTTP"
+			return fmt.Errorf("x-yantr.ports[%d]: protocol is required", i)
 		}
 		switch p.Protocol {
 		case "HTTP", "HTTPS", "TCP", "UDP":
@@ -133,6 +146,43 @@ func normalize(meta *Metadata, services map[string]Service) error {
 			return fmt.Errorf("x-yantr.ports[%d]: duplicate port %s", i, key)
 		}
 		seen[key] = true
+	}
+	return nil
+}
+
+// Verify enforces the x-yantr catalog rules for an app template. It assumes
+// the file has already been parsed/normalized.
+func Verify(meta Metadata) error {
+	if meta.Name == "" {
+		return fmt.Errorf("x-yantr.name is required")
+	}
+	if len(meta.Tags) < 3 || len(meta.Tags) > 5 {
+		return fmt.Errorf("x-yantr.tags: must have 3-5 tags")
+	}
+	for i, tag := range meta.Tags {
+		if strings.TrimSpace(tag) == "" {
+			return fmt.Errorf("x-yantr.tags[%d]: empty tag", i)
+		}
+	}
+	if n := len([]rune(meta.ShortDescription)); n < 50 || n > 100 {
+		return fmt.Errorf("x-yantr.short_description: must be 50-100 chars (got %d)", n)
+	}
+	if n := len([]rune(meta.Description)); n < 200 || n > 300 {
+		return fmt.Errorf("x-yantr.description: must be 200-300 chars (got %d)", n)
+	}
+	if len(meta.Usecases) < 2 || len(meta.Usecases) > 5 {
+		return fmt.Errorf("x-yantr.usecases: must have 2-5 entries")
+	}
+	for i, uc := range meta.Usecases {
+		if strings.TrimSpace(uc) == "" {
+			return fmt.Errorf("x-yantr.usecases[%d]: empty entry", i)
+		}
+	}
+	if meta.Website == "" {
+		return fmt.Errorf("x-yantr.website is required")
+	}
+	if len(meta.Notes) > 6 {
+		return fmt.Errorf("x-yantr.notes: at most 6 entries allowed")
 	}
 	return nil
 }

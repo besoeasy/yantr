@@ -16,15 +16,32 @@ const filter = ref('')
 const copied = ref('')
 let copyTimer = null
 
+function templateTags(t) {
+  if (Array.isArray(t.tags) && t.tags.length) return t.tags
+  return t.tag ? [t.tag] : []
+}
+
+function templateBlurb(t) {
+  return t.short_description || t.description || ''
+}
+
 const filtered = computed(() => {
   const q = filter.value.trim().toLowerCase()
   if (!q) return templates.value
-  return templates.value.filter(
-    (t) =>
-      t.name.toLowerCase().includes(q) ||
-      t.description.toLowerCase().includes(q) ||
-      t.file.toLowerCase().includes(q),
-  )
+  return templates.value.filter((t) => {
+    const hay = [
+      t.name,
+      t.short_description,
+      t.description,
+      t.file,
+      ...(templateTags(t)),
+      ...(Array.isArray(t.usecases) ? t.usecases : []),
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase()
+    return hay.includes(q)
+  })
 })
 
 async function copyTemplate(template) {
@@ -58,12 +75,20 @@ onBeforeUnmount(() => clearTimeout(copyTimer))
           <div class="tile">
             <component :is="templateIcon(template.icon)" :size="17" />
           </div>
-          <span class="pill">{{ template.tag }}</span>
+          <div class="tpl-tags">
+            <span v-for="tag in templateTags(template)" :key="tag" class="pill">{{ tag }}</span>
+          </div>
         </div>
         <div>
           <h3>{{ template.name }}</h3>
         </div>
-        <p>{{ template.description }}</p>
+        <p>{{ templateBlurb(template) }}</p>
+        <div v-if="template.usecases && template.usecases.length" class="tpl-usecases">
+          <span v-for="uc in template.usecases" :key="uc" class="tpl-usecase">
+            <span class="tpl-usecase-dot" aria-hidden="true" />
+            {{ uc }}
+          </span>
+        </div>
         <div class="stack-ports">
           <span v-for="port in template.ports" :key="port" class="chip">{{ port }}</span>
         </div>

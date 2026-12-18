@@ -55,8 +55,8 @@ func TestParseValid(t *testing.T) {
 	}
 }
 
-func TestProtocolDefaultsToHTTP(t *testing.T) {
-	f, err := Parse([]byte(`
+func TestProtocolRequired(t *testing.T) {
+	_, err := Parse([]byte(`
 x-yantr:
   name: demo
   ports:
@@ -65,11 +65,8 @@ services:
   web:
     image: nginx
 `))
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if got := f.Metadata.Ports[0].Protocol; got != "HTTP" {
-		t.Errorf("protocol = %q, want HTTP", got)
+	if err == nil {
+		t.Fatal("expected error for missing protocol")
 	}
 }
 
@@ -78,7 +75,7 @@ func TestPortHiddenByDefault(t *testing.T) {
 x-yantr:
   name: demo
   ports:
-    - {port: 5432, service: db}
+    - {port: 5432, protocol: TCP, service: db}
 services:
   db:
     image: postgres
@@ -206,6 +203,69 @@ func TestTemplatesParse(t *testing.T) {
 		}
 		if _, err := Parse(data); err != nil {
 			t.Errorf("%s: %v", path, err)
+		}
+	}
+}
+
+func TestParseNewMetadataFields(t *testing.T) {
+	f, err := Parse([]byte(`
+x-yantr:
+  name: Grafana
+  tags: [monitoring, dashboards, metrics]
+  short_description: "Dashboards and alerts for metrics, logs, and traces in one place."
+  description: >
+    Grafana is an open-source observability platform for visualizing metrics,
+    logs, and traces. It connects to popular data sources, builds rich dashboards,
+    and sends alerts so teams can monitor systems and applications in real time.
+  usecases:
+    - "Monitor infrastructure metrics and service health."
+    - "Build dashboards for logs and traces."
+  website: https://github.com/grafana/grafana
+  ports:
+    - {port: 3000, protocol: HTTP, show: true, label: Web UI, service: grafana}
+services:
+  grafana:
+    image: docker.io/grafana/grafana:latest
+`))
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	m := f.Metadata
+	if len(m.Tags) != 3 || m.Tags[0] != "monitoring" {
+		t.Errorf("tags = %v", m.Tags)
+	}
+	if m.ShortDescription == "" {
+		t.Errorf("short_description empty")
+	}
+	if len(m.Usecases) != 2 {
+		t.Errorf("usecases = %v", m.Usecases)
+	}
+}
+
+func TestVerify(t *testing.T) {
+	good := Metadata{
+		Name:             "Grafana",
+		Tags:             []string{"monitoring", "dashboards", "metrics"},
+		ShortDescription: "Dashboards and alerts for metrics, logs, and traces in one place.",
+		Description:      "Grafana is an open-source observability platform for visualizing metrics, logs, and traces. It connects to popular data sources, builds rich dashboards, and sends alerts so teams can monitor systems and applications in real time from a single UI.",
+		Usecases:         []string{"Monitor infrastructure metrics and service health.", "Build dashboards for logs and traces."},
+		Website:          "https://github.com/grafana/grafana",
+	}
+	if err := Verify(good); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	bad := []Metadata{
+		{Tags: good.Tags, ShortDescription: good.ShortDescription, Description: good.Description, Usecases: good.Usecases, Website: good.Website},
+		{Name: good.Name, Tags: []string{"one"}, ShortDescription: good.ShortDescription, Description: good.Description, Usecases: good.Usecases, Website: good.Website},
+		{Name: good.Name, Tags: good.Tags, ShortDescription: "too short", Description: good.Description, Usecases: good.Usecases, Website: good.Website},
+		{Name: good.Name, Tags: good.Tags, ShortDescription: good.ShortDescription, Description: "too short", Usecases: good.Usecases, Website: good.Website},
+		{Name: good.Name, Tags: good.Tags, ShortDescription: good.ShortDescription, Description: good.Description, Usecases: []string{"one"}, Website: good.Website},
+		{Name: good.Name, Tags: good.Tags, ShortDescription: good.ShortDescription, Description: good.Description, Usecases: good.Usecases},
+	}
+	for i, m := range bad {
+		if err := Verify(m); err == nil {
+			t.Errorf("bad[%d]: expected error", i)
 		}
 	}
 }
