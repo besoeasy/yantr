@@ -15,6 +15,7 @@ import AllStacksCard from '../components/AllStacksCard.vue'
 import AllContainersCard from '../components/AllContainersCard.vue'
 import AllSharingCard from '../components/AllSharingCard.vue'
 import AllStorageCard from '../components/AllStorageCard.vue'
+import DeployStackCard from '../components/DeployStackCard.vue'
 import PageBack from '../components/PageBack.vue'
 import { hostFor } from '../lib/stackPorts.js'
 import { isOnline, state } from '../composables/useDashboard.js'
@@ -149,6 +150,7 @@ onBeforeUnmount(() => {
         <AllContainersCard :machine-id="machine.id" />
         <AllSharingCard :machine-id="machine.id" />
         <AllStorageCard />
+        <DeployStackCard :machine-id="machine.id" />
       </div>
 
       <RouterView />
