@@ -96,6 +96,18 @@
     "title": "Pilas implementadas",
     "viewAll": "Ver todas las pilas implementadas"
   },
+  "allStorage": {
+    "empty": "Aún no se ha informado almacenamiento",
+    "emptyHint": "Los nodos mostrarán aquí sus discos, imágenes y volúmenes cuando se conecten.",
+    "goNodes": "Ir a nodos",
+    "nodeCount": "{count} nodo | {count} nodos",
+    "nodeMeta": "{percent} usado · {used} de {total}",
+    "openStorage": "Abrir almacenamiento",
+    "pageSub": "Uso de disco y recursos de todos tus nodos.",
+    "summary": "{used} usado de {total} en {nodes} nodo | {used} usado de {total} en {nodes} nodos",
+    "title": "Almacenamiento",
+    "viewAll": "Ver todo el almacenamiento"
+  },
   "app": {
     "backToNodes": "Volver a nodos",
     "installCommandLabel": "Comando de instalación",

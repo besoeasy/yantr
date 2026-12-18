@@ -50,10 +50,15 @@ import { refreshSnapshot, runCommand, state } from '../composables/useDashboard.
 import { useMachineOps } from '../composables/useMachineOps.js'
 import { useI18n } from 'vue-i18n'
 
+const props = defineProps({
+  machineId: { type: String, default: '' },
+})
+
 const { t, locale } = useI18n()
 const route = useRoute()
+const targetId = computed(() => props.machineId || route.params.id)
 
-const machine = computed(() => state.machines.find((m) => m.id === route.params.id) || null)
+const machine = computed(() => state.machines.find((m) => m.id === targetId.value) || null)
 const snapshot = computed(() =>
   machine.value ? state.snapshots[machine.value.publicKey] || null : null,
 )
@@ -804,10 +809,10 @@ watch([resourceFilter, query, danglingOnly], () => {
 })
 
 watch(
-  () => route.params.id,
+  targetId,
   (id) => {
     if (!id) return
-    state.selectedId = id
+    if (!props.machineId) state.selectedId = id
     volumes.value = []
     images.value = []
     resourceTab.value = 'images'

@@ -96,6 +96,18 @@
     "title": "已部署堆栈",
     "viewAll": "查看所有已部署堆栈"
   },
+  "allStorage": {
+    "empty": "暂无存储信息",
+    "emptyHint": "节点接入后会在这里显示磁盘、镜像和卷。",
+    "goNodes": "前往节点列表",
+    "nodeCount": "{count} 个节点 | {count} 个节点",
+    "nodeMeta": "已用 {percent} · {used} / {total}",
+    "openStorage": "打开存储",
+    "pageSub": "所有节点的磁盘使用情况和存储资源。",
+    "summary": "{nodes} 个节点已用 {used} / {total} | {nodes} 个节点已用 {used} / {total}",
+    "title": "存储",
+    "viewAll": "查看所有存储"
+  },
   "app": {
     "backToNodes": "返回节点",
     "installCommandLabel": "安装命令",

@@ -21,6 +21,7 @@ import MachineStacks from '../components/MachineStacks.vue'
 import AllStacksCard from '../components/AllStacksCard.vue'
 import AllContainersCard from '../components/AllContainersCard.vue'
 import AllSharingCard from '../components/AllSharingCard.vue'
+import AllStorageCard from '../components/AllStorageCard.vue'
 import { installCommand, isOnline, relayEmpty, state } from '../composables/useDashboard.js'
 import { useMachineOps } from '../composables/useMachineOps.js'
 import { timeAgo } from '../lib/time.js'
@@ -238,6 +239,7 @@ onBeforeUnmount(() => {
         <AllStacksCard v-if="route.meta?.tab === 'overview'" />
         <AllContainersCard v-if="route.meta?.tab === 'overview'" />
         <AllSharingCard v-if="route.meta?.tab === 'overview'" />
+        <AllStorageCard v-if="route.meta?.tab === 'overview'" />
 
         <nav class="mv-tabs node-tabs" :aria-label="t('nodePage.nodeViews')">
           <RouterLink

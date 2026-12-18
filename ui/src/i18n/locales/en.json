@@ -96,6 +96,18 @@
     "title": "Deployed stacks",
     "viewAll": "View all deployed stacks"
   },
+  "allStorage": {
+    "empty": "No storage reported yet",
+    "emptyHint": "Nodes show their disks, images and volumes here once they check in.",
+    "goNodes": "Go to nodes",
+    "nodeCount": "{count} node | {count} nodes",
+    "nodeMeta": "{percent} used · {used} of {total}",
+    "openStorage": "Open storage",
+    "pageSub": "Disk usage and resources across your nodes.",
+    "summary": "{used} used of {total} across {nodes} node | {used} used of {total} across {nodes} nodes",
+    "title": "Storage",
+    "viewAll": "View all storage"
+  },
   "app": {
     "backToNodes": "Back to nodes",
     "installCommandLabel": "Install command",

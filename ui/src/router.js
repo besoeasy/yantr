@@ -12,6 +12,7 @@ import AddNodePage from './views/AddNodePage.vue'
 import AllStacks from './views/AllStacks.vue'
 import AllContainers from './views/AllContainers.vue'
 import AllSharing from './views/AllSharing.vue'
+import AllStorage from './views/AllStorage.vue'
 
 const router = createRouter({
   history: createWebHashHistory(),
@@ -86,6 +87,12 @@ const router = createRouter({
       name: 'sharing',
       component: AllSharing,
       meta: { title: 'Sharing', nav: 'nodes' },
+    },
+    {
+      path: '/storage',
+      name: 'storage',
+      component: AllStorage,
+      meta: { title: 'Storage', nav: 'nodes' },
     },
     {
       path: '/stacks',
