@@ -332,32 +332,15 @@ input:focus, textarea:focus { border-color: var(--text); box-shadow: 0 0 0 3px v
 .page { max-width: var(--page-max); margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
 
 .page-head {
-  position: relative;
-  isolation: isolate;
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
   gap: 16px;
   flex-wrap: wrap;
-  padding: 24px 26px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background:
-    radial-gradient(circle at 1px 1px, var(--grid-dot) 1px, transparent 1.5px) 0 0 / 18px 18px,
-    linear-gradient(180deg, var(--panel) 0%, var(--bg) 100%);
-  box-shadow: var(--card-sheen), var(--shadow-card);
-  overflow: hidden;
-}
-.page-head::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: radial-gradient(ellipse 55% 120% at 0% 0%, var(--accent-soft), transparent 65%);
-  pointer-events: none;
+  padding: 2px 2px 0;
 }
 .page-head h2 {
-  font-size: clamp(1.75rem, 1.35rem + 1.3vw, 2.375rem);
+  font-size: clamp(1.5rem, 1.25rem + 0.8vw, 1.875rem);
   font-weight: 650;
   letter-spacing: -0.055em;
   line-height: 1;

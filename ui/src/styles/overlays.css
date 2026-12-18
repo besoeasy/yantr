@@ -479,8 +479,8 @@
   .c-name { flex: 1; width: auto; }
   .stack-row { align-items: flex-start; }
   .stack-row .row-actions { flex-wrap: wrap; }
-  .page-head { padding: 18px; }
-  .page-head h2 { font-size: 1.5rem; }
+  .page-head { align-items: flex-start; }
+  .page-head h2 { font-size: 1.375rem; }
   .modal { padding: 15px; }
   .backup-encrypt-fields { grid-template-columns: 1fr; }
   .node-stats { gap: 12px; }
