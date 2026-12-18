@@ -13,7 +13,7 @@ import MachineTelemetry from '../components/MachineTelemetry.vue'
 import MachineRelay from '../components/MachineRelay.vue'
 import MachineNetwork from '../components/MachineNetwork.vue'
 import MachineExpiring from '../components/MachineExpiring.vue'
-import NodeMetricsNav from '../components/NodeMetricsNav.vue'
+import NodeMetricsGrid from '../components/NodeMetricsGrid.vue'
 import { isOnline, state, loadHistory, loadNodeHistory } from '../composables/useDashboard.js'
 
 const route = useRoute()
@@ -261,7 +261,13 @@ onMounted(loadOverviewHistory)
       </div>
     </section>
 
-    <NodeMetricsNav :machine-id="machine.id" />
+    <NodeMetricsGrid
+      :machine-id="machine.id"
+      :snapshot="snapshot"
+      :samples="historySamples"
+      :now="state.now"
+      :online="online"
+    />
 
     <MachineExpiring :snapshot="snapshot" :now="state.now" />
 

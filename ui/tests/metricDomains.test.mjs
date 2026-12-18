@@ -29,4 +29,20 @@ test('metric facts summarize a snapshot and stay empty without data', () => {
   assert.ok(memory[0].value.endsWith('%'))
   assert.ok(memory[0].note.includes('/'))
   assert.deepEqual(metricFacts('pressure', { snapshot, samples: [], t }), [])
+
+  const withPressure = {
+    host: {
+      ...snapshot.host,
+      pressure: {
+        ready: true,
+        cpu: { ready: true, some_avg10: 1.234 },
+        mem: { ready: true, some_avg10: 0.5 },
+        io: { ready: false },
+      },
+    },
+  }
+  const pressure = metricFacts('pressure', { snapshot: withPressure, samples: [], t })
+  assert.deepEqual(pressure.map((fact) => fact.key), ['cpu', 'mem', 'io'])
+  assert.equal(pressure[0].value, '1.23%')
+  assert.equal(pressure[2].value, '—')
 })

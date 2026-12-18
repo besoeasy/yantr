@@ -82,21 +82,32 @@ export function metricFacts(domain, { snapshot, samples = [], t }) {
         ),
         row('sensors', t('metrics.labels.sensors'), String((h.sensors || []).length)),
       ]
+    case 'pressure': {
+      const pressure = h.pressure
+      if (!pressure?.ready) return []
+      const some = (entry) =>
+        entry?.ready ? `${Number(entry.some_avg10 || 0).toFixed(2)}%` : '—'
+      return [
+        row('cpu', t('machine.host.psiCpu'), some(pressure.cpu)),
+        row('mem', t('machine.host.psiMem'), some(pressure.mem)),
+        row('io', t('machine.host.psiIo'), some(pressure.io)),
+      ]
+    }
     case 'gpu': {
       const gpus = h.gpus || []
       const first = gpus[0]
-      const rows = [row('gpus', t('metrics.labels.gpuCount'), String(gpus.length))]
       if (first) {
-        rows.push(
+        return [
           row(
             'vram',
             t('metrics.labels.vram'),
             `${formatBytes(first.vram_used_bytes)} / ${formatBytes(first.vram_total_bytes)}`,
           ),
           row('temp', t('metrics.labels.temperature'), formatTemperature(first.temp_c)),
-        )
+          row('gpus', t('metrics.labels.gpuCount'), String(gpus.length)),
+        ]
       }
-      return rows
+      return [row('gpus', t('metrics.labels.gpuCount'), String(gpus.length))]
     }
     case 'swap': {
       const vm = h.vm || {}
@@ -124,16 +135,16 @@ export function metricFacts(domain, { snapshot, samples = [], t }) {
     case 'host': {
       const board = h.board || {}
       return [
+        row('uptime', t('machine.host.uptime'), formatUptime(h.uptime_sec)),
+        row('hostname', t('machine.host.hostname'), h.hostname),
         row('os', t('machine.host.os'), h.os_name || h.os),
         row('kernel', t('machine.host.kernel'), h.kernel),
         row('arch', t('machine.host.arch'), h.arch),
-        row('uptime', t('machine.host.uptime'), formatUptime(h.uptime_sec)),
         row('processor', t('overview.processor'), h.cpu_model),
         row('board', t('machine.host.board'), board.product || board.board),
       ]
     }
     default:
-      // Pressure keeps its facts inside MachinePressureCard.
       return []
   }
 }

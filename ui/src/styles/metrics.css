@@ -30,7 +30,179 @@
 }
 .metric-head-copy p { margin: 0; font-size: 0.71875rem; line-height: 1.45; }
 
-/* Domain switcher: also the launcher row on the node overview. */
+/* Metric widget grid: one card per host domain on the node overview. */
+.mv-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  align-items: stretch;
+}
+.metric-widget {
+  position: relative;
+  gap: 12px;
+  min-height: 172px;
+  color: inherit;
+  text-decoration: none;
+  transition:
+    transform 0.2s ease,
+    border-color 0.18s ease,
+    box-shadow 0.2s ease;
+  animation: mv-reveal 0.45s var(--mv-ease, ease) both;
+  animation-delay: calc(var(--i, 0) * 35ms);
+}
+.metric-widget:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent-border);
+  box-shadow: var(--card-sheen), var(--shadow-card-hover);
+}
+.metric-widget:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.metric-widget-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+.metric-widget-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: var(--radius);
+  border: 1px solid var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  transition: transform 0.18s ease;
+}
+.metric-widget:hover .metric-widget-icon {
+  transform: scale(1.06);
+}
+.metric-widget-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+.metric-widget-heading h3 {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.metric-widget-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-ui);
+  font-size: 0.5625rem;
+  font-weight: 650;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--accent-strong);
+}
+.metric-widget-state .dot-idle {
+  width: 5px;
+  height: 5px;
+}
+.metric-widget-go {
+  flex: none;
+  color: var(--subtle);
+  transition:
+    transform 0.18s ease,
+    color 0.18s ease;
+}
+.metric-widget:hover .metric-widget-go {
+  color: var(--accent-strong);
+  transform: translate(2px, -2px);
+}
+.metric-widget-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  margin-top: auto;
+}
+.metric-widget-label {
+  font-family: var(--font-ui);
+  font-size: 0.5625rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--subtle);
+}
+.metric-widget-value {
+  font-family: var(--font-ui);
+  font-size: clamp(1.375rem, 2.1vw, 1.875rem);
+  font-weight: 600;
+  letter-spacing: -0.05em;
+  line-height: 1.05;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.metric-widget-note {
+  font-size: 0.65625rem;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.metric-widget-rows {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel);
+  overflow: hidden;
+}
+.metric-widget-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 9px;
+  min-width: 0;
+}
+.metric-widget-row + .metric-widget-row {
+  border-top: 1px solid var(--border);
+}
+.metric-widget-row dt {
+  min-width: 0;
+  font-size: 0.625rem;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.metric-widget-row dd {
+  margin: 0;
+  min-width: 0;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: right;
+}
+.metric-widget-hint {
+  margin: 0;
+  font-size: 0.65625rem;
+  line-height: 1.45;
+  color: var(--subtle);
+}
+
+/* Domain switcher on the metric detail pages. */
 .mv-metrics-nav {
   display: flex;
   flex-wrap: wrap;
@@ -115,6 +287,13 @@
   text-overflow: ellipsis;
 }
 
+@media (max-width: 860px) {
+  .mv-metrics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .metric-widget { min-height: 0; }
+}
+@media (max-width: 520px) {
+  .mv-metrics-grid { grid-template-columns: 1fr; }
+}
 @media (max-width: 560px) {
   .metric-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .metric-head-copy h2 { font-size: 1rem; }
