@@ -1043,15 +1043,7 @@
       "nav": "本地中继",
       "title": "运行本地 Rabta 中继",
       "badge": "100% 离线",
-      "subtitle": "在 localhost 或局域网自托管 Rabta，让面板和节点完全不依赖互联网即可通信。",
-      "featureOffline": "无需互联网",
-      "featureSigned": "签名事件 · 无需账号",
-      "featureStorage": "受限本地存储",
-      "quickStart": "快速启动",
-      "runtimeAria": "容器运行时",
-      "healthHint": "访问 {url} 验证",
-      "addLocal": "添加本地中继",
-      "addedLocal": "已添加到中继"
+      "subtitle": "在 localhost 或局域网自托管 Rabta，让面板和节点完全不依赖互联网即可通信。"
     },
     "relayDriftWarning": "{n} 个节点的中继配置偏差超过 2 天（{names}）。",
     "relayDriftSyncNow": "立即同步"

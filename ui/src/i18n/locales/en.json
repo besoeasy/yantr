@@ -1043,15 +1043,7 @@
       "nav": "Local relay",
       "title": "Run a local Rabta relay",
       "badge": "100% offline",
-      "subtitle": "Self-host Rabta on localhost or your LAN so your panel and nodes stay connected with zero internet dependency.",
-      "featureOffline": "Zero internet required",
-      "featureSigned": "Signed events · no account",
-      "featureStorage": "Bounded local storage",
-      "quickStart": "Quick start",
-      "runtimeAria": "Container runtime",
-      "healthHint": "Verify with {url}",
-      "addLocal": "Add local relay",
-      "addedLocal": "Added to relays"
+      "subtitle": "Self-host Rabta on localhost or your LAN so your panel and nodes stay connected with zero internet dependency."
     },
     "relayDriftWarning": "{n} node(s) have a relay config drifted by more than 2 days ({names}).",
     "relayDriftSyncNow": "Sync now"

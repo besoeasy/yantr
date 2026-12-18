@@ -1,62 +1,9 @@
 <script setup>
-import { computed, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import {
-  ArrowUpRight,
-  Check,
-  Copy,
-  HardDrive,
-  Plus,
-  ShieldCheck,
-  Terminal,
-  WifiOff,
-} from '@lucide/vue'
-import { state } from '../composables/useDashboard.js'
-import { copyText } from '../lib/clipboard.js'
-import { normalizeRelayList } from '../lib/relaySync.js'
+import { ArrowUpRight, WifiOff } from '@lucide/vue'
 
 const RABTA_REPO_URL = 'https://github.com/besoeasy/rabta'
-const LOCAL_RABTA_URL = 'http://127.0.0.1:3232'
-const RABTA_IMAGE = 'ghcr.io/besoeasy/rabta:latest'
-
 const { t } = useI18n()
-
-const runtime = ref('podman')
-const copied = ref(false)
-let copyTimer = null
-
-const runCommand = computed(() => {
-  const bin = runtime.value === 'docker' ? 'docker' : 'podman'
-  return [
-    `${bin} run -d \\`,
-    '  --name rabta \\',
-    '  --restart unless-stopped \\',
-    '  -p 127.0.0.1:3232:3232 \\',
-    '  -v rabta-data:/data \\',
-    '  -e STORAGE=20GB \\',
-    `  ${RABTA_IMAGE}`,
-  ].join('\n')
-})
-
-const hasLocalRelay = computed(() =>
-  normalizeRelayList(state.relay).some((url) => url === LOCAL_RABTA_URL),
-)
-
-async function copyCommand() {
-  if (await copyText(runCommand.value)) {
-    copied.value = true
-    clearTimeout(copyTimer)
-    copyTimer = setTimeout(() => (copied.value = false), 1500)
-  }
-}
-
-function addLocalRelay() {
-  const list = normalizeRelayList(state.relay)
-  if (list.includes(LOCAL_RABTA_URL)) return
-  state.relay = [...list, LOCAL_RABTA_URL].join(',')
-}
-
-onBeforeUnmount(() => clearTimeout(copyTimer))
 </script>
 
 <template>
@@ -89,76 +36,6 @@ onBeforeUnmount(() => clearTimeout(copyTimer))
         besoeasy/rabta
         <ArrowUpRight :size="12" aria-hidden="true" />
       </a>
-    </div>
-
-    <div class="lrabta-features">
-      <div class="lrabta-chip">
-        <WifiOff :size="12" aria-hidden="true" />
-        <span>{{ t('settings.localRabta.featureOffline') }}</span>
-      </div>
-      <div class="lrabta-chip">
-        <ShieldCheck :size="12" aria-hidden="true" />
-        <span>{{ t('settings.localRabta.featureSigned') }}</span>
-      </div>
-      <div class="lrabta-chip">
-        <HardDrive :size="12" aria-hidden="true" />
-        <span>{{ t('settings.localRabta.featureStorage') }}</span>
-      </div>
-    </div>
-
-    <div class="lrabta-cmd-wrap">
-      <div class="lrabta-cmd-bar">
-        <span class="lrabta-cmd-label">
-          <Terminal :size="11" aria-hidden="true" />
-          {{ t('settings.localRabta.quickStart') }}
-        </span>
-        <div class="lrabta-cmd-tools">
-          <div class="mv-seg mv-seg-mini" role="tablist" :aria-label="t('settings.localRabta.runtimeAria')">
-            <button
-              type="button"
-              role="tab"
-              :aria-selected="runtime === 'podman'"
-              :class="{ active: runtime === 'podman' }"
-              @click="runtime = 'podman'"
-            >
-              Podman
-            </button>
-            <button
-              type="button"
-              role="tab"
-              :aria-selected="runtime === 'docker'"
-              :class="{ active: runtime === 'docker' }"
-              @click="runtime = 'docker'"
-            >
-              Docker
-            </button>
-          </div>
-          <button type="button" class="ghost small lrabta-copy" @click="copyCommand">
-            <Check v-if="copied" :size="11" />
-            <Copy v-else :size="11" />
-            {{ copied ? t('app.copied') : t('app.copy') }}
-          </button>
-        </div>
-      </div>
-      <pre class="lrabta-pre"><code>{{ runCommand }}</code></pre>
-    </div>
-
-    <div class="lrabta-foot">
-      <p class="muted tiny lrabta-hint">
-        <i18n-t keypath="settings.localRabta.healthHint">
-          <template #url><code class="inline-code">{{ LOCAL_RABTA_URL }}/api/v1/health</code></template>
-        </i18n-t>
-      </p>
-      <button
-        type="button"
-        :class="['small', hasLocalRelay ? 'ghost' : 'primary']"
-        :disabled="hasLocalRelay"
-        @click="addLocalRelay"
-      >
-        <Check v-if="hasLocalRelay" :size="12" />
-        <Plus v-else :size="12" />
-        {{ hasLocalRelay ? t('settings.localRabta.addedLocal') : t('settings.localRabta.addLocal') }}
-      </button>
     </div>
   </section>
 </template>

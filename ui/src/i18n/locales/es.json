@@ -1043,15 +1043,7 @@
       "nav": "Relé local",
       "title": "Ejecuta un relé Rabta local",
       "badge": "100% sin conexión",
-      "subtitle": "Autoaloja Rabta en localhost o tu red local para que el panel y los nodos funcionen sin depender de internet.",
-      "featureOffline": "Sin internet necesario",
-      "featureSigned": "Eventos firmados · sin cuenta",
-      "featureStorage": "Almacenamiento local acotado",
-      "quickStart": "Inicio rápido",
-      "runtimeAria": "Motor de contenedores",
-      "healthHint": "Verifica con {url}",
-      "addLocal": "Añadir relé local",
-      "addedLocal": "Añadido a los relés"
+      "subtitle": "Autoaloja Rabta en localhost o tu red local para que el panel y los nodos funcionen sin depender de internet."
     },
     "relayDriftWarning": "{n} nodo(s) tienen una configuración de relés con más de 2 días de desfase ({names}).",
     "relayDriftSyncNow": "Sincronizar ahora"

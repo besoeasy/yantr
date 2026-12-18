@@ -1043,15 +1043,7 @@
       "nav": "Lokales Relay",
       "title": "Lokales Rabta-Relay betreiben",
       "badge": "100% offline",
-      "subtitle": "Hoste Rabta lokal oder im LAN, damit Panel und Nodes komplett ohne Internetverbindung zusammenarbeiten.",
-      "featureOffline": "Kein Internet nötig",
-      "featureSigned": "Signierte Events · kein Konto",
-      "featureStorage": "Begrenzter lokaler Speicher",
-      "quickStart": "Schnellstart",
-      "runtimeAria": "Container-Laufzeit",
-      "healthHint": "Prüfen unter {url}",
-      "addLocal": "Lokales Relay hinzufügen",
-      "addedLocal": "Zu Relays hinzugefügt"
+      "subtitle": "Hoste Rabta lokal oder im LAN, damit Panel und Nodes komplett ohne Internetverbindung zusammenarbeiten."
     },
     "relayDriftWarning": "{n} Knoten haben eine Relay-Konfiguration mit mehr als 2 Tagen Abweichung ({names}).",
     "relayDriftSyncNow": "Jetzt synchronisieren"

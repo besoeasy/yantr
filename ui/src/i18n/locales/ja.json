@@ -1043,15 +1043,7 @@
       "nav": "ローカルリレー",
       "title": "ローカル Rabta リレーを実行",
       "badge": "100% オフライン",
-      "subtitle": "localhost や LAN 上で Rabta をセルフホストすると、インターネットなしでパネルとノードを接続できます。",
-      "featureOffline": "インターネット不要",
-      "featureSigned": "署名済みイベント・アカウント不要",
-      "featureStorage": "上限付きローカルストレージ",
-      "quickStart": "クイックスタート",
-      "runtimeAria": "コンテナランタイム",
-      "healthHint": "{url} で確認",
-      "addLocal": "ローカルリレーを追加",
-      "addedLocal": "リレーに追加済み"
+      "subtitle": "localhost や LAN 上で Rabta をセルフホストすると、インターネットなしでパネルとノードを接続できます。"
     },
     "relayDriftWarning": "{n} 台のノードでリレー設定が 2 日以上ずれています（{names}）。",
     "relayDriftSyncNow": "今すぐ同期"
