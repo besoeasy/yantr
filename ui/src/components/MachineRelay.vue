@@ -1,9 +1,14 @@
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RadioTower, RefreshCw } from '@lucide/vue'
-import { formatRelayRevisionTitle, relayRevisionToMs, relaySyncState } from '../lib/relaySync.js'
-import { timeAgo } from '../lib/time.js'
+import { RadioTower, RefreshCw, TriangleAlert } from '@lucide/vue'
+import {
+  formatRelayRevisionTitle,
+  relayRevisionDrift,
+  relayRevisionToMs,
+  relaySyncState,
+} from '../lib/relaySync.js'
+import { compactDuration, timeAgo } from '../lib/time.js'
 import { state, syncRelaysNow } from '../composables/useDashboard.js'
 
 const props = defineProps({
@@ -28,6 +33,12 @@ const revSummary = computed(() => {
     return `${panelLabel} · ${t('nodePage.relaySynced')}`
   }
   return `${nodeLabel} / ${panelLabel}`
+})
+const revDrift = computed(() => relayRevisionDrift(appliedRev.value, state.relayRev))
+const revDriftMessage = computed(() => {
+  if (!revDrift.value.drifted) return ''
+  const key = revDrift.value.direction === 'ahead' ? 'nodePage.relayDriftAhead' : 'nodePage.relayDriftBehind'
+  return t(key, { duration: compactDuration(revDrift.value.driftMs) })
 })
 const revTitle = computed(() => {
   const node = appliedRev.value ? formatRelayRevisionTitle(appliedRev.value) : t('nodePage.relayRevisionNotSet')
@@ -82,6 +93,11 @@ const statusLabel = computed(() => {
           {{ relays.length }} · {{ relaySummary }}
         </strong>
       </div>
+    </div>
+
+    <div v-if="revDrift.drifted" class="relay-warning" role="alert">
+      <TriangleAlert :size="13" />
+      <span>{{ revDriftMessage }}</span>
     </div>
 
     <div class="mv-relay-actions">

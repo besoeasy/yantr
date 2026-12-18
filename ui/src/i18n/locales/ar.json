@@ -831,7 +831,9 @@
     "relayRevisionNode": "العقدة",
     "relayRevisionPanel": "اللوحة",
     "relayRevisionNotSet": "غير مضبوط",
-    "relayRevisionHint": "إصدار يعتمد على الوقت حتى لا تطغى الإعدادات القديمة على الأحدث."
+    "relayRevisionHint": "إصدار يعتمد على الوقت حتى لا تطغى الإعدادات القديمة على الأحدث.",
+    "relayDriftBehind": "إعدادات المرحّل لهذه العقدة متأخرة بمقدار {duration} عن اللوحة.",
+    "relayDriftAhead": "إعدادات المرحّل لهذه العقدة متقدمة بمقدار {duration} عن اللوحة (تحقق من ساعة النظام)."
   },
   "nodes": {
     "acrossNodes": "عبر جميع العقد",
@@ -1050,7 +1052,9 @@
       "healthHint": "تحقق عبر {url}",
       "addLocal": "إضافة المرحل المحلي",
       "addedLocal": "تمت إضافته للمرحلات"
-    }
+    },
+    "relayDriftWarning": "{n} عقدة لديها انحراف في إعدادات المرحّل يتجاوز يومين ({names}).",
+    "relayDriftSyncNow": "مزامنة الآن"
   },
   "stack": {
     "auto": {

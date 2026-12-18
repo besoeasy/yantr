@@ -831,7 +831,9 @@
     "relayRevisionNode": "Узел",
     "relayRevisionPanel": "Панель",
     "relayRevisionNotSet": "Не задано",
-    "relayRevisionHint": "Версия по времени, чтобы старые изменения не перезаписывали новые."
+    "relayRevisionHint": "Версия по времени, чтобы старые изменения не перезаписывали новые.",
+    "relayDriftBehind": "Конфиг релеев этого узла отстаёт от панели на {duration}.",
+    "relayDriftAhead": "Конфиг релеев этого узла опережает панель на {duration} (проверьте системные часы)."
   },
   "nodes": {
     "acrossNodes": "По всем узлам",
@@ -1050,7 +1052,9 @@
       "healthHint": "Проверка: {url}",
       "addLocal": "Добавить локальный релей",
       "addedLocal": "Добавлено в релеи"
-    }
+    },
+    "relayDriftWarning": "У {n} узлов конфиг релеев расходится более чем на 2 дня ({names}).",
+    "relayDriftSyncNow": "Синхронизировать"
   },
   "stack": {
     "auto": {

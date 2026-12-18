@@ -831,7 +831,9 @@
     "relayRevisionNode": "节点",
     "relayRevisionPanel": "面板",
     "relayRevisionNotSet": "未设置",
-    "relayRevisionHint": "基于时间戳的版本号，防止旧配置覆盖新配置。"
+    "relayRevisionHint": "基于时间戳的版本号，防止旧配置覆盖新配置。",
+    "relayDriftBehind": "此节点的中继配置落后面板 {duration}。",
+    "relayDriftAhead": "此节点的中继配置超前面板 {duration}（请检查系统时钟）。"
   },
   "nodes": {
     "acrossNodes": "跨所有节点",
@@ -1050,7 +1052,9 @@
       "healthHint": "访问 {url} 验证",
       "addLocal": "添加本地中继",
       "addedLocal": "已添加到中继"
-    }
+    },
+    "relayDriftWarning": "{n} 个节点的中继配置偏差超过 2 天（{names}）。",
+    "relayDriftSyncNow": "立即同步"
   },
   "stack": {
     "auto": {

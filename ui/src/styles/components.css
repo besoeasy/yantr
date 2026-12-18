@@ -1549,6 +1549,7 @@
   line-height: 1.45;
 }
 .relay-warning > svg { flex: none; margin-top: 2px; }
+.relay-warning > button { flex: none; align-self: center; display: inline-flex; align-items: center; gap: 5px; }
 
 .relay-revision {
   display: flex;

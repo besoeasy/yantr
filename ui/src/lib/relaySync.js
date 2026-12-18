@@ -74,6 +74,28 @@ export function formatRelayRevisionTitle(rev) {
   return `${new Date(ms).toLocaleString()} (rev ${rev})`
 }
 
+export const RELAY_REV_DRIFT_WARN_MS = 2 * 24 * 60 * 60 * 1000
+
+// Reports when a node's applied relay revision timestamp differs from the
+// panel's revision timestamp by more than thresholdMs (default 2 days).
+export function relayRevisionDrift(nodeRev, panelRev, thresholdMs = RELAY_REV_DRIFT_WARN_MS) {
+  const nodeMs = relayRevisionToMs(nodeRev)
+  const panelMs = relayRevisionToMs(panelRev)
+  if (!nodeMs || !panelMs) {
+    return { drifted: false, driftMs: 0, direction: null }
+  }
+  const diff = panelMs - nodeMs
+  const driftMs = Math.abs(diff)
+  if (driftMs <= thresholdMs) {
+    return { drifted: false, driftMs, direction: null }
+  }
+  return {
+    drifted: true,
+    driftMs,
+    direction: diff > 0 ? 'behind' : 'ahead',
+  }
+}
+
 export function jitterDelay(ms, fraction = 0.25, random = Math.random) {
   const base = Math.max(0, Number(ms) || 0)
   if (!base || fraction <= 0) return Math.round(base)

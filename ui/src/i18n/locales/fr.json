@@ -831,7 +831,9 @@
     "relayRevisionNode": "Nœud",
     "relayRevisionPanel": "Panneau",
     "relayRevisionNotSet": "Non défini",
-    "relayRevisionHint": "Version horodatée pour éviter qu’une ancienne config n’écrase la plus récente."
+    "relayRevisionHint": "Version horodatée pour éviter qu’une ancienne config n’écrase la plus récente.",
+    "relayDriftBehind": "La configuration relais de ce nœud a {duration} de retard sur le panneau.",
+    "relayDriftAhead": "La configuration relais de ce nœud a {duration} d’avance sur le panneau (vérifiez les horloges système)."
   },
   "nodes": {
     "acrossNodes": "Sur tous les nœuds",
@@ -1050,7 +1052,9 @@
       "healthHint": "Vérifiez avec {url}",
       "addLocal": "Ajouter le relais local",
       "addedLocal": "Ajouté aux relais"
-    }
+    },
+    "relayDriftWarning": "{n} nœud(s) ont une configuration relais décalée de plus de 2 jours ({names}).",
+    "relayDriftSyncNow": "Synchroniser"
   },
   "stack": {
     "auto": {

@@ -831,7 +831,9 @@
     "relayRevisionNode": "Knoten",
     "relayRevisionPanel": "Panel",
     "relayRevisionNotSet": "Nicht gesetzt",
-    "relayRevisionHint": "Zeitstempel-Version, damit ältere Änderungen keine neueren überschreiben."
+    "relayRevisionHint": "Zeitstempel-Version, damit ältere Änderungen keine neueren überschreiben.",
+    "relayDriftBehind": "Die Relay-Konfiguration dieses Knotens liegt {duration} hinter dem Panel.",
+    "relayDriftAhead": "Die Relay-Konfiguration dieses Knotens liegt {duration} vor dem Panel (Systemuhren prüfen)."
   },
   "nodes": {
     "acrossNodes": "Über alle Knoten hinweg",
@@ -1050,7 +1052,9 @@
       "healthHint": "Prüfen unter {url}",
       "addLocal": "Lokales Relay hinzufügen",
       "addedLocal": "Zu Relays hinzugefügt"
-    }
+    },
+    "relayDriftWarning": "{n} Knoten haben eine Relay-Konfiguration mit mehr als 2 Tagen Abweichung ({names}).",
+    "relayDriftSyncNow": "Jetzt synchronisieren"
   },
   "stack": {
     "auto": {

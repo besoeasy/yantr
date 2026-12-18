@@ -831,7 +831,9 @@
     "relayRevisionNode": "Nodo",
     "relayRevisionPanel": "Panel",
     "relayRevisionNotSet": "Sin configurar",
-    "relayRevisionHint": "Versión por fecha para que los cambios nuevos no sean sobrescritos por otros antiguos."
+    "relayRevisionHint": "Versión por fecha para que los cambios nuevos no sean sobrescritos por otros antiguos.",
+    "relayDriftBehind": "La configuración de relés de este nodo está {duration} por detrás del panel.",
+    "relayDriftAhead": "La configuración de relés de este nodo está {duration} por delante del panel (revisa los relojes del sistema)."
   },
   "nodes": {
     "acrossNodes": "En todos los nodos",
@@ -1050,7 +1052,9 @@
       "healthHint": "Verifica con {url}",
       "addLocal": "Añadir relé local",
       "addedLocal": "Añadido a los relés"
-    }
+    },
+    "relayDriftWarning": "{n} nodo(s) tienen una configuración de relés con más de 2 días de desfase ({names}).",
+    "relayDriftSyncNow": "Sincronizar ahora"
   },
   "stack": {
     "auto": {

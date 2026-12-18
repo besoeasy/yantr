@@ -831,7 +831,9 @@
     "relayRevisionNode": "ノード",
     "relayRevisionPanel": "パネル",
     "relayRevisionNotSet": "未設定",
-    "relayRevisionHint": "古い変更が新しい設定を上書きしないためのタイムスタンプ版です。"
+    "relayRevisionHint": "古い変更が新しい設定を上書きしないためのタイムスタンプ版です。",
+    "relayDriftBehind": "このノードのリレー設定はパネルより {duration} 遅れています。",
+    "relayDriftAhead": "このノードのリレー設定はパネルより {duration} 進んでいます（システム時計を確認してください）。"
   },
   "nodes": {
     "acrossNodes": "すべてのノードにわたって",
@@ -1050,7 +1052,9 @@
       "healthHint": "{url} で確認",
       "addLocal": "ローカルリレーを追加",
       "addedLocal": "リレーに追加済み"
-    }
+    },
+    "relayDriftWarning": "{n} 台のノードでリレー設定が 2 日以上ずれています（{names}）。",
+    "relayDriftSyncNow": "今すぐ同期"
   },
   "stack": {
     "auto": {

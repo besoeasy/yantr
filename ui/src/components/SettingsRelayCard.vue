@@ -1,14 +1,15 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Clock, Plus, RadioTower, Trash2, TriangleAlert } from '@lucide/vue'
-import { fingerprint, relayEmpty, state } from '../composables/useDashboard.js'
+import { Clock, Plus, RadioTower, RefreshCw, Trash2, TriangleAlert } from '@lucide/vue'
+import { fingerprint, relayEmpty, state, syncRelaysNow } from '../composables/useDashboard.js'
 import { compactDuration, timeAgo } from '../lib/time.js'
 import { formatLatency, latencyTone } from '../lib/latency.js'
 import {
   formatRelayRevisionTitle,
   isValidRelayUrl,
   normalizeRelayList,
+  relayRevisionDrift,
   relayRevisionToMs,
   relayTransitionSummary,
 } from '../lib/relaySync.js'
@@ -93,6 +94,14 @@ const relayRevLabel = computed(() => {
   return ms ? timeAgo(ms, state.now) : `#${state.relayRev}`
 })
 const relayRevTitle = computed(() => formatRelayRevisionTitle(state.relayRev))
+const driftedNodes = computed(() =>
+  state.machines.filter((m) =>
+    relayRevisionDrift(state.snapshots[m.publicKey]?.relay_rev, state.relayRev).drifted,
+  ),
+)
+const driftedNames = computed(() =>
+  driftedNodes.value.map((m) => m.name || fingerprint(m.publicKey)).join(', '),
+)
 
 function relayLatencyClass(relay) {
   return latencyTone(state.relayLatencies[relay])
@@ -202,6 +211,22 @@ function relayLatencyClass(relay) {
           />
         </div>
       </div>
+    </div>
+
+    <div v-if="driftedNodes.length" class="relay-warning" role="alert">
+      <TriangleAlert :size="13" />
+      <span style="flex: 1">
+        {{ t('settings.relayDriftWarning', { n: driftedNodes.length, names: driftedNames }) }}
+      </span>
+      <button
+        type="button"
+        class="ghost small"
+        :disabled="state.relaySyncing"
+        @click="syncRelaysNow"
+      >
+        <RefreshCw :size="11" :class="{ spin: state.relaySyncing }" />
+        {{ t('settings.relayDriftSyncNow') }}
+      </button>
     </div>
 
     <div v-if="relayTransitionState.entries.length" class="relay-transition">

@@ -15,14 +15,16 @@ import {
   Plus,
   RefreshCw,
   Server,
+  TriangleAlert,
 } from '@lucide/vue'
 import { fingerprint } from '../lib/keys.js'
 import { copyText } from '../lib/clipboard.js'
 import { metricDomain } from '../lib/metricDomains.js'
+import { relayRevisionDrift } from '../lib/relaySync.js'
 import { hostFor } from '../lib/stackPorts.js'
-import { isOnline, state } from '../composables/useDashboard.js'
+import { isOnline, state, syncRelaysNow } from '../composables/useDashboard.js'
 import { useMachineOps } from '../composables/useMachineOps.js'
-import { timeAgo } from '../lib/time.js'
+import { compactDuration, timeAgo } from '../lib/time.js'
 
 const route = useRoute()
 const { t } = useI18n()
@@ -32,6 +34,14 @@ const snapshot = computed(() =>
   machine.value ? state.snapshots[machine.value.publicKey] || null : null,
 )
 const online = computed(() => (machine.value ? isOnline(machine.value) : false))
+const revDrift = computed(() =>
+  relayRevisionDrift(snapshot.value?.relay_rev, state.relayRev),
+)
+const revDriftMessage = computed(() => {
+  if (!revDrift.value.drifted) return ''
+  const key = revDrift.value.direction === 'ahead' ? 'nodePage.relayDriftAhead' : 'nodePage.relayDriftBehind'
+  return t(key, { duration: compactDuration(revDrift.value.driftMs) })
+})
 
 const lastSeenShort = computed(() =>
   machine.value?.lastSeen ? timeAgo(machine.value.lastSeen, state.now) : t('nodePage.never'),
@@ -250,6 +260,20 @@ onBeforeUnmount(() => {
           <span v-if="tab.count != null" class="node-tab-count">{{ tab.count }}</span>
         </RouterLink>
       </nav>
+
+      <div v-if="revDrift.drifted" class="relay-warning" role="alert">
+        <TriangleAlert :size="13" />
+        <span style="flex: 1">{{ revDriftMessage }}</span>
+        <button
+          type="button"
+          class="ghost small"
+          :disabled="state.relaySyncing"
+          @click="syncRelaysNow"
+        >
+          <RefreshCw :size="11" :class="{ spin: state.relaySyncing }" />
+          {{ t('settings.relayDriftSyncNow') }}
+        </button>
+      </div>
 
       <div v-if="error || notice" class="mv-feedback">
         <p v-if="error" class="banner error-banner">{{ error }}</p>

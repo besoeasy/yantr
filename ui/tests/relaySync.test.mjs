@@ -12,7 +12,9 @@ import {
   pollRelays,
   pruneDiscovery,
   relayRevisionFromStorage,
+  relayRevisionDrift,
   relayRevisionToMs,
+  RELAY_REV_DRIFT_WARN_MS,
   relaySyncBackoff,
   relaySyncState,
   relayTransitionSummary,
@@ -43,6 +45,27 @@ test('relay revisions are monotonic and default to a timestamp window', () => {
   assert.match(formatRelayRevisionTitle(sampleMs * 1000), /\(rev 1766098045123000\)/)
   assert.equal(formatRelayRevisionTitle(42), '#42')
   assert.equal(formatRelayRevisionTitle(0), '—')
+
+  // Drift detection: strictly > 2 days.
+  assert.deepEqual(relayRevisionDrift(sampleMs * 1000, sampleMs * 1000), {
+    drifted: false,
+    driftMs: 0,
+    direction: null,
+  })
+  assert.equal(
+    relayRevisionDrift((sampleMs - RELAY_REV_DRIFT_WARN_MS) * 1000, sampleMs * 1000).drifted,
+    false,
+  )
+  assert.deepEqual(
+    relayRevisionDrift((sampleMs - RELAY_REV_DRIFT_WARN_MS - 1) * 1000, sampleMs * 1000),
+    { drifted: true, driftMs: RELAY_REV_DRIFT_WARN_MS + 1, direction: 'behind' },
+  )
+  assert.deepEqual(
+    relayRevisionDrift((sampleMs + RELAY_REV_DRIFT_WARN_MS + 1) * 1000, sampleMs * 1000),
+    { drifted: true, driftMs: RELAY_REV_DRIFT_WARN_MS + 1, direction: 'ahead' },
+  )
+  assert.equal(relayRevisionDrift(42, sampleMs * 1000).drifted, false)
+  assert.equal(relayRevisionDrift(0, sampleMs * 1000).drifted, false)
 })
 
 test('retainDiscovery keeps old relays bounded and drops current ones', () => {

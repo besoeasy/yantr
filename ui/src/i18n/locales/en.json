@@ -831,7 +831,9 @@
     "relayRevisionNode": "Node",
     "relayRevisionPanel": "Panel",
     "relayRevisionNotSet": "Not set",
-    "relayRevisionHint": "Timestamp version so newer relay changes are never overwritten by older ones."
+    "relayRevisionHint": "Timestamp version so newer relay changes are never overwritten by older ones.",
+    "relayDriftBehind": "This node's relay config is {duration} behind the panel.",
+    "relayDriftAhead": "This node's relay config is {duration} ahead of the panel (check system clocks)."
   },
   "nodes": {
     "acrossNodes": "Across all nodes",
@@ -1050,7 +1052,9 @@
       "healthHint": "Verify with {url}",
       "addLocal": "Add local relay",
       "addedLocal": "Added to relays"
-    }
+    },
+    "relayDriftWarning": "{n} node(s) have a relay config drifted by more than 2 days ({names}).",
+    "relayDriftSyncNow": "Sync now"
   },
   "stack": {
     "auto": {
