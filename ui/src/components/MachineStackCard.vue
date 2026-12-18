@@ -16,7 +16,6 @@ import { expiryProgress } from '../lib/expiry.js'
 import { stackAppearance } from '../lib/stackAppearance.js'
 import { stackPath } from '../lib/stacks.js'
 import { templates } from '../lib/templates.js'
-import { templateIcon } from '../lib/templateIcons.js'
 
 const { t } = useI18n()
 
@@ -33,9 +32,6 @@ const emit = defineEmits(['stack-action'])
 const router = useRouter()
 
 const appearance = computed(() => stackAppearance(props.stack, templates.value))
-const stackIcon = computed(() =>
-  appearance.value.icon ? templateIcon(appearance.value.icon) : Layers,
-)
 
 function openStack(event) {
   if (event.target.closest?.('a, button')) return
@@ -108,7 +104,7 @@ function expiry() {
   >
     <header class="mv-stack-head">
       <div class="tile" :style="{ '--app-hue': appearance.hue }">
-        <component :is="stackIcon" :size="16" />
+        <Layers :size="16" />
       </div>
       <div class="mv-stack-title">
         <div class="mv-stack-name-row">

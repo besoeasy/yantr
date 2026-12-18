@@ -14,7 +14,6 @@ import {
 } from '@lucide/vue'
 import { copyText } from '../lib/clipboard.js'
 import { loadTemplateContent, templates, templatesError } from '../lib/templates.js'
-import { templateIcon } from '../lib/templateIcons.js'
 
 const { t } = useI18n()
 
@@ -233,9 +232,7 @@ onBeforeUnmount(() => {
         @click="emit('select', item)"
       >
         <div class="app-card-top">
-          <div class="tile app-card-tile">
-            <component :is="templateIcon(item.icon)" :size="17" />
-          </div>
+          <h3>{{ item.name }}</h3>
           <div class="app-card-badges">
             <span v-if="isInstalled(item)" class="pill ok">
               <Check :size="10" />
@@ -245,7 +242,6 @@ onBeforeUnmount(() => {
         </div>
 
         <div class="app-card-body">
-          <h3>{{ item.name }}</h3>
           <p>{{ templateBlurb(item) }}</p>
         </div>
 
@@ -280,9 +276,6 @@ onBeforeUnmount(() => {
         class="app-row"
         @click="emit('select', item)"
       >
-        <div class="tile app-row-tile">
-          <component :is="templateIcon(item.icon)" :size="15" />
-        </div>
         <div class="app-row-main">
           <div class="app-row-title">
             <strong>{{ item.name }}</strong>

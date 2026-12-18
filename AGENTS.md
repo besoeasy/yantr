@@ -55,7 +55,6 @@ Checked by `ui/src/lib/compose.js` (mirrors `core/compose/compose.go`) and `ui/t
 | `slug` | string | Unique id matching `/^[a-z0-9-]+$/`. |
 | `name` | string | Exact match with `x-yantr.name`. |
 | `tag` | string | Single category tag; reuse an existing tag from `index.json` (e.g. `Media`, `AI`, `Files`, `Finance`, `Monitoring`, `Network`, `Notes`, `Productivity`, `Security`, `Simple`, `Storage`, `Tools`, `Utilities`, `Wiki`). |
-| `icon` | string | Reuse an icon key: `chart`, `file-text`, `folder`, `gauge`, `globe`, `heart-pulse`, `key`, `logs`, `magnet`, `notebook`, `refresh`, `rss`, `shield`, `terminal`, `wrench`. |
 | `description` | string | Exact match with `x-yantr.description`. |
 | `website` | string | Exact match with `x-yantr.website`. |
 | `file` | string | Must equal `"<slug>.yml"`. |
@@ -97,7 +96,6 @@ Corresponding `ui/public/templates/index.json` entry:
   "slug": "actual-budget",
   "name": "Actual Budget",
   "tag": "Finance",
-  "icon": "chart",
   "description": "Fast, privacy-focused personal finance app with envelope budgeting and multi-device sync.",
   "ports": ["HTTP :5006"],
   "website": "https://actualbudget.org",

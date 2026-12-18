@@ -16,7 +16,7 @@ test('index.json lists every app with the metadata the catalog needs', () => {
     assert.match(entry.slug, /^[a-z0-9-]+$/)
     assert.ok(!slugs.has(entry.slug), `duplicate slug ${entry.slug}`)
     slugs.add(entry.slug)
-    for (const key of ['name', 'tag', 'description', 'icon', 'website']) {
+    for (const key of ['name', 'tag', 'description', 'website']) {
       assert.equal(typeof entry[key], 'string', `${entry.slug} is missing ${key}`)
       assert.ok(entry[key].length > 0, `${entry.slug} has an empty ${key}`)
     }

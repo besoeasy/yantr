@@ -25,7 +25,6 @@ export function stackAppearance(stack, catalog = []) {
   for (const char of key) hash = (hash * 31 + char.codePointAt(0)) >>> 0
   return {
     hue: PALETTE[hash % PALETTE.length],
-    icon: template?.icon || '',
     matched: !!template,
   }
 }

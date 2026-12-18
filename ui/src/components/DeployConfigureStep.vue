@@ -31,7 +31,6 @@ import {
 import { loadTemplateContent, templateBySlug } from '../lib/templates.js'
 import { lintCompose } from '../lib/compose.js'
 import { DEFAULT_EXPIRY_HOURS } from '../lib/expiry.js'
-import { templateIcon } from '../lib/templateIcons.js'
 import { isOnline, refreshSnapshot, runCommand } from '../composables/useDashboard.js'
 import ComposeEditor from './ComposeEditor.vue'
 import DeployPortMapping from './DeployPortMapping.vue'
@@ -241,9 +240,6 @@ async function deployStack() {
       <div class="deploy-studio-main">
         <section v-if="template" class="card deploy-hero-card">
           <div class="deploy-template-main">
-            <div class="tile big app-hero-tile">
-              <component :is="templateIcon(template.icon)" :size="21" />
-            </div>
             <div class="deploy-template-info">
               <div class="stack-title">
                 <h2>{{ template.name }}</h2>

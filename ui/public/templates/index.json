@@ -3,7 +3,6 @@
     "slug": "whoami",
     "name": "Whoami",
     "tag": "Simple",
-    "icon": "terminal",
     "description": "Tiny HTTP server that echoes request headers and network details.",
     "ports": [
       "HTTP :80"
@@ -18,7 +17,6 @@
     "slug": "nginx",
     "name": "Nginx",
     "tag": "Simple",
-    "icon": "globe",
     "description": "Lightweight web server and reverse proxy, showing the default welcome page.",
     "ports": [
       "HTTP :80"
@@ -30,7 +28,6 @@
     "slug": "caddy",
     "name": "Caddy",
     "tag": "Simple",
-    "icon": "shield",
     "description": "Modern web server with automatic HTTPS and a default starter page.",
     "ports": [
       "HTTP :80"
@@ -42,7 +39,6 @@
     "slug": "uptime-kuma",
     "name": "Uptime Kuma",
     "tag": "Monitoring",
-    "icon": "heart-pulse",
     "description": "Self-hosted uptime monitoring with HTTP, TCP and ping checks plus status pages.",
     "ports": [
       "HTTP :3001"
@@ -57,7 +53,6 @@
     "slug": "it-tools",
     "name": "IT-Tools",
     "tag": "Utilities",
-    "icon": "wrench",
     "description": "Handy developer conversions, hashes, encoders and generators in one page.",
     "ports": [
       "HTTP :80"
@@ -69,7 +64,6 @@
     "slug": "dozzle",
     "name": "Dozzle",
     "tag": "Logs",
-    "icon": "logs",
     "description": "Real-time container log viewer in the browser.",
     "ports": [
       "HTTP :8080"
@@ -84,7 +78,6 @@
     "slug": "dufs",
     "name": "Dufs",
     "tag": "Files",
-    "icon": "folder",
     "description": "Lightweight file server with browser uploads, search, and WebDAV.",
     "ports": [
       "HTTP :5000"
@@ -92,7 +85,7 @@
     "website": "https://github.com/sigoden/dufs",
     "notes": [
       "Sign in as admin with the password generated in Environment; save it before deploying.",
-      "Every request needs the account, including WebDAV \u2014 same address, same login.",
+      "Every request needs the account, including WebDAV — same address, same login.",
       "Files persist in the dufs_data volume."
     ],
     "envGenerators": {
@@ -107,7 +100,6 @@
     "slug": "syncthing",
     "name": "Syncthing",
     "tag": "Files",
-    "icon": "refresh",
     "description": "Private peer-to-peer file synchronization across your devices, without a cloud account.",
     "ports": [
       "HTTP :8384",
@@ -118,7 +110,7 @@
     "notes": [
       "Uses ports 22000 (TCP/UDP) and 21027 (UDP) for synchronization.",
       "Works behind NAT with proper configuration.",
-      "No account or cloud required \u2014 all peer-to-peer."
+      "No account or cloud required — all peer-to-peer."
     ],
     "file": "syncthing.yml"
   },
@@ -126,7 +118,6 @@
     "slug": "grafana",
     "name": "Grafana",
     "tag": "Monitoring",
-    "icon": "chart",
     "description": "Self-hosted dashboards and visualization for metrics, logs, and traces.",
     "ports": [
       "HTTP :3000"
@@ -148,7 +139,6 @@
     "slug": "vaultwarden",
     "name": "Vaultwarden",
     "tag": "Security",
-    "icon": "key",
     "description": "Lightweight, open-source Bitwarden-compatible password manager server.",
     "ports": [
       "HTTP :80"
@@ -156,7 +146,7 @@
     "website": "https://github.com/dani-garcia/vaultwarden/wiki",
     "notes": [
       "Requires HTTPS for browser extensions to work properly.",
-      "All data is encrypted client-side \u2014 the server never sees your master password.",
+      "All data is encrypted client-side — the server never sees your master password.",
       "WebSocket support is enabled for real-time notifications."
     ],
     "file": "vaultwarden.yml"
@@ -165,7 +155,6 @@
     "slug": "freshrss",
     "name": "FreshRSS",
     "tag": "Productivity",
-    "icon": "rss",
     "description": "Self-hosted RSS/Atom feed aggregator with multi-user support and powerful filtering.",
     "ports": [
       "HTTP :80"
@@ -182,7 +171,6 @@
     "slug": "bitmagnet",
     "name": "Bitmagnet",
     "tag": "Torrent",
-    "icon": "magnet",
     "description": "Self-hosted BitTorrent indexer, DHT crawler, and torrent search engine.",
     "ports": [
       "HTTP :3333",
@@ -190,8 +178,8 @@
     ],
     "website": "https://bitmagnet.io",
     "notes": [
-      "Multi-container stack: Bitmagnet bundles its own PostgreSQL instance \u2014 no separate database setup is required.",
-      "A database password is generated in Environment; save it before deploying. It is only applied when the database volume is first created \u2014 changing it later will not update the existing database.",
+      "Multi-container stack: Bitmagnet bundles its own PostgreSQL instance — no separate database setup is required.",
+      "A database password is generated in Environment; save it before deploying. It is only applied when the database volume is first created — changing it later will not update the existing database.",
       "DHT crawling uses port 3334 (TCP + UDP). Ensure this port is open on your firewall for effective peer discovery.",
       "Integrate with Servarr apps (Radarr, Sonarr) as a custom indexer for automated media acquisition."
     ],
@@ -207,7 +195,6 @@
     "slug": "beszel",
     "name": "Beszel",
     "tag": "Monitoring",
-    "icon": "gauge",
     "description": "Lightweight server monitoring with alerts and history.",
     "ports": [
       "HTTP :8090"
@@ -224,14 +211,13 @@
     "slug": "memos",
     "name": "Memos",
     "tag": "Productivity",
-    "icon": "notebook",
     "description": "Lightweight, self-hosted note-taking app with a clean social-media-style interface.",
     "ports": [
       "HTTP :5230"
     ],
     "website": "https://github.com/usememos/memos",
     "notes": [
-      "Very lightweight \u2014 runs well on minimal hardware, with a SQLite database for simple deployment.",
+      "Very lightweight — runs well on minimal hardware, with a SQLite database for simple deployment.",
       "Supports Markdown, tagging, search, file attachments, and public sharing.",
       "Mobile-friendly responsive design."
     ],
@@ -241,14 +227,13 @@
     "slug": "stirling-pdf",
     "name": "Stirling-PDF",
     "tag": "Utilities",
-    "icon": "file-text",
-    "description": "All-in-one PDF manipulation tool \u2014 merge, split, convert, compress, and more.",
+    "description": "All-in-one PDF manipulation tool — merge, split, convert, compress, and more.",
     "ports": [
       "HTTP :8080"
     ],
     "website": "https://github.com/Stirling-Tools/Stirling-PDF",
     "notes": [
-      "All processing is done locally \u2014 no data leaves your server.",
+      "All processing is done locally — no data leaves your server.",
       "Supports batch processing for multiple files.",
       "OCR requires additional language packs."
     ],
@@ -258,7 +243,6 @@
     "slug": "8mb-local",
     "name": "8mb.local",
     "tag": "Media",
-    "icon": "folder",
     "description": "Self-hosted local video compressor with a clean web interface.",
     "ports": [
       "HTTP :8001"
@@ -274,7 +258,6 @@
     "slug": "actual-budget",
     "name": "Actual Budget",
     "tag": "Finance",
-    "icon": "chart",
     "description": "Fast, privacy-focused personal finance app with envelope budgeting and multi-device sync.",
     "ports": [
       "HTTP :5006"
@@ -291,7 +274,6 @@
     "slug": "agent-zero",
     "name": "Agent Zero",
     "tag": "AI",
-    "icon": "refresh",
     "description": "Self-hosted autonomous AI agent framework with a web interface.",
     "ports": [
       "HTTP :80"
@@ -299,7 +281,7 @@
     "website": "https://github.com/agent0ai/agent-zero",
     "notes": [
       "Set ALLOWED_ORIGINS to a comma-separated list of allowed origins to restrict access. Defaults to * (all origins).",
-      "Agent Zero can execute code and shell commands inside its container \u2014 only expose it on a trusted network."
+      "Agent Zero can execute code and shell commands inside its container — only expose it on a trusted network."
     ],
     "file": "agent-zero.yml"
   },
@@ -307,7 +289,6 @@
     "slug": "alpine",
     "name": "alpine",
     "tag": "Linux",
-    "icon": "terminal",
     "description": "Minimal Alpine Linux container for lightweight workloads.",
     "ports": [
       "HTTP :3000",
@@ -321,7 +302,6 @@
     "slug": "anything-llm",
     "name": "AnythingLLM",
     "tag": "AI",
-    "icon": "terminal",
     "description": "Private AI workspace with chat, RAG, and agent skills.",
     "ports": [
       "HTTP :3001"
@@ -351,7 +331,6 @@
     "slug": "appsmith",
     "name": "Appsmith",
     "tag": "Low-Code",
-    "icon": "wrench",
     "description": "Low-code builder for admin panels and database CRUD apps.",
     "ports": [
       "HTTP :80"
@@ -373,7 +352,6 @@
     "slug": "archivebox",
     "name": "ArchiveBox",
     "tag": "Tools",
-    "icon": "wrench",
     "description": "Self-hosted internet archiving solution for saving web pages, bookmarks, and content.",
     "ports": [
       "HTTP :8000"
@@ -396,7 +374,6 @@
     "slug": "audiobookshelf",
     "name": "audiobookshelf",
     "tag": "Audiobooks",
-    "icon": "folder",
     "description": "Self-hosted audiobook and podcast server with progress tracking.",
     "ports": [
       "HTTP :80"
@@ -412,7 +389,6 @@
     "slug": "autobrr",
     "name": "Autobrr",
     "tag": "Automation",
-    "icon": "refresh",
     "description": "Automation for torrent trackers with filters and actions.",
     "ports": [
       "HTTP :7474"
@@ -428,7 +404,6 @@
     "slug": "baikal",
     "name": "Baikal",
     "tag": "Productivity",
-    "icon": "wrench",
     "description": "Lightweight CalDAV and CardDAV server for calendars and contacts.",
     "ports": [
       "HTTP :80"
@@ -444,7 +419,6 @@
     "slug": "bazarr",
     "name": "Bazarr",
     "tag": "Media",
-    "icon": "folder",
     "description": "Subtitle manager for Sonarr and Radarr with provider search.",
     "ports": [
       "HTTP :6767"
@@ -460,7 +434,6 @@
     "slug": "bentopdf",
     "name": "BentoPDF",
     "tag": "PDF",
-    "icon": "file-text",
     "description": "Privacy-first PDF toolkit that runs fully in your browser.",
     "ports": [
       "HTTP :8080"
@@ -475,7 +448,6 @@
     "slug": "bifrost",
     "name": "Bifrost",
     "tag": "AI",
-    "icon": "terminal",
     "description": "High-performance AI gateway with a web UI and OpenAI-compatible API.",
     "ports": [
       "HTTP :8080"
@@ -491,15 +463,14 @@
     "slug": "bitboard",
     "name": "BitBoard",
     "tag": "Crypto",
-    "icon": "chart",
     "description": "Customizable live crypto price dashboard with a clean dark interface.",
     "ports": [
       "HTTP :3711"
     ],
     "website": "https://github.com/egzola/bitboard",
     "notes": [
-      "Pinned to 1.0.0 because upstream publishes no :latest tag \u2014 switch when one exists.",
-      "No login or API key needed \u2014 prices come from public CoinGecko market data.",
+      "Pinned to 1.0.0 because upstream publishes no :latest tag — switch when one exists.",
+      "No login or API key needed — prices come from public CoinGecko market data.",
       "Your board configuration persists in a named volume across restarts and updates.",
       "Public API rate limits may occasionally slow price updates."
     ],
@@ -509,7 +480,6 @@
     "slug": "bitwatch",
     "name": "Bitwatch",
     "tag": "Bitcoin",
-    "icon": "gauge",
     "description": "Watch Bitcoin addresses and their balances update in real time.",
     "ports": [
       "HTTP :3117"
@@ -526,7 +496,6 @@
     "slug": "blisspoint",
     "name": "Blisspoint",
     "tag": "Bitcoin",
-    "icon": "wrench",
     "description": "Control and monitor Bitcoin ASIC miners as simple household heating appliances.",
     "ports": [
       "HTTP :80"
@@ -538,7 +507,6 @@
     "slug": "brave",
     "name": "Brave",
     "tag": "Privacy",
-    "icon": "shield",
     "description": "Brave browser in your browser: privacy-first desktop GUI streamed over the web.",
     "ports": [
       "HTTPS :3001",
@@ -558,7 +526,6 @@
     "slug": "budibase",
     "name": "Budibase",
     "tag": "Low-Code",
-    "icon": "wrench",
     "description": "Low-code platform for internal tools, dashboards, and CRUD apps.",
     "ports": [
       "HTTP :80"
@@ -580,7 +547,6 @@
     "slug": "bun",
     "name": "bun",
     "tag": "JavaScript",
-    "icon": "wrench",
     "description": "Bun JavaScript runtime for fast modern web development.",
     "ports": [
       "HTTP :3000",
@@ -596,7 +562,6 @@
     "slug": "c0mpute",
     "name": "c0mpute",
     "tag": "AI",
-    "icon": "globe",
     "description": "Run a worker node on the c0mpute decentralized compute network from your own server.",
     "ports": [
       "HTTP :8080"
@@ -613,7 +578,6 @@
     "slug": "calibre-web",
     "name": "calibreweb",
     "tag": "Ebooks",
-    "icon": "terminal",
     "description": "Self-hosted ebook library and reader powered by Calibre-Web.",
     "ports": [
       "HTTP :8083"
@@ -629,7 +593,6 @@
     "slug": "changedetection-io",
     "name": "changedetection.io",
     "tag": "Monitoring",
-    "icon": "gauge",
     "description": "Monitor any website for changes and get notified instantly via email or webhook.",
     "ports": [
       "HTTP :5000"
@@ -646,7 +609,6 @@
     "slug": "christianpure-bible-search",
     "name": "Christian Pure Bible Search",
     "tag": "Self-Hosted",
-    "icon": "wrench",
     "description": "Search Bible passages, topics, and prayers locally with a self-hosted study tool.",
     "ports": [
       "HTTP :8417"
@@ -658,7 +620,6 @@
     "slug": "cloud-torrent",
     "name": "Cloud Torrent",
     "tag": "Download",
-    "icon": "magnet",
     "description": "Self-hosted torrent client with web UI and streaming download support.",
     "ports": [
       "HTTP :3000"
@@ -675,7 +636,6 @@
     "slug": "cloudflared",
     "name": "Cloudflared",
     "tag": "Network",
-    "icon": "globe",
     "description": "Secure tunnel from your server to Cloudflare for remote access without opening firewall ports.",
     "website": "https://github.com/cloudflare/cloudflared",
     "notes": [
@@ -690,7 +650,6 @@
     "slug": "vscode",
     "name": "code-server",
     "tag": "Development",
-    "icon": "wrench",
     "description": "Self-hosted VS Code in a browser, powered by code-server, with a terminal and extensions.",
     "ports": [
       "HTTP :8443"
@@ -714,7 +673,6 @@
     "slug": "convertx",
     "name": "ConvertX",
     "tag": "Converter",
-    "icon": "file-text",
     "description": "Self-hosted file converter - audio, video, images, documents, and archives.",
     "ports": [
       "HTTP :3000"
@@ -731,7 +689,6 @@
     "slug": "databag",
     "name": "Databag",
     "tag": "Social",
-    "icon": "terminal",
     "description": "Tiny self-hosted ActivityPub messenger for the decentralized web.",
     "ports": [
       "HTTP :7000"
@@ -754,7 +711,6 @@
     "slug": "debian",
     "name": "debian",
     "tag": "Linux",
-    "icon": "terminal",
     "description": "Stable Debian Linux container for general-purpose workloads.",
     "ports": [
       "HTTP :3000",
@@ -768,7 +724,6 @@
     "slug": "deepseek-harness",
     "name": "DeepSeek Harness",
     "tag": "Development",
-    "icon": "wrench",
     "description": "Plugin-driven AI agent workbench in your browser - chat, run tools, and code.",
     "ports": [
       "HTTP :3080",
@@ -787,7 +742,6 @@
     "slug": "delta",
     "name": "Delta",
     "tag": "Finance",
-    "icon": "chart",
     "description": "Self-hosted personal finance dashboard with Plaid sync, budgets, and MCP access.",
     "ports": [
       "HTTP :3000"
@@ -804,7 +758,6 @@
     "slug": "deluge",
     "name": "Deluge",
     "tag": "Download",
-    "icon": "magnet",
     "description": "Full-featured cross-platform BitTorrent client with plugin support.",
     "ports": [
       "TCP/UDP :6881",
@@ -822,7 +775,6 @@
     "slug": "donetick",
     "name": "Donetick",
     "tag": "Tasks",
-    "icon": "wrench",
     "description": "Chore and task manager with recurring schedules and assignments.",
     "ports": [
       "HTTP :2021"
@@ -838,7 +790,6 @@
     "slug": "downtify",
     "name": "Downtify",
     "tag": "Music",
-    "icon": "folder",
     "description": "Music downloader for playlists with a clean web dashboard.",
     "ports": [
       "HTTP :8000"
@@ -854,7 +805,6 @@
     "slug": "drivepanel",
     "name": "DrivePanel",
     "tag": "Files",
-    "icon": "folder",
     "description": "Lightweight self-hosted cloud drive with sharing, WebDAV, and media browsing.",
     "ports": [
       "HTTP :8090"
@@ -871,7 +821,6 @@
     "slug": "dropgate-server",
     "name": "Dropgate Server",
     "tag": "Files",
-    "icon": "folder",
     "description": "Privacy-first file drop with encrypted uploads and P2P transfer.",
     "ports": [
       "HTTP :52443"
@@ -888,7 +837,6 @@
     "slug": "dumbpad",
     "name": "DumbPad",
     "tag": "Notes",
-    "icon": "notebook",
     "description": "Minimal notepad with Markdown, sharing, and no accounts needed.",
     "ports": [
       "HTTP :3000"
@@ -904,7 +852,6 @@
     "slug": "duplicati",
     "name": "Duplicati",
     "tag": "Tools",
-    "icon": "wrench",
     "description": "Free, open-source backup tool with encryption, deduplication, and cloud storage support.",
     "ports": [
       "HTTP :8200"
@@ -921,7 +868,6 @@
     "slug": "element",
     "name": "Element",
     "tag": "Chat",
-    "icon": "wrench",
     "description": "Matrix chat client for encrypted rooms and communities.",
     "ports": [
       "HTTP :80"
@@ -937,7 +883,6 @@
     "slug": "emby",
     "name": "Emby",
     "tag": "Media",
-    "icon": "folder",
     "description": "Media server for movies, shows, music, and live TV streaming.",
     "ports": [
       "HTTP :8096"
@@ -953,7 +898,6 @@
     "slug": "enclosed",
     "name": "Enclosed",
     "tag": "Notes",
-    "icon": "notebook",
     "description": "End-to-end encrypted notes shared with a link and password.",
     "ports": [
       "HTTP :8787"
@@ -969,7 +913,6 @@
     "slug": "excalidraw",
     "name": "Excalidraw",
     "tag": "Collaboration",
-    "icon": "wrench",
     "description": "Hand-drawn style whiteboard for sketches, diagrams, and ideas.",
     "ports": [
       "HTTP :80"
@@ -985,7 +928,6 @@
     "slug": "fcaptcha",
     "name": "FCaptcha",
     "tag": "Development",
-    "icon": "wrench",
     "description": "Self-hosted CAPTCHA widget and backend verification service for protecting web forms.",
     "ports": [
       "HTTP :3000"
@@ -1012,7 +954,6 @@
     "slug": "fedimintcard-till",
     "name": "Fedimint Card 4.0 Till",
     "tag": "Bitcoin",
-    "icon": "chart",
     "description": "Accept Fedimint Card 4.0 payments with a self-hosted merchant till and POS pairing.",
     "ports": [
       "HTTP :9878",
@@ -1036,7 +977,6 @@
     "slug": "fedora",
     "name": "fedora",
     "tag": "Linux",
-    "icon": "terminal",
     "description": "Modern Fedora Linux container for general-purpose workloads.",
     "ports": [
       "HTTP :3000",
@@ -1050,7 +990,6 @@
     "slug": "file-browser",
     "name": "File Browser",
     "tag": "Files",
-    "icon": "folder",
     "description": "Self-hosted web file manager with a clean, modern interface.",
     "ports": [
       "HTTP :80"
@@ -1065,7 +1004,6 @@
     "slug": "filex",
     "name": "filex",
     "tag": "Files",
-    "icon": "folder",
     "description": "Self-hosted file manager for local storage, S3, SFTP, WebDAV, FTP, and SMB.",
     "ports": [
       "HTTP :5212"
@@ -1092,7 +1030,6 @@
     "slug": "fireshare",
     "name": "Fireshare",
     "tag": "Media",
-    "icon": "folder",
     "description": "Self-hosted video and image sharing with unique links, scanning, and admin controls.",
     "ports": [
       "HTTP :80"
@@ -1115,7 +1052,6 @@
     "slug": "flatnotes",
     "name": "Flatnotes",
     "tag": "Notes",
-    "icon": "notebook",
     "description": "Self-hosted Markdown notes with search, tags, and WYSIWYG editing.",
     "ports": [
       "HTTP :8080"
@@ -1141,7 +1077,6 @@
     "slug": "foldergram",
     "name": "foldergram",
     "tag": "Gallery",
-    "icon": "folder",
     "description": "Instagram-style photo and video gallery from folders.",
     "ports": [
       "HTTP :4141"
@@ -1153,7 +1088,6 @@
     "slug": "foliowiki",
     "name": "Folio Wiki",
     "tag": "AI",
-    "icon": "wrench",
     "description": "Git-backed wiki for teams and AI agents with real-time editing and MCP access.",
     "ports": [
       "HTTP :4870"
@@ -1180,7 +1114,6 @@
     "slug": "forgejo",
     "name": "Forgejo",
     "tag": "Git",
-    "icon": "wrench",
     "description": "Lightweight self-hosted Git platform with issues, PRs, CI, and packages.",
     "ports": [
       "TCP :22",
@@ -1189,7 +1122,7 @@
     "website": "https://forgejo.org",
     "notes": [
       "Complete the setup wizard on first visit at port 3000.",
-      "SSH cloning is available on port 22 \u2014 ensure it's not already used by your host.",
+      "SSH cloning is available on port 22 — ensure it's not already used by your host.",
       "Forgejo Actions runners can be added separately to enable CI/CD pipelines."
     ],
     "file": "forgejo.yml"
@@ -1198,7 +1131,6 @@
     "slug": "gathergate",
     "name": "GatherGate",
     "tag": "Files",
-    "icon": "folder",
     "description": "Self-hosted client document intake portal with encrypted uploads and magic-link checklists.",
     "ports": [
       "HTTP :3080"
@@ -1221,7 +1153,6 @@
     "slug": "ghost",
     "name": "Ghost",
     "tag": "Publishing",
-    "icon": "wrench",
     "description": "Publishing platform for blogs, newsletters, and memberships.",
     "ports": [
       "HTTP :2368"
@@ -1243,7 +1174,6 @@
     "slug": "gibsons-broadband-monitor",
     "name": "Gibson's Broadband Monitor",
     "tag": "Network",
-    "icon": "globe",
     "description": "Track broadband speed, latency, outages, and history with a self-hosted dashboard.",
     "ports": [
       "HTTP :8765"
@@ -1270,7 +1200,6 @@
     "slug": "gitea",
     "name": "Gitea",
     "tag": "Git",
-    "icon": "wrench",
     "description": "Lightweight self-hosted Git service and code platform.",
     "ports": [
       "TCP :2222",
@@ -1289,14 +1218,13 @@
     "slug": "gitea-mirror",
     "name": "Gitea Mirror",
     "tag": "Git",
-    "icon": "folder",
     "description": "Mirror GitHub repositories to a self-hosted Gitea or Forgejo instance.",
     "ports": [
       "HTTP :4321"
     ],
     "website": "https://gitea-mirror.raylabs.io",
     "notes": [
-      "First user to sign up becomes the admin \u2014 secure the instance immediately after first launch",
+      "First user to sign up becomes the admin — secure the instance immediately after first launch",
       "Set BETTER_AUTH_SECRET to a long random string in production for secure session signing",
       "Configure GitHub token and Gitea connection through the web UI after starting",
       "Supports automatic repo discovery and cleanup of repos deleted from GitHub (v3.4.0+)",
@@ -1314,7 +1242,6 @@
     "slug": "glances",
     "name": "Glances",
     "tag": "Monitoring",
-    "icon": "gauge",
     "description": "Cross-platform system monitoring tool showing CPU, memory, disk, network, and Docker stats.",
     "ports": [
       "HTTP :61208"
@@ -1331,7 +1258,6 @@
     "slug": "glasshome",
     "name": "GlassHome",
     "tag": "Home",
-    "icon": "chart",
     "description": "A calm, local-first dashboard for your Home Assistant instance.",
     "ports": [
       "HTTP :3123"
@@ -1348,7 +1274,6 @@
     "slug": "go",
     "name": "go",
     "tag": "Development",
-    "icon": "wrench",
     "description": "Go development environment for building and testing modern applications.",
     "ports": [
       "HTTP :3000",
@@ -1364,7 +1289,6 @@
     "slug": "grocy",
     "name": "Grocy",
     "tag": "Home",
-    "icon": "wrench",
     "description": "Grocery, pantry, recipe, and household chore management hub.",
     "ports": [
       "HTTP :80"
@@ -1380,14 +1304,13 @@
     "slug": "gupt",
     "name": "GUPT",
     "tag": "Messaging",
-    "icon": "shield",
     "description": "Browser-based Nostr messenger with encrypted chat and WebRTC calls.",
     "ports": [
       "HTTP :8000"
     ],
     "website": "https://gupt.app",
     "notes": [
-      "No backend required \u2014 the app connects directly to public or private Nostr relays."
+      "No backend required — the app connects directly to public or private Nostr relays."
     ],
     "file": "gupt.yml"
   },
@@ -1395,7 +1318,6 @@
     "slug": "hashforge",
     "name": "HashForge",
     "tag": "Bitcoin",
-    "icon": "chart",
     "description": "Self-hosted Bitcoin mining pool with solo and shared pools on your own node.",
     "ports": [
       "HTTP :8080",
@@ -1432,7 +1354,6 @@
     "slug": "hermitstash",
     "name": "HermitStash",
     "tag": "Files",
-    "icon": "folder",
     "description": "Post-quantum encrypted file sharing that you host yourself.",
     "ports": [
       "HTTP :3000"
@@ -1450,7 +1371,6 @@
     "slug": "homarr",
     "name": "Homarr",
     "tag": "Dashboard",
-    "icon": "chart",
     "description": "Customizable dashboard for self-hosted services with drag-and-drop widgets and integrations.",
     "ports": [
       "HTTP :7575"
@@ -1467,7 +1387,6 @@
     "slug": "homebox",
     "name": "HomeBox",
     "tag": "Home",
-    "icon": "terminal",
     "description": "Home inventory and organization system for tracking belongings.",
     "ports": [
       "HTTP :7745"
@@ -1489,7 +1408,6 @@
     "slug": "horn-signal-studio",
     "name": "Horn Signal Studio",
     "tag": "Tools",
-    "icon": "wrench",
     "description": "Practice horn signals, check crossing timing, and estimate sound level at distance.",
     "ports": [
       "HTTP :8080"
@@ -1501,7 +1419,6 @@
     "slug": "immich",
     "name": "Immich",
     "tag": "Photos",
-    "icon": "folder",
     "description": "Self-hosted photo and video backup with mobile apps, search, and shared albums.",
     "ports": [
       "HTTP :2283"
@@ -1522,14 +1439,13 @@
     "slug": "influxdb",
     "name": "InfluxDB",
     "tag": "Database",
-    "icon": "gauge",
     "description": "Purpose-built time-series database for metrics, events, and real-time analytics.",
     "ports": [
       "HTTP :8086"
     ],
     "website": "https://www.influxdata.com",
     "notes": [
-      "Default credentials: admin / <auto-generated> \u2014 change on first login.",
+      "Default credentials: admin / <auto-generated> — change on first login.",
       "Pair with Telegraf for collecting system and application metrics.",
       "Dashboard availability depends on the deployed InfluxDB edition; 3 Core does not include a built-in UI."
     ],
@@ -1549,7 +1465,6 @@
     "slug": "inkvoice",
     "name": "Inkvoice",
     "tag": "Finance",
-    "icon": "chart",
     "description": "Open-source invoicing for freelancers and teams with quotes, expenses, and PDF invoices.",
     "ports": [
       "HTTP :3000"
@@ -1576,7 +1491,6 @@
     "slug": "jackett",
     "name": "Jackett",
     "tag": "Media",
-    "icon": "folder",
     "description": "API bridge that provides torrent indexer functionality to PVR apps like Sonarr and Radarr.",
     "ports": [
       "HTTP :9117"
@@ -1593,7 +1507,6 @@
     "slug": "jellyfin",
     "name": "Jellyfin",
     "tag": "Media",
-    "icon": "folder",
     "description": "Free and open-source media server for streaming movies, TV shows, music, and photos to any device.",
     "ports": [
       "HTTP :8096"
@@ -1610,7 +1523,6 @@
     "slug": "jellyseerr",
     "name": "Jellyseerr",
     "tag": "Media",
-    "icon": "folder",
     "description": "Movie and show request hub for Jellyfin, Plex, and Emby.",
     "ports": [
       "HTTP :5055"
@@ -1626,7 +1538,6 @@
     "slug": "jotty",
     "name": "Jotty",
     "tag": "Bookmarks",
-    "icon": "wrench",
     "description": "Bookmark manager with full-text search and auto-tagging.",
     "ports": [
       "HTTP :3000"
@@ -1642,7 +1553,6 @@
     "slug": "jupyterlab",
     "name": "jupyterlab",
     "tag": "Development",
-    "icon": "wrench",
     "description": "Browser-based JupyterLab for notebooks, code, and data exploration.",
     "ports": [
       "HTTP :8888"
@@ -1664,7 +1574,6 @@
     "slug": "kaeso",
     "name": "Kaeso",
     "tag": "AI",
-    "icon": "terminal",
     "description": "Self-hosted AI gateway with one API for OpenAI, Anthropic and Gemini apps.",
     "ports": [
       "HTTP :8080"
@@ -1702,7 +1611,6 @@
     "slug": "komga",
     "name": "Komga",
     "tag": "Media",
-    "icon": "folder",
     "description": "Self-hosted server for comics, manga, magazines, and ebooks.",
     "ports": [
       "HTTP :25600"
@@ -1718,7 +1626,6 @@
     "slug": "kwant",
     "name": "kwant",
     "tag": "AI",
-    "icon": "refresh",
     "description": "Self-hosted team of AI bots that collaborate, run tasks, and verify work.",
     "ports": [
       "HTTP :8799"
@@ -1740,7 +1647,6 @@
     "slug": "leafwiki",
     "name": "LeafWiki",
     "tag": "Wiki",
-    "icon": "notebook",
     "description": "Minimal wiki with Markdown editing and clean reading views.",
     "ports": [
       "HTTP :8080"
@@ -1766,7 +1672,6 @@
     "slug": "librespeed",
     "name": "LibreSpeed",
     "tag": "Network",
-    "icon": "globe",
     "description": "Self-hosted internet speed test with detailed metrics and no tracking.",
     "ports": [
       "HTTP :8080"
@@ -1783,7 +1688,6 @@
     "slug": "libretranslate",
     "name": "LibreTranslate",
     "tag": "Tools",
-    "icon": "wrench",
     "description": "Free offline translation API supporting many language pairs.",
     "ports": [
       "HTTP :5000"
@@ -1799,7 +1703,6 @@
     "slug": "linkstack",
     "name": "LinkStack",
     "tag": "Bookmarks",
-    "icon": "wrench",
     "description": "Customizable link-in-bio page for sharing all your links.",
     "ports": [
       "HTTP :80"
@@ -1815,7 +1718,6 @@
     "slug": "lubelogger",
     "name": "LubeLogger",
     "tag": "Tracking",
-    "icon": "wrench",
     "description": "Vehicle maintenance, fuel, and expense tracking for your cars.",
     "ports": [
       "HTTP :8080"
@@ -1831,7 +1733,6 @@
     "slug": "lunalytics",
     "name": "Lunalytics",
     "tag": "Monitoring",
-    "icon": "gauge",
     "description": "Uptime and status monitoring with alerts and status pages.",
     "ports": [
       "HTTP :2308"
@@ -1847,7 +1748,6 @@
     "slug": "mariadb",
     "name": "MariaDB",
     "tag": "Database",
-    "icon": "folder",
     "description": "Fast, open-source MySQL-compatible database with enhanced features and better performance.",
     "ports": [
       "TCP :3306"
@@ -1864,7 +1764,6 @@
     "slug": "mazanoke",
     "name": "Mazanoke",
     "tag": "Media",
-    "icon": "folder",
     "description": "Browser media toolkit for conversions without any uploads.",
     "ports": [
       "HTTP :80"
@@ -1879,7 +1778,6 @@
     "slug": "mealie",
     "name": "mealie",
     "tag": "Recipes",
-    "icon": "wrench",
     "description": "Self-hosted recipe manager for meal plans, shopping lists, and cooking.",
     "ports": [
       "HTTP :9000"
@@ -1895,7 +1793,6 @@
     "slug": "metube",
     "name": "MeTube",
     "tag": "Media",
-    "icon": "folder",
     "description": "Web UI for yt-dlp to download videos and audio from supported sites.",
     "ports": [
       "HTTP :8081"
@@ -1912,7 +1809,6 @@
     "slug": "minio",
     "name": "MinIO",
     "tag": "Utility",
-    "icon": "wrench",
     "description": "High-performance S3-compatible object storage for building scalable storage solutions.",
     "ports": [
       "HTTP :9000",
@@ -1930,7 +1826,6 @@
     "slug": "mongodb",
     "name": "MongoDB",
     "tag": "Database",
-    "icon": "file-text",
     "description": "Popular NoSQL document database with flexible JSON-like documents and powerful querying.",
     "ports": [
       "TCP :27017"
@@ -1947,7 +1842,6 @@
     "slug": "monido",
     "name": "Monido",
     "tag": "Finance",
-    "icon": "chart",
     "description": "Track family net worth, cash flow, goals, and financial health on your own server.",
     "ports": [
       "HTTP :8080"
@@ -1963,7 +1857,6 @@
     "slug": "morphos",
     "name": "Morphos",
     "tag": "Converter",
-    "icon": "folder",
     "description": "File converter API and UI for documents and media tasks.",
     "ports": [
       "HTTP :8080"
@@ -1979,7 +1872,6 @@
     "slug": "moviepilot",
     "name": "MoviePilot",
     "tag": "Media",
-    "icon": "folder",
     "description": "NAS media automation for subscribing, downloading, and organizing movies and TV shows.",
     "ports": [
       "HTTP :3000",
@@ -2009,7 +1901,6 @@
     "slug": "mqttx-web",
     "name": "MQTTX Web",
     "tag": "IoT",
-    "icon": "wrench",
     "description": "Browser MQTT client for testing brokers and IoT messaging.",
     "ports": [
       "HTTP :80"
@@ -2024,7 +1915,6 @@
     "slug": "myspeed",
     "name": "MySpeed",
     "tag": "Network",
-    "icon": "globe",
     "description": "Self-hosted internet speed dashboard with 30-day trends and history.",
     "ports": [
       "HTTP :5216"
@@ -2036,7 +1926,6 @@
     "slug": "n8n",
     "name": "n8n",
     "tag": "Productivity",
-    "icon": "wrench",
     "description": "Powerful workflow automation platform with 400+ integrations and no-code automation builder.",
     "ports": [
       "HTTP :5678"
@@ -2053,7 +1942,6 @@
     "slug": "navidrome",
     "name": "navidrome",
     "tag": "Music",
-    "icon": "folder",
     "description": "Self-hosted music server for streaming your personal library.",
     "ports": [
       "HTTP :4533"
@@ -2069,7 +1957,6 @@
     "slug": "networking-toolbox",
     "name": "Networking Toolbox",
     "tag": "Network",
-    "icon": "globe",
     "description": "Networking utilities for subnetting, DNS, TLS, HTTP, and diagnostics.",
     "ports": [
       "HTTP :3000"
@@ -2086,7 +1973,6 @@
     "slug": "nextcloud",
     "name": "Nextcloud",
     "tag": "Productivity",
-    "icon": "wrench",
     "description": "Self-hosted cloud platform for file sync, calendars, contacts, and collaborative productivity.",
     "ports": [
       "HTTP :80"
@@ -2103,7 +1989,6 @@
     "slug": "node",
     "name": "node",
     "tag": "Development",
-    "icon": "wrench",
     "description": "Node.js LTS environment for JavaScript applications.",
     "ports": [
       "HTTP :3000",
@@ -2119,7 +2004,6 @@
     "slug": "node-red",
     "name": "nodered",
     "tag": "Automation",
-    "icon": "refresh",
     "description": "Browser-based low-code automation for APIs, devices, and workflows.",
     "ports": [
       "HTTP :1880"
@@ -2135,7 +2019,6 @@
     "slug": "nostrudel",
     "name": "Nostrudel",
     "tag": "Nostr",
-    "icon": "globe",
     "description": "Fast Nostr web client for notes, threads, DMs, and Lightning zaps.",
     "ports": [
       "HTTP :80"
@@ -2152,7 +2035,6 @@
     "slug": "notediscovery",
     "name": "NoteDiscovery",
     "tag": "Notes",
-    "icon": "notebook",
     "description": "Note discovery with search, tags, and linked exploration.",
     "ports": [
       "HTTP :8000"
@@ -2168,8 +2050,7 @@
     "slug": "ntfy",
     "name": "ntfy",
     "tag": "Alerts",
-    "icon": "refresh",
-    "description": "Self-hosted push notification server \u2014 send alerts via plain HTTP to any device.",
+    "description": "Self-hosted push notification server — send alerts via plain HTTP to any device.",
     "ports": [
       "HTTP :80"
     ],
@@ -2177,7 +2058,7 @@
     "notes": [
       "Send a notification with: curl -d 'Hello!' ntfy.your-server.com/my-topic",
       "Subscribe on Android/iOS with the ntfy app, or in any browser via the web UI.",
-      "Topics are public by default \u2014 configure auth in /etc/ntfy/server.yml for private use."
+      "Topics are public by default — configure auth in /etc/ntfy/server.yml for private use."
     ],
     "file": "ntfy.yml"
   },
@@ -2185,7 +2066,6 @@
     "slug": "nuvirahub",
     "name": "NuviraHub",
     "tag": "Network",
-    "icon": "globe",
     "description": "Self-hosted NuviraHub remote desktop relay and rendezvous server for your devices.",
     "ports": [
       "HTTP/TCP/UDP :21216"
@@ -2202,7 +2082,6 @@
     "slug": "obsidian",
     "name": "Obsidian",
     "tag": "Notes",
-    "icon": "notebook",
     "description": "Obsidian notes in the browser with vault sync and Graph view.",
     "ports": [
       "HTTP :3000"
@@ -2218,7 +2097,6 @@
     "slug": "octoprint",
     "name": "OctoPrint",
     "tag": "IoT",
-    "icon": "wrench",
     "description": "A snappy web interface for monitoring and controlling 3D printers.",
     "ports": [
       "HTTP :5000"
@@ -2235,7 +2113,6 @@
     "slug": "ollama",
     "name": "Ollama",
     "tag": "AI",
-    "icon": "wrench",
     "description": "Run large language models locally with an OpenAI-style API.",
     "ports": [
       "HTTP :11434"
@@ -2251,14 +2128,13 @@
     "slug": "omniroute",
     "name": "OmniRoute",
     "tag": "AI",
-    "icon": "globe",
     "description": "Self-hosted AI gateway routing many providers through one OpenAI-compatible endpoint.",
     "ports": [
       "HTTP :20128"
     ],
     "website": "https://omniroute.online",
     "notes": [
-      "OmniRoute works out of the box with keyless free providers \u2014 no API keys needed to start.",
+      "OmniRoute works out of the box with keyless free providers — no API keys needed to start.",
       "Add API keys for paid providers via the web dashboard after deployment.",
       "Use the 'auto' model name for smart routing across all connected providers."
     ],
@@ -2274,14 +2150,13 @@
     "slug": "onlyoffice",
     "name": "OnlyOffice",
     "tag": "Documents",
-    "icon": "file-text",
     "description": "Self-hosted office suite for creating and editing documents, spreadsheets, and presentations.",
     "ports": [
       "HTTP :8080"
     ],
     "website": "https://www.onlyoffice.com",
     "notes": [
-      "Requires adequate RAM \u2014 2 GB minimum recommended for the document server.",
+      "Requires adequate RAM — 2 GB minimum recommended for the document server.",
       "For production, place behind a reverse proxy with SSL termination.",
       "Community Edition is free; Enterprise adds additional features."
     ],
@@ -2297,7 +2172,6 @@
     "slug": "open-webui",
     "name": "Open WebUI",
     "tag": "AI",
-    "icon": "wrench",
     "description": "Chat UI for local and hosted LLMs with RAG and pipelines.",
     "ports": [
       "HTTP :8080"
@@ -2313,7 +2187,6 @@
     "slug": "openchamber",
     "name": "OpenChamber",
     "tag": "Development",
-    "icon": "wrench",
     "description": "Agentic dev environment in your browser for AI coding with terminals and workspaces.",
     "ports": [
       "HTTP :3000",
@@ -2338,7 +2211,6 @@
     "slug": "opencode",
     "name": "OpenCode",
     "tag": "Development",
-    "icon": "wrench",
     "description": "AI coding agent in browser - edit files, run commands, and get AI help.",
     "ports": [
       "HTTP :4096",
@@ -2363,7 +2235,6 @@
     "slug": "openfamily",
     "name": "OpenFamily",
     "tag": "Productivity",
-    "icon": "wrench",
     "description": "Self-hosted family organizer for calendars, tasks, shopping, meals, and budgeting.",
     "ports": [
       "HTTP :3000"
@@ -2379,7 +2250,6 @@
     "slug": "opengist",
     "name": "Opengist",
     "tag": "Pastebin",
-    "icon": "wrench",
     "description": "Self-hosted pastebin powered by Git, like GitHub Gist on your own server.",
     "ports": [
       "HTTP :6157",
@@ -2397,7 +2267,6 @@
     "slug": "openhands",
     "name": "openhands",
     "tag": "AI",
-    "icon": "wrench",
     "description": "AI coding agent with web-based canvas interface for development projects.",
     "ports": [
       "HTTP :8000"
@@ -2409,7 +2278,6 @@
     "slug": "originless",
     "name": "Originless",
     "tag": "Storage",
-    "icon": "folder",
     "description": "Self-hosted anonymous file storage backend built on IPFS.",
     "ports": [
       "HTTP :3232",
@@ -2417,8 +2285,8 @@
     ],
     "website": "https://github.com/besoeasy/Originless",
     "notes": [
-      "Set STORAGE_MAX to control how much disk space IPFS can use \u2014 defaults to 200GB.",
-      "Port 4001 is used for IPFS swarm connections \u2014 keep it open if you want peers to find your node.",
+      "Set STORAGE_MAX to control how much disk space IPFS can use — defaults to 200GB.",
+      "Port 4001 is used for IPFS swarm connections — keep it open if you want peers to find your node.",
       "Replace https://originless.besoeasy.com with http://localhost:3232 in API calls if using self-hosted."
     ],
     "file": "originless.yml"
@@ -2427,7 +2295,6 @@
     "slug": "overseerr",
     "name": "Overseerr",
     "tag": "Media",
-    "icon": "folder",
     "description": "Media request manager for Plex and Jellyfin with discovery.",
     "ports": [
       "HTTP :5055"
@@ -2443,7 +2310,6 @@
     "slug": "owncloud",
     "name": "ownCloud",
     "tag": "Files",
-    "icon": "folder",
     "description": "Self-hosted cloud storage to sync files and collaborate securely.",
     "ports": [
       "HTTP :8080"
@@ -2469,7 +2335,6 @@
     "slug": "paperless-ngx",
     "name": "Paperless-ngx",
     "tag": "Documents",
-    "icon": "file-text",
     "description": "Document management system with OCR, search, and automatic classification.",
     "ports": [
       "HTTP :8000"
@@ -2496,7 +2361,6 @@
     "slug": "papra",
     "name": "Papra",
     "tag": "Documents",
-    "icon": "file-text",
     "description": "Document hub with tagging, search, and organized libraries.",
     "ports": [
       "HTTP :1221"
@@ -2518,7 +2382,6 @@
     "slug": "pastefy",
     "name": "Pastefy",
     "tag": "Pastebin",
-    "icon": "shield",
     "description": "Beautiful, feature-rich pastebin with folders, encryption, and API support.",
     "ports": [
       "HTTP :80"
@@ -2535,7 +2398,6 @@
     "slug": "photoprism",
     "name": "PhotoPrism",
     "tag": "Photos",
-    "icon": "folder",
     "description": "Self-hosted photo library with AI tagging, search, and sharing.",
     "ports": [
       "HTTP :2342"
@@ -2561,7 +2423,6 @@
     "slug": "pi-alert",
     "name": "Pi.Alert",
     "tag": "Network",
-    "icon": "globe",
     "description": "Network scanner that detects devices, alerts on new connections, and tracks device history.",
     "ports": [
       "HTTP :20211"
@@ -2578,7 +2439,6 @@
     "slug": "pigallery2",
     "name": "PiGallery2",
     "tag": "Media",
-    "icon": "folder",
     "description": "Fast, lightweight photo and video gallery that serves your existing folder structure.",
     "ports": [
       "HTTP :80"
@@ -2601,7 +2461,6 @@
     "slug": "pinchflat",
     "name": "Pinchflat",
     "tag": "Media",
-    "icon": "folder",
     "description": "YouTube media manager with auto-downloads and Plex setup.",
     "ports": [
       "HTTP :8945"
@@ -2617,7 +2476,6 @@
     "slug": "pingvin-share",
     "name": "Pingvin Share",
     "tag": "Files",
-    "icon": "folder",
     "description": "Self-hosted file sharing with expiring links, like WeTransfer.",
     "ports": [
       "HTTP :3000"
@@ -2633,7 +2491,6 @@
     "slug": "pinned",
     "name": "Pinned",
     "tag": "Bookmarks",
-    "icon": "chart",
     "description": "Bookmark manager and start page for the services on your server.",
     "ports": [
       "HTTP :8080"
@@ -2657,7 +2514,6 @@
     "slug": "plex",
     "name": "Plex",
     "tag": "Media",
-    "icon": "folder",
     "description": "Organize and stream personal media libraries to Plex clients at home or remotely.",
     "ports": [
       "HTTP :32400"
@@ -2672,7 +2528,6 @@
     "slug": "pocketbase",
     "name": "PocketBase",
     "tag": "Database",
-    "icon": "wrench",
     "description": "Open-source backend with SQLite, auth, and realtime in one file.",
     "ports": [
       "HTTP :8090"
@@ -2688,14 +2543,13 @@
     "slug": "portainer",
     "name": "Portainer",
     "tag": "Tools",
-    "icon": "wrench",
     "description": "Manage Podman containers, images, volumes, networks, and stacks through a web UI.",
     "ports": [
       "HTTPS :9443"
     ],
     "website": "https://docs.portainer.io",
     "notes": [
-      "Requires container socket access (auto-mounted via ${HOST_PODMAN_SOCKET} \u2014 Portainer talks to Podman through its Docker-compatible API)",
+      "Requires container socket access (auto-mounted via ${HOST_PODMAN_SOCKET} — Portainer talks to Podman through its Docker-compatible API)",
       "Portainer officially supports rootful Podman; rootless works but is not officially supported by Portainer",
       "First access requires setting up an admin user",
       "Can manage multiple Docker environments from a single Portainer instance"
@@ -2706,7 +2560,6 @@
     "slug": "privatebin",
     "name": "PrivateBin",
     "tag": "Utility",
-    "icon": "wrench",
     "description": "Minimalist open-source pastebin with zero-knowledge server design using client-side AES encryption.",
     "ports": [
       "HTTP :8080"
@@ -2723,7 +2576,6 @@
     "slug": "prometheus",
     "name": "Prometheus",
     "tag": "Monitoring",
-    "icon": "gauge",
     "description": "Open-source systems monitoring and alerting toolkit with a dimensional data model.",
     "ports": [
       "HTTP :9090"
@@ -2740,7 +2592,6 @@
     "slug": "pyload-ng",
     "name": "pyLoad",
     "tag": "Download",
-    "icon": "magnet",
     "description": "Download manager for one-click hosters and containers.",
     "ports": [
       "HTTP :8000"
@@ -2756,7 +2607,6 @@
     "slug": "python",
     "name": "python",
     "tag": "Development",
-    "icon": "wrench",
     "description": "Python development environment for scripting, automation, and applications.",
     "ports": [
       "HTTP :3000",
@@ -2772,7 +2622,6 @@
     "slug": "qbitwebui",
     "name": "qbitwebui",
     "tag": "Torrent",
-    "icon": "magnet",
     "description": "Modern web interface for managing qBittorrent instances.",
     "ports": [
       "HTTP :3000"
@@ -2794,7 +2643,6 @@
     "slug": "questarr",
     "name": "Questarr",
     "tag": "Media",
-    "icon": "folder",
     "description": "Discover, track, and download video games with an Arr-style self-hosted manager.",
     "ports": [
       "HTTP :5000"
@@ -2811,7 +2659,6 @@
     "slug": "rabta",
     "name": "Rabta",
     "tag": "Storage",
-    "icon": "folder",
     "description": "Self-healing sync relay for local-first apps with signed events and encrypted blobs.",
     "ports": [
       "HTTP :3232"
@@ -2828,7 +2675,6 @@
     "slug": "readeck",
     "name": "Readeck",
     "tag": "Reading",
-    "icon": "rss",
     "description": "Read-later app with highlights, feeds, and clean article views.",
     "ports": [
       "HTTP :8000"
@@ -2850,7 +2696,6 @@
     "slug": "remmina",
     "name": "Remmina",
     "tag": "Tools",
-    "icon": "wrench",
     "description": "Remote desktop client for RDP, VNC, and SSH in a browser.",
     "ports": [
       "HTTP :3000"
@@ -2866,7 +2711,6 @@
     "slug": "romarr",
     "name": "ROMarr",
     "tag": "Media",
-    "icon": "folder",
     "description": "The *arr for games: searches, downloads, and files ROMs.",
     "ports": [
       "HTTP :6868"
@@ -2890,7 +2734,6 @@
     "slug": "rotki",
     "name": "Rotki",
     "tag": "Productivity",
-    "icon": "wrench",
     "description": "Self-hosted crypto portfolio tracker with DeFi support, tax reports, and privacy focus.",
     "ports": [
       "HTTP :80"
@@ -2907,7 +2750,6 @@
     "slug": "rust",
     "name": "rust",
     "tag": "Development",
-    "icon": "wrench",
     "description": "Rust development environment for systems, WebAssembly, and CLI tools.",
     "ports": [
       "HTTP :3000",
@@ -2923,7 +2765,6 @@
     "slug": "sabnzbd",
     "name": "SABnzbd",
     "tag": "Download",
-    "icon": "magnet",
     "description": "Usenet downloader with queue management and automation APIs.",
     "ports": [
       "HTTP :8080"
@@ -2939,7 +2780,6 @@
     "slug": "samba",
     "name": "Samba",
     "tag": "Network",
-    "icon": "globe",
     "description": "SMB/CIFS file sharing for Windows, Mac, and Linux to access storage on your network.",
     "ports": [
       "TCP :445"
@@ -2956,7 +2796,6 @@
     "slug": "seafile",
     "name": "Seafile",
     "tag": "Storage",
-    "icon": "folder",
     "description": "Fast, reliable file syncing and sharing platform for self-hosted team collaboration.",
     "ports": [
       "HTTP :8002"
@@ -2964,7 +2803,7 @@
     "website": "https://www.seafile.com/en/home/",
     "notes": [
       "Set the admin email in the deploy form before first launch; the default is only for local testing.",
-      "Database and admin passwords are generated at deploy time \u2014 save them before starting the stack.",
+      "Database and admin passwords are generated at deploy time — save them before starting the stack.",
       "Use external storage volumes for large libraries."
     ],
     "envGenerators": {
@@ -2987,7 +2826,6 @@
     "slug": "searxng",
     "name": "SearXNG",
     "tag": "Tools",
-    "icon": "wrench",
     "description": "Privacy-focused metasearch engine that aggregates results from 80+ search engines without tracking.",
     "ports": [
       "HTTP :8080"
@@ -3004,7 +2842,6 @@
     "slug": "securo",
     "name": "Securo",
     "tag": "Finance",
-    "icon": "chart",
     "description": "Open-source finance app for reconciliation, budgets, invoices, and net worth tracking.",
     "ports": [
       "HTTP :8080"
@@ -3031,7 +2868,6 @@
     "slug": "semaphore",
     "name": "Semaphore UI",
     "tag": "Automation",
-    "icon": "refresh",
     "description": "Web UI for Ansible, Terraform, OpenTofu, and script runs.",
     "ports": [
       "HTTP :3000"
@@ -3053,7 +2889,6 @@
     "slug": "shelfmark",
     "name": "Shelfmark",
     "tag": "Ebooks",
-    "icon": "magnet",
     "description": "Search for, download, and queue ebooks and audiobooks.",
     "ports": [
       "HTTP :8084"
@@ -3070,7 +2905,6 @@
     "slug": "sitewatcher",
     "name": "SiteWatcher",
     "tag": "Monitoring",
-    "icon": "gauge",
     "description": "Site uptime, TLS and domain-expiry monitoring with status pages.",
     "ports": [
       "HTTP :8080"
@@ -3087,7 +2921,6 @@
     "slug": "slink",
     "name": "Slink",
     "tag": "Media",
-    "icon": "folder",
     "description": "Privacy-first image sharing with albums and expiring links.",
     "ports": [
       "HTTP :3000"
@@ -3104,7 +2937,6 @@
     "slug": "snapdrop",
     "name": "Snapdrop",
     "tag": "Sharing",
-    "icon": "globe",
     "description": "Local network file sharing inspired by Apple AirDrop.",
     "ports": [
       "HTTP :80"
@@ -3116,7 +2948,6 @@
     "slug": "snort",
     "name": "Snort",
     "tag": "Nostr",
-    "icon": "globe",
     "description": "Fast, lightweight Nostr client with real-time updates and clean interface.",
     "ports": [
       "HTTP :8080"
@@ -3133,7 +2964,6 @@
     "slug": "solidping",
     "name": "SolidPing",
     "tag": "Monitoring",
-    "icon": "gauge",
     "description": "Open-source uptime monitoring with status pages, incidents, and 40+ check types.",
     "ports": [
       "HTTP :4000"
@@ -3149,7 +2979,6 @@
     "slug": "specter-desktop",
     "name": "Specter Desktop",
     "tag": "Security",
-    "icon": "shield",
     "description": "Bitcoin wallet with hardware device support, multisig, and air-gapped signing.",
     "ports": [
       "HTTP :25441"
@@ -3166,7 +2995,6 @@
     "slug": "standby",
     "name": "Standby",
     "tag": "Bitcoin",
-    "icon": "chart",
     "description": "Store presigned Bitcoin transactions and broadcast them when your chosen triggers fire.",
     "ports": [
       "HTTP :3100",
@@ -3190,7 +3018,6 @@
     "slug": "stash",
     "name": "Stash",
     "tag": "Finance",
-    "icon": "chart",
     "description": "Savings tracker with goals, streaks, and visual progress.",
     "ports": [
       "HTTP :5173"
@@ -3206,7 +3033,6 @@
     "slug": "stremio",
     "name": "Stremio",
     "tag": "Media",
-    "icon": "folder",
     "description": "Self-hosted streaming endpoint for Stremio clients and addons.",
     "ports": [
       "HTTP :11470",
@@ -3215,9 +3041,9 @@
     "website": "https://hub.docker.com/r/stremio/server",
     "notes": [
       "This deploys the Stremio streaming server only (not the web UI). Use with the Stremio desktop app or web.stremio.com.",
-      "HTTP is on port 11470, HTTPS on 12470. These are separate services \u2014 do not reverse-proxy both to the HTTP port.",
-      "HTTPS needs a Stremio-issued certificate. In the Stremio app, open Settings \u2192 Streaming and set your LAN/public IP as the HTTPS endpoint so the server can fetch a cert from api.strem.io.",
-      "For web.stremio.com, paste the HTTPS streaming URL (https://your-host:12470-port) into Settings \u2192 Streaming \u2192 URL. Accept the browser certificate warning on first visit.",
+      "HTTP is on port 11470, HTTPS on 12470. These are separate services — do not reverse-proxy both to the HTTP port.",
+      "HTTPS needs a Stremio-issued certificate. In the Stremio app, open Settings → Streaming and set your LAN/public IP as the HTTPS endpoint so the server can fetch a cert from api.strem.io.",
+      "For web.stremio.com, paste the HTTPS streaming URL (https://your-host:12470-port) into Settings → Streaming → URL. Accept the browser certificate warning on first visit.",
       "NO_CORS is enabled so web.stremio.com can reach your server across origins.",
       "Use responsibly."
     ],
@@ -3227,7 +3053,6 @@
     "slug": "super-productivity",
     "name": "Super Productivity",
     "tag": "Tasks",
-    "icon": "wrench",
     "description": "Task, time, and project manager with offline-first workflow.",
     "ports": [
       "HTTP :80"
@@ -3242,7 +3067,6 @@
     "slug": "swingmusic",
     "name": "SwingMusic",
     "tag": "Media",
-    "icon": "folder",
     "description": "Modern self-hosted music player with clean interface and audio visualization.",
     "ports": [
       "HTTP :1970"
@@ -3259,7 +3083,6 @@
     "slug": "tautulli",
     "name": "Tautulli",
     "tag": "Media",
-    "icon": "folder",
     "description": "Plex monitoring with watch history, stats, and notifications.",
     "ports": [
       "HTTP :8181"
@@ -3275,7 +3098,6 @@
     "slug": "telegrapho",
     "name": "Telegrapho",
     "tag": "Publishing",
-    "icon": "wrench",
     "description": "Anonymous publishing with instant Telegraph-style pages.",
     "ports": [
       "HTTP :3712"
@@ -3291,7 +3113,6 @@
     "slug": "thelounge",
     "name": "The Lounge",
     "tag": "Chat",
-    "icon": "wrench",
     "description": "Modern self-hosted web IRC client with always-on connections.",
     "ports": [
       "HTTP :9000"
@@ -3307,7 +3128,6 @@
     "slug": "thinkdashboard",
     "name": "ThinkDashboard",
     "tag": "Dashboard",
-    "icon": "chart",
     "description": "Keyboard-driven bookmark dashboard with tags, search, and quick launch.",
     "ports": [
       "HTTP :8080"
@@ -3324,7 +3144,6 @@
     "slug": "transmission",
     "name": "Transmission",
     "tag": "Download",
-    "icon": "magnet",
     "description": "Fast, lightweight BitTorrent client with web interface and native Docker support.",
     "ports": [
       "HTTP :9091",
@@ -3352,7 +3171,6 @@
     "slug": "transmute",
     "name": "Transmute",
     "tag": "Productivity",
-    "icon": "wrench",
     "description": "Self-hosted file converter and compressor for images, video, audio, and documents.",
     "ports": [
       "HTTP :3313"
@@ -3369,7 +3187,6 @@
     "slug": "trilium-notes",
     "name": "Trilium Notes",
     "tag": "Notes",
-    "icon": "notebook",
     "description": "Hierarchical note-taking with rich text, code, and canvas support.",
     "ports": [
       "HTTP :8080"
@@ -3385,7 +3202,6 @@
     "slug": "trip",
     "name": "Trip",
     "tag": "Productivity",
-    "icon": "wrench",
     "description": "Travel planner with itineraries, places, and route maps.",
     "ports": [
       "HTTP :8000"
@@ -3401,7 +3217,6 @@
     "slug": "ubuntu",
     "name": "ubuntu",
     "tag": "Linux",
-    "icon": "terminal",
     "description": "Ubuntu LTS Linux container for versatile workloads.",
     "ports": [
       "HTTP :3000",
@@ -3415,7 +3230,6 @@
     "slug": "valeria-one",
     "name": "Valeria One",
     "tag": "Automation",
-    "icon": "refresh",
     "description": "Self-hosted business back office for websites, bookings, CRM, invoicing, and AI assistants.",
     "ports": [
       "HTTP :8000"
@@ -3442,7 +3256,6 @@
     "slug": "valorgrid",
     "name": "ValorGrid",
     "tag": "Finance",
-    "icon": "chart",
     "description": "Portfolio tracker with holdings, dividends, and analytics.",
     "ports": [
       "HTTP :1325"
@@ -3458,7 +3271,6 @@
     "slug": "vert",
     "name": "Vert",
     "tag": "Converter",
-    "icon": "folder",
     "description": "Elegant file converter for images, audio, video, and docs.",
     "ports": [
       "HTTP :80"
@@ -3474,7 +3286,6 @@
     "slug": "void",
     "name": "void",
     "tag": "Files",
-    "icon": "folder",
     "description": "Self-hosted file hosting and sharing service with clean UI.",
     "ports": [
       "HTTP :8080"
@@ -3486,7 +3297,6 @@
     "slug": "wallos",
     "name": "Wallos",
     "tag": "Finance",
-    "icon": "chart",
     "description": "Self-hosted subscription tracker to manage recurring payments.",
     "ports": [
       "HTTP :80"
@@ -3498,7 +3308,6 @@
     "slug": "wealthfolio",
     "name": "Wealthfolio",
     "tag": "Finance",
-    "icon": "chart",
     "description": "Investment tracker for stocks, crypto, and portfolio goals.",
     "ports": [
       "HTTP :8088"
@@ -3520,7 +3329,6 @@
     "slug": "web-check",
     "name": "Web Check",
     "tag": "Tools",
-    "icon": "wrench",
     "description": "All-in-one website analysis tool - SSL, DNS, headers, performance, and security checks.",
     "ports": [
       "HTTP :3000"
@@ -3537,7 +3345,6 @@
     "slug": "whoogle",
     "name": "Whoogle",
     "tag": "Search",
-    "icon": "shield",
     "description": "Self-hosted, ad-free Google search proxy with privacy features and customization options.",
     "ports": [
       "HTTP :5000"
@@ -3554,7 +3361,6 @@
     "slug": "wikijs",
     "name": "Wiki.js",
     "tag": "Wiki",
-    "icon": "notebook",
     "description": "Powerful wiki software with Markdown, diagrams, and theming.",
     "ports": [
       "HTTP :3000"
@@ -3570,7 +3376,6 @@
     "slug": "wingfit",
     "name": "WingFit",
     "tag": "Tracking",
-    "icon": "wrench",
     "description": "Fitness tracker for workouts, stats, and training streaks.",
     "ports": [
       "HTTP :8000"
@@ -3586,7 +3391,6 @@
     "slug": "wireguard",
     "name": "WireGuard",
     "tag": "Network",
-    "icon": "globe",
     "description": "Fast, modern VPN with state-of-the-art cryptography for secure remote network access.",
     "ports": [
       "UDP :51820",
@@ -3604,7 +3408,6 @@
     "slug": "wizarr",
     "name": "Wizarr",
     "tag": "Media",
-    "icon": "folder",
     "description": "Invite manager for Plex and Jellyfin with easy onboarding.",
     "ports": [
       "HTTP :5690"
@@ -3620,7 +3423,6 @@
     "slug": "yantr-box",
     "name": "Yantr Box",
     "tag": "Linux",
-    "icon": "wrench",
     "description": "Debian-based Yantr dev box with host networking for direct local access.",
     "website": "https://github.com/besoeasy/yantr",
     "notes": [
@@ -3634,7 +3436,6 @@
     "slug": "yantr-torrent",
     "name": "Yantr Torrent",
     "tag": "Download",
-    "icon": "magnet",
     "description": "Transmission torrent box with a Dufs web file browser for downloads.",
     "ports": [
       "HTTP :9091",
@@ -3663,7 +3464,6 @@
     "slug": "yuvomi",
     "name": "Yuvomi",
     "tag": "Media",
-    "icon": "folder",
     "description": "Media tracker for movies, shows, and watchlist discovery.",
     "ports": [
       "HTTP :3000"
@@ -3689,7 +3489,6 @@
     "slug": "zen",
     "name": "Zen",
     "tag": "Media",
-    "icon": "folder",
     "description": "Release tracker with watchlists and multi-source search.",
     "ports": [
       "HTTP :8080"
@@ -3705,7 +3504,6 @@
     "slug": "zoraxy",
     "name": "Zoraxy",
     "tag": "Proxy",
-    "icon": "globe",
     "description": "Reverse proxy manager with automated SSL certificate handling.",
     "ports": [
       "HTTP :8000"

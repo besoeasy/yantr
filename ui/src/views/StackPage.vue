@@ -15,7 +15,6 @@ import {
 import { effectiveTunnelStatus, remainingLabel } from '../lib/access.js'
 import { stackAppearance } from '../lib/stackAppearance.js'
 import { templates } from '../lib/templates.js'
-import { templateIcon } from '../lib/templateIcons.js'
 import { timeAgo } from '../lib/time.js'
 import { stackFilesPath, stackPath } from '../lib/stacks.js'
 import {
@@ -46,9 +45,6 @@ const stack = computed(
   () => snapshot.value?.stacks?.find((s) => s.id === stackId.value) || null,
 )
 const appearance = computed(() => stackAppearance(stack.value, templates.value))
-const stackIcon = computed(() =>
-  appearance.value.icon ? templateIcon(appearance.value.icon) : Layers,
-)
 const containers = computed(() => containersForStack(snapshot.value, stack.value))
 const proxyStatus = computed(() => effectiveTunnelStatus(stack.value?.proxy, state.now))
 const proxyRemaining = computed(() => remainingLabel(stack.value?.proxy, state.now))
@@ -255,7 +251,7 @@ onBeforeUnmount(() => {
       <header class="card stack-hero">
         <div class="stack-hero-main">
           <div class="tile big stack-app-tile" :style="{ '--app-hue': appearance.hue }">
-            <component :is="stackIcon" :size="21" />
+            <Layers :size="21" />
           </div>
           <div class="stack-hero-info">
             <div class="stack-title">

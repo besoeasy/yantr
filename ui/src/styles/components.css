@@ -1074,33 +1074,29 @@
   transition: border-color 0.18s ease, box-shadow 0.2s ease, transform 0.18s ease;
 }
 .app-card:hover {
-  border-color: var(--accent-border);
+  border-color: var(--border-strong);
+  background: var(--panel);
 }
 .app-card-top {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
-.app-card-tile {
-  background: var(--accent-soft);
-  border-color: var(--accent-border);
-  color: var(--accent-strong);
-  transition: transform 0.18s ease;
-}
-.app-card:hover .app-card-tile { transform: scale(1.06); }
-.app-card-badges { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
-.app-card-body { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.app-card-body h3 {
+.app-card-top h3 {
   margin: 0;
   font-size: 0.9375rem;
   font-weight: 600;
   letter-spacing: -0.02em;
+  text-transform: none;
   color: var(--text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  min-width: 0;
 }
+.app-card-badges { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: flex-end; flex: none; }
+.app-card-body { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .app-card-body p {
   margin: 0;
   font-size: 0.6875rem;
@@ -1127,13 +1123,13 @@
   display: flex;
   flex-direction: column;
   border: 1px solid var(--border);
-  border-radius: var(--mv-radius, 14px);
+  border-radius: var(--radius);
   background: var(--bg);
   overflow: hidden;
 }
 .app-row {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 12px;
   padding: 11px 14px;
@@ -1143,11 +1139,6 @@
 }
 .app-row:first-child { border-top: 0; }
 .app-row:hover { background: var(--panel); }
-.app-row-tile {
-  background: var(--accent-soft);
-  border-color: var(--accent-border);
-  color: var(--accent-strong);
-}
 .app-row-main { min-width: 0; }
 .app-row-title { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .app-row-title strong { font-size: 0.8125rem; color: var(--text); }
@@ -1184,11 +1175,6 @@
 }
 .deploy-studio-main { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .deploy-hero-card { gap: 12px; }
-.app-hero-tile {
-  background: var(--accent-soft);
-  border-color: var(--accent-border);
-  color: var(--accent-strong);
-}
 .deploy-usecases { display: flex; flex-direction: column; gap: 5px; }
 .deploy-studio-rail { position: sticky; top: 20px; min-width: 0; }
 .deploy-rail-card { gap: 14px; }
