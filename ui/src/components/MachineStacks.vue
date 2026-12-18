@@ -16,14 +16,8 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <div class="mv-sec-head">
-    <div class="mv-title-row">
-      <h3 class="mv-eyebrow">{{ t('overview.stacks') }}</h3>
-      <span class="count">{{ snapshot.stacks?.length || 0 }}</span>
-      <span class="mv-card-sub mv-inline-sub">{{ t('overview.stacksHint') }}</span>
-    </div>
+  <div v-if="snapshot.stacks?.length" class="mv-sec-head mv-stacks-head">
     <RouterLink
-      v-if="snapshot.stacks?.length"
       :to="`/nodes/${machineId}/deploy`"
       class="ghost small"
     >
