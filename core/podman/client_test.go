@@ -53,6 +53,9 @@ func TestInstallerQuadletWiresHostSocket(t *testing.T) {
 		"AutoUpdate=registry",
 		"enable --now podman-auto-update.timer",
 		"--no-auto-update",
+		"hostname -f",
+		"Environment=NAME=${NODE_NAME}",
+		"HostName=${NODE_NAME}",
 	} {
 		if !strings.Contains(script, want) {
 			t.Errorf("install.sh missing %q", want)

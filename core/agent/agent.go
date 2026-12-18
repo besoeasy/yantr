@@ -708,7 +708,10 @@ func hostHostname() string {
 }
 
 func (a *Agent) hostInfo(ctx context.Context) HostInfo {
-	host := hostHostname()
+	host := a.Name
+	if host == "" {
+		host = hostHostname()
+	}
 	h := HostInfo{
 		Hostname:         host,
 		OS:               runtime.GOOS,

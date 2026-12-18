@@ -151,6 +151,23 @@ if [ "$MODE" = "uninstall" ]; then
   exit 0
 fi
 
+# The container's own hostname is a container ID unless the Quadlet sets it.
+# Resolve the host's canonical name (FQDN when configured) at install time and
+# pass it both to the container and to the agent as its node name.
+NODE_NAME="$(hostname -f 2>/dev/null || true)"
+if [ -z "$NODE_NAME" ]; then
+  NODE_NAME="$(hostname 2>/dev/null || true)"
+fi
+if [ -z "$NODE_NAME" ] && [ -r /etc/hostname ]; then
+  NODE_NAME="$(head -n 1 /etc/hostname)"
+fi
+case "$NODE_NAME" in
+  ""|*[!A-Za-z0-9._-]*|-*)
+    die "Could not resolve a valid host hostname (hostname -f returned '${NODE_NAME}')."
+    ;;
+esac
+log "Using host hostname: ${NODE_NAME}"
+
 # ---------------------------------------------------------------------------
 # Validate PUBLIC_KEY
 # ---------------------------------------------------------------------------
@@ -315,6 +332,7 @@ fi
 
 ENV_LINES="Environment=PUBLIC_KEY=${PUBLIC_KEY}
 Environment=BOOTSTRAP_NODES=${BOOTSTRAP_NODES_JOINED}
+Environment=NAME=${NODE_NAME}
 Environment=HOST_PODMAN_SOCKET=${HOST_SOCK}"
 
 cat > "$QUADLET_FILE" <<EOF
@@ -326,6 +344,7 @@ Wants=network-online.target
 [Container]
 Image=${IMAGE}
 ContainerName=yantr
+HostName=${NODE_NAME}
 PublishPort=2468:2468
 SecurityLabelDisable=true
 ${ENV_LINES}

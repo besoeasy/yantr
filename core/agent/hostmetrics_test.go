@@ -1,6 +1,7 @@
 package agent
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"testing"
@@ -333,4 +334,15 @@ func writeTempFileAt(t *testing.T, path, content string) string {
 		t.Fatal(err)
 	}
 	return path
+}
+
+func TestHostInfoUsesConfiguredNodeName(t *testing.T) {
+	a := &Agent{
+		Name:    "node.example.com",
+		metrics: newHostMetricsCollector(),
+		Podman:  &fakePodman{},
+	}
+	if got := a.hostInfo(context.Background()).Hostname; got != "node.example.com" {
+		t.Fatalf("hostInfo hostname = %q, want configured node name", got)
+	}
 }
