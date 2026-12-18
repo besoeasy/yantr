@@ -26,13 +26,14 @@ test('buildCommands uses translations when t is provided', () => {
       'app.installNode': 'Instalar un nodo',
       'app.switchToDark': 'Cambiar al tema oscuro',
       'palette.groups.goTo': 'Ir a',
+      'nodePage.tabStorage': 'Almacenamiento',
     })[key] || key
   const commands = buildCommands({ machines, theme: 'light', t })
   const add = commands.find((c) => c.id === 'go-add-node')
   assert.equal(add.label, 'Instalar un nodo')
   assert.equal(add.group, 'Ir a')
   const storage = commands.find((c) => c.id === 'node-abc12345-storage')
-  assert.equal(storage.label, 'meth · Storage')
+  assert.equal(storage.label, 'meth · Almacenamiento')
 })
 
 test('buildCommands adds node pages per machine', () => {
