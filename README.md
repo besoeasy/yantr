@@ -107,7 +107,7 @@ There is no Yantr server holding your keys or terminating TLS for you.
 ## 🚀 Quick Start
 
 **Requirements**
-- **Node:** Linux with systemd and `apt-get`, `dnf`, or `pacman` (the installer sets up rootless Podman, lingering, the user socket, and the Quadlet unit — `podman-compose` is bundled inside the container image).
+- **Node:** **64 MB RAM** and a **Linux OS** with systemd and `apt-get`, `dnf`, or `pacman` (the installer sets up rootless Podman, lingering, the user socket, and the Quadlet unit — `podman-compose` is bundled inside the container image).
 - **Panel:** any modern browser (use the hosted static PWA or self-host `./ui`).
 - **Relay:** one or more [Rabta](https://github.com/besoeasy/rabta) relay URLs (e.g. `https://rabta.space`, `https://rabta.yantr.org`, or your own local relay).
 
