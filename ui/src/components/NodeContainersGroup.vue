@@ -48,7 +48,7 @@ const {
   openStats,
   openInspect,
   closeTransientModals,
-} = useMachineOps(() => props.machine)
+} = useMachineOps(() => props.machine, { autoRefresh: false })
 
 const containers = computed(() => props.snapshot.containers || [])
 const online = computed(() => isOnline(props.machine))

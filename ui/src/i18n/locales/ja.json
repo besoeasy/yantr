@@ -106,7 +106,8 @@
     "pageSub": "すべてのノードのディスク使用量とストレージ。",
     "summary": "{nodes} ノードで {used} / {total} 使用 | {nodes} ノードで {used} / {total} 使用",
     "title": "ストレージ",
-    "viewAll": "すべてのストレージを表示"
+    "viewAll": "すべてのストレージを表示",
+    "loading": "ストレージを読み込み中…"
   },
   "app": {
     "backToNodes": "ノードに戻る",

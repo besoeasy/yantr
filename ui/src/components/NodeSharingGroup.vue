@@ -16,7 +16,9 @@ const props = defineProps({
 })
 
 const { t } = useI18n()
-const { busy, error, notice, act } = useMachineOps(() => props.machine)
+const { busy, error, notice, act } = useMachineOps(() => props.machine, {
+  autoRefresh: false,
+})
 
 const rows = computed(() =>
   (props.snapshot.stacks || [])

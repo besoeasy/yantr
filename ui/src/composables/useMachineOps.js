@@ -8,7 +8,8 @@ const AUTO_REFRESH_MS = 15000
 const AUTO_REFRESH_TIMEOUT_MS = 10000
 
 // Shared command, modal and feedback state for machine and stack pages.
-export function useMachineOps(getMachine) {
+export function useMachineOps(getMachine, options = {}) {
+  const autoRefresh = options.autoRefresh !== false
   const busy = ref('')
   const error = ref('')
   const notice = ref('')
@@ -68,6 +69,7 @@ export function useMachineOps(getMachine) {
   }
 
   onMounted(() => {
+    if (!autoRefresh) return
     autoTimer = setInterval(autoRefreshTick, AUTO_REFRESH_MS)
     document.addEventListener('visibilitychange', onAutoVisibility)
     autoRefreshTick()

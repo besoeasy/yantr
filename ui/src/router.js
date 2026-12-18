@@ -1,18 +1,21 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 import NodesList from './views/NodesList.vue'
 import NodePage from './views/NodePage.vue'
-import NodeOverview from './views/NodeOverview.vue'
-import NodeVolumes from './views/NodeVolumes.vue'
-import AccessPage from './views/AccessPage.vue'
-import DeployPage from './views/DeployPage.vue'
-import StackPage from './views/StackPage.vue'
-import StackFilesPage from './views/StackFilesPage.vue'
-import SettingsView from './views/SettingsView.vue'
-import AddNodePage from './views/AddNodePage.vue'
-import AllStacks from './views/AllStacks.vue'
-import AllContainers from './views/AllContainers.vue'
-import AllSharing from './views/AllSharing.vue'
-import AllStorage from './views/AllStorage.vue'
+
+// Views load on demand so the first paint ships less JavaScript and heavy
+// pages (storage, settings, deploy) are parsed only when opened.
+const loadNodeOverview = () => import('./views/NodeOverview.vue')
+const loadNodeVolumes = () => import('./views/NodeVolumes.vue')
+const loadAccessPage = () => import('./views/AccessPage.vue')
+const loadDeployPage = () => import('./views/DeployPage.vue')
+const loadStackPage = () => import('./views/StackPage.vue')
+const loadStackFilesPage = () => import('./views/StackFilesPage.vue')
+const loadSettingsView = () => import('./views/SettingsView.vue')
+const loadAddNodePage = () => import('./views/AddNodePage.vue')
+const loadAllStacks = () => import('./views/AllStacks.vue')
+const loadAllContainers = () => import('./views/AllContainers.vue')
+const loadAllSharing = () => import('./views/AllSharing.vue')
+const loadAllStorage = () => import('./views/AllStorage.vue')
 
 const router = createRouter({
   history: createWebHashHistory(),
@@ -32,7 +35,7 @@ const router = createRouter({
     {
       path: '/nodes/add',
       name: 'node-add',
-      component: AddNodePage,
+      component: loadAddNodePage,
       meta: { title: 'Install node', nav: 'nodes' },
     },
 
@@ -45,20 +48,20 @@ const router = createRouter({
         {
           path: '',
           name: 'node',
-          component: NodeOverview,
+          component: loadNodeOverview,
           meta: { title: 'Overview', nav: 'nodes', tab: 'overview' },
         },
         {
           path: 'storage',
           alias: 'volumes',
           name: 'node-storage',
-          component: NodeVolumes,
+          component: loadNodeVolumes,
           meta: { title: 'Storage', nav: 'nodes', tab: 'storage' },
         },
         {
           path: 'sharing',
           name: 'node-sharing',
-          component: AccessPage,
+          component: loadAccessPage,
           meta: { title: 'Sharing', nav: 'nodes', tab: 'sharing' },
         },
       ],
@@ -67,56 +70,56 @@ const router = createRouter({
     {
       path: '/nodes/:id/deploy',
       name: 'node-deploy',
-      component: DeployPage,
+      component: loadDeployPage,
       meta: { title: 'Deploy stack', nav: 'nodes' },
     },
     {
       path: '/nodes/:id/deploy/:slug',
       name: 'node-deploy-template',
-      component: DeployPage,
+      component: loadDeployPage,
       meta: { title: 'Deploy stack', nav: 'nodes' },
     },
     {
       path: '/containers',
       name: 'containers',
-      component: AllContainers,
+      component: loadAllContainers,
       meta: { title: 'Containers', nav: 'nodes' },
     },
     {
       path: '/sharing',
       name: 'sharing',
-      component: AllSharing,
+      component: loadAllSharing,
       meta: { title: 'Sharing', nav: 'nodes' },
     },
     {
       path: '/storage',
       name: 'storage',
-      component: AllStorage,
+      component: loadAllStorage,
       meta: { title: 'Storage', nav: 'nodes' },
     },
     {
       path: '/stacks',
       name: 'stacks',
-      component: AllStacks,
+      component: loadAllStacks,
       meta: { title: 'Deployed stacks', nav: 'nodes' },
     },
     {
       path: '/stacks/:stackId',
       name: 'stack',
-      component: StackPage,
+      component: loadStackPage,
       meta: { title: 'Stack', nav: 'nodes' },
     },
     {
       path: '/stacks/:stackId/files',
       name: 'stack-files',
-      component: StackFilesPage,
+      component: loadStackFilesPage,
       meta: { title: 'Stack files', nav: 'nodes' },
     },
 
     {
       path: '/settings',
       name: 'settings',
-      component: SettingsView,
+      component: loadSettingsView,
       meta: { title: 'Settings', nav: 'settings' },
     },
 

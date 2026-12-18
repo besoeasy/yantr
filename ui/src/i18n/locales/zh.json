@@ -106,7 +106,8 @@
     "pageSub": "所有节点的磁盘使用情况和存储资源。",
     "summary": "{nodes} 个节点已用 {used} / {total} | {nodes} 个节点已用 {used} / {total}",
     "title": "存储",
-    "viewAll": "查看所有存储"
+    "viewAll": "查看所有存储",
+    "loading": "正在加载存储…"
   },
   "app": {
     "backToNodes": "返回节点",

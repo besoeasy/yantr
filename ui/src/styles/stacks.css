@@ -145,6 +145,17 @@
 .allnodes-back {
   text-decoration: none;
 }
+.allstorage-pending {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 120px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  color: var(--muted);
+  font-size: 0.6875rem;
+}
 .allnodes-page .mv-stack-grid { width: 100%; }
 
 @media (max-width: 560px) {

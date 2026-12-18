@@ -1,8 +1,8 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { ArrowUpRight, HardDrive } from '@lucide/vue'
+import { ArrowUpRight, HardDrive, LoaderCircle } from '@lucide/vue'
 import NodeVolumes from '../views/NodeVolumes.vue'
 import { isOnline } from '../composables/useDashboard.js'
 import { diskPercent, formatBytes, formatPercent } from '../lib/machineMetrics.js'
@@ -16,6 +16,42 @@ const { t } = useI18n()
 
 const host = computed(() => props.snapshot.host || {})
 const online = computed(() => isOnline(props.machine))
+
+const root = ref(null)
+const storageMounted = ref(false)
+let observer = null
+
+function mountStorage() {
+  storageMounted.value = true
+  if (observer) {
+    observer.disconnect()
+    observer = null
+  }
+}
+
+onMounted(() => {
+  // Mount each node's storage panel only as it approaches the viewport. The
+  // global page used to mount every node at once, firing two relay commands
+  // per node before the user scrolled to it.
+  if (typeof IntersectionObserver === 'undefined') {
+    mountStorage()
+    return
+  }
+  observer = new IntersectionObserver(
+    (entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) mountStorage()
+    },
+    { rootMargin: '400px 0px' },
+  )
+  if (root.value) observer.observe(root.value)
+})
+
+onBeforeUnmount(() => {
+  if (observer) {
+    observer.disconnect()
+    observer = null
+  }
+})
 
 const meta = computed(() => {
   const h = host.value
@@ -31,7 +67,7 @@ const meta = computed(() => {
 </script>
 
 <template>
-  <section class="allnodes-node allstorage-node">
+  <section ref="root" class="allnodes-node allstorage-node">
     <header class="mv-sec-head allnodes-node-head">
       <div class="allnodes-node-id">
         <span class="tile allnodes-node-tile" aria-hidden="true"><HardDrive :size="15" /></span>
@@ -54,6 +90,10 @@ const meta = computed(() => {
       </RouterLink>
     </header>
 
-    <NodeVolumes :machine-id="machine.id" />
+    <NodeVolumes v-if="storageMounted" :machine-id="machine.id" />
+    <div v-else class="allstorage-pending" aria-busy="true">
+      <LoaderCircle :size="16" class="spin" />
+      <span>{{ t('allStorage.loading') }}</span>
+    </div>
   </section>
 </template>

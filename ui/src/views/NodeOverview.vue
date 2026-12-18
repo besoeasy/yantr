@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
+import { computed, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { Server, TriangleAlert } from '@lucide/vue'
@@ -132,33 +132,17 @@ const hostSummary = computed(() => {
   }
 })
 
-let historyTimer = null
-
-function refreshHistory(force = false) {
+function loadOverviewHistory() {
   if (!state.identity || !machine.value) return
-  loadHistory(machine.value, { force })
-}
-
-function startHistoryLoop() {
-  stopHistoryLoop()
-  refreshHistory()
+  loadHistory(machine.value)
   // The node keeps its own hour of vitals, so the chart stays complete even
   // when few state events are retained. One request per visit is enough; the
   // open page adds fresh samples as state arrives.
-  if (machine.value) loadNodeHistory(machine.value).catch(() => {})
-  historyTimer = setInterval(() => refreshHistory(), 30000)
+  loadNodeHistory(machine.value).catch(() => {})
 }
 
-function stopHistoryLoop() {
-  if (historyTimer) {
-    clearInterval(historyTimer)
-    historyTimer = null
-  }
-}
-
-watch(() => route.params.id, startHistoryLoop)
-onMounted(startHistoryLoop)
-onBeforeUnmount(stopHistoryLoop)
+watch(() => route.params.id, loadOverviewHistory)
+onMounted(loadOverviewHistory)
 </script>
 
 <template>

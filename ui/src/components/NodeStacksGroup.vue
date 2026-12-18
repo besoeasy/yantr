@@ -15,7 +15,9 @@ const props = defineProps({
 })
 
 const { t } = useI18n()
-const { busy, error, notice, stackAction } = useMachineOps(() => props.machine)
+const { busy, error, notice, stackAction } = useMachineOps(() => props.machine, {
+  autoRefresh: false,
+})
 
 const stacks = computed(() => props.snapshot.stacks || [])
 const online = computed(() => isOnline(props.machine))

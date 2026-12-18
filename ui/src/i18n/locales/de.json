@@ -106,7 +106,8 @@
     "pageSub": "Speichernutzung und Ressourcen auf deinen Knoten.",
     "summary": "{used} von {total} belegt auf {nodes} Knoten | {used} von {total} belegt auf {nodes} Knoten",
     "title": "Speicher",
-    "viewAll": "Gesamten Speicher anzeigen"
+    "viewAll": "Gesamten Speicher anzeigen",
+    "loading": "Speicher wird geladen…"
   },
   "app": {
     "backToNodes": "Zurück zu den Knoten",

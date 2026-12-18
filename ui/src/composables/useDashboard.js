@@ -55,6 +55,9 @@ const NODE_HEARTBEAT_MS = 5 * 60 * 1000
 const ONLINE_WINDOW_MS = NODE_HEARTBEAT_MS + 60 * 1000
 const SEEN_LIMIT = 4000
 const HISTORY_SEEN_LIMIT = 12000
+// Charts and relative times only need a coarse clock. Updating the reactive
+// clock on every poll re-rendered every page every two seconds.
+const CLOCK_TICK_MS = 10_000
 
 function loadMachines() {
   try {
@@ -554,6 +557,13 @@ export async function syncRelaysNow() {
 
 export async function pollStates() {
   if (!state.identity || polling) return
+  if (
+    typeof document !== 'undefined' &&
+    document.visibilityState &&
+    document.visibilityState !== 'visible'
+  ) {
+    return
+  }
   const configured = parseRelays(state.relay)
   if (!configured.length) {
     state.relayError = 'No relay URL configured'
@@ -641,7 +651,8 @@ export async function pollStates() {
     state.relayError = err?.message || 'Relay unreachable'
   } finally {
     polling = false
-    state.now = Date.now()
+    const now = Date.now()
+    if (now - state.now >= CLOCK_TICK_MS) state.now = now
   }
 }
 
@@ -847,6 +858,12 @@ export async function loadNodeHistory(machine, options = {}) {
     state.historyError[nodeKey] = err?.message || 'Could not load node history'
     return state.history[nodeKey] || []
   }
+}
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && state.identity) pollStates()
+  })
 }
 
 async function boot() {

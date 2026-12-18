@@ -106,7 +106,8 @@
     "pageSub": "Disk usage and resources across your nodes.",
     "summary": "{used} used of {total} across {nodes} node | {used} used of {total} across {nodes} nodes",
     "title": "Storage",
-    "viewAll": "View all storage"
+    "viewAll": "View all storage",
+    "loading": "Loading storage…"
   },
   "app": {
     "backToNodes": "Back to nodes",

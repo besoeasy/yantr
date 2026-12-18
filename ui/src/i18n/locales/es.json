@@ -106,7 +106,8 @@
     "pageSub": "Uso de disco y recursos de todos tus nodos.",
     "summary": "{used} usado de {total} en {nodes} nodo | {used} usado de {total} en {nodes} nodos",
     "title": "Almacenamiento",
-    "viewAll": "Ver todo el almacenamiento"
+    "viewAll": "Ver todo el almacenamiento",
+    "loading": "Cargando almacenamiento…"
   },
   "app": {
     "backToNodes": "Volver a nodos",
