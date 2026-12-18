@@ -91,11 +91,8 @@
     "viewAll": "すべての共有リンクを表示"
   },
   "allStacks": {
-    "empty": "デプロイ済みのスタックはありません",
     "emptyHint": "任意のノードでスタックをデプロイすると、ここに表示されます。",
-    "goNodes": "ノードへ移動",
     "openNode": "ノードを開く",
-    "pageSub": "すべてのノードにデプロイされたスタック。",
     "stackCount": "{count} スタック | {count} スタック",
     "summary": "{nodes} ノードの {stacks} スタック | {nodes} ノードの {stacks} スタック",
     "title": "デプロイ済みスタック",

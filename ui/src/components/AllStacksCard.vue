@@ -37,7 +37,7 @@ const totals = computed(() => {
 })
 
 const target = computed(() =>
-  props.machineId ? `/nodes/${props.machineId}/stacks` : '/stacks',
+  props.machineId ? `/nodes/${props.machineId}/stacks` : '/nodes',
 )
 
 const subtitle = computed(() => {

@@ -91,11 +91,8 @@
     "viewAll": "View all shared links"
   },
   "allStacks": {
-    "empty": "No deployed stacks",
     "emptyHint": "Deploy a stack on any node and it will appear here.",
-    "goNodes": "Go to nodes",
     "openNode": "Open node",
-    "pageSub": "Every deployed stack across your nodes.",
     "stackCount": "{count} stack | {count} stacks",
     "summary": "{stacks} stack across {nodes} node | {stacks} stacks across {nodes} nodes",
     "title": "Deployed stacks",

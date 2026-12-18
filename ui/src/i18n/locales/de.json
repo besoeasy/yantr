@@ -91,11 +91,8 @@
     "viewAll": "Alle geteilten Links anzeigen"
   },
   "allStacks": {
-    "empty": "Keine Stacks bereitgestellt",
     "emptyHint": "Stelle einen Stack auf einem beliebigen Knoten bereit, und er erscheint hier.",
-    "goNodes": "Zu den Knoten",
     "openNode": "Knoten öffnen",
-    "pageSub": "Alle bereitgestellten Stacks auf deinen Knoten.",
     "stackCount": "{count} Stack | {count} Stacks",
     "summary": "{stacks} Stack auf {nodes} Knoten | {stacks} Stacks auf {nodes} Knoten",
     "title": "Bereitgestellte Stacks",

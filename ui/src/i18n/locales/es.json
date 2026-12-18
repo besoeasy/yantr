@@ -91,11 +91,8 @@
     "viewAll": "Ver todos los enlaces compartidos"
   },
   "allStacks": {
-    "empty": "No hay pilas implementadas",
     "emptyHint": "Implementa una pila en cualquier nodo y aparecerá aquí.",
-    "goNodes": "Ir a nodos",
     "openNode": "Abrir nodo",
-    "pageSub": "Todas las pilas implementadas en tus nodos.",
     "stackCount": "{count} pila | {count} pilas",
     "summary": "{stacks} pila en {nodes} nodo | {stacks} pilas en {nodes} nodos",
     "title": "Pilas implementadas",

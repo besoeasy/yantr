@@ -15,7 +15,6 @@ const loadStackPage = () => import('./views/StackPage.vue')
 const loadStackFilesPage = () => import('./views/StackFilesPage.vue')
 const loadSettingsView = () => import('./views/SettingsView.vue')
 const loadAddNodePage = () => import('./views/AddNodePage.vue')
-const loadAllStacks = () => import('./views/AllStacks.vue')
 
 const router = createRouter({
   history: createWebHashHistory(),
@@ -104,12 +103,6 @@ const router = createRouter({
         const id = state.selectedId || state.machines[0]?.id
         return id ? `/nodes/${id}/sharing` : '/nodes'
       },
-    },
-    {
-      path: '/stacks',
-      name: 'stacks',
-      component: loadAllStacks,
-      meta: { title: 'Deployed stacks', nav: 'nodes' },
     },
     {
       path: '/stacks/:stackId',

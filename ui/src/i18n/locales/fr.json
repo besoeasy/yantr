@@ -91,11 +91,8 @@
     "viewAll": "Voir tous les liens partagés"
   },
   "allStacks": {
-    "empty": "Aucune pile déployée",
     "emptyHint": "Déployez une pile sur n'importe quel nœud et elle apparaîtra ici.",
-    "goNodes": "Aller aux nœuds",
     "openNode": "Ouvrir le nœud",
-    "pageSub": "Toutes les piles déployées sur vos nœuds.",
     "stackCount": "{count} pile | {count} piles",
     "summary": "{stacks} pile sur {nodes} nœud | {stacks} piles sur {nodes} nœuds",
     "title": "Piles déployées",
