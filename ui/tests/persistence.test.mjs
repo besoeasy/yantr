@@ -10,7 +10,6 @@ import {
   kvDelete,
   kvGet,
   kvSet,
-  migrateLegacyStorage,
   pruneExpiredKv,
   resetPanelMemoryStore,
 } from '../src/lib/idb.js'
@@ -69,44 +68,5 @@ test('localStorage allowlist keeps only identity and relay keys', () => {
     assert.deepEqual([...store.keys()].sort(), [...ALLOWED_LOCAL_STORAGE_KEYS, 'other-key'].sort())
   } finally {
     globalThis.localStorage = saved
-  }
-})
-
-test('legacy localStorage data migrates into IndexedDB before removal', async () => {
-  resetPanelMemoryStore()
-  const savedLocal = globalThis.localStorage
-  const savedSession = globalThis.sessionStorage
-  const local = new Map([
-    ['yantr-identity', '{"key":1}'],
-    ['yantr-relay', 'https://relay.example'],
-    ['yantr-machines', JSON.stringify([{ id: 'm1' }])],
-    ['yantr-theme', 'dark'],
-    ['yantr-access-email:m1', 'user@example.com'],
-  ])
-  const session = new Map([['yantr.env.m1.grafana', 'A=1']])
-  const makeStorage = (map) => ({
-    get length() {
-      return map.size
-    },
-    key: (i) => [...map.keys()][i] ?? null,
-    getItem: (key) => map.get(key) ?? null,
-    setItem: (key, value) => map.set(key, value),
-    removeItem: (key) => map.delete(key),
-    clear: () => map.clear(),
-  })
-  globalThis.localStorage = makeStorage(local)
-  globalThis.sessionStorage = makeStorage(session)
-  const now = 1_800_000_000_000
-  try {
-    await migrateLegacyStorage(now)
-    assert.deepEqual([...local.keys()].sort(), ['yantr-identity', 'yantr-relay'])
-    assert.equal(session.size, 0)
-    assert.deepEqual(await kvGet('yantr-machines', now), [{ id: 'm1' }])
-    assert.equal(await kvGet('yantr-theme', now), 'dark')
-    assert.equal(await kvGet('yantr-access-email:m1', now), 'user@example.com')
-    assert.equal(await kvGet('yantr.env.m1.grafana', now), 'A=1')
-  } finally {
-    globalThis.localStorage = savedLocal
-    globalThis.sessionStorage = savedSession
   }
 })

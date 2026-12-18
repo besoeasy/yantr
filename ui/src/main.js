@@ -6,7 +6,7 @@ import router from './router.js'
 import i18n, { initI18n } from './i18n/index.js'
 import { loadTemplates } from './lib/templates.js'
 import { purgeCachedAppState } from './lib/appReset.js'
-import { migrateLegacyStorage } from './lib/idb.js'
+import { enforceLocalStorageAllowlist } from './lib/idb.js'
 import { hydrateTheme } from './composables/useTheme.js'
 import { startDashboard } from './composables/useDashboard.js'
 
@@ -52,12 +52,9 @@ if (import.meta.env.PROD && typeof navigator !== 'undefined' && 'serviceWorker' 
 
 const app = createApp(App).use(i18n).use(router)
 // Templates, locale, theme and dashboard state load asynchronously before the
-// first render so components read hydrated state synchronously. Legacy
-// localStorage entries are migrated into IndexedDB first.
+// first render so components read hydrated state synchronously.
 async function boot() {
-  try {
-    await migrateLegacyStorage()
-  } catch {}
+  enforceLocalStorageAllowlist()
   await Promise.allSettled([loadTemplates(), initI18n(), hydrateTheme(), startDashboard()])
   app.mount('#app')
 }
