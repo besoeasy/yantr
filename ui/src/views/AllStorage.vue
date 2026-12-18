@@ -35,6 +35,13 @@ async function refresh() {
 
 <template>
   <div class="page mv allnodes-page">
+    <div class="allnodes-sticky-back">
+      <RouterLink to="/nodes" class="ghost small allnodes-back">
+        <ArrowLeft :size="12" />
+        {{ t('app.backToNodes') }}
+      </RouterLink>
+    </div>
+
     <div class="page-head">
       <div>
         <h2>{{ t('allStorage.title') }}</h2>
@@ -46,10 +53,6 @@ async function refresh() {
         </p>
       </div>
       <div class="head-actions">
-        <RouterLink to="/nodes" class="ghost small allnodes-back">
-          <ArrowLeft :size="12" />
-          {{ t('app.backToNodes') }}
-        </RouterLink>
         <button type="button" class="ghost small" :disabled="refreshing" @click="refresh">
           <RefreshCw :size="12" :class="{ spin: refreshing }" />
           {{ refreshing ? t('nodes.refreshing') : t('nodes.refresh') }}
