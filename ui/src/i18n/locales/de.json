@@ -75,6 +75,16 @@
     "title": "Alle Container",
     "viewAll": "Alle Container anzeigen"
   },
+  "allSharing": {
+    "empty": "Keine geteilten Links",
+    "emptyHint": "Teile einen Stack auf einem beliebigen Knoten, und sein öffentlicher Link erscheint hier.",
+    "goNodes": "Zu den Knoten",
+    "linkCount": "{count} Link | {count} Links",
+    "pageSub": "Alle öffentlichen Links, die von deinen Knoten geteilt werden.",
+    "summary": "{links} Link auf {nodes} Knoten | {links} Links auf {nodes} Knoten",
+    "title": "Geteilte Links",
+    "viewAll": "Alle geteilten Links anzeigen"
+  },
   "allStacks": {
     "empty": "Keine Stacks bereitgestellt",
     "emptyHint": "Stelle einen Stack auf einem beliebigen Knoten bereit, und er erscheint hier.",

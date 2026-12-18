@@ -218,6 +218,7 @@ function rememberSummary(machine, snapshot) {
     stacks: stacks.length,
     containers: containers.length,
     running: containers.filter((c) => c.state === 'running').length,
+    shared: stacks.filter((s) => s.proxy).length,
     at: Date.now(),
   }
 }

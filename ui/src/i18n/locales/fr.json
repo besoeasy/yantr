@@ -75,6 +75,16 @@
     "title": "Tous les conteneurs",
     "viewAll": "Voir tous les conteneurs"
   },
+  "allSharing": {
+    "empty": "Aucun lien partagé",
+    "emptyHint": "Partagez une pile sur n'importe quel nœud et son lien public apparaîtra ici.",
+    "goNodes": "Aller aux nœuds",
+    "linkCount": "{count} lien | {count} liens",
+    "pageSub": "Tous les liens publics partagés depuis vos nœuds.",
+    "summary": "{links} lien sur {nodes} nœud | {links} liens sur {nodes} nœuds",
+    "title": "Liens partagés",
+    "viewAll": "Voir tous les liens partagés"
+  },
   "allStacks": {
     "empty": "Aucune pile déployée",
     "emptyHint": "Déployez une pile sur n'importe quel nœud et elle apparaîtra ici.",

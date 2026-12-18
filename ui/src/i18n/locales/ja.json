@@ -75,6 +75,16 @@
     "title": "すべてのコンテナ",
     "viewAll": "すべてのコンテナを表示"
   },
+  "allSharing": {
+    "empty": "共有リンクはありません",
+    "emptyHint": "任意のノードでスタックを共有すると、公開リンクがここに表示されます。",
+    "goNodes": "ノードへ移動",
+    "linkCount": "{count} リンク | {count} リンク",
+    "pageSub": "すべてのノードから共有された公開リンク。",
+    "summary": "{nodes} ノードの {links} リンク | {nodes} ノードの {links} リンク",
+    "title": "共有リンク",
+    "viewAll": "すべての共有リンクを表示"
+  },
   "allStacks": {
     "empty": "デプロイ済みのスタックはありません",
     "emptyHint": "任意のノードでスタックをデプロイすると、ここに表示されます。",

@@ -75,6 +75,16 @@
     "title": "All containers",
     "viewAll": "View all containers"
   },
+  "allSharing": {
+    "empty": "No shared links",
+    "emptyHint": "Share a stack on any node and its public link will appear here.",
+    "goNodes": "Go to nodes",
+    "linkCount": "{count} link | {count} links",
+    "pageSub": "Every public link shared from your nodes.",
+    "summary": "{links} link across {nodes} node | {links} links across {nodes} nodes",
+    "title": "Shared links",
+    "viewAll": "View all shared links"
+  },
   "allStacks": {
     "empty": "No deployed stacks",
     "emptyHint": "Deploy a stack on any node and it will appear here.",

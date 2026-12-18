@@ -75,6 +75,16 @@
     "title": "Todos los contenedores",
     "viewAll": "Ver todos los contenedores"
   },
+  "allSharing": {
+    "empty": "No hay enlaces compartidos",
+    "emptyHint": "Comparte una pila en cualquier nodo y su enlace público aparecerá aquí.",
+    "goNodes": "Ir a nodos",
+    "linkCount": "{count} enlace | {count} enlaces",
+    "pageSub": "Todos los enlaces públicos compartidos desde tus nodos.",
+    "summary": "{links} enlace en {nodes} nodo | {links} enlaces en {nodes} nodos",
+    "title": "Enlaces compartidos",
+    "viewAll": "Ver todos los enlaces compartidos"
+  },
   "allStacks": {
     "empty": "No hay pilas implementadas",
     "emptyHint": "Implementa una pila en cualquier nodo y aparecerá aquí.",

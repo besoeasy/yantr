@@ -75,6 +75,16 @@
     "title": "所有容器",
     "viewAll": "查看所有容器"
   },
+  "allSharing": {
+    "empty": "暂无共享链接",
+    "emptyHint": "在任意节点分享堆栈后，其公开链接会显示在这里。",
+    "goNodes": "前往节点列表",
+    "linkCount": "{count} 个链接 | {count} 个链接",
+    "pageSub": "所有节点共享的全部公开链接。",
+    "summary": "{links} 个链接，分布于 {nodes} 个节点 | {links} 个链接，分布于 {nodes} 个节点",
+    "title": "共享链接",
+    "viewAll": "查看所有共享链接"
+  },
   "allStacks": {
     "empty": "暂无已部署的堆栈",
     "emptyHint": "在任意节点部署堆栈后，它会显示在这里。",
