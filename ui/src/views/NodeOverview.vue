@@ -1,9 +1,8 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Layers, Plus, Server, TriangleAlert } from '@lucide/vue'
-import { resolveStackPorts } from '../lib/stackPorts.js'
+import { Server, TriangleAlert } from '@lucide/vue'
 import { attentionItems, formatLoad, formatUptime } from '../lib/machineMetrics.js'
 import MachineVitals from '../components/MachineVitals.vue'
 import MachineChart from '../components/MachineChart.vue'
@@ -11,9 +10,7 @@ import MachineConsumers from '../components/MachineConsumers.vue'
 import MachineHostDetails from '../components/MachineHostDetails.vue'
 import MachineTelemetry from '../components/MachineTelemetry.vue'
 import MachineRelay from '../components/MachineRelay.vue'
-import MachineStackCard from '../components/MachineStackCard.vue'
 import MachineExpiring from '../components/MachineExpiring.vue'
-import { useMachineOps } from '../composables/useMachineOps.js'
 import { isOnline, state, loadHistory, loadNodeHistory } from '../composables/useDashboard.js'
 
 const route = useRoute()
@@ -135,16 +132,6 @@ const hostSummary = computed(() => {
   }
 })
 
-const { busy, stackAction } = useMachineOps(() => machine.value)
-
-const stackPortsById = computed(() => {
-  const out = {}
-  for (const stack of snapshot.value?.stacks || []) {
-    out[stack.id] = resolveStackPorts(snapshot.value, stack)
-  }
-  return out
-})
-
 let historyTimer = null
 
 function refreshHistory(force = false) {
@@ -176,46 +163,6 @@ onBeforeUnmount(stopHistoryLoop)
 
 <template>
   <div v-if="snapshot" class="node-tab">
-    <div class="mv-sec-head">
-      <div class="mv-title-row">
-        <h3 class="mv-eyebrow">{{ t('overview.stacks') }}</h3>
-        <span class="count">{{ snapshot.stacks?.length || 0 }}</span>
-        <span class="mv-card-sub mv-inline-sub">{{ t('overview.stacksHint') }}</span>
-      </div>
-      <RouterLink
-        v-if="snapshot.stacks?.length"
-        :to="`/nodes/${machine.id}/deploy`"
-        class="ghost small"
-      >
-        <Plus :size="12" />
-        {{ t('overview.newStack') }}
-      </RouterLink>
-    </div>
-
-    <div v-if="!snapshot.stacks?.length" class="mv-card mv-empty">
-      <div class="tile big"><Layers :size="20" /></div>
-      <div>
-        <strong>{{ t('overview.noStacks') }}</strong>
-        <p class="muted tiny">{{ t('overview.noStacksHint') }}</p>
-      </div>
-      <RouterLink :to="`/nodes/${machine.id}/deploy`" class="primary small">
-        <Plus :size="13" />
-        {{ t('overview.deployStack') }}
-      </RouterLink>
-    </div>
-    <div v-else class="mv-stack-grid">
-      <MachineStackCard
-        v-for="(stack, index) in snapshot.stacks"
-        :key="stack.id"
-        :stack="stack"
-        :ports="stackPortsById[stack.id] || []"
-        :busy="busy"
-        :index="index"
-        :now="state.now"
-        @stack-action="stackAction"
-      />
-    </div>
-
     <MachineVitals :snapshot="snapshot" :samples="historySamples" :now="state.now" />
 
     <section class="mv-metal" :aria-label="t('overview.hardwareSummary')">
