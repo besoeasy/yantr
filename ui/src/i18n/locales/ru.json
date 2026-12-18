@@ -101,7 +101,7 @@
   "allStorage": {
     "emptyHint": "Узлы покажут здесь диски, образы и тома после подключения.",
     "summary": "{used} из {total} занято на {nodes} узле | {used} из {total} занято на {nodes} узлах",
-    "title": "Хранилище"
+    "title": "Хранилище контейнеров"
   },
   "app": {
     "backToNodes": "Вернуться к узлам",
@@ -735,7 +735,7 @@
     "tabContainers": "Контейнеры",
     "tabOverview": "Обзор",
     "tabSharing": "Совместное использование",
-    "tabStorage": "Хранилище",
+    "tabStorage": "Хранилище контейнеров",
     "threads": "Темы {n}",
     "waitingFirstCheckin": "Ожидание первого заезда",
     "networkCard": "Сетевая идентификация",

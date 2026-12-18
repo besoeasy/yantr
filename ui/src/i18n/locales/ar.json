@@ -101,7 +101,7 @@
   "allStorage": {
     "emptyHint": "ستعرض العقد أقراصها وصورها ومجلداتها هنا بمجرد اتصالها.",
     "summary": "{used} مستخدم من {total} على {nodes} عقدة | {used} مستخدم من {total} على {nodes} عقد",
-    "title": "التخزين"
+    "title": "تخزين الحاويات"
   },
   "app": {
     "backToNodes": "العودة إلى العقد",
@@ -735,7 +735,7 @@
     "tabContainers": "حاويات",
     "tabOverview": "ملخص",
     "tabSharing": "مشاركة",
-    "tabStorage": "تخزين",
+    "tabStorage": "تخزين الحاويات",
     "threads": "المواضيع {n}",
     "waitingFirstCheckin": "في انتظار تسجيل الوصول الأول",
     "networkCard": "هوية الشبكة",

@@ -101,7 +101,7 @@
   "allStorage": {
     "emptyHint": "节点接入后会在这里显示磁盘、镜像和卷。",
     "summary": "{nodes} 个节点已用 {used} / {total} | {nodes} 个节点已用 {used} / {total}",
-    "title": "存储"
+    "title": "容器存储"
   },
   "app": {
     "backToNodes": "返回节点",
@@ -735,7 +735,7 @@
     "tabContainers": "集装箱",
     "tabOverview": "概述",
     "tabSharing": "分享",
-    "tabStorage": "存储",
+    "tabStorage": "容器存储",
     "threads": "{n} 线程",
     "waitingFirstCheckin": "等待第一次入住",
     "networkCard": "网络标识",

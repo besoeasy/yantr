@@ -101,7 +101,7 @@
   "allStorage": {
     "emptyHint": "Los nodos mostrarán aquí sus discos, imágenes y volúmenes cuando se conecten.",
     "summary": "{used} usado de {total} en {nodes} nodo | {used} usado de {total} en {nodes} nodos",
-    "title": "Almacenamiento"
+    "title": "Almacenamiento de contenedores"
   },
   "app": {
     "backToNodes": "Volver a nodos",
@@ -735,7 +735,7 @@
     "tabContainers": "Contenedores",
     "tabOverview": "Descripción general",
     "tabSharing": "Intercambio",
-    "tabStorage": "Almacenamiento",
+    "tabStorage": "Almacenamiento de contenedores",
     "threads": "Hilos {n}",
     "waitingFirstCheckin": "Esperando el primer check-in",
     "networkCard": "Identidad de red",

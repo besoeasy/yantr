@@ -101,7 +101,7 @@
   "allStorage": {
     "emptyHint": "Les nœuds afficheront ici leurs disques, images et volumes dès qu'ils se connecteront.",
     "summary": "{used} utilisé sur {total} sur {nodes} nœud | {used} utilisé sur {total} sur {nodes} nœuds",
-    "title": "Stockage"
+    "title": "Stockage des conteneurs"
   },
   "app": {
     "backToNodes": "Retour aux nœuds",
@@ -735,7 +735,7 @@
     "tabContainers": "Conteneurs",
     "tabOverview": "Aperçu",
     "tabSharing": "Partage",
-    "tabStorage": "Stockage",
+    "tabStorage": "Stockage des conteneurs",
     "threads": "Sujets {n}",
     "waitingFirstCheckin": "En attente du premier enregistrement",
     "networkCard": "Identité réseau",

@@ -101,7 +101,7 @@
   "allStorage": {
     "emptyHint": "ノードがチェックインすると、ディスク、イメージ、ボリュームがここに表示されます。",
     "summary": "{nodes} ノードで {used} / {total} 使用 | {nodes} ノードで {used} / {total} 使用",
-    "title": "ストレージ"
+    "title": "コンテナストレージ"
   },
   "app": {
     "backToNodes": "ノードに戻る",
@@ -735,7 +735,7 @@
     "tabContainers": "コンテナ",
     "tabOverview": "概要",
     "tabSharing": "共有",
-    "tabStorage": "ストレージ",
+    "tabStorage": "コンテナストレージ",
     "threads": "{n} スレッド",
     "waitingFirstCheckin": "最初のチェックインを待っています",
     "networkCard": "ネットワーク ID",

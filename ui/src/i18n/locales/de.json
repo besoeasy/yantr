@@ -101,7 +101,7 @@
   "allStorage": {
     "emptyHint": "Knoten zeigen hier ihre Festplatten, Images und Volumes, sobald sie sich melden.",
     "summary": "{used} von {total} belegt auf {nodes} Knoten | {used} von {total} belegt auf {nodes} Knoten",
-    "title": "Speicher"
+    "title": "Container-Speicher"
   },
   "app": {
     "backToNodes": "Zurück zu den Knoten",
@@ -735,7 +735,7 @@
     "tabContainers": "Container",
     "tabOverview": "Überblick",
     "tabSharing": "Teilen",
-    "tabStorage": "Speicher",
+    "tabStorage": "Container-Speicher",
     "threads": "{n}-Threads",
     "waitingFirstCheckin": "Warten auf den ersten Check-in",
     "networkCard": "Netzwerkidentität",

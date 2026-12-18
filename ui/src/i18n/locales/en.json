@@ -101,7 +101,7 @@
   "allStorage": {
     "emptyHint": "Nodes show their disks, images and volumes here once they check in.",
     "summary": "{used} used of {total} across {nodes} node | {used} used of {total} across {nodes} nodes",
-    "title": "Storage"
+    "title": "Container storage"
   },
   "app": {
     "backToNodes": "Back to nodes",
@@ -735,7 +735,7 @@
     "tabContainers": "Containers",
     "tabOverview": "Overview",
     "tabSharing": "Sharing",
-    "tabStorage": "Storage",
+    "tabStorage": "Container storage",
     "threads": "{n} threads",
     "waitingFirstCheckin": "Waiting for first check-in",
     "networkCard": "Network identity",
