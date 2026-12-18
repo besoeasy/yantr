@@ -90,7 +90,7 @@ export function buildCommands({ machines = [], theme = 'light', t } = {}) {
 }
 
 // Case-insensitive match on label, hint or group; label prefix matches rank
-// first so "con" prefers "Containers" over a hint that merely mentions it.
+// first so a machine name prefers its node page over a hint that mentions it.
 export function filterCommands(commands, query) {
   const needle = String(query ?? '').trim().toLowerCase()
   if (!needle) return commands
