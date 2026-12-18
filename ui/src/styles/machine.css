@@ -962,13 +962,19 @@ a.mv-port-chip:hover { transform: translateY(-1px); background: rgba(16, 185, 12
   margin: 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1px;
-  background: var(--border);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  overflow: hidden;
+  gap: 8px;
 }
-.mv-kv > div { background: var(--bg); padding: 10px 12px; min-width: 0; }
+.mv-kv > div {
+  background: var(--panel);
+  border-radius: var(--radius);
+  padding: 11px 13px;
+  min-width: 0;
+  transition: background 0.18s ease, transform 0.18s ease;
+}
+.mv-kv > div:hover {
+  background: var(--panel-2);
+  transform: translateY(-1px);
+}
 .mv-kv > div.wide { grid-column: 1 / -1; }
 .mv-kv dt, .mv-kv-label {
   font-size: max(10.5px, 0.53125rem);
