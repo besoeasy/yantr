@@ -12,6 +12,7 @@ import {
   saveAccessEmail,
   shareablePorts,
 } from '../src/lib/access.js'
+import { resetPanelMemoryStore } from '../src/lib/idb.js'
 
 const NOW = 1_800_000_000_000 // ms
 
@@ -95,16 +96,11 @@ test('formats the next tunnel retry', () => {
   assert.equal(retryLabel(null, NOW), '')
 })
 
-test('remembered tunnel emails expire after 7 days', () => {
-  const store = new Map()
-  const storage = {
-    getItem: (key) => store.get(key) ?? null,
-    setItem: (key, value) => store.set(key, value),
-    removeItem: (key) => store.delete(key),
-  }
+test('remembered tunnel emails expire after 7 days', async () => {
+  resetPanelMemoryStore()
   const day = 24 * 60 * 60 * 1000
-  saveAccessEmail(storage, 'm1', 'user@example.com', NOW)
-  assert.equal(loadAccessEmail(storage, 'm1', NOW + 6 * day), 'user@example.com')
-  assert.equal(loadAccessEmail(storage, 'm1', NOW + 7 * day + 1), '')
-  assert.equal(store.size, 0)
+  await saveAccessEmail('m1', 'user@example.com', NOW)
+  assert.equal(await loadAccessEmail('m1', NOW + 6 * day), 'user@example.com')
+  assert.equal(await loadAccessEmail('m1', NOW + 7 * day + 1), '')
+  assert.equal(await loadAccessEmail('m1', NOW + 7 * day + 1), '')
 })

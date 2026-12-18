@@ -19,8 +19,8 @@ import {
   filteredLogText,
   logDownloadName,
   logLineSegments,
-  readLogPrefs,
-  writeLogPrefs,
+  loadLogPrefs,
+  saveLogPrefs,
 } from '../lib/logs.js'
 const { t } = useI18n()
 
@@ -38,22 +38,18 @@ const props = defineProps({
 
 const emit = defineEmits(['refresh', 'toggle-live', 'toggle-timestamps'])
 
-function browserStorage() {
-  try {
-    return window.localStorage
-  } catch {
-    return null
-  }
-}
-
-const savedPrefs = readLogPrefs(browserStorage())
-
 const pre = ref(null)
 const atBottom = ref(true)
 const copied = ref(false)
 const query = ref('')
-const severity = ref(savedPrefs.severity)
-const wrap = ref(savedPrefs.wrap)
+const severity = ref('all')
+const wrap = ref(true)
+let prefsReady = false
+loadLogPrefs().then((prefs) => {
+  severity.value = prefs.severity
+  wrap.value = prefs.wrap
+  prefsReady = true
+})
 let copyTimer = null
 
 const filtered = computed(() => filterLogLines(props.text, query.value, severity.value))
@@ -70,7 +66,7 @@ const hasFilter = computed(
   () => filtered.value.query.length > 0 || filtered.value.severity !== 'all',
 )
 watch([wrap, severity], () => {
-  writeLogPrefs(browserStorage(), { wrap: wrap.value, severity: severity.value })
+  if (prefsReady) void saveLogPrefs({ wrap: wrap.value, severity: severity.value })
 })
 
 const emptyFilterMessage = computed(() => {

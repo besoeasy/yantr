@@ -1,6 +1,6 @@
 // Helpers for the live logs modal: safe download names, line filtering,
-// severity filtering and match highlighting. Kept pure so they are testable
-// under node --test.
+// severity filtering and match highlighting.
+import { kvGet, kvSet } from './idb.js'
 
 // Builds a safe download filename for container logs.
 export function logDownloadName(title) {
@@ -89,28 +89,19 @@ export function filteredLogText(text, query, severity = 'all') {
 const LOG_PREFS_KEY = 'yantr.logs.prefs'
 const LOG_SEVERITIES = ['all', 'error', 'warning']
 
-// Reads remembered wrap/severity preferences from a Web Storage-like object.
-export function readLogPrefs(storage) {
+export function sanitizeLogPrefs(value) {
   const defaults = { wrap: true, severity: 'all' }
-  try {
-    const raw = storage?.getItem?.(LOG_PREFS_KEY)
-    if (!raw) return defaults
-    const parsed = JSON.parse(raw)
-    return {
-      wrap: typeof parsed?.wrap === 'boolean' ? parsed.wrap : defaults.wrap,
-      severity: LOG_SEVERITIES.includes(parsed?.severity) ? parsed.severity : defaults.severity,
-    }
-  } catch {
-    return defaults
+  if (!value || typeof value !== 'object') return defaults
+  return {
+    wrap: typeof value.wrap === 'boolean' ? value.wrap : defaults.wrap,
+    severity: LOG_SEVERITIES.includes(value.severity) ? value.severity : defaults.severity,
   }
 }
 
-export function writeLogPrefs(storage, prefs) {
-  try {
-    const wrap = typeof prefs?.wrap === 'boolean' ? prefs.wrap : true
-    const severity = LOG_SEVERITIES.includes(prefs?.severity) ? prefs.severity : 'all'
-    storage?.setItem?.(LOG_PREFS_KEY, JSON.stringify({ wrap, severity }))
-  } catch {
-    // Storage can be unavailable (private mode, quota); preferences are optional.
-  }
+export async function loadLogPrefs(now = Date.now()) {
+  return sanitizeLogPrefs(await kvGet(LOG_PREFS_KEY, now))
+}
+
+export async function saveLogPrefs(prefs, now = Date.now()) {
+  await kvSet(LOG_PREFS_KEY, sanitizeLogPrefs(prefs), { now })
 }

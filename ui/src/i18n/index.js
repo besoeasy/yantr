@@ -4,10 +4,11 @@ import en from './locales/en.json'
 import {
   LOCALE_STORAGE_KEY,
   applyDocumentLocale,
-  initialLocale,
   localeMeta,
   normalizeLocale,
+  resolveLocale,
 } from './locales.js'
+import { kvGet, kvSet } from '../lib/idb.js'
 import { setI18nBridge } from './translate.js'
 
 // Only English ships in the main bundle; the other catalogs load on demand so
@@ -23,7 +24,6 @@ const LOADERS = {
 }
 
 const loaded = new Set(['en'])
-const bootLocale = initialLocale()
 
 const i18n = createI18n({
   legacy: false,
@@ -57,7 +57,13 @@ export async function loadLocaleMessages(code) {
 }
 
 export async function initI18n() {
-  const target = bootLocale
+  const stored = await kvGet(LOCALE_STORAGE_KEY)
+  const nav = typeof navigator !== 'undefined' ? navigator : {}
+  const target = resolveLocale({
+    stored: stored || '',
+    languages: Array.isArray(nav.languages) ? nav.languages : [],
+    language: nav.language || '',
+  })
   if (target !== 'en') await loadLocaleMessages(target)
   i18n.global.locale.value = target
   applyDocumentLocale(target)
@@ -74,9 +80,9 @@ export async function setLocale(code) {
   if (token !== switchToken) return
   i18n.global.locale.value = next
   try {
-    localStorage.setItem(LOCALE_STORAGE_KEY, next)
+    await kvSet(LOCALE_STORAGE_KEY, next)
   } catch {
-    // Private mode or disabled storage: the choice still applies for this page.
+    // Storage may be unavailable: the choice still applies for this page.
   }
 }
 

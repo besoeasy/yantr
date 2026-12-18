@@ -3,8 +3,9 @@
 // update; main.js then purges cached state and reloads.
 //
 // Only the shell and same-origin static assets are cached. Relay and API
-// responses are live node data and are never stored here — localStorage stays
-// the panel's durable state, and this worker never touches it.
+// responses are live node data and are never stored here — the panel's
+// durable state lives in localStorage (identity + relays) and IndexedDB, and
+// this worker never touches either.
 
 const BUILD_ID = '__BUILD_ID__'
 const CACHE_PREFIX = 'yantr-'

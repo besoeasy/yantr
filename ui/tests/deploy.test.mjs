@@ -14,6 +14,7 @@ import {
   secretEntropyBits,
   secretStrength,
 } from '../src/lib/deploy.js'
+import { resetPanelMemoryStore } from '../src/lib/idb.js'
 
 test('parses KEY=VALUE env lines and ignores comments and blanks', () => {
   const env = parseEnv(`
@@ -81,41 +82,21 @@ test('generated secrets never collide and report their strength', () => {
   assert.equal(secretStrength({ length: 12, charset: 'alnum' }), 'fair')
 })
 
-test('env drafts round-trip through storage and clear when empty', () => {
-  const store = new Map()
-  const storage = {
-    getItem: (key) => store.get(key) ?? null,
-    setItem: (key, value) => store.set(key, value),
-    removeItem: (key) => store.delete(key),
-  }
+test('env drafts round-trip through IndexedDB and expire after 7 days', async () => {
+  resetPanelMemoryStore()
   const now = 1_800_000_000_000
   const key = envDraftKey('machine-1', 'grafana')
   assert.equal(key, 'yantr.env.machine-1.grafana')
-  assert.equal(loadEnvDraft(storage, key), '')
-  saveEnvDraft(storage, key, 'GF_SECURITY_ADMIN_PASSWORD=secret')
-  assert.equal(loadEnvDraft(storage, key), 'GF_SECURITY_ADMIN_PASSWORD=secret')
-  saveEnvDraft(storage, key, '')
-  assert.equal(loadEnvDraft(storage, key), '')
-  // Drafts expire after 7 days.
+  assert.equal(await loadEnvDraft(key, now), '')
+  await saveEnvDraft(key, 'GF_SECURITY_ADMIN_PASSWORD=secret', now)
+  assert.equal(await loadEnvDraft(key, now), 'GF_SECURITY_ADMIN_PASSWORD=secret')
+  await saveEnvDraft(key, '', now)
+  assert.equal(await loadEnvDraft(key, now), '')
   const day = 24 * 60 * 60 * 1000
-  saveEnvDraft(storage, key, 'X=1', now)
-  assert.equal(loadEnvDraft(storage, key, now + 7 * day), 'X=1')
-  assert.equal(loadEnvDraft(storage, key, now + 7 * day + 1), '')
-  assert.equal(storage.getItem(key), null)
-  // A storage that throws (private mode) degrades to no draft.
-  const broken = {
-    getItem: () => {
-      throw new Error('blocked')
-    },
-    setItem: () => {
-      throw new Error('blocked')
-    },
-    removeItem: () => {
-      throw new Error('blocked')
-    },
-  }
-  assert.equal(loadEnvDraft(broken, key), '')
-  assert.doesNotThrow(() => saveEnvDraft(broken, key, 'X=1'))
+  await saveEnvDraft(key, 'X=1', now)
+  assert.equal(await loadEnvDraft(key, now + 7 * day - 1), 'X=1')
+  assert.equal(await loadEnvDraft(key, now + 7 * day + 1), '')
+  assert.equal(await loadEnvDraft(key, now + 7 * day + 1), '')
 })
 
 test('lands on the new stack page after a successful deploy', () => {

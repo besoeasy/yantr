@@ -7,10 +7,11 @@ import {
   isWarningLogLine,
   logDownloadName,
   logLineSegments,
-  readLogPrefs,
+  loadLogPrefs,
+  saveLogPrefs,
   splitLogLines,
-  writeLogPrefs,
 } from '../src/lib/logs.js'
+import { resetPanelMemoryStore } from '../src/lib/idb.js'
 
 test('logDownloadName sanitizes container names', () => {
   assert.equal(logDownloadName('yantr-web_1'), 'yantr-web_1.log')
@@ -88,19 +89,11 @@ test('filteredLogText returns only lines matching severity and query', () => {
   assert.equal(filteredLogText(text, 'missing'), '')
 })
 
-test('readLogPrefs and writeLogPrefs remember wrap and severity safely', () => {
-  const mem = new Map()
-  const storage = {
-    getItem: (k) => (mem.has(k) ? mem.get(k) : null),
-    setItem: (k, v) => mem.set(k, String(v)),
-  }
-  assert.deepEqual(readLogPrefs(storage), { wrap: true, severity: 'all' })
-  writeLogPrefs(storage, { wrap: false, severity: 'error' })
-  assert.deepEqual(readLogPrefs(storage), { wrap: false, severity: 'error' })
-  mem.set('yantr.logs.prefs', '{bad json')
-  assert.deepEqual(readLogPrefs(storage), { wrap: true, severity: 'all' })
-  mem.set('yantr.logs.prefs', JSON.stringify({ wrap: 'no', severity: 'bogus' }))
-  assert.deepEqual(readLogPrefs(storage), { wrap: true, severity: 'all' })
-  assert.doesNotThrow(() => writeLogPrefs(null, { wrap: false, severity: 'warning' }))
-  assert.deepEqual(readLogPrefs(null), { wrap: true, severity: 'all' })
+test('loadLogPrefs and saveLogPrefs remember wrap and severity safely', async () => {
+  resetPanelMemoryStore()
+  assert.deepEqual(await loadLogPrefs(), { wrap: true, severity: 'all' })
+  await saveLogPrefs({ wrap: false, severity: 'error' })
+  assert.deepEqual(await loadLogPrefs(), { wrap: false, severity: 'error' })
+  await saveLogPrefs({ wrap: 'no', severity: 'bogus' })
+  assert.deepEqual(await loadLogPrefs(), { wrap: true, severity: 'all' })
 })

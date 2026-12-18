@@ -76,7 +76,7 @@ test('purgeCachedAppState clears session, yantr caches and yantr databases but k
   }
   globalThis.indexedDB = {
     async databases() {
-      return [{ name: 'yantr-cache' }, { name: 'other-db' }]
+      return [{ name: 'yantr-cache' }, { name: 'yantr-panel' }, { name: 'other-db' }]
     },
     deleteDatabase(name) {
       deletedDbs.push(name)

@@ -39,21 +39,6 @@ export function resolveLocale({ stored = '', languages = [], language = '' } = {
   return DEFAULT_LOCALE
 }
 
-export function initialLocale() {
-  let stored = ''
-  try {
-    stored = localStorage.getItem(LOCALE_STORAGE_KEY) || ''
-  } catch {
-    stored = ''
-  }
-  const nav = typeof navigator !== 'undefined' ? navigator : {}
-  return resolveLocale({
-    stored,
-    languages: Array.isArray(nav.languages) ? nav.languages : [],
-    language: nav.language || '',
-  })
-}
-
 export function localeMeta(code) {
   return SUPPORTED_LOCALES.find((locale) => locale.code === normalizeLocale(code)) || SUPPORTED_LOCALES[0]
 }

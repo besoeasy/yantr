@@ -1,5 +1,6 @@
 import { stackPath } from './stacks.js'
-import { readTimedValue, writeTimedValue } from './persistence.js'
+import { kvDelete, kvGet, kvSet } from './idb.js'
+import { MAX_PERSISTED_AGE_MS } from './persistence.js'
 
 // Helpers shared by the step-based deploy flow.
 
@@ -109,12 +110,14 @@ export function envDraftKey(machineId, slug) {
   return `yantr.env.${machineId || 'local'}.${slug || 'blank'}`
 }
 
-export function loadEnvDraft(storage, key, now = Date.now()) {
-  return readTimedValue(storage, key, now)
+export async function loadEnvDraft(key, now = Date.now()) {
+  return (await kvGet(key, now)) || ''
 }
 
-export function saveEnvDraft(storage, key, text, now = Date.now()) {
-  writeTimedValue(storage, key, String(text ?? '').trim() ? String(text) : '', now)
+export async function saveEnvDraft(key, text, now = Date.now()) {
+  const value = String(text ?? '')
+  if (value.trim()) await kvSet(key, value, { now, ttlMs: MAX_PERSISTED_AGE_MS })
+  else await kvDelete(key)
 }
 
 const ENV_KEY_RE = /^[A-Za-z_][A-Za-z0-9_]*$/

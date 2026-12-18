@@ -2,7 +2,8 @@
 // The agent enforces a hard maximum TTL; the panel mirrors that cap here.
 import { translate } from '../i18n/translate.js'
 import { compactUnit } from './time.js'
-import { readTimedValue, writeTimedValue } from './persistence.js'
+import { kvDelete, kvGet, kvSet } from './idb.js'
+import { MAX_PERSISTED_AGE_MS } from './persistence.js'
 
 export const MAX_TTL_HOURS = 6
 export const TTL_OPTIONS = [1, 3, 6]
@@ -15,12 +16,15 @@ export function emailStorageKey(machineId) {
   return `yantr-access-email:${machineId}`
 }
 
-export function loadAccessEmail(storage, machineId, now = Date.now()) {
-  return readTimedValue(storage, emailStorageKey(machineId), now)
+export async function loadAccessEmail(machineId, now = Date.now()) {
+  return (await kvGet(emailStorageKey(machineId), now)) || ''
 }
 
-export function saveAccessEmail(storage, machineId, email, now = Date.now()) {
-  writeTimedValue(storage, emailStorageKey(machineId), String(email || '').trim(), now)
+export async function saveAccessEmail(machineId, email, now = Date.now()) {
+  const key = emailStorageKey(machineId)
+  const value = String(email || '').trim()
+  if (value) await kvSet(key, value, { now, ttlMs: MAX_PERSISTED_AGE_MS })
+  else await kvDelete(key)
 }
 
 // The stored status can lag behind the clock (the agent stops the tunnel at

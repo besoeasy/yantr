@@ -6,12 +6,15 @@ import router from './router.js'
 import i18n, { initI18n } from './i18n/index.js'
 import { loadTemplates } from './lib/templates.js'
 import { purgeCachedAppState } from './lib/appReset.js'
+import { migrateLegacyStorage } from './lib/idb.js'
+import { hydrateTheme } from './composables/useTheme.js'
+import { startDashboard } from './composables/useDashboard.js'
 
 let pwaUpdateInFlight = false
 
 // A new worker has taken control: drop every disposable cache, then reload so
 // the panel boots the new build from a clean slate. localStorage (identity,
-// nodes, relays, theme, locale) survives on purpose.
+// relays) and the panel IndexedDB (nodes, theme, locale) survive on purpose.
 async function handleServiceWorkerUpdate() {
   if (pwaUpdateInFlight) return
   pwaUpdateInFlight = true
@@ -48,6 +51,14 @@ if (import.meta.env.PROD && typeof navigator !== 'undefined' && 'serviceWorker' 
 }
 
 const app = createApp(App).use(i18n).use(router)
-// Templates and the saved/browser locale are runtime assets; load both before
-// the first render so the initial page reads them synchronously.
-Promise.allSettled([loadTemplates(), initI18n()]).finally(() => app.mount('#app'))
+// Templates, locale, theme and dashboard state load asynchronously before the
+// first render so components read hydrated state synchronously. Legacy
+// localStorage entries are migrated into IndexedDB first.
+async function boot() {
+  try {
+    await migrateLegacyStorage()
+  } catch {}
+  await Promise.allSettled([loadTemplates(), initI18n(), hydrateTheme(), startDashboard()])
+  app.mount('#app')
+}
+void boot()

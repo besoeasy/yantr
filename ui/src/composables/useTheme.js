@@ -1,14 +1,9 @@
 import { ref, watch } from 'vue'
+import { kvGet, kvSet } from '../lib/idb.js'
 
 const THEME_KEY = 'yantr-theme'
 
-function initialTheme() {
-  const stored = localStorage.getItem(THEME_KEY)
-  if (stored === 'dark' || stored === 'light') return stored
-  return 'light'
-}
-
-export const theme = ref(initialTheme())
+export const theme = ref('light')
 
 function apply(next) {
   const root = document.documentElement
@@ -18,9 +13,15 @@ function apply(next) {
 
 apply(theme.value)
 
+export async function hydrateTheme() {
+  const stored = await kvGet(THEME_KEY)
+  if (stored === 'dark' || stored === 'light') theme.value = stored
+  apply(theme.value)
+}
+
 watch(theme, (next) => {
-  localStorage.setItem(THEME_KEY, next)
   apply(next)
+  void kvSet(THEME_KEY, next)
 })
 
 export function setTheme(next) {

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import {
   Check,
@@ -52,19 +52,28 @@ const copiedUrl = ref('')
 const openLogs = ref({})
 let copyTimer = null
 
+let suppressEmailSave = false
+
 watch(
   () => machine.value?.id,
-  (id) => {
-    if (id) {
-      state.selectedId = id
-      email.value = loadAccessEmail(localStorage, id)
+  async (id) => {
+    if (!id) {
+      email.value = ''
+      return
     }
+    state.selectedId = id
+    const saved = await loadAccessEmail(id)
+    if (machine.value?.id !== id) return
+    suppressEmailSave = true
+    email.value = saved
+    await nextTick()
+    suppressEmailSave = false
   },
   { immediate: true },
 )
 
 watch(email, (value) => {
-  if (machine.value) saveAccessEmail(localStorage, machine.value.id, value)
+  if (!suppressEmailSave && machine.value) void saveAccessEmail(machine.value.id, value)
 })
 
 const { busy, error, notice, resetTransient, act } = useMachineOps(() => machine.value)

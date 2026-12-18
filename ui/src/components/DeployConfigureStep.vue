@@ -1,6 +1,6 @@
 <script setup>
 import { useI18n } from 'vue-i18n'
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import {
   AlertCircle,
@@ -48,8 +48,18 @@ const composeText = ref(template.value?.content || '')
 // A draft keeps the generated secrets stable across navigation; rotating them
 // just because the user went back to the catalog and returned would be a trap.
 const draftKey = envDraftKey(props.machine.id, props.slug)
-const draftStorage = typeof sessionStorage === 'undefined' ? null : sessionStorage
-const envText = ref(loadEnvDraft(draftStorage, draftKey))
+const envText = ref('')
+let draftReady = false
+let suppressDraftSave = false
+loadEnvDraft(draftKey).then(async (text) => {
+  suppressDraftSave = true
+  if (text) envText.value = text
+  else if (hasEnvGenerators.value) regenerateEnv()
+  await nextTick()
+  suppressDraftSave = false
+  draftReady = true
+  if (!text && envText.value) void saveEnvDraft(draftKey, envText.value)
+})
 const deploying = ref(false)
 const error = ref('')
 const showLog = ref(false)
@@ -70,7 +80,9 @@ const envLint = computed(() =>
   lintEnvText(envText.value, { generators: envGenerators.value }),
 )
 
-watch(envText, (text) => saveEnvDraft(draftStorage, draftKey, text))
+watch(envText, (text) => {
+  if (draftReady && !suppressDraftSave) void saveEnvDraft(draftKey, text)
+})
 
 async function validateOnNode(compose) {
   const res = await runCommand(props.machine, 'stack.validate', { compose }, { timeoutMs: 20000 })
@@ -91,8 +103,6 @@ function regenerateSecret(name) {
   if (!rule) return
   envText.value = mergeEnvText(envText.value, { [name]: generateSecret(rule) })
 }
-
-if (!envText.value && hasEnvGenerators.value) regenerateEnv()
 
 function resetTemplate() {
   if (template.value) composeText.value = template.value.content
@@ -141,7 +151,7 @@ async function deployStack() {
     } catch {
       // The deploy succeeded; a later state poll can fill in the snapshot.
     }
-    saveEnvDraft(draftStorage, draftKey, '')
+    void saveEnvDraft(draftKey, '')
     await router.push(deployDestination(props.machine.id, info))
   } catch (err) {
     error.value = err?.message || String(err)

@@ -46,7 +46,7 @@ import {
   pruneIgnoredEntries,
 } from '../lib/machineRetention.js'
 import { emailStorageKey } from '../lib/access.js'
-import { pruneTimedStorage } from '../lib/persistence.js'
+import { kvDelete, kvGet, kvSet, pruneExpiredKv } from '../lib/idb.js'
 
 const MACHINES_KEY = 'yantr-machines'
 const SELECTED_KEY = 'yantr-selected-machine'
@@ -65,62 +65,30 @@ const HISTORY_SEEN_LIMIT = 12000
 // clock on every poll re-rendered every page every two seconds.
 const CLOCK_TICK_MS = 10_000
 
-function loadMachines() {
-  try {
-    const raw = localStorage.getItem(MACHINES_KEY)
-    const parsed = raw ? JSON.parse(raw) : []
-    if (!Array.isArray(parsed)) return []
-    const now = Date.now()
-    const kept = parsed.filter((machine) => !isExpiredAt(machine, now))
-    if (kept.length !== parsed.length) {
-      localStorage.setItem(MACHINES_KEY, JSON.stringify(kept))
-    }
-    return kept
-  } catch {
-    return []
-  }
+function normalizeMachines(raw, now = Date.now()) {
+  if (!Array.isArray(raw)) return []
+  return raw.filter((machine) => machine && typeof machine === 'object' && !isExpiredAt(machine, now))
 }
 
 function loadRelay() {
   return effectiveRelay(localStorage.getItem(RELAY_KEY))
 }
 
-function loadRelayRev() {
-  const raw = localStorage.getItem(RELAY_REV_KEY)
-  const rev = relayRevisionFromStorage(raw, Date.now())
-  if (raw !== String(rev)) localStorage.setItem(RELAY_REV_KEY, String(rev))
-  return rev
-}
-
-function loadDiscovery() {
-  return decodeDiscovery(localStorage.getItem(DISCOVERY_KEY))
-}
-
-function loadIgnored() {
-  try {
-    const parsed = JSON.parse(localStorage.getItem(IGNORED_KEY) || '[]')
-    if (!Array.isArray(parsed)) return []
-    // Hidden nodes remember who they were, so Settings can name them instead of
-    // showing a bare key. Entries expire after the same 7-day cap as nodes.
-    const now = Date.now()
-    const kept = pruneIgnoredEntries(
-      parsed
-        .filter((entry) => /^[0-9a-f]{64}$/.test(entry?.key || ''))
-        .map((entry) => ({
-          key: entry.key,
-          name: entry.name || '',
-          lastSeen: entry.lastSeen || 0,
-          removedAt: entry.removedAt || 0,
-        })),
-      now,
-    )
-    if (kept.length !== parsed.length) {
-      localStorage.setItem(IGNORED_KEY, JSON.stringify(kept))
-    }
-    return kept
-  } catch {
-    return []
-  }
+function normalizeIgnored(raw, now = Date.now()) {
+  if (!Array.isArray(raw)) return []
+  // Hidden nodes remember who they were, so Settings can name them instead of
+  // showing a bare key. Entries expire after the same 7-day cap as nodes.
+  return pruneIgnoredEntries(
+    raw
+      .filter((entry) => /^[0-9a-f]{64}$/.test(entry?.key || ''))
+      .map((entry) => ({
+        key: entry.key,
+        name: entry.name || '',
+        lastSeen: entry.lastSeen || 0,
+        removedAt: entry.removedAt || 0,
+      })),
+    now,
+  )
 }
 
 function newId() {
@@ -130,11 +98,11 @@ function newId() {
 export const state = reactive({
   identity: loadIdentity(),
   identityError: '',
-  machines: loadMachines(),
-  selectedId: localStorage.getItem(SELECTED_KEY) || '',
+  machines: [],
+  selectedId: '',
   relay: loadRelay(),
-  relayRev: loadRelayRev(),
-  discoveryRelays: loadDiscovery(),
+  relayRev: relayRevisionFromStorage('', Date.now()),
+  discoveryRelays: [],
   relayError: '',
   relayConnected: false,
   relaySyncing: false,
@@ -145,25 +113,52 @@ export const state = reactive({
   historyAt: {},
   historyLoading: {},
   historyError: {},
-  ignored: loadIgnored(),
+  ignored: [],
   now: Date.now(),
 })
 
+// Load everything except the bootstrap localStorage values from IndexedDB.
+// main.js awaits this before mounting so components see the saved state.
+export async function hydrateState(now = Date.now()) {
+  await pruneExpiredKv(now)
+  const [machinesRaw, selectedRaw, revRaw, discoveryRaw, ignoredRaw] = await Promise.all([
+    kvGet(MACHINES_KEY, now),
+    kvGet(SELECTED_KEY, now),
+    kvGet(RELAY_REV_KEY, now),
+    kvGet(DISCOVERY_KEY, now),
+    kvGet(IGNORED_KEY, now),
+  ])
+  const machines = normalizeMachines(machinesRaw, now)
+  state.machines = machines
+  state.selectedId =
+    typeof selectedRaw === 'string' && machines.some((machine) => machine.id === selectedRaw)
+      ? selectedRaw
+      : machines[0]?.id || ''
+  state.relayRev = relayRevisionFromStorage(revRaw, now)
+  state.discoveryRelays = decodeDiscovery(
+    typeof discoveryRaw === 'string'
+      ? discoveryRaw
+      : JSON.stringify(Array.isArray(discoveryRaw) ? discoveryRaw : []),
+  )
+  state.ignored = normalizeIgnored(ignoredRaw, now)
+  state.now = now
+}
+
 watch(
   () => state.ignored,
-  (ignored) => localStorage.setItem(IGNORED_KEY, JSON.stringify(ignored)),
+  (ignored) => void kvSet(IGNORED_KEY, ignored),
   { deep: true },
 )
 
 watch(
   () => state.machines,
-  (machines) => localStorage.setItem(MACHINES_KEY, JSON.stringify(machines)),
+  (machines) => void kvSet(MACHINES_KEY, machines),
   { deep: true },
 )
 
 watch(
   () => state.selectedId,
-  (id) => (id ? localStorage.setItem(SELECTED_KEY, id) : localStorage.removeItem(SELECTED_KEY)),
+  (id) => void (id ? kvSet(SELECTED_KEY, id) : kvDelete(SELECTED_KEY)),
 )
 
 watch(
@@ -174,7 +169,7 @@ watch(
     const previousList = normalizeRelayList(previous || '')
     if (!sameRelayList(previousList, nextList)) {
       state.relayRev = nextRelayRevision(state.relayRev)
-      localStorage.setItem(RELAY_REV_KEY, String(state.relayRev))
+      void kvSet(RELAY_REV_KEY, String(state.relayRev))
       if (previousList.length) {
         state.discoveryRelays = retainDiscovery(
           state.discoveryRelays,
@@ -192,7 +187,7 @@ watch(
 
 watch(
   () => state.discoveryRelays,
-  (list) => localStorage.setItem(DISCOVERY_KEY, JSON.stringify(list)),
+  (list) => void kvSet(DISCOVERY_KEY, JSON.stringify(list)),
   { deep: true },
 )
 
@@ -270,9 +265,7 @@ export function pruneExpiredBrowserState(now = Date.now()) {
       delete state.historyAt[machine.publicKey]
       delete state.historyLoading[machine.publicKey]
       delete state.historyError[machine.publicKey]
-      try {
-        localStorage.removeItem(emailStorageKey(machine.id))
-      } catch {}
+      void kvDelete(emailStorageKey(machine.id))
     }
     state.machines = state.machines.filter((machine) => !expiredKeys.has(machine.publicKey))
     if (expiredIds.has(state.selectedId)) {
@@ -283,7 +276,7 @@ export function pruneExpiredBrowserState(now = Date.now()) {
   if (nextIgnored.length !== state.ignored.length) {
     state.ignored = nextIgnored
   }
-  pruneTimedStorage(localStorage, 'yantr-access-email:', now)
+  void pruneExpiredKv(now)
 }
 
 export async function createIdentity() {
@@ -365,9 +358,7 @@ export function removeMachine(id) {
         removedAt: Date.now(),
       })
     }
-    try {
-      localStorage.removeItem(emailStorageKey(target.id))
-    } catch {}
+    void kvDelete(emailStorageKey(target.id))
   }
   state.machines = state.machines.filter((m) => m.id !== id)
   if (state.selectedId === id) {
@@ -709,11 +700,11 @@ export async function pollStates() {
 
 // ─── Commands ───────────────────────────────────────────────────────────────
 
-function nextSeq(admin) {
+async function nextSeq(admin) {
   const key = `yantr-cmd-seq:${admin}`
-  const stored = Number(localStorage.getItem(key) || 0)
+  const stored = Number((await kvGet(key)) || 0)
   const seq = Math.max(stored + 1, Date.now() * 1000)
-  localStorage.setItem(key, String(seq))
+  await kvSet(key, String(seq))
   return seq
 }
 
@@ -769,7 +760,7 @@ export async function sendCommand(machine, cmd, args = undefined, options = {}) 
   const cmdId = `cmd-${crypto.randomUUID()}`
   const now = Math.floor(Date.now() / 1000)
   const payloadCmd = {
-    seq: nextSeq(admin),
+    seq: await nextSeq(admin),
     id: cmdId,
     cmd,
     ts: now,
@@ -917,8 +908,9 @@ if (typeof document !== 'undefined') {
   })
 }
 
-async function boot() {
-  pruneExpiredBrowserState()
+export async function startDashboard() {
+  await hydrateState()
+  pruneExpiredBrowserState(state.now)
   if (state.identity) {
     try {
       deriveSeed(state.identity)
@@ -928,7 +920,5 @@ async function boot() {
     restartRelay()
   }
 }
-
-boot()
 
 export { fingerprint }

@@ -33,25 +33,30 @@ function deleteDatabase(name) {
   })
 }
 
+import { PANEL_DB_NAME } from './idb.js'
+
 async function listDatabases() {
   try {
     const databases = (await indexedDB.databases?.()) || []
-    return databases.map((entry) => entry?.name).filter(isYantrDatabaseName)
+    return databases
+      .map((entry) => entry?.name)
+      .filter((name) => isYantrDatabaseName(name) && name !== PANEL_DB_NAME)
   } catch {
-    // Firefox throws here. No panel database exists today, so there is
-    // nothing to miss; future databases would need a registry fallback.
+    // Firefox throws here. Only the panel database exists today, and it is
+    // deliberately preserved, so there is nothing disposable to miss.
     return []
   }
 }
 
 /**
  * Clear everything disposable before loading a new build: sessionStorage,
- * every `yantr-*` Cache Storage entry and every `yantr*` IndexedDB database.
+ * every `yantr-*` Cache Storage entry and every disposable `yantr*` IndexedDB
+ * database (the panel's own `yantr-panel` database is kept).
  *
- * localStorage is deliberately untouched. It holds the panel's durable state
- * (identity keypair, node list, relay list and revision, hidden nodes, theme,
- * locale), and a service-worker update must never sign the user out or forget
- * their nodes. The caller reloads afterwards.
+ * localStorage is deliberately untouched. It holds only the panel identity
+ * keypair and the configured relay list, and a service-worker update must
+ * never sign the user out or forget their relays. The caller reloads
+ * afterwards.
  */
 export async function purgeCachedAppState() {
   try {
