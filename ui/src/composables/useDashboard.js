@@ -86,9 +86,8 @@ function loadIgnored() {
     const parsed = JSON.parse(localStorage.getItem(IGNORED_KEY) || '[]')
     if (!Array.isArray(parsed)) return []
     // Hidden nodes remember who they were, so Settings can name them instead of
-    // showing a bare key. Old entries were plain keys.
+    // showing a bare key.
     return parsed
-      .map((entry) => (typeof entry === 'string' ? { key: entry } : entry))
       .filter((entry) => /^[0-9a-f]{64}$/.test(entry?.key || ''))
       .map((entry) => ({
         key: entry.key,

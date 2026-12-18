@@ -5,7 +5,7 @@ export async function copyText(text) {
       await navigator.clipboard.writeText(text)
       return true
     } catch {
-      // Fall through to the legacy path (permissions, unfocused document, etc.).
+      // Fall through to the fallback path (permissions, unfocused document, etc.).
     }
   }
   const area = document.createElement('textarea')

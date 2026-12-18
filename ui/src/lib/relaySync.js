@@ -68,9 +68,9 @@ function pruneDiscoveryEntries(discovery, current, now, max, ttlMs) {
   const currentSet = new Set(current)
   const byUrl = new Map()
   for (const entry of Array.isArray(discovery) ? discovery : []) {
-    const url = normalizeRelayUrl(entry?.url ?? entry)
+    const url = normalizeRelayUrl(entry?.url)
     if (!url || currentSet.has(url) || byUrl.has(url)) continue
-    const addedAt = Number(entry?.addedAt) || now
+    const addedAt = Number(entry.addedAt) || now
     if (now - addedAt > ttlMs) continue
     byUrl.set(url, { url, addedAt })
   }
@@ -144,7 +144,7 @@ export function decodeDiscovery(raw) {
 }
 
 export function discoveryUrls(discovery) {
-  return normalizeRelayList((discovery || []).map((entry) => entry?.url ?? entry))
+  return normalizeRelayList((discovery || []).map((entry) => entry?.url))
 }
 
 // Relays the panel polls for discovery: current config first, then bounded
@@ -236,7 +236,7 @@ export function relayTransitionSummary(
   const machineList = Array.isArray(machines) ? machines : []
   const entries = []
   for (const raw of Array.isArray(discovery) ? discovery : []) {
-    const url = normalizeRelayUrl(raw?.url ?? raw)
+    const url = normalizeRelayUrl(raw?.url)
     if (!url || current.includes(url)) continue
     const addedAt = Number(raw?.addedAt) || now
     const expiresAt = addedAt + ttlMs

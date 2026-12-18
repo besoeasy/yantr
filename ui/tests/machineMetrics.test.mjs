@@ -77,7 +77,7 @@ test('formats byte, rate, percent and uptime values', () => {
   assert.equal(formatMetricValue('swap', 2048), '2.0 KB/s')
 })
 
-test('compactSample handles legacy and current host shapes', () => {
+test('compactSample handles snapshot and compact history shapes', () => {
   const full = compactSample(snapshotAt(now), { t: now })
   assert.equal(full.t, now)
   assert.equal(full.cpu, 12.5)
@@ -88,9 +88,9 @@ test('compactSample handles legacy and current host shapes', () => {
   assert.equal(full.stacks[0].name, 'App')
   assert.equal(full.containers[0].name, 'web')
 
-  const legacyCompact = { t: 100_000, memTotalKb: 100, memAvailKb: 25, diskTotal: 200, diskUsed: 50 }
-  assert.equal(memoryPercent(legacyCompact), 75)
-  assert.equal(diskPercent(legacyCompact), 25)
+  const compact = { t: 100_000, memTotalKb: 100, memAvailKb: 25, diskTotal: 200, diskUsed: 50 }
+  assert.equal(memoryPercent(compact), 75)
+  assert.equal(diskPercent(compact), 25)
   assert.equal(compactSample(null), null)
 })
 
