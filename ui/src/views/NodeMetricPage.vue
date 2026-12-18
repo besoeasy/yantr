@@ -26,7 +26,6 @@ import MachineThermalCard from '../components/MachineThermalCard.vue'
 import MachineVmCard from '../components/MachineVmCard.vue'
 import MetricCard from '../components/MetricCard.vue'
 import MetricFactsCard from '../components/MetricFactsCard.vue'
-import NodeMetricsNav from '../components/NodeMetricsNav.vue'
 import { isOnline, state, loadHistory, loadNodeHistory } from '../composables/useDashboard.js'
 import { metricFacts } from '../lib/metricFacts.js'
 
@@ -211,8 +210,6 @@ onMounted(loadMetricsHistory)
         {{ online ? t('nodePage.online') : t('nodePage.offline') }}
       </span>
     </header>
-
-    <NodeMetricsNav :machine-id="machine.id" />
 
     <MetricFactsCard v-if="facts.length" :title="t('metrics.live')" :items="facts" />
 
