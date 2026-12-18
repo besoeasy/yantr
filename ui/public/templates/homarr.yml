@@ -1,0 +1,25 @@
+x-yantr:
+  name: Homarr
+  description: Customizable dashboard for self-hosted services with drag-and-drop widgets and integrations.
+  website: https://github.com/homarr-labs/homarr
+  notes:
+    - Docker integration available for showing container status
+    - Easy drag-and-drop layout customization through the UI
+    - Encryption key required for widget functionality - set HOMARR_ENCRYPTION_KEY env variable
+  ports:
+    - {port: 7575, protocol: HTTP, show: true, label: Web UI, service: homarr}
+
+services:
+  homarr:
+    image: ghcr.io/homarr-labs/homarr:latest
+    restart: unless-stopped
+    volumes:
+      - "${HOST_PODMAN_SOCKET}:/var/run/docker.sock"
+      - homarr_data:/appdata
+    environment:
+      SECRET_ENCRYPTION_KEY: ${HOMARR_ENCRYPTION_KEY:-2dff4b06831e4608cc93dfee6fbe55b29ff0ee189cafd23ccc128698dae55884}
+    ports:
+      - "7575"
+
+volumes:
+  homarr_data: null

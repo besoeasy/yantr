@@ -1,0 +1,28 @@
+x-yantr:
+  name: Prometheus
+  description: Open-source systems monitoring and alerting toolkit with a dimensional data model.
+  website: https://prometheus.io
+  notes:
+    - Pair with Grafana for visualization and dashboarding.
+    - Scrape targets by adding them to prometheus.yml in the volume.
+    - Includes built-in service discovery for Docker and Kubernetes.
+  ports:
+    - {port: 9090, protocol: HTTP, show: true, label: Web UI, service: prometheus}
+
+services:
+  prometheus:
+    image: docker.io/prom/prometheus:latest
+    ports:
+      - "9090"
+    volumes:
+      - prometheus_data:/prometheus
+      - prometheus_config:/etc/prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.retention.time=30d"
+      - "--web.enable-lifecycle"
+    restart: unless-stopped
+
+volumes:
+  prometheus_data: null
+  prometheus_config: null

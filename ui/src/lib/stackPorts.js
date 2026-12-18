@@ -1,0 +1,164 @@
+// Resolve the ports a stack exposes to the panel and node page.
+// x-yantr.ports describes container ports; the actual public host port comes
+// from Podman's container port mappings (compose may assign an ephemeral one).
+
+export function normalizeScheme(protocol) {
+  const cleaned = String(protocol ?? '')
+    .replace('://', '')
+    .replace(':', '')
+    .trim()
+    .toLowerCase()
+  return cleaned === 'https' ? 'https' : 'http'
+}
+
+export function isNavigableProtocol(protocol) {
+  const cleaned = String(protocol ?? '')
+    .replace('://', '')
+    .replace(':', '')
+    .trim()
+    .toLowerCase()
+  return cleaned === 'http' || cleaned === 'https'
+}
+
+export function stackProjectName(stack) {
+  return stack?.id ? `yantr-${stack.id}` : ''
+}
+
+export function containersForStack(snapshot, stack) {
+  if (!snapshot || !stack) return []
+  const project = stackProjectName(stack)
+  return (snapshot.containers || []).filter(
+    (c) => c.stack && (c.stack === project || c.stack === stack.id),
+  )
+}
+
+export function hostFor(snapshot) {
+  const fallback =
+    typeof window !== 'undefined' && window.location ? window.location.hostname : ''
+  let host = String(snapshot?.host?.hostname || fallback || 'localhost').trim()
+  if (!host) host = 'localhost'
+  if (host.includes(':') && !host.startsWith('[')) host = `[${host}]`
+  return host
+}
+
+export function appUrl(host, port, protocol = 'http') {
+  const scheme = normalizeScheme(protocol)
+  const p = Number(port)
+  if (!p || p <= 0) return ''
+  return `${scheme}://${host}:${p}`
+}
+
+function mappingKey(container, pm) {
+  return `${container.id || container.name}:${pm.protocol || 'tcp'}:${pm.container_port}:${pm.host_port}`
+}
+
+export function resolveStackPorts(snapshot, stack) {
+  if (!stack) return []
+  const containers = containersForStack(snapshot, stack)
+  const host = hostFor(snapshot)
+  const metaPorts = stack.metadata?.ports || []
+  const used = new Set()
+  const out = []
+
+  for (const p of metaPorts) {
+    const protocol = String(p.protocol || 'HTTP').toUpperCase()
+    const containerPort = Number(p.port) || 0
+    let match = null
+    for (const c of containers) {
+      for (const pm of c.ports || []) {
+        if (!pm || Number(pm.host_port) <= 0) continue
+        if (String(c.service || '') !== String(p.service || '')) continue
+        if (Number(pm.container_port) !== containerPort) continue
+        const pmProto = String(pm.protocol || 'tcp').toLowerCase()
+        if ((protocol === 'TCP' || protocol === 'UDP') && pmProto !== protocol.toLowerCase()) {
+          continue
+        }
+        match = { container: c, mapping: pm }
+        break
+      }
+      if (match) break
+    }
+    if (match) used.add(mappingKey(match.container, match.mapping))
+
+    const hostPort = match ? Number(match.mapping.host_port) : 0
+    const running = match ? String(match.container.state || '').toLowerCase() === 'running' : false
+    const openable =
+      !!p.show && isNavigableProtocol(protocol) && hostPort > 0 && running
+    // An active internet-sharing tunnel is the only working address: the
+    // direct mapping is loopback-bound while shared.
+    const proxy = stack.proxy || null
+    const proxied = !!(
+      proxy &&
+      proxy.status === 'active' &&
+      proxy.public_url &&
+      String(proxy.service || '') === String(p.service || '') &&
+      Number(proxy.container_port) === containerPort
+    )
+    out.push({
+      key: `metadata:${protocol}/${containerPort}/${p.service || ''}`,
+      source: 'metadata',
+      label: (p.label || p.service || `Port ${containerPort}`).trim(),
+      protocol,
+      service: p.service || '',
+      containerPort,
+      hostPort,
+      mapped: !!match,
+      running,
+      show: !!p.show,
+      proxied,
+      openable: openable || (proxied && running),
+      url: proxied && running ? proxy.public_url : openable ? appUrl(host, hostPort, protocol) : '',
+      address: hostPort > 0 ? `${host}:${hostPort}` : '',
+      containerName: match?.container?.name || '',
+    })
+  }
+
+  const extras = []
+  for (const c of containers) {
+    for (const pm of c.ports || []) {
+      if (!pm || Number(pm.host_port) <= 0) continue
+      const key = mappingKey(c, pm)
+      if (used.has(key)) continue
+      used.add(key)
+      const hostPort = Number(pm.host_port)
+      const containerPort = Number(pm.container_port) || 0
+      const protocol = String(pm.protocol || 'tcp').toUpperCase() === 'UDP' ? 'UDP' : 'TCP'
+      extras.push({
+        key: `container:${key}`,
+        source: 'container',
+        label: `${c.service || c.name || 'container'} :${containerPort || hostPort}`,
+        protocol,
+        service: c.service || '',
+        containerPort,
+        hostPort,
+        mapped: true,
+        running: String(c.state || '').toLowerCase() === 'running',
+        show: false,
+        openable: false,
+        url: '',
+        address: `${host}:${hostPort}`,
+        containerName: c.name || '',
+      })
+    }
+  }
+  extras.sort((a, b) => a.hostPort - b.hostPort || a.containerPort - b.containerPort)
+  return [...out, ...extras]
+}
+
+export function openablePortCount(ports) {
+  return (ports || []).filter((p) => p.openable).length
+}
+
+export function publishedPortCount(ports) {
+  return (ports || []).filter((p) => p.hostPort > 0).length
+}
+
+export function portChipLabel(port) {
+  if (!port) return ''
+  const label = port.label || port.service || port.protocol
+  const hidden = port.source === 'metadata' && !port.show ? ' · hidden' : ''
+  if (port.hostPort > 0) {
+    return `${label} · ${port.protocol} :${port.hostPort} → ${port.containerPort}${hidden}`
+  }
+  return `${label} · ${port.protocol} :${port.containerPort} · not published${hidden}`
+}

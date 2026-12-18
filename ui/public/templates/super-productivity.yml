@@ -1,0 +1,15 @@
+x-yantr:
+  name: Super Productivity
+  description: Task, time, and project manager with offline-first workflow.
+  website: https://super-productivity.com/
+  notes:
+    - By default data stays in the browser; configure sync integrations to share across devices.
+  ports:
+    - {port: 80, protocol: HTTP, show: true, label: Web UI, service: super-productivity}
+
+services:
+  super-productivity:
+    image: docker.io/johannesjo/super-productivity:latest
+    ports:
+      - "80"
+    restart: unless-stopped

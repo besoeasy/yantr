@@ -1,0 +1,24 @@
+x-yantr:
+  name: PrivateBin
+  description: Minimalist open-source pastebin with zero-knowledge server design using client-side AES encryption.
+  website: https://github.com/PrivateBin/PrivateBin
+  notes:
+    - The encryption key is in the URL anchor (#), which is never sent to the server
+    - Set a password for additional security beyond the URL-based encryption
+    - Server cannot read paste contents - provides plausible deniability for hosting
+  ports:
+    - {port: 8080, protocol: HTTP, show: true, label: Web UI, service: privatebin}
+
+services:
+  privatebin:
+    image: docker.io/privatebin/nginx-fpm-alpine:latest
+    ports:
+      - "8080"
+    volumes:
+      - privatebin_data:/srv/data
+      - privatebin_config:/srv/cfg
+    restart: unless-stopped
+
+volumes:
+  privatebin_data: null
+  privatebin_config: null

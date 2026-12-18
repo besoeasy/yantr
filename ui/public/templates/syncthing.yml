@@ -1,0 +1,29 @@
+x-yantr:
+  name: "Syncthing"
+  description: "Private peer-to-peer file synchronization across your devices, without a cloud account."
+  website: "https://syncthing.net/"
+  notes:
+    - "Uses ports 22000 (TCP/UDP) and 21027 (UDP) for synchronization."
+    - "Works behind NAT with proper configuration."
+    - "No account or cloud required — all peer-to-peer."
+  ports:
+    - {port: 8384, protocol: HTTP, show: true, label: "Web UI", service: syncthing}
+    - {port: 21027, protocol: UDP, label: "Discovery", service: syncthing}
+    - {port: 22000, protocol: TCP, label: "Sync", service: syncthing}
+    - {port: 22000, protocol: UDP, label: "Sync", service: syncthing}
+
+services:
+  syncthing:
+    image: docker.io/syncthing/syncthing:latest
+    hostname: syncthing
+    volumes:
+      - syncthing_data:/var/syncthing
+    ports:
+      - "8384"
+      - "22000/tcp"
+      - "22000/udp"
+      - "21027/udp"
+    restart: unless-stopped
+
+volumes:
+  syncthing_data: null

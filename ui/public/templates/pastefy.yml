@@ -1,0 +1,22 @@
+x-yantr:
+  name: Pastefy
+  description: Beautiful, feature-rich pastebin with folders, encryption, and API support.
+  website: https://docs.pastefy.app
+  notes:
+    - Supports both guest and authenticated users
+    - API available for automation
+    - Syntax highlighting for 190+ languages
+  ports:
+    - {port: 80, protocol: HTTP, show: true, label: Web UI, service: pastefy}
+
+services:
+  pastefy:
+    image: docker.io/interaapps/pastefy:latest
+    ports:
+      - "80"
+    volumes:
+      - pastefy_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  pastefy_data: null

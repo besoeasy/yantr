@@ -1,0 +1,22 @@
+x-yantr:
+  name: "Beszel"
+  description: "Lightweight server monitoring with alerts and history."
+  website: "https://beszel.dev/"
+  notes:
+    - "Create the admin account on first visit, then add a system from the dashboard."
+    - "The hub prints a ready-to-run agent command with its key and token; run that container on the machine you want to watch."
+    - "Container metrics need the Podman socket on the agent side; host metrics work without it."
+  ports:
+    - {port: 8090, protocol: HTTP, show: true, label: "Hub UI", service: beszel}
+
+services:
+  beszel:
+    image: docker.io/henrygd/beszel:latest
+    ports:
+      - "8090"
+    volumes:
+      - beszel_data:/beszel_data
+    restart: unless-stopped
+
+volumes:
+  beszel_data: null

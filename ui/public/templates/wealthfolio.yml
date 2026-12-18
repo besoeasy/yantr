@@ -1,0 +1,29 @@
+x-yantr:
+  name: Wealthfolio
+  description: Investment tracker for stocks, crypto, and portfolio goals.
+  website: https://wealthfolio.app/
+  env_generators:
+    WF_SECRET_KEY: {length: 32, charset: hex}
+  notes:
+    - Secret key is auto-generated on install.
+    - Portfolio data persists in a named volume.
+  ports:
+    - {port: 8088, protocol: HTTP, show: true, label: Web UI, service: wealthfolio}
+
+services:
+  wealthfolio:
+    image: docker.io/wealthfolio/wealthfolio:latest
+    environment:
+      WF_LISTEN_ADDR: 0.0.0.0:8088
+      WF_DB_PATH: /data/wealthfolio.db
+      WF_AUTH_REQUIRED: "false"
+      WF_REQUEST_TIMEOUT_MS: "30000"
+      WF_SECRET_KEY: ${WF_SECRET_KEY}
+    ports:
+      - "8088"
+    volumes:
+      - wealthfolio_data:/data
+    restart: unless-stopped
+
+volumes:
+  wealthfolio_data:

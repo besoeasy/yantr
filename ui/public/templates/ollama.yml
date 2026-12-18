@@ -1,0 +1,24 @@
+x-yantr:
+  name: Ollama
+  description: Run large language models locally with an OpenAI-style API.
+  website: https://ollama.com/
+  notes:
+    - Models download on demand and can use significant disk space.
+    - API on port 11434; pair with Open WebUI for a chat UI.
+  ports:
+    - {port: 11434, protocol: HTTP, show: true, label: API, service: ollama}
+
+services:
+  ollama:
+    image: docker.io/ollama/ollama:latest
+    environment:
+      OLLAMA_ORIGINS: "*"
+      OLLAMA_CONTEXT_LENGTH: "8192"
+    ports:
+      - "11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    restart: unless-stopped
+
+volumes:
+  ollama_data:

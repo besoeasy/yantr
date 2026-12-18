@@ -1,0 +1,26 @@
+x-yantr:
+  name: SwingMusic
+  description: Modern self-hosted music player with clean interface and audio visualization.
+  website: https://swingmusic.vercel.app/
+  notes:
+    - Mount music folder for library
+    - Reads metadata automatically
+    - Responsive mobile-friendly UI
+  ports:
+    - {port: 1970, protocol: HTTP, show: true, label: Web UI, service: swingmusic}
+
+services:
+  swingmusic:
+    image: ghcr.io/swingmx/swingmusic:latest
+    volumes:
+      - swingmusic-music:/music
+      - swingmusic-config:/config
+    ports:
+      - "1970"
+    restart: unless-stopped
+
+volumes:
+  swingmusic-music:
+    name: swingmusic-music
+  swingmusic-config:
+    name: swingmusic-config

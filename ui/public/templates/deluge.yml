@@ -1,0 +1,26 @@
+x-yantr:
+  name: Deluge
+  description: Full-featured cross-platform BitTorrent client with plugin support.
+  website: https://deluge-torrent.org/
+  notes:
+    - Web UI on port 8112
+    - Default password is 'deluge'
+    - Plugin ecosystem available
+  ports:
+    - {port: 6881, protocol: TCP, label: Port 6881, service: deluge}
+    - {port: 6881, protocol: UDP, label: Port 6881, service: deluge}
+    - {port: 8112, protocol: HTTP, show: true, label: Web UI, service: deluge}
+
+services:
+  deluge:
+    image: docker.io/linuxserver/deluge:latest
+    volumes:
+      - deluge-downloads:/downloads
+    ports:
+      - "8112"
+      - "6881"
+      - 6881/udp
+    restart: unless-stopped
+
+volumes:
+  deluge-downloads: null

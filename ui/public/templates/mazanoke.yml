@@ -1,0 +1,15 @@
+x-yantr:
+  name: Mazanoke
+  description: Browser media toolkit for conversions without any uploads.
+  website: https://mazanoke.com/
+  notes:
+    - Stateless app; conversions happen locally in the browser.
+  ports:
+    - {port: 80, protocol: HTTP, show: true, label: Web UI, service: mazanoke}
+
+services:
+  mazanoke:
+    image: ghcr.io/civilblur/mazanoke:latest
+    ports:
+      - "80"
+    restart: unless-stopped

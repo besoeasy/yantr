@@ -1,0 +1,25 @@
+x-yantr:
+  name: Obsidian
+  description: Obsidian notes in the browser with vault sync and Graph view.
+  website: https://obsidian.md/
+  notes:
+    - Vaults persist in a named config volume.
+    - Configure sync plugins in the web UI.
+  ports:
+    - {port: 3000, protocol: HTTP, show: true, label: Web UI, service: obsidian}
+
+services:
+  obsidian:
+    image: docker.io/linuxserver/obsidian:latest
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      TZ: ${TZ:-UTC}
+    ports:
+      - "3000"
+    volumes:
+      - obsidian_data:/config
+    restart: unless-stopped
+
+volumes:
+  obsidian_data:

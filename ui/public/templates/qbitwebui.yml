@@ -1,0 +1,25 @@
+x-yantr:
+  name: qbitwebui
+  description: Modern web interface for managing qBittorrent instances.
+  website: https://mkbula.github.io/qbitwebui/
+  env_generators:
+    ENCRYPTION_KEY: {length: 64, charset: hex}
+  notes:
+    - Requires a running qBittorrent instance to connect to
+    - 'Generate an encryption key with: openssl rand -hex 32'
+  ports:
+    - {port: 3000, protocol: HTTP, show: true, label: Web UI, service: qbitwebui}
+
+services:
+  qbitwebui:
+    image: ghcr.io/mkbula/qbitwebui:latest
+    environment:
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY}
+    ports:
+      - "3000"
+    volumes:
+      - qbitwebui_data:/data
+    restart: unless-stopped
+
+volumes:
+  qbitwebui_data:

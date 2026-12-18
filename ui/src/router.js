@@ -1,36 +1,104 @@
-/**
- * router.js — vue-router wiring. The route table itself lives in
- * utils/routes.js, which holds no vue-router import so it stays testable
- * without a DOM.
- */
-import { createRouter, createWebHashHistory } from "vue-router";
-import { routes } from "./utils/routes.js";
-
-const APP_NAME = "Yantr";
+import { createRouter, createWebHashHistory } from 'vue-router'
+import NodesList from './views/NodesList.vue'
+import NodePage from './views/NodePage.vue'
+import NodeOverview from './views/NodeOverview.vue'
+import NodeContainers from './views/NodeContainers.vue'
+import NodeVolumes from './views/NodeVolumes.vue'
+import AccessPage from './views/AccessPage.vue'
+import DeployPage from './views/DeployPage.vue'
+import StackPage from './views/StackPage.vue'
+import StackFilesPage from './views/StackFilesPage.vue'
+import SettingsView from './views/SettingsView.vue'
 
 const router = createRouter({
-  // Hash history, not HTML5 history: Yantr is served from whatever reverse
-  // proxy the user already runs, and none of them can be assumed to rewrite
-  // unknown paths to index.html.
-  history: createWebHashHistory(import.meta.env.BASE_URL),
-  routes,
-
-  // Replaces the scroll-to-top that used to happen only as a side effect of
-  // remounting the view. Back and forward restore the saved offset; a
-  // query-only change (the storage tab) is not a new page and keeps its place.
+  history: createWebHashHistory(),
   scrollBehavior(to, from, savedPosition) {
-    if (savedPosition) return savedPosition;
-    if (to.path === from.path) return false;
-    return { top: 0 };
+    if (savedPosition) return savedPosition
+    return { top: 0 }
   },
-});
+  routes: [
+    { path: '/', redirect: '/nodes' },
 
-// Every route declares meta.title, so history entries and browser tabs are
-// distinguishable. Before this, index.html's <title> was the only one and all
-// ten pages shared it.
+    {
+      path: '/nodes',
+      name: 'nodes',
+      component: NodesList,
+      meta: { title: 'Nodes', nav: 'nodes' },
+    },
+
+    // One node, three views, in the order you reach for them.
+    {
+      path: '/nodes/:id',
+      component: NodePage,
+      meta: { nav: 'nodes' },
+      children: [
+        {
+          path: '',
+          name: 'node',
+          component: NodeOverview,
+          meta: { title: 'Overview', nav: 'nodes', tab: 'overview' },
+        },
+        {
+          path: 'containers',
+          name: 'node-containers',
+          component: NodeContainers,
+          meta: { title: 'Containers', nav: 'nodes', tab: 'containers' },
+        },
+        {
+          path: 'storage',
+          alias: 'volumes',
+          name: 'node-storage',
+          component: NodeVolumes,
+          meta: { title: 'Storage', nav: 'nodes', tab: 'storage' },
+        },
+        {
+          path: 'sharing',
+          name: 'node-sharing',
+          component: AccessPage,
+          meta: { title: 'Sharing', nav: 'nodes', tab: 'sharing' },
+        },
+      ],
+    },
+
+    {
+      path: '/nodes/:id/deploy',
+      name: 'node-deploy',
+      component: DeployPage,
+      meta: { title: 'Deploy stack', nav: 'nodes' },
+    },
+    {
+      path: '/nodes/:id/deploy/:slug',
+      name: 'node-deploy-template',
+      component: DeployPage,
+      meta: { title: 'Deploy stack', nav: 'nodes' },
+    },
+    {
+      path: '/stacks/:stackId',
+      name: 'stack',
+      component: StackPage,
+      meta: { title: 'Stack', nav: 'nodes' },
+    },
+    {
+      path: '/stacks/:stackId/files',
+      name: 'stack-files',
+      component: StackFilesPage,
+      meta: { title: 'Stack files', nav: 'nodes' },
+    },
+
+    {
+      path: '/settings',
+      name: 'settings',
+      component: SettingsView,
+      meta: { title: 'Settings', nav: 'settings' },
+    },
+
+    { path: '/:pathMatch(.*)*', redirect: '/nodes' },
+  ],
+})
+
 router.afterEach((to) => {
-  const title = to.meta?.title;
-  document.title = title ? `${title} · ${APP_NAME}` : APP_NAME;
-});
+  const title = to.meta?.title
+  document.title = title ? `${title} · yantr` : 'yantr'
+})
 
-export default router;
+export default router

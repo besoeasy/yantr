@@ -1,0 +1,13 @@
+x-yantr:
+  name: "Nginx"
+  description: "Lightweight web server and reverse proxy, showing the default welcome page."
+  website: "https://nginx.org/"
+  ports:
+    - {port: 80, protocol: HTTP, show: true, label: "Web", service: nginx}
+
+services:
+  nginx:
+    image: docker.io/library/nginx:alpine
+    ports:
+      - "80"
+    restart: unless-stopped

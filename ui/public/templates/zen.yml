@@ -1,0 +1,23 @@
+x-yantr:
+  name: Zen
+  description: Release tracker with watchlists and multi-source search.
+  website: https://github.com/sheshbabu/zen
+  notes:
+    - Library persists in named volumes.
+    - Configure sources in the web UI.
+  ports:
+    - {port: 8080, protocol: HTTP, show: true, label: Web UI, service: zen}
+
+services:
+  zen:
+    image: ghcr.io/sheshbabu/zen/zen:latest
+    ports:
+      - "8080"
+    volumes:
+      - zen_data:/data
+      - zen_images:/images
+    restart: unless-stopped
+
+volumes:
+  zen_data:
+  zen_images:

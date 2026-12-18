@@ -1,0 +1,28 @@
+x-yantr:
+  name: Forgejo
+  description: Lightweight self-hosted Git platform with issues, PRs, CI, and packages.
+  website: https://forgejo.org
+  notes:
+    - Complete the setup wizard on first visit at port 3000.
+    - SSH cloning is available on port 22 — ensure it's not already used by your host.
+    - Forgejo Actions runners can be added separately to enable CI/CD pipelines.
+  ports:
+    - {port: 22, protocol: TCP, label: SSH, service: forgejo}
+    - {port: 3000, protocol: HTTP, show: true, label: Web UI, service: forgejo}
+
+services:
+  forgejo:
+    image: codeberg.org/forgejo/forgejo:16-rootless
+    ports:
+      - "3000"
+      - "22"
+    environment:
+      FORGEJO__security__INSTALL_LOCK: "false"
+    volumes:
+      - forgejo_data:/var/lib/gitea
+      - forgejo_config:/etc/gitea
+    restart: unless-stopped
+
+volumes:
+  forgejo_data: null
+  forgejo_config: null

@@ -1,0 +1,22 @@
+x-yantr:
+  name: Transmute
+  description: Self-hosted file converter and compressor for images, video, audio, and documents.
+  website: https://transmute.sh
+  notes:
+    - Everything runs locally; no file ever leaves your network.
+    - Large conversions run as background jobs and can take several minutes to finish.
+    - Built-in authentication and OIDC/SSO are available from the app's own settings.
+  ports:
+    - {port: 3313, protocol: HTTP, show: true, label: Web UI, service: transmute}
+
+services:
+  transmute:
+    image: ghcr.io/transmute-app/transmute:latest
+    volumes:
+      - transmute_data:/app/data
+    ports:
+      - "3313"
+    restart: unless-stopped
+
+volumes:
+  transmute_data:

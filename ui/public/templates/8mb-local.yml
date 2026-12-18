@@ -1,0 +1,27 @@
+x-yantr:
+  name: 8mb.local
+  description: Self-hosted local video compressor with a clean web interface.
+  website: https://github.com/JMS1717/8mb.local
+  notes:
+    - GPU acceleration available with NVIDIA GPUs using --gpus all flag
+    - CPU-only mode works out of the box without additional configuration
+  ports:
+    - {port: 8001, protocol: HTTP, show: true, label: Web UI, service: 8mb-local}
+
+services:
+  8mb-local:
+    image: docker.io/jms1717/8mblocal:latest
+    environment:
+      AUTH_ENABLED: "false"
+      FILE_RETENTION_HOURS: "12"
+      WORKER_CONCURRENCY: "4"
+    ports:
+      - "8001"
+    volumes:
+      - 8mb_local_uploads:/app/uploads
+      - 8mb_local_outputs:/app/outputs
+    restart: unless-stopped
+
+volumes:
+  8mb_local_uploads:
+  8mb_local_outputs:

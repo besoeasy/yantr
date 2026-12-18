@@ -1,0 +1,37 @@
+x-yantr:
+  name: DeepSeek Harness
+  description: Plugin-driven AI agent workbench in your browser - chat, run tools, and code.
+  website: https://github.com/deepseek-ai/deepseek-harness
+  notes:
+    - Opens without a password; anyone on your network can reach it.
+    - Sign in with a DeepSeek Account or add API keys in Settings - Models.
+    - Sessions, credentials, and workspaces persist in named volumes.
+  ports:
+    - {port: 3080, protocol: HTTP, show: true, label: Web UI, service: deepseek-harness}
+    - {port: 3082, protocol: HTTP, label: Dev server 1, service: deepseek-harness}
+    - {port: 3083, protocol: HTTP, label: Dev server 2, service: deepseek-harness}
+
+services:
+  deepseek-harness:
+    image: ghcr.io/nilsonpmjr/deepseek-harness-umbrel:latest
+    environment:
+      DSH_HOME: /data/dsh-home
+      DSH_WORKSPACE: /data/workspace
+      HOME: /data/home
+      XDG_CONFIG_HOME: /data/home/.config
+      XDG_CACHE_HOME: /data/home/.cache
+      DSH_UMBREL_APP_PROXY_AUTH: "1"
+    ports:
+      - "3080"
+      - "3082"
+      - "3083"
+    volumes:
+      - dsh_home:/data/dsh-home
+      - dsh_workspace:/data/workspace
+      - user_home:/data/home
+    restart: unless-stopped
+
+volumes:
+  dsh_home: null
+  dsh_workspace: null
+  user_home: null

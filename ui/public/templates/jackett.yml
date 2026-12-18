@@ -1,0 +1,27 @@
+x-yantr:
+  name: Jackett
+  description: API bridge that provides torrent indexer functionality to PVR apps like Sonarr and Radarr.
+  website: https://github.com/Jackett/Jackett
+  notes:
+    - API key required for connecting PVR apps
+    - Supports 500+ torrent trackers
+    - Update tracker definitions regularly for best results
+  ports:
+    - {port: 9117, protocol: HTTP, show: true, label: Web UI, service: jackett}
+
+services:
+  jackett:
+    image: docker.io/linuxserver/jackett:latest
+    hostname: jackett
+    environment:
+      AUTO_UPDATE: "true"
+    volumes:
+      - jackett_config:/config
+      - jackett_downloads:/downloads
+    ports:
+      - "9117"
+    restart: unless-stopped
+
+volumes:
+  jackett_config: null
+  jackett_downloads: null

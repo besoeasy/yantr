@@ -1,0 +1,22 @@
+x-yantr:
+  name: SearXNG
+  description: Privacy-focused metasearch engine that aggregates results from 80+ search engines without tracking.
+  website: https://docs.searxng.org
+  notes:
+    - No tracking or logging of search queries by default
+    - Can be customized with themes and engine preferences
+    - Can be set as browser default search engine
+  ports:
+    - {port: 8080, protocol: HTTP, show: true, label: Web UI, service: searxng}
+
+services:
+  searxng:
+    image: docker.io/searxng/searxng:latest
+    ports:
+      - "8080"
+    volumes:
+      - searxng_data:/etc/searxng
+    restart: unless-stopped
+
+volumes:
+  searxng_data: null

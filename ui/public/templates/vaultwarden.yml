@@ -1,0 +1,24 @@
+x-yantr:
+  name: "Vaultwarden"
+  description: "Lightweight, open-source Bitwarden-compatible password manager server."
+  website: "https://github.com/dani-garcia/vaultwarden/wiki"
+  notes:
+    - "Requires HTTPS for browser extensions to work properly."
+    - "All data is encrypted client-side — the server never sees your master password."
+    - "WebSocket support is enabled for real-time notifications."
+  ports:
+    - {port: 80, protocol: HTTP, show: true, label: "Web UI", service: vaultwarden}
+
+services:
+  vaultwarden:
+    image: docker.io/vaultwarden/server:latest
+    ports:
+      - "80"
+    volumes:
+      - vaultwarden_data:/data
+    environment:
+      WEBSOCKET_ENABLED: "true"
+    restart: unless-stopped
+
+volumes:
+  vaultwarden_data: null

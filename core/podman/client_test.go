@@ -2,6 +2,7 @@ package podman
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"testing"
 	"time"
@@ -72,8 +73,17 @@ func TestResolveSocketPathIgnoresMissingContainerHost(t *testing.T) {
 	t.Setenv("CONTAINER_HOST", "unix:///nonexistent/yantr-test.sock")
 	t.Setenv("PODMAN_SOCKET", "")
 	t.Setenv("DOCKER_SOCKET", "")
-	if got := resolveSocketPath(); got != "/run/podman/podman.sock" {
-		t.Fatalf("resolveSocketPath() = %q, want the default mount point", got)
+	got := resolveSocketPath()
+	if got == "/nonexistent/yantr-test.sock" || got == "unix:///nonexistent/yantr-test.sock" {
+		t.Fatalf("resolveSocketPath() adopted the missing CONTAINER_HOST: %q", got)
+	}
+	allowed := map[string]bool{"/run/podman/podman.sock": true}
+	if xdg := os.Getenv("XDG_RUNTIME_DIR"); xdg != "" {
+		allowed[xdg+"/podman/podman.sock"] = true
+	}
+	allowed[fmt.Sprintf("/run/user/%d/podman/podman.sock", os.Getuid())] = true
+	if !allowed[got] {
+		t.Fatalf("resolveSocketPath() = %q, want the default or rootless socket", got)
 	}
 }
 

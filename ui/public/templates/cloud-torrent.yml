@@ -1,0 +1,23 @@
+x-yantr:
+  name: Cloud Torrent
+  description: Self-hosted torrent client with web UI and streaming download support.
+  website: https://github.com/jpillora/cloud-torrent
+  notes:
+    - Magnet link support
+    - Streaming while downloading
+    - Simple and lightweight
+  ports:
+    - {port: 3000, protocol: HTTP, show: true, label: Web UI, service: cloud-torrent}
+
+services:
+  cloud-torrent:
+    image: docker.io/jpillora/cloud-torrent:latest
+    volumes:
+      - cloud-torrent-downloads:/downloads
+    ports:
+      - "3000"
+    restart: unless-stopped
+
+volumes:
+  cloud-torrent-downloads:
+    name: cloud-torrent-downloads

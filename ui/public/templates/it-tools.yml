@@ -1,0 +1,13 @@
+x-yantr:
+  name: "IT-Tools"
+  description: "Handy developer conversions, hashes, encoders and generators in one page."
+  website: "https://it-tools.tech/"
+  ports:
+    - {port: 80, protocol: HTTP, show: true, label: "Web", service: it-tools}
+
+services:
+  it-tools:
+    image: docker.io/corentinlvt/it-tools:latest
+    ports:
+      - "80"
+    restart: unless-stopped

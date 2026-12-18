@@ -1,67 +1,27 @@
-# Dependencies & build outputs
-node_modules
-dist
-.vite
-
-# Environment files
-.env
-.env.local
-.env.*.local
-apps/*/.env
-
-# App compose temp & override files
-apps/*/compose.temp.yml
-apps/*/.compose.temp.yml
-apps/*/.compose.tmp.yml
-apps/*/compose.override.yml
-
-# Per-project files generated at deploy time by core/compose
-#   .compose.<project>.yml  rendered compose stack
-#   .env.<project>          resolved deploy env (may hold secrets)
-apps/*/.compose.*.yml
-apps/*/.env.*
-
-# Website generated assets
-website/tailwind.css
-website/apps.json
-website/apps
-website/developer
-website/github-data.json
-website/install.sh
-website/catalog
-
-# Local runtime data
-/data/
-
-# Binaries & test artifacts
-yantr
-core/yantr
+# Go
+/core/yantr
+/core/dist/
 *.test
-coverage.out
+*.out
 
-# Logs
-*.log
+# Node / Vite
+/ui/node_modules/
+/ui/dist/
+/ui/.vite/
 npm-debug.log*
-yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
-logs
 
-# OS & Editor files
+# Env and local state
+.env
+.env.local
+/data/
+
+# Editors / OS
 .DS_Store
-Thumbs.db
-.idea
-.vscode
+*.swp
+.idea/
+.vscode/
 
-# Agent session artifacts (screenshots and scratch files written by coding agents)
-.openchamber
-
-# Go toolchain caches (created when building via the golang container)
-core/.cache/
-core/.config/
-
-# Temp files
-tmp
-check_output*.txt
-*.txtn
-.npm-cache
+# Local browser captures
+.openchamber/

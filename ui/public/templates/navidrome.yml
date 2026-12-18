@@ -1,0 +1,29 @@
+x-yantr:
+  name: navidrome
+  description: Self-hosted music server for streaming your personal library.
+  website: https://www.navidrome.org/
+  notes:
+    - Add music files through the volume browser before importing them.
+    - Create the first administrator account after deployment.
+  ports:
+    - {port: 4533, protocol: HTTP, show: true, label: Web UI, service: navidrome}
+
+services:
+  navidrome:
+    image: docker.io/deluan/navidrome:latest
+    environment:
+      ND_MUSICFOLDER: /music
+      ND_DATAFOLDER: /data
+      ND_LOGLEVEL: info
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+    ports:
+      - "4533"
+    volumes:
+      - navidrome_data:/data
+      - navidrome_music:/music
+    restart: unless-stopped
+
+volumes:
+  navidrome_data:
+  navidrome_music:

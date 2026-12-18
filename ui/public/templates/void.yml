@@ -1,0 +1,18 @@
+x-yantr:
+  name: void
+  description: Self-hosted file hosting and sharing service with clean UI.
+  website: https://github.com/AlphaNecron/Void
+  ports:
+    - {port: 8080, protocol: HTTP, show: true, label: Web UI, service: void}
+
+services:
+  void:
+    image: docker.io/alphanecron/void:v1
+    ports:
+      - "8080"
+    volumes:
+      - void_data:/data
+    restart: unless-stopped
+
+volumes:
+  void_data:

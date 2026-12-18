@@ -1,0 +1,21 @@
+x-yantr:
+  name: SolidPing
+  description: Open-source uptime monitoring with status pages, incidents, and 40+ check types.
+  website: https://www.solidping.io
+  notes:
+    - First login is admin@solidping.io / solidpass, and you must change the password on first sign-in
+    - Data is stored in SQLite in the named volume
+  ports:
+    - {port: 4000, protocol: HTTP, show: true, label: Web UI, service: solidping}
+
+services:
+  solidping:
+    image: ghcr.io/fclairamb/solidping:latest
+    ports:
+      - "4000"
+    volumes:
+      - solidping_data:/data
+    restart: unless-stopped
+
+volumes:
+  solidping_data: null

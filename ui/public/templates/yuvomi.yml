@@ -1,0 +1,34 @@
+x-yantr:
+  name: Yuvomi
+  description: Media tracker for movies, shows, and watchlist discovery.
+  website: https://github.com/ulsklyc/yuvomi
+  env_generators:
+    YUVOMI_DB_KEY: {length: 32, charset: hex}
+    YUVOMI_SESSION_SECRET: {length: 32, charset: hex}
+  notes:
+    - Secrets are auto-generated on install.
+    - Library and backups persist in named volumes.
+  ports:
+    - {port: 3000, protocol: HTTP, show: true, label: Web UI, service: yuvomi}
+
+services:
+  yuvomi:
+    image: ghcr.io/ulsklyc/yuvomi:latest
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      DB_PATH: /data/yuvomi.db
+      BACKUP_DIR: /backups
+      SESSION_SECRET: ${YUVOMI_SESSION_SECRET}
+      DB_ENCRYPTION_KEY: ${YUVOMI_DB_KEY}
+      SESSION_SECURE: "false"
+    ports:
+      - "3000"
+    volumes:
+      - yuvomi_data:/data
+      - yuvomi_backups:/backups
+    restart: unless-stopped
+
+volumes:
+  yuvomi_data:
+  yuvomi_backups:

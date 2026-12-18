@@ -1,0 +1,28 @@
+x-yantr:
+  name: MinIO
+  description: High-performance S3-compatible object storage for building scalable storage solutions.
+  website: https://min.io
+  notes:
+    - Console runs on port 9001, API on port 9000
+    - Default credentials are minioadmin/minioadmin - change in production
+    - Distributed mode available for multi-node deployments
+  ports:
+    - {port: 9000, protocol: HTTP, show: true, label: API, service: minio}
+    - {port: 9001, protocol: HTTP, show: true, label: Console, service: minio}
+
+services:
+  minio:
+    image: cgr.dev/chainguard/minio:latest
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000"
+      - "9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${WEBPASSWORD:-minioadmin}
+    volumes:
+      - minio_data:/data
+
+volumes:
+  minio_data: null

@@ -1,0 +1,20 @@
+x-yantr:
+  name: openhands
+  description: AI coding agent with web-based canvas interface for development projects.
+  website: https://github.com/OpenHands/OpenHands
+  ports:
+    - {port: 8000, protocol: HTTP, show: true, label: Canvas UI, service: openhands}
+
+services:
+  openhands:
+    image: ghcr.io/openhands/agent-canvas:latest
+    ports:
+      - "8000"
+    volumes:
+      - openhands_data:/home/openhands/.openhands
+      - projects_data:/projects
+    restart: unless-stopped
+
+volumes:
+  openhands_data: null
+  projects_data: null

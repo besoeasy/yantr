@@ -1,0 +1,26 @@
+x-yantr:
+  name: mealie
+  description: Self-hosted recipe manager for meal plans, shopping lists, and cooking.
+  website: https://docs.mealie.io/
+  notes:
+    - Create the first administrator account after deployment.
+    - Disable public sign-up after creating the initial account if the app is exposed.
+  ports:
+    - {port: 9000, protocol: HTTP, show: true, label: Web UI, service: mealie}
+
+services:
+  mealie:
+    image: ghcr.io/mealie-recipes/mealie:latest
+    environment:
+      ALLOW_SIGNUP: "true"
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+      TZ: ${TZ:-UTC}
+    ports:
+      - "9000"
+    volumes:
+      - mealie_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  mealie_data:

@@ -1,0 +1,17 @@
+x-yantr:
+  name: LibreSpeed
+  description: Self-hosted internet speed test with detailed metrics and no tracking.
+  website: https://github.com/librespeed/speedtest
+  notes:
+    - No tracking or data collection - runs entirely locally
+    - Works on desktop and mobile browsers
+    - Multiple test file sizes available
+  ports:
+    - {port: 8080, protocol: HTTP, show: true, label: Web UI, service: speedtest}
+
+services:
+  speedtest:
+    image: ghcr.io/librespeed/speedtest:latest
+    ports:
+      - "8080"
+    restart: unless-stopped

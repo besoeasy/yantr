@@ -5,8 +5,8 @@ import (
 	"io"
 
 	dockertypes "github.com/docker/docker/api/types"
-	dockerevents "github.com/docker/docker/api/types/events"
 	dockerctr "github.com/docker/docker/api/types/container"
+	dockerevents "github.com/docker/docker/api/types/events"
 	dockerfilters "github.com/docker/docker/api/types/filters"
 	dockerimage "github.com/docker/docker/api/types/image"
 	dockernet "github.com/docker/docker/api/types/network"

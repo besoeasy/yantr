@@ -1,0 +1,30 @@
+x-yantr:
+  name: Originless
+  description: Self-hosted anonymous file storage backend built on IPFS.
+  website: https://github.com/besoeasy/Originless
+  notes:
+    - Set STORAGE_MAX to control how much disk space IPFS can use — defaults to 200GB.
+    - Port 4001 is used for IPFS swarm connections — keep it open if you want peers to find your node.
+    - Replace https://originless.besoeasy.com with http://localhost:3232 in API calls if using self-hosted.
+  ports:
+    - {port: 3232, protocol: HTTP, show: true, label: Web UI, service: originless}
+    - {port: 4001, protocol: TCP, label: Port 4001, service: originless}
+    - {port: 4001, protocol: UDP, label: Port 4001, service: originless}
+
+services:
+  originless:
+    image: ghcr.io/besoeasy/originless:latest
+    init: true
+    hostname: originless
+    environment:
+      STORAGE_MAX: ${STORAGE_MAX:-200GB}
+    volumes:
+      - originless:/app/data
+    ports:
+      - "3232"
+      - 4001/tcp
+      - 4001/udp
+    restart: unless-stopped
+
+volumes:
+  originless: null

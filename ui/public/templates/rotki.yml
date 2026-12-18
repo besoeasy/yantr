@@ -1,0 +1,22 @@
+x-yantr:
+  name: Rotki
+  description: Self-hosted crypto portfolio tracker with DeFi support, tax reports, and privacy focus.
+  website: https://rotki.com/
+  notes:
+    - API integration with major exchanges for automatic updates
+    - Supports hardware wallets (Ledger, Trezor)
+    - Data stored locally - no third party can see your holdings
+  ports:
+    - {port: 80, protocol: HTTP, show: true, label: Web UI, service: rotki}
+
+services:
+  rotki:
+    image: docker.io/rotki/rotki:latest
+    ports:
+      - "80"
+    volumes:
+      - rotki_data:/data
+    restart: unless-stopped
+
+volumes:
+  rotki_data: null

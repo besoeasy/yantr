@@ -1,0 +1,16 @@
+x-yantr:
+  name: Morphos
+  description: File converter API and UI for documents and media tasks.
+  website: https://github.com/danvergara/morphos
+  notes:
+    - Stateless app with no volumes.
+    - API available alongside the web UI.
+  ports:
+    - {port: 8080, protocol: HTTP, show: true, label: Web UI, service: morphos}
+
+services:
+  morphos:
+    image: ghcr.io/danvergara/morphos-server:latest
+    ports:
+      - "8080"
+    restart: unless-stopped

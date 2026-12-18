@@ -1,0 +1,27 @@
+x-yantr:
+  name: "Stirling-PDF"
+  description: "All-in-one PDF manipulation tool — merge, split, convert, compress, and more."
+  website: "https://github.com/Stirling-Tools/Stirling-PDF"
+  notes:
+    - "All processing is done locally — no data leaves your server."
+    - "Supports batch processing for multiple files."
+    - "OCR requires additional language packs."
+  ports:
+    - {port: 8080, protocol: HTTP, show: true, label: "Web UI", service: stirling-pdf}
+
+services:
+  stirling-pdf:
+    image: docker.io/frooodle/s-pdf:latest
+    ports:
+      - "8080"
+    volumes:
+      - stirling_pdf_data:/usr/share/tessdata
+      - stirling_pdf_config:/configs
+    environment:
+      DOCKER_ENABLE_SECURITY: ${STIRLING_PDF_SECURITY:-false}
+      SYSTEM_DEFAULTLOCALE: ${STIRLING_PDF_LOCALE:-en-US}
+    restart: unless-stopped
+
+volumes:
+  stirling_pdf_data: null
+  stirling_pdf_config: null

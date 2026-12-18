@@ -1,279 +1,391 @@
 <script setup>
-import { useRoute, useRouter } from "vue-router";
-import { 
-  Box, Home, Moon, Sun, Check,
-  HardDrive, Terminal, Lock
-} from "@lucide/vue";
-import NotificationBanner from './components/NotificationBanner.vue';
-import AuthGate from './components/AuthGate.vue';
-import { onMounted, onUnmounted, ref, computed } from "vue";
-import { useI18n } from "vue-i18n";
-import { useYantrAuth } from './composables/useYantrAuth';
-import { NAV, NAV_ITEMS, dashboard } from './utils/routes.js';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { RouterLink, RouterView, useRoute } from 'vue-router'
+import { useI18n } from 'vue-i18n'
+import {
+  Check,
+  Copy,
+  DoorOpen,
+  Download,
+  KeyRound,
+  Moon,
+  Plus,
+  Search,
+  Server,
+  SlidersHorizontal,
+  Sun,
+  X,
+} from '@lucide/vue'
+import { copyText } from './lib/clipboard.js'
+import { encryptBackup } from './lib/keys.js'
+import { formatLatency, latencyTone } from './lib/latency.js'
+import { timeAgo } from './lib/time.js'
+import {
+  state,
+  fingerprint,
+  restoreMachine,
+  installCommand,
+  relayEmpty,
+} from './composables/useDashboard.js'
+import {
+  shell,
+  openBackupModal,
+  closeBackupModal,
+  closeAddModal,
+} from './composables/useShell.js'
+import { theme, toggleTheme } from './composables/useTheme.js'
+import IdentityGate from './components/IdentityGate.vue'
+import CommandPalette from './components/CommandPalette.vue'
+import LanguagePicker from './components/LanguagePicker.vue'
 
-const route = useRoute();
-const router = useRouter();
-const { locale, t } = useI18n();
-const { authState, bootstrapYantrAuth, logoutYantr } = useYantrAuth();
-const theme = ref("dark");
-const showLanguageMenu = ref(false);
-const languageMenuRef = ref(null);
+const route = useRoute()
+const { t } = useI18n()
+const relayLatencyLabel = computed(() => {
+  if (!state.relayConnected || state.relayError) return '—'
+  return formatLatency(state.relayLatencyMs)
+})
+const relayLatencyTone = computed(() => {
+  if (!state.relayConnected || state.relayError) return 'none'
+  return latencyTone(state.relayLatencyMs)
+})
+const relayStatusTitle = computed(() => {
+  if (state.relayError) return t('app.relayError', { error: state.relayError })
+  if (!state.relayConnected) return t('app.relayWaiting')
+  return Number.isFinite(state.relayLatencyMs)
+    ? t('app.relayConnectedLatency', { latency: formatLatency(state.relayLatencyMs) })
+    : t('app.relayMeasuringLatency')
+})
+const copied = ref(false)
+const paletteOpen = ref(false)
+const contentScrolled = ref(false)
+const backupCopied = ref(false)
+const backupRevealed = ref(false)
+const generatedAt = ref('')
+const backupPassword = ref('')
+const backupPasswordConfirm = ref('')
+const backupEncryptError = ref('')
+const backupEncrypting = ref(false)
+const encryptedDone = ref(false)
 
-// Icons live here, not in the route table: routes.js holds what a page is and
-// which nav item owns it, the shell holds what that item looks like.
-const NAV_ICONS = {
-  [NAV.DASHBOARD]: Home,
-  [NAV.APPS]: Box,
-  [NAV.STORAGE]: HardDrive,
-  [NAV.LOGS]: Terminal,
-};
+watch(
+  () => shell.showBackup,
+  (open) => {
+    if (!open) return
+    backupRevealed.value = false
+    backupCopied.value = false
+    backupPassword.value = ''
+    backupPasswordConfirm.value = ''
+    backupEncryptError.value = ''
+    encryptedDone.value = false
+    generatedAt.value = new Date().toISOString()
+  },
+)
 
-// Built from the route table's nav list, so a route can no longer name an owner
-// that has no item, and adding an item stops meaning "edit this file too".
-// Every nav id is also the name of the list route it opens, which
-// utils/routes.test.js asserts.
-const navItems = NAV_ITEMS.map((item) => ({
-  ...item,
-  icon: NAV_ICONS[item.id],
-  to: { name: item.id },
-}));
-
-// Ownership, not equality. The old `route.name === item.name` matched only the
-// six list routes, so on /apps/x, /stacks/x or a container page nothing was
-// highlighted and the sidebar looked lost.
-const isActive = (item) => route.meta?.nav === item.id;
-
-const setTheme = (nextTheme) => {
-  theme.value = nextTheme;
-  if (nextTheme === "dark") {
-    document.documentElement.classList.add("dark");
-  } else {
-    document.documentElement.classList.remove("dark");
-  }
-  document.documentElement.style.colorScheme = nextTheme;
-  localStorage.setItem("yantr-theme", nextTheme);
-};
-
-const toggleTheme = () => {
-  setTheme(theme.value === "dark" ? "light" : "dark");
-};
-
-const toggleLanguageMenu = () => {
-  showLanguageMenu.value = !showLanguageMenu.value;
-};
-
-const setLocale = (newLocale) => {
-  locale.value = newLocale;
-  localStorage.setItem("yantr-locale", newLocale);
-  showLanguageMenu.value = false;
-};
-
-function handleLockSession() {
-  logoutYantr();
-  router.push(dashboard());
+function backupText() {
+  const identity = state.identity
+  if (!identity) return ''
+  return [
+    t('app.backupHeader'),
+    t('app.backupPublicKey', { key: identity.publicHex }),
+    t('app.backupFingerprint', { fingerprint: fingerprint(identity.publicHex) }),
+    t('app.backupGenerated', { time: generatedAt.value || new Date().toISOString() }),
+    '',
+    t('app.backupPrivateKey'),
+    identity.privateB64,
+    '',
+    t('app.backupWarning'),
+    '',
+  ].join('\n')
 }
 
-const languages = [
-  { code: 'en', name: 'English', flag: '🇺🇸' },
-  { code: 'zh', name: '中文', flag: '🇨🇳' },
-  { code: 'es', name: 'Español', flag: '🇪🇸' },
-  { code: 'de', name: 'Deutsch', flag: '🇩🇪' },
-  { code: 'fr', name: 'Français', flag: '🇫🇷' },
-  { code: 'ja', name: '日本語', flag: '🇯🇵' },
-  { code: 'ru', name: 'Русский', flag: '🇷🇺' },
-  { code: 'ar', name: 'العربية', flag: '🇸🇦' }
-];
-
-const activeLanguage = computed(() => languages.find(l => l.code === locale.value) || languages[0]);
-
-const handleOutsideClick = (e) => {
-  if (languageMenuRef.value && !languageMenuRef.value.contains(e.target)) {
-    showLanguageMenu.value = false;
+async function copyBackup() {
+  if (await copyText(state.identity.privateB64)) {
+    backupCopied.value = true
+    setTimeout(() => (backupCopied.value = false), 1500)
   }
-};
+}
 
-onMounted(() => {
-  const stored = localStorage.getItem("yantr-theme");
-  const prefersLight = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
-  setTheme(stored || (prefersLight ? "light" : "dark"));
-  bootstrapYantrAuth();
+function triggerDownload(text, filename) {
+  const blob = new Blob([text], { type: 'text/plain;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
 
-  if (!localStorage.getItem('yantr-locale')) {
-    const browserLang = navigator.language?.slice(0, 2);
-    const match = languages.find(l => l.code === browserLang);
-    if (match) setLocale(match.code);
+function downloadBackup() {
+  const fp = fingerprint(state.identity.publicHex).replace(' ', '')
+  triggerDownload(backupText(), `yantr-key-${fp}.txt`)
+}
+
+async function downloadEncryptedBackup() {
+  backupEncryptError.value = ''
+  encryptedDone.value = false
+  const password = backupPassword.value
+  if (password.length < 8) {
+    backupEncryptError.value = t('app.passwordTooShort')
+    return
   }
+  if (password !== backupPasswordConfirm.value) {
+    backupEncryptError.value = t('app.passwordMismatch')
+    return
+  }
+  backupEncrypting.value = true
+  try {
+    const text = await encryptBackup(
+      state.identity.privateB64,
+      password,
+      state.identity.publicHex,
+    )
+    const fp = fingerprint(state.identity.publicHex).replace(' ', '')
+    triggerDownload(text, `yantr-key-${fp}-encrypted.txt`)
+    backupPassword.value = ''
+    backupPasswordConfirm.value = ''
+    encryptedDone.value = true
+  } catch (err) {
+    backupEncryptError.value = err?.message || t('app.encryptFailed')
+  } finally {
+    backupEncrypting.value = false
+  }
+}
 
-  document.addEventListener('click', handleOutsideClick);
-});
+async function copyCommand() {
+  if (await copyText(installCommand())) {
+    copied.value = true
+    setTimeout(() => (copied.value = false), 1500)
+  }
+}
 
-onUnmounted(() => {
-  document.removeEventListener('click', handleOutsideClick);
-});
+function onContentScroll(event) {
+  contentScrolled.value = (event.target?.scrollTop || 0) > 4
+}
+
+function onKeydown(event) {
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+    event.preventDefault()
+    paletteOpen.value = !paletteOpen.value
+    return
+  }
+  if (event.key !== 'Escape') return
+  if (paletteOpen.value) paletteOpen.value = false
+  else if (shell.showBackup) closeBackupModal()
+  else if (shell.showAdd) closeAddModal()
+}
+
+onMounted(() => window.addEventListener('keydown', onKeydown))
+onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 </script>
 
 <template>
-  <div class="min-h-screen flex flex-col bg-white text-slate-900 dark:bg-(--chrome-bg) dark:text-zinc-100 font-sans antialiased">
-    <NotificationBanner />
-    <AuthGate v-if="authState.booting || !authState.authenticated" />
-    <template v-else>
-
-    <!-- Desktop Vertical Sidebar -->
-    <aside class="hidden md:flex fixed top-0 bottom-0 left-0 w-20 flex-col items-center justify-between py-6 px-3 bg-white/90 dark:bg-(--chrome-bg)/90 backdrop-blur-xl z-50 transition-colors">
-      
-      <!-- Center Navigation Items (Top-aligned) -->
-      <nav class="flex flex-col items-center gap-3 pt-2">
-        <router-link
-          v-for="item in navItems"
-          :key="item.id"
-          :to="item.to"
-          :class="[
-            'group relative w-12 h-12 rounded-2xl flex items-center justify-center transition-[border-color,box-shadow,transform,opacity] duration-200',
-            isActive(item)
-              ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-md shadow-slate-900/10 dark:shadow-white/10'
-              : 'text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-zinc-800/60'
-          ]"
+  <IdentityGate v-if="!state.identity" />
+  <div v-else class="shell">
+    <header :class="['topbar', { scrolled: contentScrolled }]">
+      <RouterLink to="/nodes" class="topbar-brand" title="yantr" aria-label="yantr">
+        <DoorOpen :size="16" />
+        <span>yantr</span>
+      </RouterLink>
+      <nav class="topbar-nav" :aria-label="t('app.mainNav')">
+        <RouterLink
+          to="/nodes"
+          :class="['topbar-link', { active: route.meta.nav === 'nodes' }]"
         >
-          <component :is="item.icon" :size="20" class="transition-transform duration-200 group-hover:scale-110" />
-          
-          <!-- Tooltip on hover -->
-          <span class="absolute left-full ml-3 px-3 py-1.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold uppercase tracking-wider opacity-0 group-hover:opacity-100 pointer-events-none transition-[border-color,box-shadow,transform,opacity] duration-200 shadow-xl whitespace-nowrap z-50">
-            {{ t(item.labelKey) }}
-          </span>
-        </router-link>
+          <Server :size="11" />
+          {{ t('app.nodes') }}
+        </RouterLink>
+        <RouterLink
+          to="/settings"
+          :class="['topbar-link', { active: route.meta.nav === 'settings' }]"
+        >
+          <SlidersHorizontal :size="11" />
+          {{ t('app.settings') }}
+        </RouterLink>
       </nav>
-
-      <!-- Bottom Actions -->
-      <div class="flex flex-col items-center gap-3.5" ref="languageMenuRef">
-
-        <!-- Language Picker -->
-        <div class="relative">
-          <button
-            type="button"
-            @click="toggleLanguageMenu"
-            class="group relative w-10 h-10 rounded-xl flex items-center justify-center text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800/60 transition-[border-color,box-shadow,transform,opacity] duration-200"
-            :title="t('nav.language')"
-          >
-            <span class="text-base select-none">{{ activeLanguage.flag }}</span>
-            <span class="absolute left-full ml-3 px-3 py-1.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold uppercase tracking-wider opacity-0 group-hover:opacity-100 pointer-events-none transition-[border-color,box-shadow,transform,opacity] duration-200 shadow-xl whitespace-nowrap z-50">
-              {{ activeLanguage.name }}
-            </span>
-          </button>
-
-          <!-- Language Dropdown Popover -->
-          <transition
-            enter-active-class="transition-[border-color,box-shadow,transform,opacity] duration-200 ease-out"
-            enter-from-class="opacity-0 scale-95 translate-x-2"
-            enter-to-class="opacity-100 scale-100 translate-x-0"
-            leave-active-class="transition-all duration-150 ease-in"
-            leave-from-class="opacity-100 scale-100 translate-x-0"
-            leave-to-class="opacity-0 scale-95 translate-x-2"
-          >
-            <div
-              v-if="showLanguageMenu"
-              class="absolute left-full bottom-0 ml-3 bg-white dark:bg-zinc-900 rounded-2xl shadow-2xl border border-slate-100 dark:border-zinc-800 py-1.5 min-w-44 z-50 overflow-hidden"
-            >
-              <button
-                v-for="lang in languages"
-                :key="lang.code"
-                @click="setLocale(lang.code)"
-                class="w-full px-3.5 py-2 flex items-center gap-3 transition-colors relative"
-                :class="locale === lang.code
-                  ? 'bg-slate-50 dark:bg-zinc-800/80 text-slate-900 dark:text-white font-bold'
-                  : 'text-slate-600 dark:text-zinc-400 hover:bg-slate-50 dark:hover:bg-zinc-800/50 hover:text-slate-900 dark:hover:text-white font-medium'"
-              >
-                <span v-if="locale === lang.code" class="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r-full bg-indigo-600" />
-                <span class="text-base leading-none select-none">{{ lang.flag }}</span>
-                <span class="flex-1 text-left text-xs font-semibold tracking-tight">{{ lang.name }}</span>
-                <Check v-if="locale === lang.code" :size="14" class="text-indigo-600 dark:text-indigo-400 shrink-0" />
-              </button>
-            </div>
-          </transition>
-        </div>
-
-        <!-- Theme Toggle -->
-        <button
-          type="button"
-          @click="toggleTheme"
-          class="group relative w-10 h-10 rounded-xl flex items-center justify-center text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800/60 hover:text-slate-900 dark:hover:text-white transition-[border-color,box-shadow,transform,opacity] duration-200"
-          :title="theme === 'dark' ? t('nav.lightMode') : t('nav.darkMode')"
-        >
-          <component :is="theme === 'dark' ? Sun : Moon" :size="18" class="transition-transform duration-200 group-hover:scale-110" />
-          <span class="absolute left-full ml-3 px-3 py-1.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold uppercase tracking-wider opacity-0 group-hover:opacity-100 pointer-events-none transition-[border-color,box-shadow,transform,opacity] duration-200 shadow-xl whitespace-nowrap z-50">
-            {{ theme === 'dark' ? t('nav.lightMode') : t('nav.darkMode') }}
-          </span>
-        </button>
-
-        <!-- Lock Session -->
-        <button
-          type="button"
-          @click="handleLockSession"
-          class="group relative w-10 h-10 rounded-xl flex items-center justify-center text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-[border-color,box-shadow,transform,opacity] duration-200"
-          title="Lock Session"
-        >
-          <Lock :size="18" />
-          <span class="absolute left-full ml-3 px-3 py-1.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold uppercase tracking-wider opacity-0 group-hover:opacity-100 pointer-events-none transition-[border-color,box-shadow,transform,opacity] duration-200 shadow-xl whitespace-nowrap z-50">
-            Lock Session
-          </span>
-        </button>
-      </div>
-    </aside>
-
-    <!-- Mobile Header (md:hidden) -->
-    <header class="flex md:hidden sticky top-0 h-14 z-50 bg-white/90 dark:bg-(--chrome-bg)/90 backdrop-blur-xl border-b border-slate-200 dark:border-zinc-800 px-4 items-center justify-between">
-      <router-link :to="dashboard()" class="text-sm font-black tracking-wider uppercase text-slate-900 dark:text-white">
-        YANTR
-      </router-link>
-      <nav class="flex items-center gap-1">
-        <router-link
-          v-for="item in navItems"
-          :key="item.id"
-          :to="item.to"
-          :class="[
-            'p-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center',
-            isActive(item)
-              ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-sm'
-              : 'text-slate-500 dark:text-zinc-400'
-          ]"
-        >
-          <component :is="item.icon" :size="18" />
-        </router-link>
-        <button
-          type="button"
-          @click="toggleTheme"
-          class="p-2 rounded-xl text-slate-500 dark:text-zinc-400"
-        >
-          <component :is="theme === 'dark' ? Sun : Moon" :size="18" />
-        </button>
-        <button
-          type="button"
-          @click="handleLockSession"
-          class="p-2 rounded-xl text-slate-400 hover:text-rose-500"
-        >
-          <Lock :size="18" />
-        </button>
-      </nav>
+      <span class="topbar-spacer" />
+      <button
+        type="button"
+        class="topbar-search"
+        :title="t('app.commandPaletteShortcut')"
+        :aria-label="t('app.commandPalette')"
+        @click="paletteOpen = true"
+      >
+        <Search :size="11" />
+        <span>{{ t('app.search') }}</span>
+        <kbd>⌘K</kbd>
+      </button>
+      <RouterLink
+        to="/settings"
+        :class="['topbar-status', { err: !!state.relayError }]"
+        :title="relayStatusTitle"
+        :aria-label="t('app.relayStatus', { status: relayStatusTitle })"
+      >
+        <span :class="['topbar-dot', { on: state.relayConnected, err: !!state.relayError }]" />
+        <span :class="['topbar-latency', relayLatencyTone]">{{ relayLatencyLabel }}</span>
+      </RouterLink>
+      <LanguagePicker />
+      <button
+        type="button"
+        class="topbar-icon"
+        :title="theme === 'dark' ? t('app.switchToLight') : t('app.switchToDark')"
+        :aria-label="t('app.toggleTheme')"
+        @click="toggleTheme"
+      >
+        <Sun v-if="theme === 'dark'" :size="14" />
+        <Moon v-else :size="14" />
+      </button>
+      <button
+        type="button"
+        class="topbar-icon"
+        :title="t('app.panelKey')"
+        :aria-label="t('app.panelKey')"
+        @click="openBackupModal"
+      >
+        <KeyRound :size="14" />
+      </button>
     </header>
 
-    <!-- Main Content Area with Desktop Sidebar Offset -->
-    <main class="flex-1 min-h-screen md:pl-20">
-      <!-- Keyed on the path, not the full path. A param change must rebuild the
-           view — AppDetail only fetches in onMounted — but a query-only change
-           must not: Storage keeps its tab in ?tab=, so keying on fullPath tore
-           the page down and refetched it on every tab click.
-           out-in sees one leave, then one enter — two pages cannot be dying and
-           arriving over each other, and the timing lives in motion.css. -->
-      <router-view v-slot="{ Component }">
-        <Transition name="route" mode="out-in">
-          <component :is="Component" :key="route.path" />
-        </Transition>
-      </router-view>
+    <main class="content" @scroll.passive="onContentScroll">
+      <RouterView />
     </main>
 
-    </template>
+    <CommandPalette :open="paletteOpen" @close="paletteOpen = false" />
+
+    <div v-if="shell.showAdd" class="modal-backdrop" @click.self="closeAddModal">
+      <div class="modal">
+        <div class="modal-head">
+          <div class="modal-title">
+            <div class="tile"><Plus :size="17" /></div>
+            <div>
+              <h2>{{ t('app.installNode') }}</h2>
+              <p class="muted tiny">{{ t('app.installNodeSub') }}</p>
+            </div>
+          </div>
+          <button type="button" class="icon-btn" :aria-label="t('app.close')" @click="closeAddModal">
+            <X :size="14" />
+          </button>
+        </div>
+        <p class="muted modal-copy">{{ t('app.installCopy') }}</p>
+
+        <div class="cmd">
+          <code>{{ installCommand() }}</code>
+          <button type="button" class="ghost small" :disabled="relayEmpty" :title="relayEmpty ? t('app.setRelayFirst') : t('app.copyInstallCommand')" @click="copyCommand">
+            <Check v-if="copied" :size="12" />
+            <Copy v-else :size="12" />
+            {{ copied ? t('app.copied') : t('app.copy') }}
+          </button>
+        </div>
+        <p v-if="relayEmpty" class="banner error-banner">
+          {{ t('app.noRelayBanner') }}
+        </p>
+
+        <div class="modal-note">
+          <span class="muted">{{ t('app.panelFingerprint') }}</span>
+          <code>{{ fingerprint(state.identity.publicHex) }}</code>
+        </div>
+
+        <div v-if="state.ignored.length" class="ignored-nodes">
+          <h3>{{ t('app.hiddenNodes') }}</h3>
+          <ul class="ignored-list">
+            <li v-for="entry in state.ignored" :key="entry.key">
+              <div class="ignored-node">
+                <strong>{{ entry.name || fingerprint(entry.key) }}</strong>
+                <span class="muted tiny">
+                  <code :title="entry.key">{{ fingerprint(entry.key) }}</code>
+                  <template v-if="entry.lastSeen"> · {{ t('app.lastSeen', { time: timeAgo(entry.lastSeen, state.now) }) }}</template>
+                </span>
+              </div>
+              <button type="button" class="ghost small" @click="restoreMachine(entry.key)">{{ t('app.restore') }}</button>
+            </li>
+          </ul>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="ghost small" @click="closeAddModal">{{ t('app.close') }}</button>
+        </div>
+      </div>
+    </div>
+
+    <div v-if="shell.showBackup" class="modal-backdrop" @click.self="closeBackupModal">
+      <div class="modal">
+        <div class="modal-head">
+          <div class="modal-title">
+            <div class="tile"><KeyRound :size="17" /></div>
+            <div>
+              <h2>{{ t('app.backupTitle') }}</h2>
+              <p class="muted tiny">{{ t('app.panelIdentity', { fingerprint: fingerprint(state.identity.publicHex) }) }}</p>
+            </div>
+          </div>
+          <button type="button" class="icon-btn" :aria-label="t('app.close')" @click="closeBackupModal">
+            <X :size="14" />
+          </button>
+        </div>
+        <p class="muted modal-copy">{{ t('app.backupCopy') }}</p>
+        <template v-if="backupRevealed">
+          <pre class="key-block private-key-block">{{ state.identity.privateB64 }}</pre>
+        </template>
+        <div v-else class="key-hidden">
+          <p class="muted tiny">{{ t('app.revealHint') }}</p>
+          <button type="button" class="ghost small" @click="backupRevealed = true">
+            {{ t('app.revealKey') }}
+          </button>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="ghost small" :disabled="!backupRevealed" @click="copyBackup">
+            <Check v-if="backupCopied" :size="12" />
+            <Copy v-else :size="12" />
+            {{ backupCopied ? t('app.copied') : t('app.copyKey') }}
+          </button>
+          <button type="button" class="primary small" :disabled="!backupRevealed" @click="downloadBackup">
+            <Download :size="12" />
+            {{ t('app.downloadBackup') }}
+          </button>
+          <button type="button" class="ghost small" @click="closeBackupModal">{{ t('app.close') }}</button>
+        </div>
+        <div v-if="backupRevealed" class="backup-encrypt">
+          <div>
+            <strong>{{ t('app.protectCopy') }}</strong>
+            <p class="muted tiny">
+              {{ t('app.protectCopyHint') }}
+            </p>
+          </div>
+          <div class="backup-encrypt-fields">
+            <label class="field">
+              <span>{{ t('app.password') }}</span>
+              <input
+                v-model="backupPassword"
+                type="password"
+                autocomplete="new-password"
+                :placeholder="t('app.passwordPlaceholder')"
+              />
+            </label>
+            <label class="field">
+              <span>{{ t('app.confirmPassword') }}</span>
+              <input
+                v-model="backupPasswordConfirm"
+                type="password"
+                autocomplete="new-password"
+                :placeholder="t('app.repeatPassword')"
+              />
+            </label>
+          </div>
+          <p v-if="backupEncryptError" class="error">{{ backupEncryptError }}</p>
+          <p v-else-if="encryptedDone" class="muted tiny">{{ t('app.encryptedDone') }}</p>
+          <div class="modal-actions">
+            <button
+              type="button"
+              class="ghost small"
+              :disabled="backupEncrypting || !backupPassword"
+              @click="downloadEncryptedBackup"
+            >
+              <Download :size="12" />
+              {{ backupEncrypting ? t('app.encrypting') : t('app.downloadEncrypted') }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
-
-<style scoped>
-/* Smooth transitions */
-</style>

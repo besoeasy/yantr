@@ -1,0 +1,21 @@
+x-yantr:
+  name: NoteDiscovery
+  description: Note discovery with search, tags, and linked exploration.
+  website: https://github.com/gamosoft/notediscovery
+  notes:
+    - Notes persist in a named volume.
+    - Point it at your Markdown collection in the UI.
+  ports:
+    - {port: 8000, protocol: HTTP, show: true, label: Web UI, service: notediscovery}
+
+services:
+  notediscovery:
+    image: ghcr.io/gamosoft/notediscovery:latest
+    ports:
+      - "8000"
+    volumes:
+      - notediscovery_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  notediscovery_data:

@@ -1,0 +1,26 @@
+x-yantr:
+  name: Appsmith
+  description: Low-code builder for admin panels and database CRUD apps.
+  website: https://www.appsmith.com/
+  env_generators:
+    APPSMITH_ENCRYPTION: {length: 32, charset: alnum}
+  notes:
+    - Encryption secrets are auto-generated on install.
+    - Stacks persist in a named volume.
+  ports:
+    - {port: 80, protocol: HTTP, show: true, label: Web UI, service: appsmith}
+
+services:
+  appsmith:
+    image: docker.io/appsmith/appsmith-ce:latest
+    environment:
+      APPSMITH_ENCRYPTION_PASSWORD: ${APPSMITH_ENCRYPTION}
+      APPSMITH_ENCRYPTION_SALT: ${APPSMITH_ENCRYPTION}
+    ports:
+      - "80"
+    volumes:
+      - appsmith_data:/appsmith-stacks
+    restart: unless-stopped
+
+volumes:
+  appsmith_data:

@@ -1,0 +1,21 @@
+x-yantr:
+  name: Bifrost
+  description: High-performance AI gateway with a web UI and OpenAI-compatible API.
+  website: https://docs.getbifrost.ai/
+  notes:
+    - Provider API keys still need to be configured after deployment.
+    - App data is stored in a Docker volume mounted at /app/data.
+  ports:
+    - {port: 8080, protocol: HTTP, show: true, label: Web UI, service: bifrost}
+
+services:
+  bifrost:
+    image: docker.io/maximhq/bifrost:latest
+    ports:
+      - "8080"
+    volumes:
+      - bifrost_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  bifrost_data: null

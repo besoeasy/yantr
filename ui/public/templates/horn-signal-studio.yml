@@ -1,0 +1,21 @@
+x-yantr:
+  name: Horn Signal Studio
+  description: Practice horn signals, check crossing timing, and estimate sound level at distance.
+  website: https://github.com/bosshorncom-cmd/horn-signal-studio
+  ports:
+    - {port: 8080, protocol: HTTP, show: true, label: Web UI, service: horn-signal-studio}
+
+services:
+  horn-signal-studio:
+    image: ghcr.io/bosshorncom-cmd/horn-signal-studio:1.0.0@sha256:9e79458e125cab1096de1722a37c4260b91add9eec8887f9be711d4d01bccbb9
+    environment:
+      DATA_DIR: /data
+      PORT: 8080
+    ports:
+      - "8080"
+    volumes:
+      - horn_signal_studio_data:/data
+    restart: unless-stopped
+
+volumes:
+  horn_signal_studio_data:

@@ -1,0 +1,27 @@
+x-yantr:
+  name: DrivePanel
+  description: Lightweight self-hosted cloud drive with sharing, WebDAV, and media browsing.
+  website: https://github.com/pctecnikk/drivepanel
+  notes:
+    - The first user who registers becomes the administrator; create your account right after installing.
+    - Later accounts stay pending until an administrator approves them in Users.
+    - For WebDAV backups, use the assigned host URL with /dav/ and your DrivePanel credentials.
+  ports:
+    - {port: 8090, protocol: HTTP, show: true, label: Web UI, service: drivepanel}
+
+services:
+  drivepanel:
+    image: ghcr.io/iaonlineapps/drivepanel:1.0.9@sha256:b1d64d6cd01357187652f46cefc541036c198b430e3ed5f6a4c6cd0d7a3cfd20
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      DEFAULT_QUOTA_GB: "0"
+      ALLOW_REGISTER: "1"
+    ports:
+      - "8090"
+    volumes:
+      - drivepanel_data:/data
+    restart: unless-stopped
+
+volumes:
+  drivepanel_data:

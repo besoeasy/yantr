@@ -1,0 +1,25 @@
+x-yantr:
+  name: Wiki.js
+  description: Powerful wiki software with Markdown, diagrams, and theming.
+  website: https://js.wiki/
+  notes:
+    - Admin setup happens in the web UI on first run.
+    - Content and config persist in named volumes.
+  ports:
+    - {port: 3000, protocol: HTTP, show: true, label: Web UI, service: wikijs}
+
+services:
+  wikijs:
+    image: docker.io/linuxserver/wikijs:latest
+    ports:
+      - "3000"
+    volumes:
+      - wikijs_data:/data
+      - wikijs_repo:/app/wiki/data/repo
+      - wikijs_config:/config
+    restart: unless-stopped
+
+volumes:
+  wikijs_data:
+  wikijs_repo:
+  wikijs_config:

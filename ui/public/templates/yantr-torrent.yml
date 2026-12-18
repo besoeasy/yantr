@@ -1,0 +1,46 @@
+x-yantr:
+  name: Yantr Torrent
+  description: Transmission torrent box with a Dufs web file browser for downloads.
+  website: https://github.com/besoeasy/yantr
+  env_generators:
+    X_PASS: {length: 20, charset: alnum}
+    X_USER: {length: 5, charset: alpha}
+  notes:
+    - Transmission Web UI is on port 9091; set the user and password in the deploy form.
+    - Dufs serves the downloads volume on port 5000 using the same X_USER and X_PASS credentials.
+    - The generated password uses alphanumeric characters to keep Dufs auth compatible.
+  ports:
+    - {port: 9091, protocol: HTTP, show: true, label: Transmission UI, service: transmission}
+    - {port: 5000, protocol: HTTP, show: true, label: Downloads, service: dufs}
+    - {port: 51413, protocol: TCP, label: Peer Port, service: transmission}
+    - {port: 51413, protocol: UDP, label: Peer Port, service: transmission}
+
+services:
+  transmission:
+    image: docker.io/linuxserver/transmission:latest
+    environment:
+      USER: ${X_USER}
+      PASS: ${X_PASS}
+    volumes:
+      - yantr_torrent_config:/config
+      - yantr_torrent_downloads:/downloads
+    ports:
+      - "9091"
+      - "51413"
+      - 51413/udp
+    restart: unless-stopped
+  dufs:
+    image: docker.io/sigoden/dufs:latest
+    command: ["/downloads"]
+    environment:
+      DUFS_ALLOW_ALL: "true"
+      DUFS_AUTH: ${X_USER}:${X_PASS}@/:rw
+    volumes:
+      - yantr_torrent_downloads:/downloads
+    ports:
+      - "5000"
+    restart: unless-stopped
+
+volumes:
+  yantr_torrent_config:
+  yantr_torrent_downloads:

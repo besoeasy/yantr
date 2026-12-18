@@ -1,0 +1,21 @@
+x-yantr:
+  name: OpenFamily
+  description: Self-hosted family organizer for calendars, tasks, shopping, meals, and budgeting.
+  website: https://github.com/NexaFlowFrance/OpenFamily
+  notes:
+    - On first open, create your account; it becomes the owner of a new family.
+    - Invite other family members from the Family page after setup.
+  ports:
+    - {port: 3000, protocol: HTTP, show: true, label: Web UI, service: openfamily}
+
+services:
+  openfamily:
+    image: ghcr.io/nexaflowfrance/openfamily:2.2.0@sha256:111e6f95ab31082ce5ffab25501ec26142950cb42a6df6be6f2bee5a6c18af0e
+    ports:
+      - "3000"
+    volumes:
+      - openfamily_data:/data
+    restart: unless-stopped
+
+volumes:
+  openfamily_data:

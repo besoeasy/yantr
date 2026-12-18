@@ -1,0 +1,27 @@
+x-yantr:
+  name: PocketBase
+  description: Open-source backend with SQLite, auth, and realtime in one file.
+  website: https://pocketbase.io/
+  notes:
+    - Admin dashboard setup happens in the web UI on first run.
+    - Data, hooks, and migrations persist in named volumes.
+  ports:
+    - {port: 8090, protocol: HTTP, show: true, label: Web UI, service: pocketbase}
+
+services:
+  pocketbase:
+    image: ghcr.io/muchobien/pocketbase:latest
+    ports:
+      - "8090"
+    volumes:
+      - pocketbase_data:/pb_data
+      - pocketbase_public:/pb_public
+      - pocketbase_hooks:/pb_hooks
+      - pocketbase_migrations:/pb_migrations
+    restart: unless-stopped
+
+volumes:
+  pocketbase_data:
+  pocketbase_public:
+  pocketbase_hooks:
+  pocketbase_migrations:

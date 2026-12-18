@@ -1,0 +1,31 @@
+x-yantr:
+  name: code-server
+  description: Self-hosted VS Code in a browser, powered by code-server, with a terminal and extensions.
+  website: https://github.com/coder/code-server
+  env_generators:
+    PASSWORD: {length: 16, charset: alnum_symbols}
+  notes:
+    - The password for the web UI is auto-generated on install (strong random value).
+    - The same password is used for `sudo` inside the integrated terminal (so you can run apt, install packages, etc.).
+    - Data persistence is handled through a named Docker volume to preserve settings and installed extensions.
+    - Access the interface at https://your-domain:8443 or http://your-server-ip:8443 in your browser.
+  ports:
+    - {port: 8443, protocol: HTTP, show: true, label: Web UI, service: vscode}
+
+services:
+  vscode:
+    image: lscr.io/linuxserver/code-server:latest
+    environment:
+      PASSWORD: ${PASSWORD}
+      SUDO_PASSWORD: ${PASSWORD}
+      PUID: "1000"
+      PGID: "1000"
+    ports:
+      - "8443"
+    volumes:
+      - vscode-data:/config
+    restart: unless-stopped
+
+volumes:
+  vscode-data:
+    name: vscode-data

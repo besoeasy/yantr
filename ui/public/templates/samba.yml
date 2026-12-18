@@ -1,0 +1,27 @@
+x-yantr:
+  name: Samba
+  description: SMB/CIFS file sharing for Windows, Mac, and Linux to access storage on your network.
+  website: https://github.com/dockur/samba
+  notes:
+    - SMB port 445 - no need for older NetBIOS
+    - Configure username and password via environment variables
+    - Mount folders as volumes for persistent storage
+  ports:
+    - {port: 445, protocol: TCP, label: File Sharing, service: samba}
+
+services:
+  samba:
+    image: docker.io/dockurr/samba:latest
+    environment:
+      NAME: ${SAMBA_NAME:-Data}
+      USER: ${SAMBA_USER:-admin}
+      PASS: ${SAMBA_PASS:-admin}
+    ports:
+      - "445"
+    volumes:
+      - samba-storage:/storage
+    restart: unless-stopped
+
+volumes:
+  samba-storage:
+    name: samba-storage

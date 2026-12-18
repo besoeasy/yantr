@@ -1,0 +1,18 @@
+x-yantr:
+  name: Snort
+  description: Fast, lightweight Nostr client with real-time updates and clean interface.
+  website: https://git.v0l.io/Kieran/snort
+  notes:
+    - Works with any Nostr relay
+    - Can connect to multiple relays simultaneously
+    - NIP-05 verification supported
+  ports:
+    - {port: 8080, protocol: HTTP, show: true, label: Web UI, service: snort}
+
+services:
+  snort:
+    image: docker.io/voidic/snort:v0.3.0
+    ports:
+      - "8080"
+    init: true
+    restart: unless-stopped

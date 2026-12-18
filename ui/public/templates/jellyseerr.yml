@@ -1,0 +1,21 @@
+x-yantr:
+  name: Jellyseerr
+  description: Movie and show request hub for Jellyfin, Plex, and Emby.
+  website: https://github.com/seerr-team/seerr
+  notes:
+    - Connect media servers and downloaders in the web UI.
+    - Config persists in a named volume.
+  ports:
+    - {port: 5055, protocol: HTTP, show: true, label: Web UI, service: jellyseerr}
+
+services:
+  jellyseerr:
+    image: ghcr.io/seerr-team/seerr:latest
+    ports:
+      - "5055"
+    volumes:
+      - jellyseerr_data:/app/config
+    restart: unless-stopped
+
+volumes:
+  jellyseerr_data:

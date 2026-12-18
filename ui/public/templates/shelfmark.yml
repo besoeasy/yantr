@@ -1,0 +1,29 @@
+x-yantr:
+  name: Shelfmark
+  description: Search for, download, and queue ebooks and audiobooks.
+  website: https://github.com/calibrain/shelfmark
+  notes:
+    - Configure sources and download clients in the settings after the first visit.
+    - Add a download client before queueing anything; download sources alone cannot fetch files.
+    - Only download content you have the right to use.
+  ports:
+    - {port: 8084, protocol: HTTP, show: true, label: Web UI, service: shelfmark}
+
+services:
+  shelfmark:
+    image: ghcr.io/calibrain/shelfmark:latest
+    environment:
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+      TZ: ${TZ:-UTC}
+      FLASK_PORT: "8084"
+    ports:
+      - "8084"
+    volumes:
+      - shelfmark_config:/config
+      - shelfmark_books:/books
+    restart: unless-stopped
+
+volumes:
+  shelfmark_config:
+  shelfmark_books:

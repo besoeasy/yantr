@@ -1,0 +1,24 @@
+x-yantr:
+  name: Rabta
+  description: Self-healing sync relay for local-first apps with signed events and encrypted blobs.
+  website: https://github.com/rabta-protocol/rabta
+  notes:
+    - Data persists in a named volume at /data.
+    - Open the dashboard at / or check /api/v1/health to verify the node.
+    - Set SYNC to a comma-separated peer list to mesh relays together.
+  ports:
+    - {port: 3232, protocol: HTTP, show: true, label: Web UI, service: rabta}
+
+services:
+  rabta:
+    image: ghcr.io/rabta-protocol/rabta:latest
+    environment:
+      SYNC: ${SYNC:-}
+    ports:
+      - "3232"
+    volumes:
+      - rabta_data:/data
+    restart: unless-stopped
+
+volumes:
+  rabta_data:

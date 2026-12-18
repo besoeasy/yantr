@@ -1,0 +1,25 @@
+x-yantr:
+  name: ntfy
+  description: Self-hosted push notification server — send alerts via plain HTTP to any device.
+  website: https://ntfy.sh
+  notes:
+    - 'Send a notification with: curl -d ''Hello!'' ntfy.your-server.com/my-topic'
+    - Subscribe on Android/iOS with the ntfy app, or in any browser via the web UI.
+    - Topics are public by default — configure auth in /etc/ntfy/server.yml for private use.
+  ports:
+    - {port: 80, protocol: HTTP, show: true, label: Web UI & API, service: ntfy}
+
+services:
+  ntfy:
+    image: docker.io/binwiederhier/ntfy:latest
+    command: serve
+    ports:
+      - "80"
+    volumes:
+      - ntfy_cache:/var/cache/ntfy
+      - ntfy_data:/etc/ntfy
+    restart: unless-stopped
+
+volumes:
+  ntfy_cache: null
+  ntfy_data: null

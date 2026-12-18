@@ -1,0 +1,21 @@
+x-yantr:
+  name: Trip
+  description: Travel planner with itineraries, places, and route maps.
+  website: https://github.com/itskovacs/trip
+  notes:
+    - Trip data persists in a named volume.
+    - Configure maps providers in the web UI.
+  ports:
+    - {port: 8000, protocol: HTTP, show: true, label: Web UI, service: trip}
+
+services:
+  trip:
+    image: ghcr.io/itskovacs/trip:latest
+    ports:
+      - "8000"
+    volumes:
+      - trip_data:/app/storage
+    restart: unless-stopped
+
+volumes:
+  trip_data:

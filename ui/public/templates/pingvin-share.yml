@@ -1,0 +1,23 @@
+x-yantr:
+  name: Pingvin Share
+  description: Self-hosted file sharing with expiring links, like WeTransfer.
+  website: https://stonith404.github.io/pingvin-share/introduction
+  notes:
+    - Expose via a tunnel to share links publicly.
+    - Uploads persist in named volumes.
+  ports:
+    - {port: 3000, protocol: HTTP, show: true, label: Web UI, service: pingvin-share}
+
+services:
+  pingvin-share:
+    image: docker.io/stonith404/pingvin-share:latest
+    ports:
+      - "3000"
+    volumes:
+      - pingvin_data:/opt/app/backend/data
+      - pingvin_images:/opt/app/frontend/public/img
+    restart: unless-stopped
+
+volumes:
+  pingvin_data:
+  pingvin_images:

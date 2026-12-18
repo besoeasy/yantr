@@ -1,0 +1,22 @@
+x-yantr:
+  name: GlassHome
+  description: A calm, local-first dashboard for your Home Assistant instance.
+  website: https://glasshome.app
+  notes:
+    - After deploying, point GlassHome at your Home Assistant URL in its settings.
+    - Needs a long-lived access token from Home Assistant to read your entities.
+    - Dashboard preferences and layout persist in the named volume.
+  ports:
+    - {port: 3123, protocol: HTTP, show: true, label: Web UI, service: glasshome}
+
+services:
+  glasshome:
+    image: ghcr.io/glasshome/dash:latest
+    restart: unless-stopped
+    ports:
+      - "3123"
+    volumes:
+      - glasshome_data:/data
+
+volumes:
+  glasshome_data:

@@ -1,0 +1,21 @@
+x-yantr:
+  name: LinkStack
+  description: Customizable link-in-bio page for sharing all your links.
+  website: https://linkstack.org/
+  notes:
+    - Admin setup happens in the web UI on first run.
+    - Content persists in a named volume.
+  ports:
+    - {port: 80, protocol: HTTP, show: true, label: Web UI, service: linkstack}
+
+services:
+  linkstack:
+    image: docker.io/linkstackorg/linkstack:latest
+    ports:
+      - "80"
+    volumes:
+      - linkstack_data:/htdocs
+    restart: unless-stopped
+
+volumes:
+  linkstack_data:

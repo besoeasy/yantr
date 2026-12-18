@@ -1,0 +1,15 @@
+x-yantr:
+  name: GUPT
+  description: Browser-based Nostr messenger with encrypted chat and WebRTC calls.
+  website: https://gupt.app
+  notes:
+    - No backend required — the app connects directly to public or private Nostr relays.
+  ports:
+    - {port: 8000, protocol: HTTP, show: true, label: Web UI, service: gupt}
+
+services:
+  gupt:
+    image: ghcr.io/besoeasy/gupt:latest
+    ports:
+      - "8000"
+    restart: unless-stopped

@@ -1,0 +1,22 @@
+x-yantr:
+  name: Pi.Alert
+  description: Network scanner that detects devices, alerts on new connections, and tracks device history.
+  website: https://github.com/jokobsk/pi.alert
+  notes:
+    - Scans via ARP to discover all devices on network
+    - Sends notifications via webhooks
+    - Database of device history over time
+  ports:
+    - {port: 20211, protocol: HTTP, show: true, label: Web UI, service: pi-alert}
+
+services:
+  pi-alert:
+    image: docker.io/jokobsk/pi.alert:latest
+    ports:
+      - "20211"
+    volumes:
+      - pi_alert_config:/config
+    restart: unless-stopped
+
+volumes:
+  pi_alert_config: null

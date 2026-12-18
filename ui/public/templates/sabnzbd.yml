@@ -1,0 +1,29 @@
+x-yantr:
+  name: SABnzbd
+  description: Usenet downloader with queue management and automation APIs.
+  website: https://sabnzbd.org/
+  notes:
+    - Add Usenet server details in the setup wizard.
+    - Downloads persist in a named volume.
+  ports:
+    - {port: 8080, protocol: HTTP, show: true, label: Web UI, service: sabnzbd}
+
+services:
+  sabnzbd:
+    image: docker.io/linuxserver/sabnzbd:latest
+    environment:
+      DOCKER_MODS: linuxserver/mods:universal-package-install
+      INSTALL_PACKAGES: ffmpeg
+      PUID: "1000"
+      PGID: "1000"
+      TZ: ${TZ:-UTC}
+    ports:
+      - "8080"
+    volumes:
+      - sabnzbd_data:/config
+      - sabnzbd_downloads:/downloads
+    restart: unless-stopped
+
+volumes:
+  sabnzbd_data:
+  sabnzbd_downloads:

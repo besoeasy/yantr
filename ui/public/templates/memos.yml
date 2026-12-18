@@ -1,0 +1,22 @@
+x-yantr:
+  name: "Memos"
+  description: "Lightweight, self-hosted note-taking app with a clean social-media-style interface."
+  website: "https://github.com/usememos/memos"
+  notes:
+    - "Very lightweight — runs well on minimal hardware, with a SQLite database for simple deployment."
+    - "Supports Markdown, tagging, search, file attachments, and public sharing."
+    - "Mobile-friendly responsive design."
+  ports:
+    - {port: 5230, protocol: HTTP, show: true, label: "Web UI", service: memos}
+
+services:
+  memos:
+    image: docker.io/neosmemo/memos:stable
+    volumes:
+      - memos_data:/var/opt/memos
+    ports:
+      - "5230"
+    restart: unless-stopped
+
+volumes:
+  memos_data: null

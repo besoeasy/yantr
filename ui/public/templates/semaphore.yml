@@ -1,0 +1,33 @@
+x-yantr:
+  name: Semaphore UI
+  description: Web UI for Ansible, Terraform, OpenTofu, and script runs.
+  website: https://semaphoreui.com/
+  env_generators:
+    SEMAPHORE_ADMIN_PASSWORD: {length: 20, charset: alnum_symbols}
+  notes:
+    - Log in as admin with the generated password; the admin account is only created on first start.
+    - Point repositories at playbooks you already host in Git.
+  ports:
+    - {port: 3000, protocol: HTTP, show: true, label: Web UI, service: semaphore}
+
+services:
+  semaphore:
+    image: docker.io/semaphoreui/semaphore:latest
+    environment:
+      SEMAPHORE_DB_DIALECT: sqlite
+      SEMAPHORE_ADMIN: admin
+      SEMAPHORE_ADMIN_PASSWORD: ${SEMAPHORE_ADMIN_PASSWORD}
+      SEMAPHORE_ADMIN_NAME: Admin
+      SEMAPHORE_ADMIN_EMAIL: admin@localhost
+    ports:
+      - "3000"
+    volumes:
+      - semaphore_config:/etc/semaphore
+      - semaphore_db:/var/lib/semaphore
+      - semaphore_repos:/tmp/semaphore
+    restart: unless-stopped
+
+volumes:
+  semaphore_config:
+  semaphore_db:
+  semaphore_repos:

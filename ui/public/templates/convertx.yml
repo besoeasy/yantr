@@ -1,0 +1,17 @@
+x-yantr:
+  name: ConvertX
+  description: Self-hosted file converter - audio, video, images, documents, and archives.
+  website: https://github.com/C4illin/ConvertX
+  notes:
+    - Multiple format support
+    - Local processing only
+    - Web interface for easy use
+  ports:
+    - {port: 3000, protocol: HTTP, show: true, label: Web UI, service: convertx}
+
+services:
+  convertx:
+    image: ghcr.io/c4illin/convertx:latest
+    ports:
+      - "3000"
+    restart: unless-stopped

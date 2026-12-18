@@ -1,0 +1,66 @@
+x-yantr:
+  name: ownCloud
+  description: Self-hosted cloud storage to sync files and collaborate securely.
+  website: https://owncloud.com
+  env_generators:
+    ADMIN_PASSWORD: {length: 24, charset: alnum}
+    DB_PASSWORD: {length: 32, charset: alnum}
+  notes:
+    - The default admin username is 'admin'. The password is generated at deploy time.
+    - You can customize OWNCLOUD_DOMAIN in the deploy form if you plan to expose it to the internet.
+  ports:
+    - {port: 8080, protocol: HTTP, show: true, label: Web UI, service: owncloud}
+
+services:
+  owncloud:
+    image: docker.io/owncloud/server:latest
+    ports:
+      - "8080"
+    environment:
+      OWNCLOUD_DOMAIN: ${OWNCLOUD_DOMAIN:-localhost:8080}
+      OWNCLOUD_DB_TYPE: mysql
+      OWNCLOUD_DB_NAME: owncloud
+      OWNCLOUD_DB_USERNAME: owncloud
+      OWNCLOUD_DB_PASSWORD: ${DB_PASSWORD}
+      OWNCLOUD_DB_HOST: owncloud-mariadb
+      OWNCLOUD_ADMIN_USERNAME: admin
+      OWNCLOUD_ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      OWNCLOUD_MYSQL_UTF8MB4: "true"
+      OWNCLOUD_REDIS_ENABLED: "true"
+      OWNCLOUD_REDIS_HOST: owncloud-redis
+      OWNCLOUD_LOG_LEVEL: 2
+    volumes:
+      - owncloud_data:/mnt/data
+      - owncloud_config:/var/www/html/config
+    depends_on:
+      - owncloud-mariadb
+      - owncloud-redis
+    restart: unless-stopped
+  owncloud-mariadb:
+    image: docker.io/mariadb:10.11
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
+      MYSQL_USER: owncloud
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_DATABASE: owncloud
+      MARIADB_AUTO_UPGRADE: 1
+    command:
+      - --max-allowed-packet=128M
+      - --innodb-log-file-size=64M
+    volumes:
+      - owncloud_db:/var/lib/mysql
+    restart: unless-stopped
+  owncloud-redis:
+    image: docker.io/redis:6-alpine
+    command:
+      - --databases
+      - "1"
+    volumes:
+      - owncloud_redis:/data
+    restart: unless-stopped
+
+volumes:
+  owncloud_data: null
+  owncloud_config: null
+  owncloud_db: null
+  owncloud_redis: null

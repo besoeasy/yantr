@@ -1,0 +1,23 @@
+x-yantr:
+  name: DumbPad
+  description: Minimal notepad with Markdown, sharing, and no accounts needed.
+  website: https://github.com/DumbWareio/DumbPad
+  notes:
+    - Pads persist in a named volume.
+    - No login required by default.
+  ports:
+    - {port: 3000, protocol: HTTP, show: true, label: Web UI, service: dumbpad}
+
+services:
+  dumbpad:
+    image: docker.io/dumbwareio/dumbpad:latest
+    environment:
+      SITE_TITLE: DumbPad
+    ports:
+      - "3000"
+    volumes:
+      - dumbpad_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  dumbpad_data:

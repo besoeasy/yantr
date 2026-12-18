@@ -1,0 +1,24 @@
+x-yantr:
+  name: Opengist
+  description: Self-hosted pastebin powered by Git, like GitHub Gist on your own server.
+  website: https://opengist.io
+  notes:
+    - Web UI runs on port 6157.
+    - Port 2222 (TCP) is Git-over-SSH access to snippets; forward the assigned host port if you use it.
+    - Snippets are stored as Git repositories in a named volume, so they survive restarts and updates.
+  ports:
+    - {port: 6157, protocol: HTTP, show: true, label: Web UI, service: opengist}
+    - {port: 2222, protocol: TCP, label: SSH (Git), service: opengist}
+
+services:
+  opengist:
+    image: ghcr.io/thomiceli/opengist:latest
+    ports:
+      - "6157"
+      - "2222"
+    volumes:
+      - opengist_data:/opengist
+    restart: unless-stopped
+
+volumes:
+  opengist_data:

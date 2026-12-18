@@ -1,0 +1,266 @@
+<script setup>
+import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { Check, KeyRound, Moon, Plus, Sun, Trash2, TriangleAlert } from '@lucide/vue'
+import {
+  fingerprint,
+  forgetIdentity,
+  relayEmpty,
+  restoreMachine,
+  state,
+} from '../composables/useDashboard.js'
+import { openBackupModal } from '../composables/useShell.js'
+import { timeAgo } from '../lib/time.js'
+import { formatLatency, latencyTone } from '../lib/latency.js'
+import { parseRelays } from '../lib/rabta.js'
+import { setTheme, theme } from '../composables/useTheme.js'
+import { SUPPORTED_LOCALES } from '../i18n/locales.js'
+import { setLocale } from '../i18n/index.js'
+
+const { t, locale } = useI18n()
+const relayList = computed(() => parseRelays(state.relay))
+
+function rowsFromState() {
+  const list = parseRelays(state.relay)
+  return list.length ? list : ['']
+}
+
+function rowsToRelay(rows) {
+  return rows.map((row) => row.trim()).filter(Boolean).join(',')
+}
+
+const relayRows = ref(rowsFromState())
+
+function commitRelayRows() {
+  state.relay = rowsToRelay(relayRows.value)
+}
+
+function setRelayRow(index, value) {
+  relayRows.value[index] = value
+  commitRelayRows()
+}
+
+function addRelayRow() {
+  relayRows.value.push('')
+}
+
+function removeRelayRow(index) {
+  relayRows.value.splice(index, 1)
+  if (!relayRows.value.length) relayRows.value.push('')
+  commitRelayRows()
+}
+
+watch(
+  () => state.relay,
+  (value) => {
+    if (value === rowsToRelay(relayRows.value)) return
+    relayRows.value = rowsFromState()
+  },
+)
+
+function relayLatency(relay) {
+  const ms = state.relayLatencies[relay]
+  return Number.isFinite(ms) ? formatLatency(ms) : '—'
+}
+
+function relayLatencyClass(relay) {
+  return latencyTone(state.relayLatencies[relay])
+}
+
+function signOut() {
+  const ok = window.confirm(t('settings.signOutConfirm'))
+  if (!ok) return
+  forgetIdentity()
+}
+</script>
+
+<template>
+  <div class="page">
+    <div class="page-head">
+      <div>
+        <h2>{{ t('settings.title') }}</h2>
+        <p class="page-sub">{{ t('settings.subtitle') }}</p>
+      </div>
+    </div>
+
+    <div class="settings-grid">
+      <section class="card">
+        <div class="card-head">
+          <h3>{{ t('settings.relay') }}</h3>
+          <span :class="['pill', { ok: state.relayConnected && !state.relayError }]">
+            <span :class="state.relayError ? 'dot-idle' : state.relayConnected ? 'dot-live' : 'dot-idle'" />
+            {{ state.relayError ? t('settings.statusError') : state.relayConnected ? t('settings.statusConnected') : t('settings.statusWaiting') }}
+          </span>
+        </div>
+        <p class="muted">
+          <i18n-t keypath="settings.relayCopy">
+            <template #rabta><code class="inline-code">RABTA</code></template>
+          </i18n-t>
+        </p>
+        <div class="field">
+          <span>{{ t('settings.relayUrls') }}</span>
+          <div class="relay-list">
+            <div v-for="(relay, index) in relayRows" :key="index" class="relay-row">
+              <input
+                :value="relay"
+                placeholder="https://rabta.space"
+                spellcheck="false"
+                :aria-label="t('settings.relayUrlAria', { n: index + 1 })"
+                @input="setRelayRow(index, $event.target.value)"
+              />
+              <button
+                type="button"
+                class="icon-btn danger"
+                :title="t('settings.removeRelay', { n: index + 1 })"
+                :aria-label="t('settings.removeRelay', { n: index + 1 })"
+                @click="removeRelayRow(index)"
+              >
+                <Trash2 :size="12" />
+              </button>
+            </div>
+            <button type="button" class="ghost small" @click="addRelayRow">
+              <Plus :size="11" />
+              {{ t('settings.addRelay') }}
+            </button>
+          </div>
+        </div>
+        <div v-if="relayEmpty" class="relay-warning" role="alert">
+          <TriangleAlert :size="13" />
+          <span>
+            {{ t('settings.relayEmptyWarning') }}
+          </span>
+        </div>
+        <p v-else-if="state.relayError" class="error tiny">{{ state.relayError }}</p>
+        <p v-else class="muted tiny">
+          <template v-if="state.relayConnected">
+            {{ t('settings.connectedPolling') }}
+            <template v-if="Number.isFinite(state.relayLatencyMs)">
+              {{ t('settings.avgLatency', { latency: formatLatency(state.relayLatencyMs) }) }}
+            </template>
+          </template>
+          <template v-else>{{ t('settings.waitingPoll') }}</template>
+        </p>
+        <div v-if="relayList.length > 1" class="relay-breakdown">
+          <div v-for="relay in relayList" :key="relay" class="relay-latency-row">
+            <span class="relay-breakdown-url" :title="relay">
+              {{ relay.replace(/^https?:\/\//, '') }}
+            </span>
+            <span :class="['relay-breakdown-ms', relayLatencyClass(relay)]">
+              {{ relayLatency(relay) }}
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h3>{{ t('settings.appearance') }}</h3>
+        </div>
+        <p class="muted">{{ t('settings.appearanceDesc') }}</p>
+        <div class="theme-choice" role="group" :aria-label="t('settings.themeAria')">
+          <button
+            type="button"
+            :class="['theme-option', { active: theme === 'light' }]"
+            @click="setTheme('light')"
+          >
+            <Sun :size="15" />
+            <span>
+              <strong>{{ t('settings.themeLight') }}</strong>
+              <small>{{ t('settings.themeLightSub') }}</small>
+            </span>
+            <Check v-if="theme === 'light'" :size="13" />
+          </button>
+          <button
+            type="button"
+            :class="['theme-option', { active: theme === 'dark' }]"
+            @click="setTheme('dark')"
+          >
+            <Moon :size="15" />
+            <span>
+              <strong>{{ t('settings.themeDark') }}</strong>
+              <small>{{ t('settings.themeDarkSub') }}</small>
+            </span>
+            <Check v-if="theme === 'dark'" :size="13" />
+          </button>
+        </div>
+      </section>
+
+      <section class="card span-2">
+        <div class="card-head">
+          <h3>{{ t('language.title') }}</h3>
+        </div>
+        <p class="muted">{{ t('language.description') }}</p>
+        <div class="language-grid" role="radiogroup" :aria-label="t('language.label')">
+          <button
+            v-for="item in SUPPORTED_LOCALES"
+            :key="item.code"
+            type="button"
+            role="radio"
+            :aria-checked="item.code === locale"
+            :class="['language-option', { active: item.code === locale }]"
+            :lang="item.code"
+            @click="setLocale(item.code)"
+          >
+            <span class="language-option-meta">
+              <span class="language-option-native">{{ item.native }}</span>
+              <span class="language-option-english">{{ item.english }}</span>
+            </span>
+            <Check v-if="item.code === locale" :size="13" class="language-option-check" />
+          </button>
+        </div>
+      </section>
+
+      <section class="card span-2">
+        <div class="card-head">
+          <h3>{{ t('settings.panelKey') }}</h3>
+          <button class="ghost small" @click="openBackupModal">
+            <KeyRound :size="12" />
+            {{ t('settings.backupPrivateKey') }}
+          </button>
+        </div>
+        <p class="muted">
+          {{ t('settings.panelKeyCopy') }}
+        </p>
+        <dl class="facts compact">
+          <div>
+            <dt>{{ t('settings.fingerprint') }}</dt>
+            <dd><code>{{ fingerprint(state.identity.publicHex) }}</code></dd>
+          </div>
+        </dl>
+        <pre class="key-block">{{ state.identity.publicHex }}</pre>
+      </section>
+
+      <section class="card">
+        <h3>{{ t('settings.hiddenNodes') }}</h3>
+        <p v-if="!state.ignored.length" class="muted">{{ t('settings.noHiddenNodes') }}</p>
+        <template v-else>
+          <p class="muted">
+            {{ t('settings.hiddenNodesCopy') }}
+          </p>
+          <ul class="ignored-list">
+            <li v-for="entry in state.ignored" :key="entry.key">
+              <div class="ignored-node">
+                <strong>{{ entry.name || fingerprint(entry.key) }}</strong>
+                <span class="muted tiny">
+                  <code :title="entry.key">{{ fingerprint(entry.key) }}</code>
+                  <template v-if="entry.lastSeen"> · {{ t('settings.lastSeen', { time: timeAgo(entry.lastSeen, state.now) }) }}</template>
+                </span>
+              </div>
+              <button class="ghost small" @click="restoreMachine(entry.key)">{{ t('settings.restore') }}</button>
+            </li>
+          </ul>
+        </template>
+      </section>
+
+      <section class="card">
+        <h3>{{ t('settings.thisBrowser') }}</h3>
+        <p class="muted">
+          {{ t('settings.thisBrowserCopy') }}
+        </p>
+        <div class="card-actions">
+          <button class="ghost small danger" @click="signOut">{{ t('settings.signOutClear') }}</button>
+        </div>
+      </section>
+    </div>
+  </div>
+</template>

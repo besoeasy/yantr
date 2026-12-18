@@ -1,0 +1,674 @@
+import { reactive, computed, watch } from 'vue'
+import {
+  clearIdentity,
+  generateIdentity,
+  loadIdentity,
+  restoreIdentity,
+  saveIdentity,
+  fingerprint,
+} from '../lib/keys.js'
+import {
+  decryptEnvelope,
+  deriveSeed,
+  encryptEnvelope,
+  EVENT_TTL_SECONDS,
+  normalizeHex,
+  ownerHex,
+  parseRelays,
+  publishEvent,
+  queryAllEvents,
+  queryEvents,
+  sharedSecret,
+  signEvent,
+  verifyEvent,
+} from '../lib/rabta.js'
+import { compactSample, mergeHistory } from '../lib/machineMetrics.js'
+import { effectiveRelay } from '../lib/relay.js'
+import { appendLatencySample, averageLatency } from '../lib/latency.js'
+import { isExpired as isExpiredAt, OFFLINE_RETENTION_MS } from '../lib/machineRetention.js'
+
+const MACHINES_KEY = 'yantr-machines'
+const SELECTED_KEY = 'yantr-selected-machine'
+const RELAY_KEY = 'yantr-relay'
+const IGNORED_KEY = 'yantr-ignored-nodes'
+export 
+// The node answers on request and only publishes a slow heartbeat. Keep a
+// machine "online" until well past one heartbeat so a healthy node does not
+// flicker offline between them.
+const NODE_HEARTBEAT_MS = 5 * 60 * 1000
+const ONLINE_WINDOW_MS = NODE_HEARTBEAT_MS + 60 * 1000
+const SEEN_LIMIT = 4000
+const HISTORY_SEEN_LIMIT = 12000
+
+function loadMachines() {
+  try {
+    const raw = localStorage.getItem(MACHINES_KEY)
+    const parsed = raw ? JSON.parse(raw) : []
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
+}
+
+function loadRelay() {
+  return effectiveRelay(localStorage.getItem(RELAY_KEY), import.meta.env.VITE_RABTA)
+}
+
+function loadIgnored() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(IGNORED_KEY) || '[]')
+    if (!Array.isArray(parsed)) return []
+    // Hidden nodes remember who they were, so Settings can name them instead of
+    // showing a bare key. Old entries were plain keys.
+    return parsed
+      .map((entry) => (typeof entry === 'string' ? { key: entry } : entry))
+      .filter((entry) => /^[0-9a-f]{64}$/.test(entry?.key || ''))
+      .map((entry) => ({
+        key: entry.key,
+        name: entry.name || '',
+        lastSeen: entry.lastSeen || 0,
+        removedAt: entry.removedAt || 0,
+      }))
+  } catch {
+    return []
+  }
+}
+
+function newId() {
+  return crypto.randomUUID()
+}
+
+export const state = reactive({
+  identity: loadIdentity(),
+  identityError: '',
+  machines: loadMachines(),
+  selectedId: localStorage.getItem(SELECTED_KEY) || '',
+  relay: loadRelay(),
+  relayError: '',
+  relayConnected: false,
+  relayLatencyMs: null,
+  relayLatencies: {},
+  snapshots: {},
+  history: {},
+  historyAt: {},
+  historyLoading: {},
+  historyError: {},
+  ignored: loadIgnored(),
+  now: Date.now(),
+})
+
+watch(
+  () => state.ignored,
+  (ignored) => localStorage.setItem(IGNORED_KEY, JSON.stringify(ignored)),
+  { deep: true },
+)
+
+watch(
+  () => state.machines,
+  (machines) => localStorage.setItem(MACHINES_KEY, JSON.stringify(machines)),
+  { deep: true },
+)
+
+watch(
+  () => state.selectedId,
+  (id) => (id ? localStorage.setItem(SELECTED_KEY, id) : localStorage.removeItem(SELECTED_KEY)),
+)
+
+watch(
+  () => state.relay,
+  (relay) => {
+    localStorage.setItem(RELAY_KEY, relay)
+    resetRelayLatency()
+    restartRelay()
+  },
+)
+
+// True when no relay is configured (explicitly cleared): install commands then
+// carry no RABTA and nodes cannot check in.
+export const relayEmpty = computed(() => parseRelays(state.relay).length === 0)
+
+// Restoring or generating an identity inside the gate must start relay polling
+// right away; otherwise the user has to reload before any node checks in.
+watch(
+  () => state.identity?.publicHex,
+  (key, previous) => {
+    if (key && key !== previous) restartRelay()
+  },
+)
+
+export const selectedMachine = computed(
+  () => state.machines.find((m) => m.id === state.selectedId) || null,
+)
+
+export const selectedSnapshot = computed(() => {
+  const m = selectedMachine.value
+  return m ? state.snapshots[m.publicKey] || null : null
+})
+
+export function snapshotFor(machine) {
+  return machine ? state.snapshots[machine.publicKey] || null : null
+}
+
+export function historyFor(machine) {
+  return machine ? state.history[machine.publicKey] || [] : []
+}
+
+export function isOnline(machine) {
+  return !!machine?.lastSeen && state.now - machine.lastSeen < ONLINE_WINDOW_MS
+}
+
+// Snapshots only live in memory, so a reload used to leave every card saying
+// "Waiting for first check-in". Keep the handful of numbers the list shows.
+function rememberSummary(machine, snapshot) {
+  if (!machine || !snapshot) return
+  const containers = Array.isArray(snapshot.containers) ? snapshot.containers : []
+  const stacks = Array.isArray(snapshot.stacks) ? snapshot.stacks : []
+  machine.summary = {
+    host: snapshot.host || null,
+    stacks: stacks.length,
+    containers: containers.length,
+    running: containers.filter((c) => c.state === 'running').length,
+    at: Date.now(),
+  }
+}
+
+export function summaryFor(machine) {
+  return machine?.summary || null
+}
+
+// Cards for nodes quiet past the retention window leave the list on their own.
+// state.now keeps the check reactive; nothing is deleted, so a late check-in
+// brings the card back.
+export { OFFLINE_RETENTION_MS }
+
+export function isExpired(machine) {
+  return isExpiredAt(machine, state.now)
+}
+
+export async function createIdentity() {
+  state.identityError = ''
+  try {
+    const identity = await generateIdentity()
+    state.identity = identity
+    saveIdentity(identity)
+  } catch (err) {
+    state.identityError = err?.message || 'Could not generate a key'
+  }
+}
+
+export async function recoverIdentity(privateB64, password = '') {
+  state.identityError = ''
+  try {
+    const identity = await restoreIdentity(privateB64, password)
+    state.identity = identity
+    saveIdentity(identity)
+    return true
+  } catch (err) {
+    state.identityError =
+      err?.name === 'DataError' || err?.name === 'OperationError'
+        ? 'That does not look like a valid private key.'
+        : err?.message || 'Could not restore the key'
+    return false
+  }
+}
+
+export function forgetIdentity() {
+  stopRelay()
+  state.identity = null
+  state.snapshots = {}
+  state.history = {}
+  state.historyAt = {}
+  state.historyLoading = {}
+  state.historyError = {}
+  historySeen.clear()
+  resetRelayLatency()
+  clearIdentity()
+}
+
+// Called when a node checks in over the relay. The node generates its own
+// keypair on first boot and reports its public key + hostname; the panel key
+// is only what the node trusts as admin.
+export function recordMachine({ name, publicKey, lastSeen = Date.now() }) {
+  const key = normalizeHex(publicKey)
+  const existing = state.machines.find((m) => m.publicKey === key)
+  if (existing) {
+    existing.name = name?.trim() || existing.name
+    existing.lastSeen = lastSeen
+    return { machine: existing }
+  }
+  const machine = {
+    id: newId(),
+    name: name?.trim() || `machine-${state.machines.length + 1}`,
+    publicKey: key,
+    addedAt: Date.now(),
+    lastSeen,
+  }
+  state.machines.push(machine)
+  state.selectedId = machine.id
+  return { machine }
+}
+
+export function removeMachine(id) {
+  const target = state.machines.find((m) => m.id === id)
+  if (target) {
+    delete state.snapshots[target.publicKey]
+    delete state.history[target.publicKey]
+    delete state.historyAt[target.publicKey]
+    delete state.historyLoading[target.publicKey]
+    delete state.historyError[target.publicKey]
+    if (!state.ignored.some((entry) => entry.key === target.publicKey)) {
+      state.ignored.push({
+        key: target.publicKey,
+        name: target.name || '',
+        lastSeen: target.lastSeen || 0,
+        removedAt: Date.now(),
+      })
+    }
+  }
+  state.machines = state.machines.filter((m) => m.id !== id)
+  if (state.selectedId === id) {
+    state.selectedId = state.machines[0]?.id || ''
+  }
+}
+
+export function restoreMachine(publicKey) {
+  let key
+  try {
+    key = normalizeHex(publicKey)
+  } catch {
+    return
+  }
+  const entry = state.ignored.find((item) => item.key === key)
+  state.ignored = state.ignored.filter((item) => item.key !== key)
+  // Put a node we removed back on the list right away instead of waiting for
+  // its next check-in (useful for the undo action).
+  if (entry?.name && !state.machines.some((m) => normalizeHex(m.publicKey) === key)) {
+    state.machines.push({
+      id: newId(),
+      name: entry.name,
+      publicKey: key,
+      addedAt: Date.now(),
+      lastSeen: entry.lastSeen || 0,
+    })
+  }
+  pollStates()
+}
+
+export function installCommand() {
+  if (!state.identity) return ''
+  const relays = parseRelays(state.relay)
+  const relayEnv = relays.length ? ` RABTA="${relays.join(',')}"` : ''
+  return `curl -fsSL https://raw.githubusercontent.com/besoeasy/yantr/main/install.sh | PUBLIC_KEY=${state.identity.publicHex}${relayEnv} bash`
+}
+
+// ─── Relay polling ──────────────────────────────────────────────────────────
+
+let pollTimer = null
+let polling = false
+let pollingKey = ''
+const stateEtags = new Map()
+const seenStateEvents = new Set()
+const historySeen = new Set()
+const historyLoadingKeys = new Set()
+let latencySamples = []
+const latencySamplesByRelay = new Map()
+
+function recordRelayLatency(ms, relay) {
+  latencySamples = appendLatencySample(latencySamples, ms)
+  state.relayLatencyMs = averageLatency(latencySamples)
+  if (!relay) return
+  const next = appendLatencySample(latencySamplesByRelay.get(relay) || [], ms)
+  latencySamplesByRelay.set(relay, next)
+  state.relayLatencies[relay] = averageLatency(next)
+}
+
+function resetRelayLatency() {
+  latencySamples = []
+  latencySamplesByRelay.clear()
+  state.relayLatencyMs = null
+  state.relayLatencies = {}
+}
+
+function markHistoryEventSeen(id) {
+  if (!id) return
+  historySeen.add(id)
+  if (historySeen.size > HISTORY_SEEN_LIMIT) {
+    const keep = [...historySeen].slice(-Math.floor(HISTORY_SEEN_LIMIT / 2))
+    historySeen.clear()
+    for (const kept of keep) historySeen.add(kept)
+  }
+}
+
+function pushHistorySample(nodeKey, snapshot, t) {
+  if (!nodeKey || !snapshot) return
+  const sample = compactSample(snapshot, t != null ? { t } : {})
+  if (!sample) return
+  state.history[nodeKey] = mergeHistory(state.history[nodeKey] || [], [sample], {
+    now: Date.now(),
+  })
+}
+
+function stopRelay() {
+  if (pollTimer) {
+    clearInterval(pollTimer)
+    pollTimer = null
+  }
+  pollingKey = ''
+  stateEtags.clear()
+}
+
+function restartRelay() {
+  stopRelay()
+  if (!state.identity) return
+  pollingKey = `${state.identity.publicHex}|${state.relay}`
+  pollStates()
+  pollTimer = setInterval(pollStates, 2000)
+}
+
+export function refreshRelay() {
+  pollStates()
+}
+
+export async function pollStates() {
+  if (!state.identity || polling) return
+  const relays = parseRelays(state.relay)
+  if (!relays.length) {
+    state.relayError = 'No relay URL configured'
+    state.relayConnected = false
+    resetRelayLatency()
+    return
+  }
+  const identity = state.identity
+  const admin = normalizeHex(identity.publicHex)
+  polling = true
+  try {
+    const seed = deriveSeed(identity)
+    const events = await queryEvents(
+      relays,
+      {
+        collection: 'yantr/state',
+        labels: ['v1', `admin:${admin}`],
+        limit: 100,
+      },
+      { onLatency: recordRelayLatency, etagCache: stateEtags },
+    )
+    // Relay pages arrive newest first, so process oldest first to make the
+    // newest snapshot win and keep the compact history ordered.
+    const ordered = [...events].sort((a, b) => {
+      const ta = Number(a.created_at) || 0
+      const tb = Number(b.created_at) || 0
+      return ta - tb || String(a.id || '').localeCompare(String(b.id || ''))
+    })
+    const ignoredKeys = new Set(state.ignored.map((entry) => entry.key))
+    const sharedByNode = new Map()
+    const token = new TextDecoder()
+    let fresh = 0
+    for (const ev of ordered) {
+      let nodeKey
+      try {
+        nodeKey = ownerHex(ev.owner)
+      } catch {
+        continue
+      }
+      // Removed machines stay hidden until explicitly restored, and their
+      // events are left unseen so restoring shows the node right away.
+      if (ignoredKeys.has(nodeKey)) continue
+      if (seenStateEvents.has(ev.id)) continue
+      seenStateEvents.add(ev.id)
+      fresh++
+      if (seenStateEvents.size > SEEN_LIMIT) {
+        const keep = [...seenStateEvents].slice(-Math.floor(SEEN_LIMIT / 2))
+        seenStateEvents.clear()
+        for (const id of keep) seenStateEvents.add(id)
+      }
+      if (!verifyEvent(ev)) continue
+      try {
+        let shared = sharedByNode.get(nodeKey)
+        if (!shared) {
+          shared = sharedSecret(seed, nodeKey)
+          sharedByNode.set(nodeKey, shared)
+        }
+        const plain = decryptEnvelope(shared, ev.data)
+        const snapshot = JSON.parse(token.decode(plain))
+        if (normalizeHex(snapshot.node_id) !== nodeKey) continue
+        const { machine } = recordMachine({
+          name: snapshot.node_name,
+          publicKey: nodeKey,
+          lastSeen: Date.now(),
+        })
+        const current = state.snapshots[machine.publicKey]
+        if (!current || Number(snapshot.updated_at) >= Number(current.updated_at)) {
+          state.snapshots[machine.publicKey] = { ...snapshot, receivedAt: Date.now() }
+          rememberSummary(machine, snapshot)
+        }
+        markHistoryEventSeen(ev.id)
+        pushHistorySample(nodeKey, snapshot)
+      } catch {
+        // Not addressed to us or malformed; ignore this event.
+      }
+    }
+    state.relayError = ''
+    state.relayConnected = true
+    return fresh
+  } catch (err) {
+    state.relayConnected = false
+    state.relayError = err?.message || 'Relay unreachable'
+  } finally {
+    polling = false
+    state.now = Date.now()
+  }
+}
+
+// ─── Commands ───────────────────────────────────────────────────────────────
+
+function nextSeq(admin) {
+  const key = `yantr-cmd-seq:${admin}`
+  const stored = Number(localStorage.getItem(key) || 0)
+  const seq = Math.max(stored + 1, Date.now() * 1000)
+  localStorage.setItem(key, String(seq))
+  return seq
+}
+
+async function waitForResult(relays, identity, machineKey, shared, cmdId, timeoutMs) {
+  const admin = normalizeHex(identity.publicHex)
+  const deadline = Date.now() + timeoutMs
+  let lastError = ''
+  while (Date.now() < deadline) {
+    try {
+      const events = await queryEvents(relays, {
+        collection: 'yantr/result',
+        owner: machineKey,
+        labels: ['v1', `admin:${admin}`, `cmd:${cmdId}`],
+        limit: 20,
+      })
+      lastError = ''
+      for (const ev of events) {
+        if (!verifyEvent(ev, machineKey)) continue
+        try {
+          const plain = decryptEnvelope(shared, ev.data)
+          const result = JSON.parse(new TextDecoder().decode(plain))
+          if (result.id === cmdId) return result
+        } catch {
+          // ignore undecryptable result
+        }
+      }
+    } catch (err) {
+      // The command is already published; keep polling through transient
+      // relay errors instead of making the user run the action twice.
+      lastError = err?.message || String(err)
+    }
+    await new Promise((r) => setTimeout(r, 700))
+  }
+  throw new Error(
+    `Timed out waiting for the node to finish ${cmdId}${lastError ? ` (${lastError})` : ''}`,
+  )
+}
+
+export async function sendCommand(machine, cmd, args = undefined, options = {}) {
+  if (!state.identity) throw new Error('No panel identity')
+  const relays = parseRelays(state.relay)
+  if (!relays.length) throw new Error('No relay URL configured')
+  const identity = state.identity
+  const seed = deriveSeed(identity)
+  const admin = normalizeHex(identity.publicHex)
+  const machineKey = normalizeHex(machine.publicKey)
+  const shared = sharedSecret(seed, machineKey)
+  const cmdId = `cmd-${crypto.randomUUID()}`
+  const now = Math.floor(Date.now() / 1000)
+  const payloadCmd = {
+    seq: nextSeq(admin),
+    id: cmdId,
+    cmd,
+    ts: now,
+  }
+  if (args !== undefined) payloadCmd.args = args
+  const data = encryptEnvelope(shared, JSON.stringify(payloadCmd))
+  const ev = signEvent(seed, {
+    collection: 'yantr/cmd',
+    created_at: now,
+    expires_at: now + EVENT_TTL_SECONDS,
+    owner: `ed25519:${admin}`,
+    labels: ['v1', `to:${machineKey}`],
+    blobs: [],
+    data,
+  })
+  try {
+    await publishEvent(relays, ev)
+  } catch (err) {
+    throw new Error(`Could not publish command: ${err?.message || err}`)
+  }
+  const timeoutMs =
+    options.timeoutMs ?? (cmd.startsWith('stack.') ? 10 * 60 * 1000 : 45 * 1000)
+  const result = await waitForResult(relays, identity, machineKey, shared, cmdId, timeoutMs)
+  pollStates()
+  return result
+}
+
+export async function runCommand(machine, cmd, args = undefined, options = {}) {
+  const result = await sendCommand(machine, cmd, args, options)
+  if (!result.ok) throw new Error(result.error || 'Command failed')
+  return result.result
+}
+
+export async function refreshSnapshot(machine, options = {}) {
+  const result = await runCommand(machine, 'state.get', undefined, options)
+  if (result?.node_id) {
+    state.snapshots[machine.publicKey] = {
+      ...result,
+      receivedAt: Date.now(),
+    }
+    rememberSummary(machine, result)
+    recordMachine({ name: result.node_name, publicKey: machine.publicKey, lastSeen: Date.now() })
+    pushHistorySample(normalizeHex(result.node_id), result)
+  }
+  return result
+}
+
+// Rebuilds compact samples from the encrypted state events still retained by
+// the relay (the event TTL window). Only the machine being viewed is queried, so
+// history loading stays cheap on a larger fleet.
+export async function loadHistory(machine, options = {}) {
+  if (!state.identity || !machine?.publicKey) return state.history[machine?.publicKey] || []
+  const nodeKey = normalizeHex(machine.publicKey)
+  if (historyLoadingKeys.has(nodeKey) && !options.force) return state.history[nodeKey] || []
+  const relays = parseRelays(state.relay)
+  if (!relays.length) return state.history[nodeKey] || []
+  const identity = state.identity
+  const admin = normalizeHex(identity.publicHex)
+  const windowStartMs = Date.now() - EVENT_TTL_SECONDS * 1000
+  const since = Math.floor(windowStartMs / 1000)
+  historyLoadingKeys.add(nodeKey)
+  state.historyLoading[nodeKey] = true
+  state.historyError[nodeKey] = ''
+  try {
+    const events = await queryAllEvents(
+      relays,
+      {
+        collection: 'yantr/state',
+        owner: nodeKey,
+        labels: ['v1', `admin:${admin}`],
+        since,
+        limit: 100,
+      },
+      { maxPages: 16 },
+    )
+    const seed = deriveSeed(identity)
+    const shared = sharedSecret(seed, nodeKey)
+    const token = new TextDecoder()
+    const samples = []
+    for (const ev of events) {
+      if (!ev?.id || historySeen.has(ev.id)) continue
+      if (!verifyEvent(ev, nodeKey)) continue
+      try {
+        const plain = decryptEnvelope(shared, ev.data)
+        const snapshot = JSON.parse(token.decode(plain))
+        if (normalizeHex(snapshot.node_id) !== nodeKey) continue
+        const sample = compactSample(
+          snapshot,
+          Number(snapshot.updated_at) > 0
+            ? {}
+            : ev.created_at
+              ? { t: Number(ev.created_at) * 1000 }
+              : {},
+        )
+        if (!sample) continue
+        markHistoryEventSeen(ev.id)
+        samples.push(sample)
+      } catch {
+        // Ignore events not addressed to this panel or malformed.
+      }
+    }
+    const now = Date.now()
+    state.history[nodeKey] = mergeHistory(state.history[nodeKey] || [], samples, {
+      now,
+      windowMs: EVENT_TTL_SECONDS * 1000,
+    })
+    state.historyAt[nodeKey] = now
+    return state.history[nodeKey]
+  } catch (err) {
+    state.historyError[nodeKey] = err?.message || 'Could not load history'
+    return state.history[nodeKey] || []
+  } finally {
+    historyLoadingKeys.delete(nodeKey)
+    state.historyLoading[nodeKey] = false
+  }
+}
+
+// Fetches the node's own in-memory vitals ring (history.get) and merges it
+// into the chart history. Unlike loadHistory this does not depend on state
+// events still being retained by the relay.
+export async function loadNodeHistory(machine, options = {}) {
+  if (!state.identity || !machine?.publicKey) return []
+  const nodeKey = normalizeHex(machine.publicKey)
+  try {
+    const result = await runCommand(
+      machine,
+      'history.get',
+      { minutes: options.minutes ?? 60 },
+      { timeoutMs: 15000 },
+    )
+    const samples = Array.isArray(result) ? result : []
+    const now = Date.now()
+    state.history[nodeKey] = mergeHistory(state.history[nodeKey] || [], samples, { now })
+    state.historyAt[nodeKey] = now
+    return state.history[nodeKey]
+  } catch (err) {
+    state.historyError[nodeKey] = err?.message || 'Could not load node history'
+    return state.history[nodeKey] || []
+  }
+}
+
+async function boot() {
+  if (state.identity) {
+    try {
+      deriveSeed(state.identity)
+    } catch (err) {
+      state.identityError = err?.message || 'Stored key is invalid'
+    }
+    restartRelay()
+  }
+}
+
+boot()
+
+export { fingerprint }

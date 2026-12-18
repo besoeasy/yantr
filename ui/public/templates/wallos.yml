@@ -1,0 +1,20 @@
+x-yantr:
+  name: Wallos
+  description: Self-hosted subscription tracker to manage recurring payments.
+  website: https://github.com/ellite/Wallos
+  ports:
+    - {port: 80, protocol: HTTP, show: true, label: Web UI, service: server}
+
+services:
+  server:
+    image: docker.io/bellamy/wallos:latest
+    ports:
+      - "80"
+    volumes:
+      - wallos_data:/var/www/html/db
+      - wallos_logos:/var/www/html/images/uploads/logos
+    restart: unless-stopped
+
+volumes:
+  wallos_data: null
+  wallos_logos: null

@@ -1,0 +1,25 @@
+x-yantr:
+  name: Wizarr
+  description: Invite manager for Plex and Jellyfin with easy onboarding.
+  website: https://github.com/wizarrrr/wizarr
+  notes:
+    - Connect media servers in the web UI.
+    - Invites persist in a named volume.
+  ports:
+    - {port: 5690, protocol: HTTP, show: true, label: Web UI, service: wizarr}
+
+services:
+  wizarr:
+    image: ghcr.io/wizarrrr/wizarr:latest
+    environment:
+      DISABLE_BUILTIN_AUTH: "false"
+      PORT: "5690"
+      TZ: ${TZ:-UTC}
+    ports:
+      - "5690"
+    volumes:
+      - wizarr_data:/data
+    restart: unless-stopped
+
+volumes:
+  wizarr_data:

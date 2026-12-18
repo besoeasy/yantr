@@ -1,0 +1,18 @@
+x-yantr:
+  name: Telegrapho
+  description: Anonymous publishing with instant Telegraph-style pages.
+  website: https://github.com/egzola/telegrapho
+  notes:
+    - Stateless app with no volumes.
+    - Expose via a tunnel to share pages publicly.
+  ports:
+    - {port: 3712, protocol: HTTP, show: true, label: Web UI, service: telegrapho}
+
+services:
+  telegrapho:
+    image: ghcr.io/egzola/telegrapho:1.0.1
+    environment:
+      PORT: "3712"
+    ports:
+      - "3712"
+    restart: unless-stopped

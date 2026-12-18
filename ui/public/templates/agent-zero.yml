@@ -1,0 +1,23 @@
+x-yantr:
+  name: Agent Zero
+  description: Self-hosted autonomous AI agent framework with a web interface.
+  website: https://github.com/agent0ai/agent-zero
+  notes:
+    - Set ALLOWED_ORIGINS to a comma-separated list of allowed origins to restrict access. Defaults to * (all origins).
+    - Agent Zero can execute code and shell commands inside its container — only expose it on a trusted network.
+  ports:
+    - {port: 80, protocol: HTTP, show: true, label: Web UI, service: agent-zero}
+
+services:
+  agent-zero:
+    image: docker.io/agent0ai/agent-zero:latest
+    restart: unless-stopped
+    ports:
+      - "80"
+    volumes:
+      - a0_usr:/a0/usr
+    environment:
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-*}
+
+volumes:
+  a0_usr: null

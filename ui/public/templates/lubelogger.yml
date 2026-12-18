@@ -1,0 +1,23 @@
+x-yantr:
+  name: LubeLogger
+  description: Vehicle maintenance, fuel, and expense tracking for your cars.
+  website: https://lubelogger.com/
+  notes:
+    - Vehicle data persists in named volumes.
+    - No login by default; add a password in settings.
+  ports:
+    - {port: 8080, protocol: HTTP, show: true, label: Web UI, service: lubelogger}
+
+services:
+  lubelogger:
+    image: ghcr.io/hargata/lubelogger:latest
+    ports:
+      - "8080"
+    volumes:
+      - lubelogger_data:/App/data
+      - lubelogger_keys:/root/.aspnet/DataProtection-Keys
+    restart: unless-stopped
+
+volumes:
+  lubelogger_data:
+  lubelogger_keys:

@@ -1,0 +1,32 @@
+x-yantr:
+  name: audiobookshelf
+  description: Self-hosted audiobook and podcast server with progress tracking.
+  website: https://www.audiobookshelf.org/
+  notes:
+    - Add media through the volume browser before importing it.
+    - Create the first user account after deployment.
+  ports:
+    - {port: 80, protocol: HTTP, show: true, label: Web UI, service: audiobookshelf}
+
+services:
+  audiobookshelf:
+    image: ghcr.io/advplyr/audiobookshelf:latest
+    environment:
+      CONFIG_PATH: /config
+      METADATA_PATH: /metadata
+      AUDIOBOOKSHELF_UID: ${PUID:-1000}
+      AUDIOBOOKSHELF_GID: ${PGID:-1000}
+    ports:
+      - "80"
+    volumes:
+      - audiobookshelf_config:/config
+      - audiobookshelf_metadata:/metadata
+      - audiobookshelf_audiobooks:/audiobooks
+      - audiobookshelf_podcasts:/podcasts
+    restart: unless-stopped
+
+volumes:
+  audiobookshelf_config:
+  audiobookshelf_metadata:
+  audiobookshelf_audiobooks:
+  audiobookshelf_podcasts:

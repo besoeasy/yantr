@@ -1,0 +1,1477 @@
+// Package agent implements the yantr node worker.
+package agent
+
+import (
+	"context"
+	"crypto/ed25519"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log"
+	"os"
+	"path/filepath"
+	"runtime"
+	"sort"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/besoeasy/yantr/core/compose"
+	"github.com/besoeasy/yantr/core/envelope"
+	"github.com/besoeasy/yantr/core/identity"
+	"github.com/besoeasy/yantr/core/rabta"
+)
+
+const (
+	DefaultPollInterval = 2 * time.Second
+	// State is published on boot and whenever the panel asks for it
+	// (state.get). The heartbeat only keeps the node discoverable and the
+	// retained history warm; it is deliberately slow.
+	DefaultStateInterval = 5 * time.Minute
+	// Metrics are sampled locally at this rate so an on-demand snapshot has a
+	// current CPU reading instead of an average since the last request. This
+	// never publishes anything.
+	metricsSampleInterval = 5 * time.Second
+	// The in-memory vitals ring covers one hour, the same window as the
+	// panel's history chart.
+	historyWindow = time.Hour
+	// Keep published events for six hours so recent state history can be
+	// queried for charts and diagnostics.
+	EventTTL        = 6 * time.Hour
+	DefaultStateTTL = EventTTL
+	ResultTTL       = EventTTL
+	maxSeenIDs      = 500
+)
+
+// Config configures an Agent.
+type Config struct {
+	DataDir       string
+	Name          string
+	Version       string
+	AdminPubHex   string
+	Relays        *rabta.Pool
+	Podman        Podman
+	Compose       ComposeRunner
+	VolumeBackups VolumeBackupRunner
+	PollInterval  time.Duration
+	StateInterval time.Duration
+	StateTTL      time.Duration
+	Logf          func(format string, args ...any)
+	// TunnelStarter overrides the tunnel container runner (tests).
+	TunnelStarter tunnelStarterFunc
+}
+
+// Agent is the node worker: it polls encrypted commands and publishes state.
+type Agent struct {
+	ID      *identity.Identity
+	Admin   string
+	Shared  []byte
+	Name    string
+	Version string
+	DataDir string
+	Relays  *rabta.Pool
+
+	Podman        Podman
+	Compose       ComposeRunner
+	VolumeBackups VolumeBackupRunner
+	Stacks        *StackStore
+	browsers      *browserRegistry
+
+	PollInterval  time.Duration
+	StateInterval time.Duration
+	StateTTL      time.Duration
+	logf          func(format string, args ...any)
+
+	metrics *hostMetricsCollector
+	stats   *statsCache
+
+	mu  sync.Mutex
+	seq int64
+
+	opMu        sync.Mutex
+	op          *StackOp
+	opPubMu     sync.Mutex
+	opPubAt     time.Time
+	stateLoopOn atomic.Bool
+	seen        map[string]bool
+	seenOrder   []string
+	lastState   *State
+
+	// Mutating commands run one at a time on a background worker so a long
+	// stack action does not block reads (state.get, ping, logs) behind it.
+	mutMu      sync.Mutex
+	mutQueue   []Command
+	mutRunning bool
+
+	// In-memory vitals ring served to the panel by history.get.
+	histMu sync.Mutex
+	hist   []HistorySample
+
+	// Volume backup schedules (see volume_schedule.go).
+	backupMu sync.Mutex
+
+	// Internet sharing (see proxy.go).
+	proxyMu       sync.Mutex
+	tunnelMu      sync.Mutex
+	tunnelProcs   map[string]*tunnelProc
+	tunnelRetryMu sync.Mutex
+	tunnelRetry   map[string]*tunnelRetryState
+	cloudflaredOK bool
+	tunnelStarter tunnelStarterFunc
+	baseCtx       context.Context
+	baseCancel    context.CancelFunc
+}
+
+type persistedState struct {
+	Seq     int64    `json:"seq"`
+	SeenIDs []string `json:"seen_ids,omitempty"`
+}
+
+// New loads or creates the node identity and prepares the agent.
+func New(cfg Config) (*Agent, error) {
+	if cfg.DataDir == "" {
+		cfg.DataDir = "/data"
+	}
+	if err := os.MkdirAll(cfg.DataDir, 0o700); err != nil {
+		return nil, err
+	}
+	id, err := identity.LoadOrCreate(cfg.DataDir)
+	if err != nil {
+		return nil, err
+	}
+	a := &Agent{
+		ID:            id,
+		Name:          cfg.Name,
+		Version:       cfg.Version,
+		DataDir:       cfg.DataDir,
+		Relays:        cfg.Relays,
+		Podman:        cfg.Podman,
+		Compose:       cfg.Compose,
+		VolumeBackups: cfg.VolumeBackups,
+		PollInterval:  cfg.PollInterval,
+		StateInterval: cfg.StateInterval,
+		StateTTL:      cfg.StateTTL,
+		seen:          map[string]bool{},
+		browsers:      newBrowserRegistry(),
+		logf:          cfg.Logf,
+		metrics:       newHostMetricsCollector(),
+		stats:         newStatsCache(),
+	}
+	if a.Name == "" {
+		a.Name, _ = os.Hostname()
+	}
+	if a.logf == nil {
+		a.logf = log.Printf
+	}
+	if a.PollInterval <= 0 {
+		a.PollInterval = DefaultPollInterval
+	}
+	if a.StateInterval <= 0 {
+		a.StateInterval = DefaultStateInterval
+	}
+	if a.StateTTL <= 0 {
+		a.StateTTL = DefaultStateTTL
+	}
+	if a.Podman == nil {
+		a.Podman = NewSystemPodman()
+	}
+	if a.Compose == nil {
+		a.Compose = NewSystemCompose()
+	}
+	if a.VolumeBackups == nil {
+		a.VolumeBackups = NewSystemVolumeBackup()
+	}
+	a.Stacks = NewStackStore(cfg.DataDir, a.Compose)
+
+	// Internet sharing setup: tunnels run as cloudflared containers through
+	// the node's Podman socket (see system_tunnel.go), so no binary ships in
+	// the agent image.
+	a.tunnelProcs = map[string]*tunnelProc{}
+	a.baseCtx, a.baseCancel = context.WithCancel(context.Background())
+	if cfg.TunnelStarter != nil {
+		a.tunnelStarter = cfg.TunnelStarter
+	} else {
+		a.tunnelStarter = defaultTunnelStarter(a.Podman, a.logf)
+	}
+	a.cloudflaredOK = true
+
+	if cfg.AdminPubHex != "" {
+		admin, err := envelope.NormalizeHex(cfg.AdminPubHex)
+		if err != nil {
+			return nil, fmt.Errorf("PUBLIC_KEY: %w", err)
+		}
+		seed, err := hex.DecodeString(id.SeedHex)
+		if err != nil {
+			return nil, err
+		}
+		adminBytes, err := hex.DecodeString(admin)
+		if err != nil {
+			return nil, err
+		}
+		shared, err := envelope.SharedSecret(seed, adminBytes)
+		if err != nil {
+			return nil, fmt.Errorf("derive shared secret: %w", err)
+		}
+		a.Admin = admin
+		a.Shared = shared
+	}
+	a.loadWatermark()
+	return a, nil
+}
+
+func (a *Agent) statePath() string {
+	return filepath.Join(a.DataDir, "agent-state.json")
+}
+
+func (a *Agent) loadWatermark() {
+	data, err := os.ReadFile(a.statePath())
+	if err != nil {
+		return
+	}
+	var ps persistedState
+	if err := json.Unmarshal(data, &ps); err != nil {
+		return
+	}
+	a.seq = ps.Seq
+	for _, id := range ps.SeenIDs {
+		if id != "" && !a.seen[id] {
+			a.seen[id] = true
+			a.seenOrder = append(a.seenOrder, id)
+		}
+	}
+}
+
+func (a *Agent) markProcessed(cmd Command) {
+	a.mu.Lock()
+	if cmd.Seq > a.seq {
+		a.seq = cmd.Seq
+	}
+	if cmd.ID != "" && !a.seen[cmd.ID] {
+		a.seen[cmd.ID] = true
+		a.seenOrder = append(a.seenOrder, cmd.ID)
+		if len(a.seenOrder) > maxSeenIDs {
+			drop := a.seenOrder[0]
+			a.seenOrder = a.seenOrder[1:]
+			delete(a.seen, drop)
+		}
+	}
+	ps := persistedState{Seq: a.seq, SeenIDs: append([]string(nil), a.seenOrder...)}
+	a.mu.Unlock()
+	if err := writeJSONAtomic(a.statePath(), ps); err != nil {
+		a.logf("yantr: could not persist command watermark: %v", err)
+	}
+}
+
+func (a *Agent) relayReady() bool {
+	return a.Relays != nil && a.Relays.Enabled() && a.Admin != ""
+}
+
+// Run polls commands and publishes state until ctx is cancelled.
+func (a *Agent) Run(ctx context.Context) error {
+	defer a.baseCancel()
+	a.sweepBrowsers()
+	a.sweepTunnels()
+	defer a.stopAllBrowsers()
+	defer a.stopAllTunnels()
+	go a.backupScheduleLoop(ctx)
+	go a.expiryLoop(ctx)
+	go a.metricsLoop(ctx)
+	if !a.relayReady() {
+		a.logf("yantr: relay disabled (no PUBLIC_KEY); serving node page only")
+		// Existing sharing bindings still need expiry enforcement offline.
+		go a.tunnelLoop(ctx)
+		<-ctx.Done()
+		return nil
+	}
+	var wg sync.WaitGroup
+	wg.Add(3)
+	go func() {
+		defer wg.Done()
+		a.stateLoop(ctx)
+	}()
+	go func() {
+		defer wg.Done()
+		a.pollLoop(ctx)
+	}()
+	go func() {
+		defer wg.Done()
+		a.tunnelLoop(ctx)
+	}()
+	<-ctx.Done()
+	wg.Wait()
+	return nil
+}
+
+// stateLoop publishes one state on boot (so a new node is discoverable) and
+// then only a slow heartbeat. Everything else is answered on request through
+// state.get, which keeps an idle node from posting events every few seconds.
+func (a *Agent) stateLoop(ctx context.Context) {
+	a.stateLoopOn.Store(true)
+	if err := a.PublishState(ctx); err != nil && ctx.Err() == nil {
+		a.logf("yantr: publish state: %v", err)
+	}
+	ticker := time.NewTicker(a.StateInterval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			pubCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
+			if err := a.PublishState(pubCtx); err != nil && ctx.Err() == nil {
+				a.logf("yantr: publish state: %v", err)
+			}
+			cancel()
+		}
+	}
+}
+
+// metricsLoop keeps the CPU counters warm between requests without touching
+// the relay, so a requested snapshot reports current usage. It also fills the
+// in-memory vitals ring that history.get serves.
+func (a *Agent) metricsLoop(ctx context.Context) {
+	ticker := time.NewTicker(metricsSampleInterval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			a.recordHistory(a.metrics.collect())
+		}
+	}
+}
+
+// recordHistory appends one reading to the ring, keeping the last hour.
+func (a *Agent) recordHistory(m hostSample) {
+	sample := HistorySample{
+		T:          time.Now().UnixMilli(),
+		CPU:        m.CPUPercent,
+		Load1:      m.Load1,
+		MemTotalKb: m.MemTotalKB,
+		MemAvailKb: m.MemAvailableKB,
+		DiskTotal:  m.DiskTotalBytes,
+		DiskUsed:   m.DiskUsedBytes,
+		NetRx:      m.NetRxBytes,
+		NetTx:      m.NetTxBytes,
+		DiskRead:   m.DiskReadBytes,
+		DiskWrite:  m.DiskWriteBytes,
+		TempC:      m.TempC,
+		FanRPM:     m.FanRPM,
+	}
+	if m.Pressure != nil && m.Pressure.Ready {
+		if m.Pressure.CPU.Ready {
+			cpu := m.Pressure.CPU.SomeAvg10
+			sample.PsiCpu = &cpu
+		}
+		if m.Pressure.Mem.Ready {
+			mem := m.Pressure.Mem.SomeAvg10
+			sample.PsiMem = &mem
+		}
+		if m.Pressure.IO.Ready {
+			io := m.Pressure.IO.SomeAvg10
+			sample.PsiIo = &io
+		}
+	}
+	if m.VM != nil && m.VM.Ready {
+		in := m.VM.SwapInBps
+		out := m.VM.SwapOutBps
+		sample.SwapInBps = &in
+		sample.SwapOutBps = &out
+	}
+	limit := int(historyWindow / metricsSampleInterval)
+	a.histMu.Lock()
+	a.hist = append(a.hist, sample)
+	if len(a.hist) > limit {
+		a.hist = a.hist[len(a.hist)-limit:]
+	}
+	a.histMu.Unlock()
+}
+
+// historySnapshot returns the ring downsampled to one point per minute for at
+// most the last hour.
+func (a *Agent) historySnapshot(minutes int) []HistorySample {
+	maxMinutes := int(historyWindow / time.Minute)
+	if minutes <= 0 || minutes > maxMinutes {
+		minutes = maxMinutes
+	}
+	cutoff := time.Now().Add(-time.Duration(minutes) * time.Minute).UnixMilli()
+	a.histMu.Lock()
+	recent := make([]HistorySample, 0, len(a.hist))
+	for _, sample := range a.hist {
+		if sample.T >= cutoff {
+			recent = append(recent, sample)
+		}
+	}
+	a.histMu.Unlock()
+	return downsampleHistory(recent, time.Minute)
+}
+
+// downsampleHistory keeps the newest sample of each bucket so the panel gets
+// an hour at minute resolution instead of 720 raw readings.
+func downsampleHistory(samples []HistorySample, step time.Duration) []HistorySample {
+	stepMs := step.Milliseconds()
+	if stepMs <= 0 {
+		return samples
+	}
+	out := make([]HistorySample, 0, len(samples))
+	bucket := int64(-1)
+	for _, sample := range samples {
+		b := sample.T / stepMs
+		if b == bucket && len(out) > 0 {
+			out[len(out)-1] = sample
+			continue
+		}
+		bucket = b
+		out = append(out, sample)
+	}
+	return out
+}
+
+func (a *Agent) pollLoop(ctx context.Context) {
+	for {
+		if err := a.PollOnce(ctx); err != nil && ctx.Err() == nil {
+			a.logf("yantr: poll: %v", err)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(a.PollInterval):
+		}
+	}
+}
+
+// Snapshot builds the current node state. Podman errors are reported inside
+// Host rather than failing the snapshot.
+func (a *Agent) Snapshot(ctx context.Context) *State {
+	host := a.hostInfo(ctx)
+	containers, err := a.Podman.Containers(ctx)
+	if err != nil {
+		if host.PodmanError == "" {
+			host.PodmanError = err.Error()
+		}
+		host.PodmanOK = false
+		containers = []ContainerInfo{}
+	}
+	if containers == nil {
+		containers = []ContainerInfo{}
+	}
+	a.attachContainerStats(ctx, containers)
+	stacks, _ := a.Stacks.List()
+	annotateStacks(stacks, containers)
+	bindings := a.allProxyBindings()
+	var tunnels []TunnelInfo
+	for i := range stacks {
+		if b, ok := bindings[stacks[i].ID]; ok {
+			ti := a.tunnelInfoFor(stacks[i].ID, b)
+			stacks[i].Proxy = ti
+			tunnels = append(tunnels, *ti)
+		}
+	}
+	state := &State{
+		NodeID:          a.ID.PubHex,
+		NodeName:        a.Name,
+		Fingerprint:     a.ID.Fingerprint(),
+		Version:         a.Version,
+		UpdatedAt:       nowUnix(),
+		Host:            host,
+		Containers:      containers,
+		Stacks:          stacks,
+		Browsers:        a.reconcileBrowsers(ctx),
+		Tunnels:         tunnels,
+		CloudflaredOK:   a.cloudflaredOK,
+		BackupSchedules: a.backupSchedulesSnapshot(),
+		Op:              a.opSnapshot(),
+	}
+	a.mu.Lock()
+	a.lastState = state
+	a.mu.Unlock()
+	return state
+}
+
+// LastState returns the most recent snapshot, building one if none exists.
+func (a *Agent) LastState(ctx context.Context) *State {
+	a.mu.Lock()
+	s := a.lastState
+	a.mu.Unlock()
+	if s != nil {
+		return s
+	}
+	return a.Snapshot(ctx)
+}
+
+func annotateStacks(stacks []StackInfo, containers []ContainerInfo) {
+	byProject := map[string][]ContainerInfo{}
+	for _, c := range containers {
+		if c.Stack != "" {
+			byProject[c.Stack] = append(byProject[c.Stack], c)
+		}
+	}
+	for i := range stacks {
+		list := byProject[stacks[i].ProjectName]
+		stacks[i].Containers = len(list)
+		running := 0
+		for _, c := range list {
+			if strings.EqualFold(c.State, "running") {
+				running++
+			}
+		}
+		stacks[i].Running = running
+		switch {
+		case len(list) == 0:
+			stacks[i].Status = "stopped"
+		case running == len(list):
+			stacks[i].Status = "running"
+		case running == 0:
+			stacks[i].Status = "stopped"
+		default:
+			stacks[i].Status = "partial"
+		}
+	}
+}
+
+func (a *Agent) hostInfo(ctx context.Context) HostInfo {
+	host, _ := os.Hostname()
+	h := HostInfo{
+		Hostname: host,
+		OS:       runtime.GOOS,
+		Arch:     runtime.GOARCH,
+		CPUs:     runtime.NumCPU(),
+	}
+	m := a.metrics.collect()
+	if m.CPUs > 0 {
+		h.CPUs = m.CPUs
+	}
+	h.OSName = m.OSName
+	h.Kernel = m.Kernel
+	h.CPUModel = m.CPUModel
+	h.CPUPercent = m.CPUPercent
+	h.Load1 = m.Load1
+	h.Load5 = m.Load5
+	h.Load15 = m.Load15
+	h.UptimeSec = m.UptimeSec
+	h.MemTotalKB = m.MemTotalKB
+	h.MemAvailableKB = m.MemAvailableKB
+	h.SwapTotalKB = m.SwapTotalKB
+	h.SwapUsedKB = m.SwapUsedKB
+	h.CachedKB = m.CachedKB
+	h.DiskMount = m.DiskMount
+	h.DiskFS = m.DiskFS
+	h.DiskTotalBytes = m.DiskTotalBytes
+	h.DiskUsedBytes = m.DiskUsedBytes
+	h.DiskFreeBytes = m.DiskFreeBytes
+	h.DiskReadBytes = m.DiskReadBytes
+	h.DiskWriteBytes = m.DiskWriteBytes
+	h.NetRxBytes = m.NetRxBytes
+	h.NetTxBytes = m.NetTxBytes
+	h.NetInterfaces = m.NetInterfaces
+	h.Disks = m.Disks
+	h.DiskIODevices = m.DiskIODevices
+	h.TempC = m.TempC
+	h.FanRPM = m.FanRPM
+	h.Sensors = m.Sensors
+	h.Pressure = m.Pressure
+	h.GPUs = m.GPUs
+	h.VM = m.VM
+	h.Board = m.Board
+
+	infoCtx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+	if info, err := a.Podman.Info(infoCtx); err != nil {
+		h.PodmanOK = false
+		h.PodmanError = err.Error()
+	} else {
+		h.PodmanOK = true
+		h.PodmanVersion = info.Version
+		h.PodmanInfo = &info
+	}
+	return h
+}
+
+// PublishState snapshots the node and publishes an encrypted state event.
+func (a *Agent) PublishState(ctx context.Context) error {
+	if !a.relayReady() {
+		return errors.New("relay not configured")
+	}
+	state := a.Snapshot(ctx)
+	labels := []string{protocolVersion, "admin:" + a.Admin, "type:state"}
+	ev, err := a.buildEncryptedEvent(a.ID.PrivateKey, StateCollection, labels, a.StateTTL, state)
+	if err != nil {
+		return err
+	}
+	return a.Relays.Publish(ctx, ev)
+}
+
+func (a *Agent) buildEncryptedEvent(priv ed25519.PrivateKey, collection string, labels []string, ttl time.Duration, plaintext any) (rabta.Event, error) {
+	raw, err := json.Marshal(plaintext)
+	if err != nil {
+		return rabta.Event{}, err
+	}
+	payload, err := envelope.Encrypt(a.Shared, raw)
+	if err != nil {
+		return rabta.Event{}, err
+	}
+	now := time.Now().Unix()
+	ev := rabta.Event{
+		Collection: collection,
+		CreatedAt:  now,
+		ExpiresAt:  now + int64(ttl.Seconds()),
+		Labels:     labels,
+		Blobs:      []string{},
+		Data: map[string]any{
+			"v":          payload.V,
+			"nonce":      payload.Nonce,
+			"ciphertext": payload.Ciphertext,
+		},
+	}
+	return rabta.Sign(priv, ev)
+}
+
+// PollOnce fetches pending commands, executes them in seq order and publishes
+// their results.
+func (a *Agent) PollOnce(ctx context.Context) error {
+	if !a.relayReady() {
+		return nil
+	}
+	events, err := a.Relays.Query(ctx, rabta.Filter{
+		Collection: CmdCollection,
+		Owner:      "ed25519:" + a.Admin,
+		Labels:     []string{protocolVersion, "to:" + a.ID.PubHex},
+		Limit:      100,
+	})
+	if err != nil {
+		return err
+	}
+	var commands []Command
+	for _, ev := range events {
+		if err := rabta.Verify(ev, a.Admin); err != nil {
+			a.logf("yantr: ignoring command event %s: %v", short(ev.ID), err)
+			continue
+		}
+		payload, err := envelope.PayloadFromData(ev.Data)
+		if err != nil {
+			continue
+		}
+		plain, err := envelope.Decrypt(a.Shared, payload)
+		if err != nil {
+			continue
+		}
+		var cmd Command
+		if err := json.Unmarshal(plain, &cmd); err != nil {
+			continue
+		}
+		if cmd.ID == "" {
+			cmd.ID = ev.ID
+		}
+		if cmd.Seq <= 0 {
+			continue
+		}
+		a.mu.Lock()
+		_, seen := a.seen[cmd.ID]
+		lastSeq := a.seq
+		a.mu.Unlock()
+		if seen || cmd.Seq <= lastSeq {
+			continue
+		}
+		commands = append(commands, cmd)
+	}
+	if len(commands) == 0 {
+		return nil
+	}
+	sort.SliceStable(commands, func(i, j int) bool {
+		if commands[i].Seq != commands[j].Seq {
+			return commands[i].Seq < commands[j].Seq
+		}
+		return commands[i].ID < commands[j].ID
+	})
+	for _, cmd := range commands {
+		a.markProcessed(cmd)
+		if staleCommand(cmd) {
+			continue
+		}
+		a.dispatchCommand(ctx, cmd)
+	}
+	return nil
+}
+
+// readOnlyCommand reports whether a command only observes the node. Reads run
+// immediately, even while a long mutation is in progress.
+func readOnlyCommand(name string) bool {
+	switch name {
+	case "ping", "state.get", "history.get", "containers.list", "container.logs",
+		"container.stats", "container.inspect", "stack.list", "stack.validate",
+		"stack.get", "volumes.list", "images.list", "volume.backup.list",
+		"system.info", "ports.suggest", "ports.used":
+		return true
+	}
+	return false
+}
+
+// dispatchCommand runs reads inline and queues everything that changes the
+// node on a single serial worker, preserving mutation order.
+func (a *Agent) dispatchCommand(ctx context.Context, cmd Command) {
+	if readOnlyCommand(cmd.Cmd) {
+		a.executeAndPublish(ctx, cmd)
+		return
+	}
+	a.mutMu.Lock()
+	a.mutQueue = append(a.mutQueue, cmd)
+	if a.mutRunning {
+		a.mutMu.Unlock()
+		return
+	}
+	a.mutRunning = true
+	a.mutMu.Unlock()
+	go a.drainMutations()
+}
+
+func (a *Agent) drainMutations() {
+	for {
+		a.mutMu.Lock()
+		if len(a.mutQueue) == 0 {
+			a.mutRunning = false
+			a.mutMu.Unlock()
+			return
+		}
+		cmd := a.mutQueue[0]
+		a.mutQueue = a.mutQueue[1:]
+		a.mutMu.Unlock()
+		a.executeAndPublish(a.baseCtx, cmd)
+	}
+}
+
+// panelWait mirrors how long the panel waits for a result: stack actions get
+// ten minutes, everything else 45 seconds (see sendCommand in the UI).
+func panelWait(cmd string) time.Duration {
+	if strings.HasPrefix(cmd, "stack.") {
+		return 10 * time.Minute
+	}
+	return 45 * time.Second
+}
+
+// staleCommand reports whether a command waited in the relay queue so long
+// that the panel that sent it stopped waiting. Such commands are consumed
+// without executing: a remove or delete queued while the node was offline must
+// not run an hour later.
+func staleCommand(cmd Command) bool {
+	if cmd.Ts <= 0 {
+		return false
+	}
+	return time.Since(time.Unix(cmd.Ts, 0)) > panelWait(cmd.Cmd)
+}
+
+func commandTimeout(cmd string) time.Duration {
+	switch cmd {
+	case "stack.deploy", "stack.duplicate", "stack.update", "stack.redeploy", "stack.delete", "stack.down", "stack.up", "stack.restart", "stack.pull":
+		return 30 * time.Minute
+	case "proxy.set", "proxy.remove", "volume.browse", "volume.export", "volume.import", "volume.backup.run", "volume.backup.schedule", "volume.backup.list", "volume.backup.remove", "images.purge", "volumes.purge", "images.remove", "volumes.remove":
+		return 5 * time.Minute
+	case "volumes.list", "images.list":
+		return 2 * time.Minute
+	default:
+		return 45 * time.Second
+	}
+}
+
+func (a *Agent) executeAndPublish(ctx context.Context, cmd Command) {
+	runCtx, cancel := context.WithTimeout(ctx, commandTimeout(cmd.Cmd))
+	defer cancel()
+	result := CommandResult{ID: cmd.ID}
+	value, err := a.handleCommand(runCtx, cmd)
+	if err != nil {
+		result.OK = false
+		result.Error = err.Error()
+	} else {
+		result.OK = true
+		result.Result = value
+	}
+	labels := []string{protocolVersion, "admin:" + a.Admin, "to:" + a.Admin}
+	if validLabel("cmd:" + cmd.ID) {
+		labels = append(labels, "cmd:"+cmd.ID)
+	}
+	ev, err := a.buildEncryptedEvent(a.ID.PrivateKey, ResultCollection, labels, ResultTTL, result)
+	if err != nil {
+		a.logf("yantr: build result for %s: %v", short(cmd.ID), err)
+		return
+	}
+	pubCtx, pubCancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer pubCancel()
+	if err := a.Relays.Publish(pubCtx, ev); err != nil {
+		a.logf("yantr: publish result for %s: %v", short(cmd.ID), err)
+	}
+}
+
+type idArgs struct {
+	ID string `json:"id"`
+}
+
+type logsArgs struct {
+	ID         string `json:"id"`
+	Tail       int    `json:"tail"`
+	Timestamps bool   `json:"timestamps"`
+}
+
+type deployArgs struct {
+	ID            string                 `json:"id"`
+	Compose       string                 `json:"compose"`
+	Env           map[string]string      `json:"env"`
+	ExpiresIn     int                    `json:"expires_in,omitempty"`
+	PortOverrides []compose.PortOverride `json:"port_overrides,omitempty"`
+}
+
+type volumeBackupArgs struct {
+	Volume string `json:"volume"`
+	Path   string `json:"path"`
+	File   string `json:"file"`
+}
+
+type volumeBackupScheduleArgs struct {
+	Volume        string `json:"volume"`
+	IntervalHours int    `json:"interval_hours"`
+	Retention     int    `json:"retention"`
+	Enabled       bool   `json:"enabled"`
+}
+
+type renameStackArgs struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
+type imagePurgeArgs struct {
+	IDs []string `json:"ids"`
+}
+
+type volumePurgeArgs struct {
+	Names []string `json:"names"`
+}
+
+func decodeArgs(raw json.RawMessage, v any) error {
+	if len(raw) == 0 || string(raw) == "null" {
+		return errors.New("missing args")
+	}
+	if err := json.Unmarshal(raw, v); err != nil {
+		return fmt.Errorf("invalid args: %w", err)
+	}
+	return nil
+}
+
+func requireID(id string) (string, error) {
+	id = strings.TrimSpace(id)
+	if id == "" {
+		return "", errors.New("container id is required")
+	}
+	return id, nil
+}
+
+func hasOptionalArgs(raw json.RawMessage) bool {
+	trimmed := strings.TrimSpace(string(raw))
+	return trimmed != "" && trimmed != "null"
+}
+
+func (a *Agent) purgeSelectedImages(ctx context.Context, ids []string) PurgeResult {
+	res := PurgeResult{Removed: []string{}}
+	for _, raw := range ids {
+		id := strings.TrimSpace(raw)
+		if id == "" {
+			continue
+		}
+		one, err := a.Podman.RemoveImage(ctx, id)
+		if err != nil {
+			res.Errors = append(res.Errors, PurgeFailure{Name: id, Error: err.Error()})
+			continue
+		}
+		res.Removed = append(res.Removed, one.Removed...)
+		res.Count += one.Count
+		res.FreedBytes += one.FreedBytes
+		if len(one.Errors) > 0 {
+			res.Errors = append(res.Errors, one.Errors...)
+		}
+	}
+	if len(res.Errors) == 0 {
+		res.Errors = nil
+	}
+	return res
+}
+
+func (a *Agent) purgeSelectedVolumes(ctx context.Context, names []string, protected map[string]bool) PurgeResult {
+	res := PurgeResult{Removed: []string{}}
+	for _, raw := range names {
+		name := strings.TrimSpace(raw)
+		if name == "" {
+			continue
+		}
+		one, err := a.Podman.RemoveVolume(ctx, name, protected)
+		if err != nil {
+			res.Errors = append(res.Errors, PurgeFailure{Name: name, Error: err.Error()})
+			continue
+		}
+		res.Removed = append(res.Removed, one.Removed...)
+		res.Count += one.Count
+		res.FreedBytes += one.FreedBytes
+		if len(one.Errors) > 0 {
+			res.Errors = append(res.Errors, one.Errors...)
+		}
+	}
+	if len(res.Errors) == 0 {
+		res.Errors = nil
+	}
+	return res
+}
+
+func (a *Agent) handleCommand(ctx context.Context, cmd Command) (any, error) {
+	switch cmd.Cmd {
+	case "ping":
+		return map[string]any{"pong": true, "node": a.ID.PubHex, "time": nowUnix()}, nil
+
+	case "state.get":
+		return a.Snapshot(ctx), nil
+
+	case "history.get":
+		var args struct {
+			Minutes int `json:"minutes"`
+		}
+		if hasOptionalArgs(cmd.Args) {
+			if err := decodeArgs(cmd.Args, &args); err != nil {
+				return nil, err
+			}
+		}
+		return a.historySnapshot(args.Minutes), nil
+
+	case "containers.list":
+		list, err := a.Podman.Containers(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if list == nil {
+			list = []ContainerInfo{}
+		}
+		return list, nil
+
+	case "container.start":
+		var args idArgs
+		if err := decodeArgs(cmd.Args, &args); err != nil {
+			return nil, err
+		}
+		id, err := requireID(args.ID)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"id": id, "status": "started"}, a.Podman.Start(ctx, id)
+
+	case "container.stop":
+		var args idArgs
+		if err := decodeArgs(cmd.Args, &args); err != nil {
+			return nil, err
+		}
+		id, err := requireID(args.ID)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"id": id, "status": "stopped"}, a.Podman.Stop(ctx, id)
+
+	case "container.restart":
+		var args idArgs
+		if err := decodeArgs(cmd.Args, &args); err != nil {
+			return nil, err
+		}
+		id, err := requireID(args.ID)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"id": id, "status": "restarted"}, a.Podman.Restart(ctx, id)
+
+	case "container.remove":
+		var args idArgs
+		if err := decodeArgs(cmd.Args, &args); err != nil {
+			return nil, err
+		}
+		id, err := requireID(args.ID)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"id": id, "status": "removed"}, a.Podman.Remove(ctx, id)
+
+	case "container.logs":
+		var args logsArgs
+		if err := decodeArgs(cmd.Args, &args); err != nil {
+			return nil, err
+		}
+		id, err := requireID(args.ID)
+		if err != nil {
+			return nil, err
+		}
+		logs, err := a.Podman.Logs(ctx, id, args.Tail, args.Timestamps)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"id": id, "logs": logs}, nil
+
+	case "container.inspect":
+		var args idArgs
+		if err := decodeArgs(cmd.Args, &args); err != nil {
+			return nil, err
+		}
+		id, err := requireID(args.ID)
+		if err != nil {
+			return nil, err
+		}
+		detail, err := a.Podman.Inspect(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		if detail.ID == "" {
+			detail.ID = id
+		}
+		return detail, nil
+
+	case "container.stats":
+		var args idArgs
+		if err := decodeArgs(cmd.Args, &args); err != nil {
+			return nil, err
+		}
+		id, err := requireID(args.ID)
+		if err != nil {
+			return nil, err
+		}
+		stats, err := a.Podman.Stats(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		stats.ID = id
+		return stats, nil
+
+	case "stack.list":
+		stacks, err := a.Stacks.List()
+		if err != nil {
+			return nil, err
+		}
+		if containers, err := a.Podman.Containers(ctx); err == nil {
+			annotateStacks(stacks, containers)
+		}
+		return stacks, nil
+
+	case "stack.validate":
+		var args deployArgs
+		if err := decodeArgs(cmd.Args, &args); err != nil {
+			return nil, err
+		}
+		if strings.TrimSpace(args.Compose) == "" {
+			return nil, errors.New("compose content is required")
+		}
+		return a.Stacks.Validate(args.Compose)
+
+	case "stack.get":
+		var args idArgs
+		if err := decodeArgs(cmd.Args, &args); err != nil {
+			return nil, err
+		}
+		id := strings.TrimSpace(args.ID)
+		if id == "" {
+			return nil, errors.New("stack id is required")
+		}
+		return a.Stacks.Files(id)
+
+	case "stack.update":
+		var args idArgs
+		if err := decodeArgs(cmd.Args, &args); err != nil {
+			return nil, err
+		}
+		id := strings.TrimSpace(args.ID)
+		if id == "" {
+			return nil, errors.New("stack id is required")
+		}
+		a.beginOp(id, "update")
+		info, err := a.Stacks.Update(ctx, id, a.appendOpLine)
+		a.finishOp(info.ID, err)
+		if err != nil {
+			return nil, err
+		}
+		if containers, listErr := a.Podman.Containers(ctx); listErr == nil {
+			one := []StackInfo{info}
+			annotateStacks(one, containers)
+			info = one[0]
+		}
+		return info, nil
+
+	case "stack.deploy":
+		var args deployArgs
+		if err := decodeArgs(cmd.Args, &args); err != nil {
+			return nil, err
+		}
+		if strings.TrimSpace(args.Compose) == "" {
+			return nil, errors.New("compose content is required")
+		}
+		a.beginOp(strings.TrimSpace(args.ID), "deploy")
+		progress := a.appendOpLine
+		deployOpts := DeployOptions{
+			ExpiresIn:     args.ExpiresIn,
+			PortOverrides: args.PortOverrides,
+		}
+		info, err := a.Stacks.Deploy(ctx, args.ID, args.Compose, args.Env, deployOpts, progress)
+		a.finishOp(info.ID, err)
+		if err != nil {
+			return nil, err
+		}
+		if containers, listErr := a.Podman.Containers(ctx); listErr == nil {
+			one := []StackInfo{info}
+			annotateStacks(one, containers)
+			info = one[0]
+		}
+		return info, nil
+
+	case "stack.duplicate":
+		var args idArgs
+		if err := decodeArgs(cmd.Args, &args); err != nil {
+			return nil, err
+		}
+		id := strings.TrimSpace(args.ID)
+		if id == "" {
+			return nil, errors.New("stack id is required")
+		}
+		a.beginOp(id, "duplicate")
+		info, err := a.Stacks.Duplicate(ctx, id, a.appendOpLine)
+		a.finishOp(info.ID, err)
+		if err != nil {
+			return nil, err
+		}
+		if containers, listErr := a.Podman.Containers(ctx); listErr == nil {
+			one := []StackInfo{info}
+			annotateStacks(one, containers)
+			info = one[0]
+		}
+		return info, nil
+
+	case "stack.rename":
+		var args renameStackArgs
+		if err := decodeArgs(cmd.Args, &args); err != nil {
+			return nil, err
+		}
+		info, err := a.Stacks.Rename(args.ID, args.Name)
+		if err != nil {
+			return nil, err
+		}
+		if containers, listErr := a.Podman.Containers(ctx); listErr == nil {
+			one := []StackInfo{info}
+			annotateStacks(one, containers)
+			info = one[0]
+		}
+		return info, nil
+
+	case "stack.down":
+		var args idArgs
+		if err := decodeArgs(cmd.Args, &args); err != nil {
+			return nil, err
+		}
+		a.beginOp(strings.TrimSpace(args.ID), "down")
+		out, err := a.Stacks.Down(ctx, strings.TrimSpace(args.ID), a.appendOpLine)
+		a.finishOp(strings.TrimSpace(args.ID), err)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"id": args.ID, "output": out}, nil
+
+	case "stack.up":
+		var args idArgs
+		if err := decodeArgs(cmd.Args, &args); err != nil {
+			return nil, err
+		}
+		a.beginOp(strings.TrimSpace(args.ID), "up")
+		out, err := a.Stacks.Up(ctx, strings.TrimSpace(args.ID), a.appendOpLine)
+		a.finishOp(strings.TrimSpace(args.ID), err)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"id": args.ID, "output": out}, nil
+
+	case "stack.pull":
+		var args idArgs
+		if err := decodeArgs(cmd.Args, &args); err != nil {
+			return nil, err
+		}
+		id := strings.TrimSpace(args.ID)
+		if id == "" {
+			return nil, errors.New("stack id is required")
+		}
+		a.beginOp(id, "pull")
+		out, err := a.Stacks.Pull(ctx, id, a.appendOpLine)
+		a.finishOp(id, err)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"id": args.ID, "output": out}, nil
+
+	case "stack.redeploy":
+		var args idArgs
+		if err := decodeArgs(cmd.Args, &args); err != nil {
+			return nil, err
+		}
+		id := strings.TrimSpace(args.ID)
+		if id == "" {
+			return nil, errors.New("stack id is required")
+		}
+		a.beginOp(id, "redeploy")
+		if _, pullErr := a.Stacks.Pull(ctx, id, a.appendOpLine); pullErr != nil {
+			a.finishOp(id, pullErr)
+			return nil, pullErr
+		}
+		info, err := a.Stacks.Update(ctx, id, a.appendOpLine)
+		a.finishOp(info.ID, err)
+		if err != nil {
+			return nil, err
+		}
+		if containers, listErr := a.Podman.Containers(ctx); listErr == nil {
+			one := []StackInfo{info}
+			annotateStacks(one, containers)
+			info = one[0]
+		}
+		return info, nil
+
+	case "stack.restart":
+		var args idArgs
+		if err := decodeArgs(cmd.Args, &args); err != nil {
+			return nil, err
+		}
+		a.beginOp(strings.TrimSpace(args.ID), "restart")
+		out, err := a.Stacks.Restart(ctx, strings.TrimSpace(args.ID), a.appendOpLine)
+		a.finishOp(strings.TrimSpace(args.ID), err)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"id": args.ID, "output": out}, nil
+
+	case "stack.delete":
+		var args idArgs
+		if err := decodeArgs(cmd.Args, &args); err != nil {
+			return nil, err
+		}
+		id := strings.TrimSpace(args.ID)
+		a.stopTunnelProc(id)
+		a.dropTunnelToken(id)
+		a.beginOp(id, "delete")
+		out, err := a.Stacks.Delete(ctx, id, a.appendOpLine)
+		a.finishOp(id, err)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"id": args.ID, "output": out}, nil
+
+	case "proxy.set":
+		var args proxySetArgs
+		if err := decodeArgs(cmd.Args, &args); err != nil {
+			return nil, err
+		}
+		info, err := a.setProxy(ctx, args)
+		if err != nil {
+			return nil, err
+		}
+		return info, nil
+
+	case "proxy.remove":
+		var args idArgs
+		if err := decodeArgs(cmd.Args, &args); err != nil {
+			return nil, err
+		}
+		if err := a.removeProxy(ctx, strings.TrimSpace(args.ID)); err != nil {
+			return nil, err
+		}
+		return map[string]any{"id": args.ID, "status": "removed"}, nil
+
+	case "volumes.list":
+		return a.listVolumes(ctx)
+
+	case "volumes.purge":
+		protected := map[string]bool{}
+		for volume := range a.browsers.snapshot() {
+			protected[volume] = true
+		}
+		var args volumePurgeArgs
+		if hasOptionalArgs(cmd.Args) {
+			if err := decodeArgs(cmd.Args, &args); err != nil {
+				return nil, err
+			}
+		}
+		if len(args.Names) > 0 {
+			return a.purgeSelectedVolumes(ctx, args.Names, protected), nil
+		}
+		return a.Podman.PurgeVolumes(ctx, protected)
+
+	case "images.list":
+		images, err := a.Podman.Images(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if images == nil {
+			images = []ImageInfo{}
+		}
+		return images, nil
+
+	case "images.purge":
+		var args imagePurgeArgs
+		if hasOptionalArgs(cmd.Args) {
+			if err := decodeArgs(cmd.Args, &args); err != nil {
+				return nil, err
+			}
+		}
+		if len(args.IDs) > 0 {
+			return a.purgeSelectedImages(ctx, args.IDs), nil
+		}
+		return a.Podman.PurgeImages(ctx)
+
+	case "images.remove":
+		var args idArgs
+		if err := decodeArgs(cmd.Args, &args); err != nil {
+			return nil, err
+		}
+		id := strings.TrimSpace(args.ID)
+		if id == "" {
+			return nil, errors.New("image id is required")
+		}
+		return a.Podman.RemoveImage(ctx, id)
+
+	case "volumes.remove":
+		var args struct {
+			Name string `json:"name"`
+		}
+		if err := decodeArgs(cmd.Args, &args); err != nil {
+			return nil, err
+		}
+		name := strings.TrimSpace(args.Name)
+		if name == "" {
+			return nil, errors.New("volume name is required")
+		}
+		protected := map[string]bool{}
+		for volume := range a.browsers.snapshot() {
+			protected[volume] = true
+		}
+		return a.Podman.RemoveVolume(ctx, name, protected)
+
+	case "volume.export":
+		var args volumeBackupArgs
+		if err := decodeArgs(cmd.Args, &args); err != nil {
+			return nil, err
+		}
+		name := strings.TrimSpace(args.Volume)
+		if !validVolumeNameRe.MatchString(name) {
+			return nil, fmt.Errorf("invalid volume name %q", name)
+		}
+		exists, err := a.Podman.VolumeExists(ctx, name)
+		if err != nil {
+			return nil, err
+		}
+		if !exists {
+			return nil, fmt.Errorf("volume %q not found", name)
+		}
+		return a.exportVolumeBackup(ctx, name)
+
+	case "volume.import":
+		var args volumeBackupArgs
+		if err := decodeArgs(cmd.Args, &args); err != nil {
+			return nil, err
+		}
+		name := strings.TrimSpace(args.Volume)
+		if !validVolumeNameRe.MatchString(name) {
+			return nil, fmt.Errorf("invalid volume name %q", name)
+		}
+		return a.importVolumeBackup(ctx, name, strings.TrimSpace(args.Path))
+
+	case "volume.backup.list":
+		var args volumeBackupArgs
+		if hasOptionalArgs(cmd.Args) {
+			if err := decodeArgs(cmd.Args, &args); err != nil {
+				return nil, err
+			}
+		}
+		volume := strings.TrimSpace(args.Volume)
+		if volume != "" && !validVolumeNameRe.MatchString(volume) {
+			return nil, fmt.Errorf("invalid volume name %q", volume)
+		}
+		return a.listVolumeBackups(volume)
+
+	case "volume.backup.remove":
+		var args volumeBackupArgs
+		if err := decodeArgs(cmd.Args, &args); err != nil {
+			return nil, err
+		}
+		file := strings.TrimSpace(args.File)
+		if err := a.removeVolumeBackup(file); err != nil {
+			return nil, err
+		}
+		return map[string]any{"file": file, "removed": true}, nil
+
+	case "volume.backup.run":
+		var args volumeBackupArgs
+		if err := decodeArgs(cmd.Args, &args); err != nil {
+			return nil, err
+		}
+		return a.runVolumeBackupNow(ctx, args.Volume)
+
+	case "volume.backup.schedule":
+		var args volumeBackupScheduleArgs
+		if err := decodeArgs(cmd.Args, &args); err != nil {
+			return nil, err
+		}
+		return a.setVolumeBackupSchedule(ctx, args)
+
+	case "volume.browse":
+		var args volumeBrowseArgs
+		if err := decodeArgs(cmd.Args, &args); err != nil {
+			return nil, err
+		}
+		return a.startBrowser(ctx, args)
+
+	case "volume.browse.stop":
+		var args volumeStopArgs
+		if err := decodeArgs(cmd.Args, &args); err != nil {
+			return nil, err
+		}
+		volume := strings.TrimSpace(args.Volume)
+		if err := a.stopBrowser(ctx, volume); err != nil {
+			return nil, err
+		}
+		return map[string]any{"volume": volume, "status": "stopped"}, nil
+
+	case "ports.suggest":
+		var args PortSuggestArgs
+		if hasOptionalArgs(cmd.Args) {
+			if err := decodeArgs(cmd.Args, &args); err != nil {
+				return nil, err
+			}
+		}
+		return a.suggestHostPorts(ctx, args)
+
+	case "ports.used":
+		return a.listUsedHostPorts(ctx)
+
+	case "system.info":
+		return a.hostInfo(ctx), nil
+
+	default:
+		return nil, fmt.Errorf("unknown command %q", cmd.Cmd)
+	}
+}
+
+func short(id string) string {
+	if len(id) > 12 {
+		return id[:12]
+	}
+	return id
+}
+
+// validLabel reports whether s satisfies Rabta's label charset and length.
+func validLabel(s string) bool {
+	if len(s) == 0 || len(s) > 128 {
+		return false
+	}
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		switch {
+		case c >= 'A' && c <= 'Z', c >= 'a' && c <= 'z', c >= '0' && c <= '9':
+		case c == ':' || c == '_' || c == '.' || c == '-' || c == '+' || c == '/':
+		default:
+			return false
+		}
+	}
+	return true
+}

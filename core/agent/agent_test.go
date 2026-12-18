@@ -1,0 +1,1033 @@
+package agent
+
+import (
+	"context"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/besoeasy/yantr/core/envelope"
+	"github.com/besoeasy/yantr/core/identity"
+	"github.com/besoeasy/yantr/core/rabta"
+)
+
+// fakeRelay is an in-memory Rabta relay.
+type fakeRelay struct {
+	mu     sync.Mutex
+	events map[string]rabta.Event
+	order  []string
+}
+
+func newFakeRelay() *fakeRelay {
+	return &fakeRelay{events: map[string]rabta.Event{}}
+}
+
+func (f *fakeRelay) add(ev rabta.Event) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if _, exists := f.events[ev.ID]; !exists {
+		f.order = append(f.order, ev.ID)
+	}
+	f.events[ev.ID] = ev
+}
+
+func (f *fakeRelay) handler() http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/v1/events" {
+			http.NotFound(w, r)
+			return
+		}
+		switch r.Method {
+		case http.MethodPost:
+			var ev rabta.Event
+			if err := json.NewDecoder(r.Body).Decode(&ev); err != nil {
+				http.Error(w, err.Error(), 400)
+				return
+			}
+			if err := rabta.Verify(ev, ""); err != nil {
+				http.Error(w, err.Error(), 401)
+				return
+			}
+			f.add(ev)
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(map[string]string{"id": ev.ID})
+		case http.MethodGet:
+			q := r.URL.Query()
+			collection := q.Get("collection")
+			owner := strings.ToLower(q.Get("owner"))
+			var wantLabels []string
+			if l := q.Get("labels"); l != "" {
+				wantLabels = strings.Split(l, ",")
+			}
+			f.mu.Lock()
+			var list []rabta.Event
+			for _, id := range f.order {
+				ev := f.events[id]
+				if collection != "" && ev.Collection != collection {
+					continue
+				}
+				if owner != "" && strings.ToLower(ev.Owner) != owner {
+					continue
+				}
+				if !containsAll(ev.Labels, wantLabels) {
+					continue
+				}
+				list = append(list, ev)
+			}
+			f.mu.Unlock()
+			sort.Slice(list, func(i, j int) bool {
+				if list[i].CreatedAt != list[j].CreatedAt {
+					return list[i].CreatedAt > list[j].CreatedAt
+				}
+				return list[i].ID > list[j].ID
+			})
+			if list == nil {
+				list = []rabta.Event{}
+			}
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(map[string]any{"events": list, "next_cursor": nil})
+		default:
+			http.Error(w, "method not allowed", 405)
+		}
+	})
+}
+
+func containsAll(have, want []string) bool {
+	set := map[string]bool{}
+	for _, h := range have {
+		set[h] = true
+	}
+	for _, w := range want {
+		if !set[w] {
+			return false
+		}
+	}
+	return true
+}
+
+type fakePodman struct {
+	containers     []ContainerInfo
+	actions        []string
+	logs           string
+	logsTimestamps bool
+	infoErr        error
+	version        string
+	volumes        []VolumeInfo
+	images         []ImageInfo
+	browseSpecs    []BrowseSpec
+	browsePort     int
+	browseErr      error
+	tunnelSpecs    []TunnelSpec
+	tunnelErr      error
+	running        map[string]bool
+	volumesErr     error
+	imagesErr      error
+	purgeErrors    map[string]error
+	details        map[string]ContainerDetail
+}
+
+func (f *fakePodman) Containers(ctx context.Context) ([]ContainerInfo, error) {
+	return f.containers, nil
+}
+func (f *fakePodman) Start(ctx context.Context, id string) error {
+	f.actions = append(f.actions, "start:"+id)
+	return nil
+}
+func (f *fakePodman) Stop(ctx context.Context, id string) error {
+	f.actions = append(f.actions, "stop:"+id)
+	return nil
+}
+func (f *fakePodman) Restart(ctx context.Context, id string) error {
+	f.actions = append(f.actions, "restart:"+id)
+	return nil
+}
+func (f *fakePodman) Remove(ctx context.Context, id string) error {
+	f.actions = append(f.actions, "remove:"+id)
+	return nil
+}
+func (f *fakePodman) Logs(ctx context.Context, id string, tail int, timestamps bool) (string, error) {
+	f.logsTimestamps = timestamps
+	return f.logs, nil
+}
+func (f *fakePodman) Inspect(ctx context.Context, id string) (ContainerDetail, error) {
+	if f.details != nil {
+		if detail, ok := f.details[id]; ok {
+			return detail, nil
+		}
+	}
+	return ContainerDetail{}, errors.New("container not found")
+}
+
+func (f *fakePodman) Stats(ctx context.Context, id string) (ContainerStats, error) {
+	return ContainerStats{
+		ID:            id,
+		CPUPerc:       12.5,
+		MemUsageBytes: 1024 * 1024,
+		MemLimitBytes: 1024 * 1024 * 1024,
+		MemPerc:       0.1,
+		PIDs:          3,
+	}, nil
+}
+func (f *fakePodman) Volumes(ctx context.Context) ([]VolumeInfo, error) {
+	if f.volumesErr != nil {
+		return nil, f.volumesErr
+	}
+	return f.volumes, nil
+}
+func (f *fakePodman) Images(ctx context.Context) ([]ImageInfo, error) {
+	if f.imagesErr != nil {
+		return nil, f.imagesErr
+	}
+	return f.images, nil
+}
+func (f *fakePodman) PurgeImages(ctx context.Context) (PurgeResult, error) {
+	res := PurgeResult{Removed: []string{}}
+	kept := f.images[:0]
+	for _, img := range f.images {
+		if img.InUse {
+			kept = append(kept, img)
+			continue
+		}
+		if err := f.purgeErrors[img.ID]; err != nil {
+			res.Errors = append(res.Errors, PurgeFailure{Name: img.ID, Error: err.Error()})
+			kept = append(kept, img)
+			continue
+		}
+		f.actions = append(f.actions, "image.remove:"+img.ID)
+		res.Removed = append(res.Removed, img.ID)
+		res.FreedBytes += img.SizeBytes
+	}
+	f.images = kept
+	res.Count = len(res.Removed)
+	return res, nil
+}
+func (f *fakePodman) PurgeVolumes(ctx context.Context, protected map[string]bool) (PurgeResult, error) {
+	res := PurgeResult{Removed: []string{}}
+	kept := f.volumes[:0]
+	for _, v := range f.volumes {
+		if v.InUse || protected[v.Name] {
+			kept = append(kept, v)
+			continue
+		}
+		if err := f.purgeErrors[v.Name]; err != nil {
+			res.Errors = append(res.Errors, PurgeFailure{Name: v.Name, Error: err.Error()})
+			kept = append(kept, v)
+			continue
+		}
+		f.actions = append(f.actions, "volume.remove:"+v.Name)
+		res.Removed = append(res.Removed, v.Name)
+		res.FreedBytes += v.SizeBytes
+	}
+	f.volumes = kept
+	res.Count = len(res.Removed)
+	return res, nil
+}
+func (f *fakePodman) RemoveImage(ctx context.Context, id string) (PurgeResult, error) {
+	for _, img := range f.images {
+		if img.ID != id && img.ShortID != id {
+			continue
+		}
+		if img.InUse {
+			return PurgeResult{}, errors.New("image is in use")
+		}
+		if err := f.purgeErrors[img.ID]; err != nil {
+			return PurgeResult{}, err
+		}
+		kept := f.images[:0]
+		for _, candidate := range f.images {
+			if candidate.ID != img.ID {
+				kept = append(kept, candidate)
+			}
+		}
+		f.images = kept
+		label := img.ID
+		if len(img.Tags) > 0 {
+			label = img.Tags[0]
+		}
+		f.actions = append(f.actions, "image.remove:"+img.ID)
+		return PurgeResult{Removed: []string{label}, Count: 1, FreedBytes: img.SizeBytes}, nil
+	}
+	return PurgeResult{}, errors.New("image not found")
+}
+func (f *fakePodman) RemoveVolume(ctx context.Context, name string, protected map[string]bool) (PurgeResult, error) {
+	for _, v := range f.volumes {
+		if v.Name != name {
+			continue
+		}
+		if v.InUse || protected[v.Name] {
+			return PurgeResult{}, errors.New("volume is protected")
+		}
+		if err := f.purgeErrors[v.Name]; err != nil {
+			return PurgeResult{}, err
+		}
+		kept := f.volumes[:0]
+		for _, candidate := range f.volumes {
+			if candidate.Name != name {
+				kept = append(kept, candidate)
+			}
+		}
+		f.volumes = kept
+		f.actions = append(f.actions, "volume.remove:"+name)
+		return PurgeResult{Removed: []string{name}, Count: 1, FreedBytes: v.SizeBytes}, nil
+	}
+	return PurgeResult{}, errors.New("volume not found")
+}
+func (f *fakePodman) VolumeExists(ctx context.Context, name string) (bool, error) {
+	for _, v := range f.volumes {
+		if v.Name == name {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+func (f *fakePodman) ContainerRunning(ctx context.Context, id string) (bool, error) {
+	if f.running != nil {
+		return f.running[id], nil
+	}
+	return strings.HasPrefix(id, "browse-"), nil
+}
+func (f *fakePodman) StartBrowse(ctx context.Context, spec BrowseSpec) (string, int, error) {
+	f.browseSpecs = append(f.browseSpecs, spec)
+	f.actions = append(f.actions, "browse:"+spec.Volume)
+	if f.browseErr != nil {
+		return "", 0, f.browseErr
+	}
+	port := f.browsePort
+	if port == 0 {
+		port = 18080 + len(f.browseSpecs) - 1
+	}
+	return "browse-" + spec.Volume, port, nil
+}
+func (f *fakePodman) SweepBrowsers(ctx context.Context) error {
+	f.actions = append(f.actions, "sweep")
+	return nil
+}
+func (f *fakePodman) StartTunnel(ctx context.Context, spec TunnelSpec, onURL func(string), onLine func(string), onExit func(error)) (func(), error) {
+	f.tunnelSpecs = append(f.tunnelSpecs, spec)
+	f.actions = append(f.actions, "tunnel:"+spec.StackID)
+	if f.tunnelErr != nil {
+		return nil, f.tunnelErr
+	}
+	return func() { f.actions = append(f.actions, "tunnel-stop:"+spec.StackID) }, nil
+}
+func (f *fakePodman) SweepTunnels(ctx context.Context) error {
+	f.actions = append(f.actions, "sweep-tunnels")
+	return nil
+}
+func (f *fakePodman) Info(ctx context.Context) (PodmanInfo, error) {
+	if f.infoErr != nil {
+		return PodmanInfo{}, f.infoErr
+	}
+	return PodmanInfo{
+		Version:    f.version,
+		APIVersion: f.version,
+		Driver:     "overlay",
+		RootDir:    "/var/lib/containers/storage",
+		RunRoot:    "/run/containers/storage",
+		SocketPath: "/run/podman/podman.sock",
+		Rootless:   true,
+	}, nil
+}
+
+type fakeCompose struct {
+	calls    []string
+	fail     bool
+	lines    []string
+	streamed bool
+	block    chan struct{}
+}
+
+func (f *fakeCompose) Run(ctx context.Context, dir, project, composePath string, action ...string) (string, error) {
+	call := project + ":" + strings.Join(action, " ")
+	f.calls = append(f.calls, call)
+	if f.block != nil {
+		<-f.block
+	}
+	if f.fail {
+		return "", errors.New("compose exploded")
+	}
+	return "ok " + call, nil
+}
+
+func (f *fakeCompose) RunStream(ctx context.Context, dir, project, composePath string, onLine func(string), action ...string) (string, error) {
+	f.streamed = true
+	if onLine != nil {
+		for _, line := range f.lines {
+			onLine(line)
+		}
+	}
+	return f.Run(ctx, dir, project, composePath, action...)
+}
+
+const demoCompose = `
+x-yantr:
+  name: "demo"
+  description: "Demo app"
+  website: "https://example.com/"
+  notes:
+    - "Say hi"
+  ports:
+    - {port: 3000, protocol: HTTP, show: true, label: "Web UI", service: web}
+
+services:
+  web:
+    image: nginx:alpine
+    ports:
+      - "8080:3000"
+`
+
+type testEnv struct {
+	t        *testing.T
+	dir      string
+	rt       *httptest.Server
+	relay    *fakeRelay
+	admin    *identity.Identity
+	adminPub []byte
+	agent    *Agent
+	podman   *fakePodman
+	compose  *fakeCompose
+}
+
+func newTestEnv(t *testing.T) *testEnv {
+	t.Helper()
+	relay := newFakeRelay()
+	srv := httptest.NewServer(relay.handler())
+	t.Cleanup(srv.Close)
+
+	admin, err := identity.FromSeedHex(strings.Repeat("11", 32))
+	if err != nil {
+		t.Fatal(err)
+	}
+	adminPub, _ := hex.DecodeString(admin.PubHex)
+
+	dir := t.TempDir()
+	podman := &fakePodman{
+		version: "5.0.0",
+		containers: []ContainerInfo{{
+			ID:      "abc123",
+			Name:    "demo-web-1",
+			Image:   "nginx:alpine",
+			State:   "running",
+			Status:  "Up 1 minute",
+			Stack:   "yantr-demo",
+			Service: "web",
+			Ports:   []PortMapping{{ContainerPort: 3000, HostPort: 8080, Protocol: "tcp"}},
+		}},
+	}
+	compose := &fakeCompose{}
+	a, err := New(Config{
+		DataDir:     dir,
+		Name:        "test-node",
+		Version:     "test",
+		AdminPubHex: admin.PubHex,
+		Relays:      rabta.NewPool([]string{srv.URL}),
+		Podman:      podman,
+		Compose:     compose,
+		Logf:        func(string, ...any) {},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return &testEnv{t: t, dir: dir, rt: srv, relay: relay, admin: admin, adminPub: adminPub, agent: a, podman: podman, compose: compose}
+}
+
+func (e *testEnv) commandEvent(seq int64, id, cmd string, args any) rabta.Event {
+	e.t.Helper()
+	var raw json.RawMessage
+	if args != nil {
+		b, err := json.Marshal(args)
+		if err != nil {
+			e.t.Fatal(err)
+		}
+		raw = b
+	}
+	plain, err := json.Marshal(Command{Seq: seq, ID: id, Cmd: cmd, Args: raw, Ts: time.Now().Unix()})
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	nodePub, _ := hex.DecodeString(e.agent.ID.PubHex)
+	adminSeed, _ := hex.DecodeString(e.admin.SeedHex)
+	shared, err := envelope.SharedSecret(adminSeed, nodePub)
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	payload, err := envelope.Encrypt(shared, plain)
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	now := time.Now().Unix()
+	ev, err := rabta.Sign(e.admin.PrivateKey, rabta.Event{
+		Collection: CmdCollection,
+		CreatedAt:  now,
+		ExpiresAt:  now + 300,
+		Labels:     []string{"v1", "to:" + e.agent.ID.PubHex},
+		Data: map[string]any{
+			"v":          payload.V,
+			"nonce":      payload.Nonce,
+			"ciphertext": payload.Ciphertext,
+		},
+	})
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	return ev
+}
+
+func (e *testEnv) sendCommand(seq int64, id, cmd string, args any) {
+	e.t.Helper()
+	e.relay.add(e.commandEvent(seq, id, cmd, args))
+}
+
+// waitIdle blocks until the serial mutation worker has nothing left to run,
+// so assertions after PollOnce see the effects of queued stack/volume actions.
+func (e *testEnv) waitIdle() {
+	e.t.Helper()
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		e.agent.mutMu.Lock()
+		idle := !e.agent.mutRunning && len(e.agent.mutQueue) == 0
+		e.agent.mutMu.Unlock()
+		if idle {
+			return
+		}
+		if time.Now().After(deadline) {
+			e.t.Fatal("mutation queue did not drain")
+		}
+		time.Sleep(2 * time.Millisecond)
+	}
+}
+
+func (e *testEnv) results() []CommandResult {
+	e.t.Helper()
+	e.waitIdle()
+	return e.resultsNoWait()
+}
+
+// resultsNoWait reads the result events already on the relay without waiting
+// for the mutation worker, for tests that assert on in-flight behavior.
+func (e *testEnv) resultsNoWait() []CommandResult {
+	e.t.Helper()
+	e.relay.mu.Lock()
+	defer e.relay.mu.Unlock()
+	nodePub, _ := hex.DecodeString(e.agent.ID.PubHex)
+	adminSeed, _ := hex.DecodeString(e.admin.SeedHex)
+	shared, err := envelope.SharedSecret(adminSeed, nodePub)
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	var out []CommandResult
+	for _, ev := range e.relay.events {
+		if ev.Collection != ResultCollection || ev.Owner != "ed25519:"+e.agent.ID.PubHex {
+			continue
+		}
+		if err := rabta.Verify(ev, e.agent.ID.PubHex); err != nil {
+			e.t.Fatalf("result signature: %v", err)
+		}
+		payload, err := envelope.PayloadFromData(ev.Data)
+		if err != nil {
+			e.t.Fatal(err)
+		}
+		plain, err := envelope.Decrypt(shared, payload)
+		if err != nil {
+			e.t.Fatal(err)
+		}
+		var res CommandResult
+		if err := json.Unmarshal(plain, &res); err != nil {
+			e.t.Fatalf("result json: %v: %q", err, plain)
+		}
+		out = append(out, res)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	return out
+}
+
+func TestDeployPingWatermarkAndState(t *testing.T) {
+	e := newTestEnv(t)
+	ctx := context.Background()
+
+	e.sendCommand(100, "cmd-deploy", "stack.deploy", map[string]any{"id": "demo", "compose": demoCompose})
+	e.sendCommand(101, "cmd-ping", "ping", nil)
+	if err := e.agent.PollOnce(ctx); err != nil {
+		t.Fatal(err)
+	}
+
+	results := e.results()
+	if len(results) != 2 {
+		t.Fatalf("results = %d, want 2: %+v", len(results), results)
+	}
+	byID := map[string]CommandResult{}
+	for _, r := range results {
+		byID[r.ID] = r
+	}
+	if !byID["cmd-deploy"].OK {
+		t.Fatalf("deploy failed: %s", byID["cmd-deploy"].Error)
+	}
+	if !byID["cmd-ping"].OK {
+		t.Fatalf("ping failed: %s", byID["cmd-ping"].Error)
+	}
+	if len(e.compose.calls) != 1 || !strings.Contains(e.compose.calls[0], "up -d") {
+		t.Errorf("compose calls = %v", e.compose.calls)
+	}
+
+	// Stack files written with metadata.
+	composePath := filepath.Join(e.dir, "stacks", "demo", "compose.yml")
+	if _, err := os.Stat(composePath); err != nil {
+		t.Fatalf("compose file: %v", err)
+	}
+	stack, err := e.agent.Stacks.Get("demo")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if stack.Metadata.Name != "demo" || len(stack.Metadata.Ports) != 1 || stack.Metadata.Ports[0].Label != "Web UI" {
+		t.Errorf("stack metadata = %+v", stack.Metadata)
+	}
+
+	// Re-polling the same events must not re-execute.
+	if err := e.agent.PollOnce(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if len(e.results()) != 2 || len(e.compose.calls) != 1 {
+		t.Errorf("duplicate execution: results=%d calls=%v", len(e.results()), e.compose.calls)
+	}
+
+	// Stale seq ignored.
+	e.sendCommand(50, "cmd-stale", "container.stop", map[string]any{"id": "abc123"})
+	if err := e.agent.PollOnce(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if len(e.results()) != 2 {
+		t.Errorf("stale command executed: %+v", e.results())
+	}
+
+	// Forged event with admin owner but bad signature is ignored.
+	forged := e.commandEvent(102, "cmd-forged", "container.stop", map[string]any{"id": "abc123"})
+	forged.Sig = strings.Repeat("00", 64)
+	e.relay.add(forged)
+	if err := e.agent.PollOnce(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if len(e.results()) != 2 {
+		t.Errorf("forged command executed")
+	}
+
+	// Container commands execute via fake podman.
+	e.sendCommand(103, "cmd-start", "container.start", map[string]any{"id": "abc123"})
+	e.sendCommand(104, "cmd-stats", "container.stats", map[string]any{"id": "abc123"})
+	if err := e.agent.PollOnce(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if len(e.podman.actions) != 1 || e.podman.actions[0] != "start:abc123" {
+		t.Errorf("podman actions = %v", e.podman.actions)
+	}
+	for _, r := range e.results() {
+		byID[r.ID] = r
+	}
+	if !byID["cmd-stats"].OK {
+		t.Errorf("stats failed: %+v", byID["cmd-stats"])
+	}
+
+	// Publish state and decrypt it from the panel side.
+	if err := e.agent.PublishState(ctx); err != nil {
+		t.Fatal(err)
+	}
+	stateEvents, err := e.agent.Relays.Query(ctx, rabta.Filter{
+		Collection: StateCollection,
+		Owner:      "ed25519:" + e.agent.ID.PubHex,
+		Labels:     []string{"v1", "admin:" + e.admin.PubHex},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(stateEvents) != 1 {
+		t.Fatalf("state events = %d", len(stateEvents))
+	}
+	for _, ev := range e.relay.events {
+		if ev.Collection != ResultCollection && ev.Collection != StateCollection {
+			continue
+		}
+		if got := ev.ExpiresAt - ev.CreatedAt; got != int64(EventTTL.Seconds()) {
+			t.Errorf("%s event TTL = %ds, want %ds", ev.Collection, got, int64(EventTTL.Seconds()))
+		}
+	}
+	if err := rabta.Verify(stateEvents[0], e.agent.ID.PubHex); err != nil {
+		t.Fatalf("state signature: %v", err)
+	}
+	payload, err := envelope.PayloadFromData(stateEvents[0].Data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	nodePub, _ := hex.DecodeString(e.agent.ID.PubHex)
+	adminSeed, _ := hex.DecodeString(e.admin.SeedHex)
+	shared, _ := envelope.SharedSecret(adminSeed, nodePub)
+	plain, err := envelope.Decrypt(shared, payload)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var st State
+	if err := json.Unmarshal(plain, &st); err != nil {
+		t.Fatal(err)
+	}
+	if st.NodeID != e.agent.ID.PubHex || st.NodeName != "test-node" {
+		t.Errorf("state identity = %+v", st)
+	}
+	if len(st.Stacks) != 1 || st.Stacks[0].Status != "running" || st.Stacks[0].Running != 1 {
+		t.Errorf("stack status = %+v", st.Stacks)
+	}
+	if len(st.Containers) != 1 || len(st.Host.PodmanVersion) == 0 || !st.Host.PodmanOK {
+		t.Errorf("containers/host = %+v %+v", st.Containers, st.Host)
+	}
+
+	// Node page and JSON.
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "http://example.com:2468/", nil)
+	Handler(e.agent).ServeHTTP(rec, req)
+	if rec.Code != 200 {
+		t.Fatalf("page status = %d", rec.Code)
+	}
+	body := rec.Body.String()
+	for _, want := range []string{e.agent.ID.PubHex, "Web UI", "http://example.com:8080", "test-node"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("page missing %q", want)
+		}
+	}
+	rec = httptest.NewRecorder()
+	Handler(e.agent).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "http://example.com:2468/api/node", nil))
+	var nodeResp struct {
+		NodeID string `json:"node_id"`
+		Links  []Link `json:"links"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &nodeResp); err != nil {
+		t.Fatalf("node json: %v", err)
+	}
+	if nodeResp.NodeID != e.agent.ID.PubHex || len(nodeResp.Links) != 1 || nodeResp.Links[0].URL != "http://example.com:8080" {
+		t.Errorf("node json = %+v", nodeResp)
+	}
+
+	// Watermark persists across a restart.
+	relaySrv := httptest.NewServer(e.relay.handler())
+	defer relaySrv.Close()
+	a2, err := New(Config{
+		DataDir:     e.dir,
+		Name:        "test-node",
+		Version:     "test",
+		AdminPubHex: e.admin.PubHex,
+		Relays:      rabta.NewPool([]string{relaySrv.URL}),
+		Podman:      e.podman,
+		Compose:     e.compose,
+		Logf:        func(string, ...any) {},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := a2.PollOnce(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if len(e.results()) != 4 { // deploy, ping, start, stats — no re-execution after restart
+		t.Errorf("results after restart = %d, want 4", len(e.results()))
+	}
+}
+
+func TestDeployProgressIsPublished(t *testing.T) {
+	e := newTestEnv(t)
+	ctx := context.Background()
+	e.compose.lines = []string{"Pulling nginx:alpine", "Creating demo_web_1", "Started demo_web_1"}
+
+	e.sendCommand(150, "cmd-deploy", "stack.deploy", map[string]any{"compose": demoCompose})
+	if err := e.agent.PollOnce(ctx); err != nil {
+		t.Fatal(err)
+	}
+	e.waitIdle()
+
+	if !e.compose.streamed {
+		t.Errorf("compose stream was not used")
+	}
+	progress := e.agent.opSnapshot()
+	if progress == nil {
+		t.Fatal("no deploy progress recorded")
+	}
+	if !progress.Done || progress.Failed {
+		t.Errorf("progress done=%v failed=%v", progress.Done, progress.Failed)
+	}
+	if progress.StackID == "" {
+		t.Errorf("progress has no stack id")
+	}
+	if progress.Action != "deploy" {
+		t.Errorf("action = %q", progress.Action)
+	}
+	if len(progress.Lines) != 3 {
+		t.Errorf("progress lines = %#v", progress.Lines)
+	}
+
+	state := e.agent.Snapshot(ctx)
+	if state.Op == nil {
+		t.Fatal("state carries no deploy progress")
+	}
+	if state.Op.Step == "" || len(state.Op.Lines) != 3 {
+		t.Errorf("state op = %#v", state.Op)
+	}
+}
+
+func TestDeployProgressRecordsFailure(t *testing.T) {
+	e := newTestEnv(t)
+	ctx := context.Background()
+	e.compose.fail = true
+	e.sendCommand(160, "cmd-deploy", "stack.deploy", map[string]any{"compose": demoCompose})
+	if err := e.agent.PollOnce(ctx); err != nil {
+		t.Fatal(err)
+	}
+	e.waitIdle()
+
+	progress := e.agent.opSnapshot()
+	if progress == nil || !progress.Done || !progress.Failed {
+		t.Fatalf("progress = %#v", progress)
+	}
+	if progress.Step != "Deploy failed" {
+		t.Errorf("step = %q", progress.Step)
+	}
+	if len(progress.Lines) == 0 || !strings.Contains(strings.Join(progress.Lines, "\n"), "compose exploded") {
+		t.Errorf("progress lines = %#v", progress.Lines)
+	}
+}
+
+func TestStackDownStreamsItsOutput(t *testing.T) {
+	e := newTestEnv(t)
+	ctx := context.Background()
+	e.sendCommand(210, "cmd-deploy", "stack.deploy", map[string]any{"id": "demo", "compose": demoCompose})
+	if err := e.agent.PollOnce(ctx); err != nil {
+		t.Fatal(err)
+	}
+	e.waitIdle()
+
+	e.compose.streamed = false
+	e.compose.lines = []string{"Stopping demo_web_1", "Removed demo_web_1"}
+	e.sendCommand(211, "cmd-down", "stack.down", map[string]any{"id": "demo"})
+	if err := e.agent.PollOnce(ctx); err != nil {
+		t.Fatal(err)
+	}
+	e.waitIdle()
+
+	if !e.compose.streamed {
+		t.Error("stack.down did not stream compose output")
+	}
+	op := e.agent.opSnapshot()
+	if op == nil {
+		t.Fatal("no stack operation recorded")
+	}
+	if op.Action != "down" || op.StackID != "demo" {
+		t.Errorf("op = %#v", op)
+	}
+	if !op.Done || op.Failed {
+		t.Errorf("op done=%v failed=%v", op.Done, op.Failed)
+	}
+	if op.Step != "Stack is stopped" {
+		t.Errorf("step = %q", op.Step)
+	}
+	if len(op.Lines) != 2 {
+		t.Errorf("lines = %#v", op.Lines)
+	}
+}
+
+func TestReadsAnswerWhileStackActionRuns(t *testing.T) {
+	e := newTestEnv(t)
+	ctx := context.Background()
+	release := make(chan struct{})
+	e.compose.block = release
+
+	e.sendCommand(400, "cmd-deploy", "stack.deploy", map[string]any{"id": "demo", "compose": demoCompose})
+	if err := e.agent.PollOnce(ctx); err != nil {
+		t.Fatal(err)
+	}
+	// The deploy now runs on the mutation worker; a read is still answered
+	// instead of waiting behind it.
+	e.sendCommand(401, "cmd-ping", "ping", nil)
+	if err := e.agent.PollOnce(ctx); err != nil {
+		t.Fatal(err)
+	}
+	answered := false
+	for _, r := range e.resultsNoWait() {
+		if r.ID == "cmd-ping" && r.OK {
+			answered = true
+		}
+	}
+	if !answered {
+		t.Fatal("ping was not answered while the stack action was running")
+	}
+	close(release)
+	e.waitIdle()
+	if got := len(e.results()); got != 2 {
+		t.Errorf("results = %d, want 2", got)
+	}
+}
+
+func TestStackCommandsAndErrors(t *testing.T) {
+	e := newTestEnv(t)
+	ctx := context.Background()
+
+	e.sendCommand(200, "cmd-bad", "stack.deploy", map[string]any{"compose": "services:\n  web:\n    image: nginx\n"})
+	e.sendCommand(201, "cmd-unknown", "nope", nil)
+	e.sendCommand(202, "cmd-missing", "container.start", map[string]any{})
+	e.sendCommand(203, "cmd-deploy", "stack.deploy", map[string]any{"id": "demo", "compose": demoCompose})
+	e.sendCommand(204, "cmd-restart", "stack.restart", map[string]any{"id": "demo"})
+	e.sendCommand(205, "cmd-down", "stack.down", map[string]any{"id": "demo"})
+	if err := e.agent.PollOnce(ctx); err != nil {
+		t.Fatal(err)
+	}
+	byID := map[string]CommandResult{}
+	for _, r := range e.results() {
+		byID[r.ID] = r
+	}
+	if byID["cmd-bad"].OK || !strings.Contains(byID["cmd-bad"].Error, "x-yantr.name") {
+		t.Errorf("bad compose result = %+v", byID["cmd-bad"])
+	}
+	if byID["cmd-unknown"].OK || !strings.Contains(byID["cmd-unknown"].Error, "unknown command") {
+		t.Errorf("unknown cmd result = %+v", byID["cmd-unknown"])
+	}
+	if byID["cmd-missing"].OK {
+		t.Errorf("missing args should fail")
+	}
+	for _, id := range []string{"cmd-deploy", "cmd-restart", "cmd-down"} {
+		if !byID[id].OK {
+			t.Errorf("%s failed: %s", id, byID[id].Error)
+		}
+	}
+	e.sendCommand(206, "cmd-up", "stack.up", map[string]any{"id": "demo"})
+	if err := e.agent.PollOnce(ctx); err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range e.results() {
+		byID[r.ID] = r
+	}
+	if !byID["cmd-up"].OK {
+		t.Errorf("up failed: %s", byID["cmd-up"].Error)
+	}
+	// restart + down + up add three compose calls after up.
+	joined := strings.Join(e.compose.calls, "|")
+	for _, want := range []string{"up -d", "restart", "down"} {
+		if !strings.Contains(joined, want) {
+			t.Errorf("compose calls missing %q: %s", want, joined)
+		}
+	}
+
+	e.sendCommand(207, "cmd-delete", "stack.delete", map[string]any{"id": "demo"})
+	e.sendCommand(208, "cmd-list", "stack.list", nil)
+	if err := e.agent.PollOnce(ctx); err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range e.results() {
+		byID[r.ID] = r
+	}
+	if !byID["cmd-delete"].OK {
+		t.Errorf("delete failed: %s", byID["cmd-delete"].Error)
+	}
+	if _, err := os.Stat(filepath.Join(e.dir, "stacks", "demo")); !os.IsNotExist(err) {
+		t.Errorf("stack dir still exists")
+	}
+	if !byID["cmd-list"].OK {
+		t.Errorf("list failed: %s", byID["cmd-list"].Error)
+	}
+}
+
+func TestPollDisabledOffline(t *testing.T) {
+	dir := t.TempDir()
+	admin, _ := identity.FromSeedHex(strings.Repeat("22", 32))
+	a, err := New(Config{
+		DataDir:     dir,
+		AdminPubHex: admin.PubHex,
+		Relays:      nil,
+		Podman:      &fakePodman{},
+		Compose:     &fakeCompose{},
+		Logf:        func(string, ...any) {},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := a.PollOnce(context.Background()); err != nil {
+		t.Errorf("offline PollOnce = %v, want nil", err)
+	}
+	if err := a.PublishState(context.Background()); err == nil {
+		t.Errorf("offline PublishState should error")
+	}
+}
+
+func TestStaleCommand(t *testing.T) {
+	if staleCommand(Command{Cmd: "state.get", Ts: time.Now().Unix()}) {
+		t.Error("fresh state.get treated as stale")
+	}
+	if !staleCommand(Command{Cmd: "state.get", Ts: time.Now().Add(-time.Minute).Unix()}) {
+		t.Error("old state.get not treated as stale")
+	}
+	if staleCommand(Command{Cmd: "stack.deploy", Ts: time.Now().Add(-5 * time.Minute).Unix()}) {
+		t.Error("stack action inside the panel wait treated as stale")
+	}
+	if !staleCommand(Command{Cmd: "stack.deploy", Ts: time.Now().Add(-11 * time.Minute).Unix()}) {
+		t.Error("stack action past the panel wait not treated as stale")
+	}
+	if staleCommand(Command{Cmd: "ping"}) {
+		t.Error("command without a timestamp treated as stale")
+	}
+}
+
+func TestDownsampleHistory(t *testing.T) {
+	base := int64(10 * time.Minute / time.Millisecond)
+	in := []HistorySample{
+		{T: base + 1000, CPU: 1},
+		{T: base + 2000, CPU: 2},
+		{T: base + 61000, CPU: 3},
+	}
+	out := downsampleHistory(in, time.Minute)
+	if len(out) != 2 || out[0].CPU != 2 || out[1].CPU != 3 {
+		t.Fatalf("downsampled = %+v", out)
+	}
+	if got := downsampleHistory(nil, time.Minute); got == nil || len(got) != 0 {
+		t.Errorf("empty history = %#v, want an empty slice", got)
+	}
+}
+
+func TestHistoryCommand(t *testing.T) {
+	e := newTestEnv(t)
+	ctx := context.Background()
+	e.agent.recordHistory(hostSample{CPUPercent: 12.5, MemTotalKB: 100, MemAvailableKB: 40})
+	e.sendCommand(500, "cmd-history", "history.get", map[string]any{"minutes": 60})
+	if err := e.agent.PollOnce(ctx); err != nil {
+		t.Fatal(err)
+	}
+	byID := map[string]CommandResult{}
+	for _, r := range e.results() {
+		byID[r.ID] = r
+	}
+	res := byID["cmd-history"]
+	if !res.OK {
+		t.Fatalf("history.get failed: %s", res.Error)
+	}
+	samples, ok := res.Result.([]any)
+	if !ok || len(samples) != 1 {
+		t.Fatalf("history = %#v", res.Result)
+	}
+	one, _ := samples[0].(map[string]any)
+	if one["cpu"] != 12.5 {
+		t.Errorf("cpu = %v", one["cpu"])
+	}
+}
+
+func TestCleanComposeLine(t *testing.T) {
+	cases := []struct{ in, want string }{
+		{"\x1b[4m>>>> Executing provider\x1b[0m", ">>>> Executing provider"},
+		{"Pulling 10%\rPulling 90%\rPulled", "Pulled"},
+		{"  spaced  ", "spaced"},
+		{"", ""},
+	}
+	for _, c := range cases {
+		if got := cleanComposeLine(c.in); got != c.want {
+			t.Errorf("cleanComposeLine(%q) = %q, want %q", c.in, got, c.want)
+		}
+	}
+}

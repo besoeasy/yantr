@@ -1,0 +1,17 @@
+x-yantr:
+  name: "Dozzle"
+  description: "Real-time container log viewer in the browser."
+  website: "https://dozzle.dev/"
+  notes:
+    - "Mounts the host container socket read-only; adjust the path if your Podman socket lives elsewhere."
+  ports:
+    - {port: 8080, protocol: HTTP, show: true, label: "Logs", service: dozzle}
+
+services:
+  dozzle:
+    image: docker.io/amir20/dozzle:latest
+    ports:
+      - "8080"
+    volumes:
+      - "/var/run/docker.sock:/var/run/docker.sock:ro"
+    restart: unless-stopped

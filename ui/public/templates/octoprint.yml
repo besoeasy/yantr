@@ -1,0 +1,22 @@
+x-yantr:
+  name: OctoPrint
+  description: A snappy web interface for monitoring and controlling 3D printers.
+  website: https://octoprint.org/
+  notes:
+    - Talking to a printer over USB needs the host's /dev passed into the container, which yantr does not allow, so the UI and settings work but direct USB printer control does not.
+    - Use it with a network-attached printer, or add host device access yourself if you need USB.
+    - Settings, plugins, and print history persist in the named volume.
+  ports:
+    - {port: 5000, protocol: HTTP, show: true, label: Web UI, service: octoprint}
+
+services:
+  octoprint:
+    image: docker.io/octoprint/octoprint:latest
+    restart: unless-stopped
+    ports:
+      - "5000"
+    volumes:
+      - octoprint_data:/octoprint
+
+volumes:
+  octoprint_data:

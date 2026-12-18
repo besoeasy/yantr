@@ -1,0 +1,23 @@
+x-yantr:
+  name: Trilium Notes
+  description: Hierarchical note-taking with rich text, code, and canvas support.
+  website: https://github.com/TriliumNext/Trilium
+  notes:
+    - Data lives in a named volume under /data.
+    - First-run setup happens in the web UI.
+  ports:
+    - {port: 8080, protocol: HTTP, show: true, label: Web UI, service: trilium-notes}
+
+services:
+  trilium-notes:
+    image: docker.io/triliumnext/trilium:latest
+    environment:
+      TRILIUM_DATA_DIR: /data
+    ports:
+      - "8080"
+    volumes:
+      - trilium_data:/data
+    restart: unless-stopped
+
+volumes:
+  trilium_data:

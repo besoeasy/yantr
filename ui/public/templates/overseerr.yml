@@ -1,0 +1,25 @@
+x-yantr:
+  name: Overseerr
+  description: Media request manager for Plex and Jellyfin with discovery.
+  website: https://overseerr.dev/
+  notes:
+    - Connect to Plex/Jellyfin plus Sonarr/Radarr in the web UI.
+    - Config persists in a named volume.
+  ports:
+    - {port: 5055, protocol: HTTP, show: true, label: Web UI, service: overseerr}
+
+services:
+  overseerr:
+    image: docker.io/linuxserver/overseerr:latest
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      TZ: ${TZ:-UTC}
+    ports:
+      - "5055"
+    volumes:
+      - overseerr_data:/config
+    restart: unless-stopped
+
+volumes:
+  overseerr_data:

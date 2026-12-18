@@ -1,0 +1,14 @@
+x-yantr:
+  name: Blisspoint
+  description: Control and monitor Bitcoin ASIC miners as simple household heating appliances.
+  website: https://github.com/heatpunk/blisspoint
+  ports:
+    - {port: 80, protocol: HTTP, show: true, label: Web UI, service: blisspoint}
+
+services:
+  blisspoint:
+    image: ghcr.io/heatpunk/blisspoint:0.6.5@sha256:0c84c3358171715744b9389f05acdc6d80676eefd8179b3f70b1a942d2a0a199
+    init: true
+    ports:
+      - "80"
+    restart: unless-stopped

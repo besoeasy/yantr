@@ -1,0 +1,26 @@
+x-yantr:
+  name: Jellyfin
+  description: Free and open-source media server for streaming movies, TV shows, music, and photos to any device.
+  website: https://jellyfin.org/
+  notes:
+    - Hardware transcoding requires appropriate GPU drivers (Intel Quick Sync, NVIDIA, or VA-API)
+    - Media folders must be mounted with read access for the container
+    - No account required - runs completely locally with no telemetry
+  ports:
+    - {port: 8096, protocol: HTTP, show: true, label: Web UI, service: jellyfin}
+
+services:
+  jellyfin:
+    image: docker.io/linuxserver/jellyfin:latest
+    volumes:
+      - jellyfin-config:/config
+      - jellyfin-media:/data
+    ports:
+      - "8096"
+    restart: unless-stopped
+
+volumes:
+  jellyfin-config:
+    name: jellyfin-config
+  jellyfin-media:
+    name: jellyfin-media

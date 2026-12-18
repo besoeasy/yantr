@@ -1,0 +1,33 @@
+x-yantr:
+  name: GatherGate
+  description: Self-hosted client document intake portal with encrypted uploads and magic-link checklists.
+  website: https://github.com/FAAS19/gathergate
+  env_generators:
+    MASTER_KEY: {length: 64, charset: hex}
+  notes:
+    - After install, open the web UI to create your operator workspace and configure the portal.
+    - Set BASE_URL to your public HTTPS domain before sending links to external clients.
+    - MASTER_KEY is generated on deploy; keep backups because encrypted records depend on it.
+  ports:
+    - {port: 3080, protocol: HTTP, show: true, label: Web UI, service: gathergate}
+
+services:
+  gathergate:
+    image: ghcr.io/faas19/gathergate:1.1.1@sha256:92d57a4b3dea18e207ce7062be8d7b745a2ed929f4f5d93d38ad9f14c49dfe5f
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 3080
+      DATA_DIR: /data
+      BASE_URL: ${BASE_URL:-http://localhost:3080}
+      TRUST_PROXY: "true"
+      MASTER_KEY: ${MASTER_KEY}
+      TZ: UTC
+    ports:
+      - "3080"
+    volumes:
+      - gathergate_data:/data
+    restart: unless-stopped
+
+volumes:
+  gathergate_data:

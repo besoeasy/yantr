@@ -1,0 +1,41 @@
+x-yantr:
+  name: ROMarr
+  description: 'The *arr for games: searches, downloads, and files ROMs.'
+  website: https://github.com/blizzhacker/romarr
+  env_generators:
+    ROMARR_PASSWORD: {length: 20, charset: alnum_symbols}
+  notes:
+    - Requires Prowlarr for searching and a download client for fetching; neither is deployed for you, so add both on the Settings page.
+    - Defaults to folder library mode, which needs no library service; the ROMs volume is the library path.
+    - Add ROM files to the roms volume through the volume browser.
+    - Unofficial project, not affiliated with RomM, Gaseous, or Retrom.
+  ports:
+    - {port: 6868, protocol: HTTP, show: true, label: Web UI, service: romarr}
+
+services:
+  romarr:
+    image: ghcr.io/blizzhacker/romarr:latest
+    environment:
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+      UMASK: "002"
+      TZ: ${TZ:-UTC}
+      # Claims the install at first start, so there is no window in which an
+      # unclaimed ROMarr is reachable.
+      ROMARR_PASSWORD: ${ROMARR_PASSWORD}
+      # Folder mode writes a plain tree laid out by platform and needs no
+      # library service or account, unlike the romm, gaseous and retrom kinds.
+      LIBRARY_KIND: folder
+      LIBRARY_PATH: /roms
+    ports:
+      - "6868"
+    volumes:
+      - romarr_config:/config
+      - romarr_roms:/roms
+      - romarr_downloads:/downloads
+    restart: unless-stopped
+
+volumes:
+  romarr_config:
+  romarr_roms:
+  romarr_downloads:

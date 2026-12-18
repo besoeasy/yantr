@@ -1,0 +1,202 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  containersForStack,
+  openablePortCount,
+  portChipLabel,
+  publishedPortCount,
+  resolveStackPorts,
+} from '../src/lib/stackPorts.js'
+
+function fixture(overrides = {}) {
+  const stack = {
+    id: 'whoami',
+    status: 'running',
+    metadata: {
+      name: 'Whoami',
+      ports: [
+        { port: 80, protocol: 'HTTP', show: true, label: 'Whoami', service: 'whoami' },
+        { port: 443, protocol: 'HTTPS', show: true, label: 'Web TLS', service: 'whoami' },
+        { port: 9000, protocol: 'TCP', show: true, label: 'Metrics', service: 'whoami' },
+        { port: 81, protocol: 'HTTP', show: false, label: 'Hidden', service: 'whoami' },
+      ],
+    },
+    ...overrides.stack,
+  }
+  const snapshot = {
+    host: { hostname: 'meth' },
+    stacks: [stack],
+    containers: [
+      {
+        id: 'c1',
+        name: 'yantr-whoami_whoami_1',
+        image: 'traefik/whoami',
+        state: 'running',
+        stack: 'yantr-whoami',
+        service: 'whoami',
+        ports: [
+          { host_port: 34135, container_port: 80, protocol: 'tcp' },
+          { host_port: 9001, container_port: 9000, protocol: 'tcp' },
+          { host_port: 9020, container_port: 9020, protocol: 'tcp' },
+        ],
+      },
+    ],
+    ...overrides.snapshot,
+  }
+  return { stack, snapshot }
+}
+
+test('resolves metadata ports against Podman host port mappings', () => {
+  const { stack, snapshot } = fixture()
+  const ports = resolveStackPorts(snapshot, stack)
+  const byLabel = Object.fromEntries(ports.map((p) => [p.label, p]))
+
+  assert.equal(ports.length, 5)
+  assert.equal(byLabel.Whoami.mapped, true)
+  assert.equal(byLabel.Whoami.hostPort, 34135)
+  assert.equal(byLabel.Whoami.containerPort, 80)
+  assert.equal(byLabel.Whoami.openable, true)
+  assert.equal(byLabel.Whoami.url, 'http://meth:34135')
+  assert.equal(byLabel.Whoami.address, 'meth:34135')
+  assert.equal(portChipLabel(byLabel.Whoami), 'Whoami · HTTP :34135 → 80')
+})
+
+test('does not create links for unpublished, hidden or non-web ports', () => {
+  const { stack, snapshot } = fixture()
+  const ports = resolveStackPorts(snapshot, stack)
+  const byLabel = Object.fromEntries(ports.map((p) => [p.label, p]))
+
+  assert.equal(byLabel['Web TLS'].mapped, false)
+  assert.equal(byLabel['Web TLS'].openable, false)
+  assert.equal(byLabel['Web TLS'].url, '')
+
+  assert.equal(byLabel.Metrics.mapped, true)
+  assert.equal(byLabel.Metrics.openable, false)
+  assert.equal(byLabel.Metrics.address, 'meth:9001')
+
+  assert.equal(byLabel.Hidden.show, false)
+  assert.equal(byLabel.Hidden.openable, false)
+  assert.equal(byLabel.Hidden.hostPort, 0)
+  assert.equal(portChipLabel(byLabel.Hidden), 'Hidden · HTTP :81 · not published · hidden')
+
+  assert.equal(openablePortCount(ports), 1)
+  assert.equal(publishedPortCount(ports), 3)
+})
+
+test('marks hidden metadata ports even when mapped, but not extra container ports', () => {
+  const { stack, snapshot } = fixture({
+    stack: {
+      metadata: {
+        name: 'Whoami',
+        ports: [{ port: 80, protocol: 'HTTP', show: false, label: 'Hidden', service: 'whoami' }],
+      },
+    },
+    snapshot: {
+      host: { hostname: 'meth' },
+      containers: [
+        {
+          id: 'c1',
+          name: 'yantr-whoami_whoami_1',
+          state: 'running',
+          stack: 'yantr-whoami',
+          service: 'whoami',
+          ports: [
+            { host_port: 34135, container_port: 80, protocol: 'tcp' },
+            { host_port: 9020, container_port: 9020, protocol: 'tcp' },
+          ],
+        },
+      ],
+    },
+  })
+  const ports = resolveStackPorts(snapshot, stack)
+  assert.equal(portChipLabel(ports[0]), 'Hidden · HTTP :34135 → 80 · hidden')
+  assert.equal(portChipLabel(ports[1]), 'whoami :9020 · TCP :9020 → 9020')
+  assert.ok(ports.every((p) => !p.openable))
+})
+
+test('lists container-published ports missing from x-yantr metadata', () => {
+  const { stack, snapshot } = fixture()
+  const ports = resolveStackPorts(snapshot, stack)
+  const extra = ports[ports.length - 1]
+
+  assert.equal(extra.source, 'container')
+  assert.equal(extra.label, 'whoami :9020')
+  assert.equal(extra.protocol, 'TCP')
+  assert.equal(extra.openable, false)
+  assert.equal(extra.address, 'meth:9020')
+})
+
+test('stopped containers keep mappings but cannot be opened', () => {
+  const { stack, snapshot } = fixture({
+    snapshot: {
+      host: { hostname: 'meth' },
+      containers: [
+        {
+          id: 'c1',
+          name: 'yantr-whoami_whoami_1',
+          state: 'exited',
+          stack: 'yantr-whoami',
+          service: 'whoami',
+          ports: [{ host_port: 34135, container_port: 80, protocol: 'tcp' }],
+        },
+      ],
+    },
+  })
+  const ports = resolveStackPorts(snapshot, stack)
+  assert.equal(ports[0].mapped, true)
+  assert.equal(ports[0].running, false)
+  assert.equal(ports[0].openable, false)
+  assert.equal(openablePortCount(ports), 0)
+})
+
+test('active tunnel replaces the direct URL with the public link', () => {
+  const { stack, snapshot } = fixture({
+    stack: {
+      proxy: {
+        stack_id: 'whoami',
+        service: 'whoami',
+        container_port: 80,
+        upstream_port: 20000,
+        public_url: 'https://whoami-tunnel.trycloudflare.com',
+        status: 'active',
+        enabled_at: 1,
+        expires_at: 9999999999,
+      },
+    },
+  })
+  const ports = resolveStackPorts(snapshot, stack)
+  const byLabel = Object.fromEntries(ports.map((p) => [p.label, p]))
+  assert.equal(byLabel.Whoami.proxied, true)
+  assert.equal(byLabel.Whoami.openable, true)
+  assert.equal(byLabel.Whoami.url, 'https://whoami-tunnel.trycloudflare.com')
+
+  // Non-active tunnels keep the direct address.
+  const starting = fixture({
+    stack: {
+      proxy: {
+        stack_id: 'whoami',
+        service: 'whoami',
+        container_port: 80,
+        upstream_port: 20000,
+        public_url: '',
+        status: 'starting',
+        enabled_at: 1,
+        expires_at: 9999999999,
+      },
+    },
+  })
+  const direct = resolveStackPorts(starting.snapshot, starting.stack)
+  const directWhoami = direct.find((p) => p.label === 'Whoami')
+  assert.equal(directWhoami.proxied, false)
+  assert.equal(directWhoami.url, 'http://meth:34135')
+})
+
+test('formats IPv6 hostnames and matches stack containers', () => {
+  const { stack, snapshot } = fixture({ snapshot: { host: { hostname: '2001:db8::1' } } })
+  const ports = resolveStackPorts(snapshot, stack)
+  assert.equal(ports[0].url, 'http://[2001:db8::1]:34135')
+  assert.equal(containersForStack(snapshot, stack).length, 1)
+
+  const other = resolveStackPorts(snapshot, { ...stack, id: 'other' })
+  assert.ok(other.every((p) => p.source === 'metadata' && !p.openable))
+})

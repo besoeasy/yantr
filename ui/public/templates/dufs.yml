@@ -1,0 +1,30 @@
+x-yantr:
+  name: "Dufs"
+  description: "Lightweight file server with browser uploads, search, and WebDAV."
+  website: "https://github.com/sigoden/dufs"
+  env_generators:
+    DUFS_PASSWORD: {length: 20, charset: alnum}
+  notes:
+    - "Sign in as admin with the password generated in Environment; save it before deploying."
+    - "Every request needs the account, including WebDAV — same address, same login."
+    - "Files persist in the dufs_data volume."
+  ports:
+    - {port: 5000, protocol: HTTP, show: true, label: "Web UI", service: dufs}
+
+services:
+  dufs:
+    image: docker.io/sigoden/dufs:latest
+    command: ["/data"]
+    environment:
+      DUFS_ALLOW_ALL: "true"
+      DUFS_USERNAME: ${DUFS_USERNAME:-admin}
+      DUFS_PASSWORD: ${DUFS_PASSWORD}
+      DUFS_AUTH: ${DUFS_USERNAME:-admin}:${DUFS_PASSWORD}@/:rw
+    ports:
+      - "5000"
+    volumes:
+      - dufs_data:/data
+    restart: unless-stopped
+
+volumes:
+  dufs_data: null

@@ -1,0 +1,16 @@
+x-yantr:
+  name: Element
+  description: Matrix chat client for encrypted rooms and communities.
+  website: https://element.io/
+  notes:
+    - Stateless client; point it at your Matrix homeserver URL.
+    - Pair with Synapse for a fully self-hosted setup.
+  ports:
+    - {port: 80, protocol: HTTP, show: true, label: Web UI, service: element}
+
+services:
+  element:
+    image: docker.io/vectorim/element-web:latest
+    ports:
+      - "80"
+    restart: unless-stopped

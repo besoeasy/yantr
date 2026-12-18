@@ -1,0 +1,18 @@
+x-yantr:
+  name: Snapdrop
+  description: Local network file sharing inspired by Apple AirDrop.
+  website: https://github.com/RobinLinus/snapdrop
+  ports:
+    - {port: 80, protocol: HTTP, show: true, label: Web UI, service: server}
+
+services:
+  server:
+    image: docker.io/linuxserver/snapdrop:latest
+    restart: unless-stopped
+    ports:
+      - "80"
+    volumes:
+      - snapdrop_config:/config
+
+volumes:
+  snapdrop_config: null

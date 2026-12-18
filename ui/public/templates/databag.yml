@@ -1,0 +1,26 @@
+x-yantr:
+  name: Databag
+  description: Tiny self-hosted ActivityPub messenger for the decentralized web.
+  website: https://github.com/balzack/databag
+  env_generators:
+    ADMIN_PASSWORD: {length: 20, charset: alnum_symbols}
+  notes:
+    - The admin password is generated during deploy and shown in the deploy form.
+    - Data and accounts live in a named volume, so uninstalling removes the volume with it.
+    - Federation only works for accounts that can reach your server from the internet.
+  ports:
+    - {port: 7000, protocol: HTTP, show: true, label: Web UI, service: databag}
+
+services:
+  databag:
+    image: docker.io/balzack/databag:latest
+    restart: unless-stopped
+    environment:
+      ADMIN: ${ADMIN_PASSWORD}
+    ports:
+      - "7000"
+    volumes:
+      - databag_data:/var/lib/databag
+
+volumes:
+  databag_data:

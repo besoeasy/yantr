@@ -1,0 +1,27 @@
+x-yantr:
+  name: LibreTranslate
+  description: Free offline translation API supporting many language pairs.
+  website: https://libretranslate.com
+  notes:
+    - First start downloads translation models and can take 10+ minutes.
+    - Models and API keys persist in named volumes.
+  ports:
+    - {port: 5000, protocol: HTTP, show: true, label: Web UI, service: libretranslate}
+
+services:
+  libretranslate:
+    image: docker.io/libretranslate/libretranslate:latest
+    environment:
+      LT_API_KEYS: "true"
+      LT_API_KEYS_DB_PATH: /app/db/api_keys.db
+      LT_UPDATE_MODELS: "true"
+    ports:
+      - "5000"
+    volumes:
+      - libretranslate_keys:/app/db
+      - libretranslate_models:/home/libretranslate/.local
+    restart: unless-stopped
+
+volumes:
+  libretranslate_keys:
+  libretranslate_models:

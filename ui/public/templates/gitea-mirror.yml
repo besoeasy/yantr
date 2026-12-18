@@ -1,0 +1,29 @@
+x-yantr:
+  name: Gitea Mirror
+  description: Mirror GitHub repositories to a self-hosted Gitea or Forgejo instance.
+  website: https://gitea-mirror.raylabs.io
+  env_generators:
+    BETTER_AUTH_SECRET: {length: 48, charset: alnum_symbols}
+  notes:
+    - First user to sign up becomes the admin — secure the instance immediately after first launch
+    - Set BETTER_AUTH_SECRET to a long random string in production for secure session signing
+    - Configure GitHub token and Gitea connection through the web UI after starting
+    - Supports automatic repo discovery and cleanup of repos deleted from GitHub (v3.4.0+)
+    - Git LFS mirroring requires LFS to be enabled on your Gitea server
+  ports:
+    - {port: 4321, protocol: HTTP, show: true, label: Web UI, service: gitea-mirror}
+
+services:
+  gitea-mirror:
+    image: ghcr.io/raylabshq/gitea-mirror:latest
+    restart: unless-stopped
+    ports:
+      - "4321"
+    volumes:
+      - gitea-mirror-data:/app/data
+    environment:
+      PORT: 4321
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
+
+volumes:
+  gitea-mirror-data: null

@@ -1,0 +1,51 @@
+x-yantr:
+  name: Seafile
+  description: Fast, reliable file syncing and sharing platform for self-hosted team collaboration.
+  website: https://www.seafile.com/en/home/
+  env_generators:
+    MYSQL_PASSWORD: {length: 32, charset: alnum}
+    MYSQL_ROOT_PASSWORD: {length: 32, charset: alnum}
+    SEAFILE_ADMIN_PASSWORD: {length: 20, charset: alnum_symbols}
+  notes:
+    - Set the admin email in the deploy form before first launch; the default is only for local testing.
+    - Database and admin passwords are generated at deploy time — save them before starting the stack.
+    - Use external storage volumes for large libraries.
+  ports:
+    - {port: 8002, protocol: HTTP, show: true, label: Web UI, service: seafile}
+
+services:
+  seafile-db:
+    image: docker.io/mariadb:10.6
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: seafile
+      MYSQL_USER: seafile
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    volumes:
+      - seafile_db:/var/lib/mysql
+  seafile:
+    image: docker.io/seafileltd/seafile-mc:latest
+    restart: unless-stopped
+    depends_on:
+      - seafile-db
+    ports:
+      - "8002"
+    environment:
+      SEAFILE_SERVER_LETSENCRYPT: "false"
+      SEAFILE_SERVER_HOSTNAME: localhost
+      DB_HOST: seafile-db
+      DB_ROOT_PASSWD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_HOST: seafile-db
+      MYSQL_PORT: "3306"
+      MYSQL_USER: seafile
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      SEAFILE_ADMIN_EMAIL: ${SEAFILE_ADMIN_EMAIL:-admin@localhost}
+      SEAFILE_ADMIN_PASSWORD: ${SEAFILE_ADMIN_PASSWORD}
+    volumes:
+      - seafile_data:/shared
+
+volumes:
+  seafile_db: null
+  seafile_data: null

@@ -1,0 +1,113 @@
+:root {
+  --bg: #ffffff;
+  --panel: #fafafa;
+  --panel-2: #f4f4f4;
+  --border: #e5e5e5;
+  --border-strong: #0a0a0a;
+  --text: #0a0a0a;
+  --muted: #737373;
+  --subtle: #a3a3a3;
+  --danger: #dc2626;
+  --danger-bg: #fef2f2;
+  --danger-border: #fecaca;
+  --warn: #b45309;
+  --warn-bg: #fffbeb;
+  --warn-border: #fde68a;
+  --ok: #10b981;
+  --inverse-bg: #0a0a0a;
+  --inverse-text: #ffffff;
+  --focus-ring: rgba(10, 10, 10, 0.06);
+  --shadow: 0 1px 0 rgba(0, 0, 0, 0.04);
+  --shadow-modal: 0 30px 80px -30px rgba(0, 0, 0, 0.35);
+  --radius: 2px;
+  /* One content column shared by the topbar, the scroll area and .page */
+  --page-max: 1080px;
+  --page-pad: 34px;
+  --page-scrollbar: 8px;
+  --font-ui: 'Geist Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color-scheme: light;
+  font-family: var(--font-ui);
+  color: var(--text);
+}
+
+:root.dark {
+  --bg: #0a0a0a;
+  --panel: #101010;
+  --panel-2: #161616;
+  --border: #262626;
+  --border-strong: #fafafa;
+  --text: #fafafa;
+  --muted: #a3a3a3;
+  --subtle: #737373;
+  --danger: #f87171;
+  --danger-bg: rgba(248, 113, 113, 0.08);
+  --danger-border: rgba(248, 113, 113, 0.28);
+  --warn: #fbbf24;
+  --warn-bg: rgba(251, 191, 36, 0.08);
+  --warn-border: rgba(251, 191, 36, 0.26);
+  --ok: #34d399;
+  --inverse-bg: #fafafa;
+  --inverse-text: #0a0a0a;
+  --focus-ring: rgba(255, 255, 255, 0.09);
+  --shadow: 0 16px 36px -16px rgba(0, 0, 0, 0.8);
+  --shadow-modal: 0 24px 60px -20px rgba(0, 0, 0, 0.75);
+  color-scheme: dark;
+}
+
+/* The whole panel is sized in rem from this one responsive root, so type
+   grows with the display instead of staying fixed on large monitors. */
+html {
+  font-size: clamp(18px, 0.5vw + 11px, 24px);
+}
+@media (max-width: 640px) {
+  html { font-size: 17px; }
+}
+
+* { box-sizing: border-box; }
+
+html, body, #app {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+}
+
+body {
+  font-family: var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-size: 0.8125rem;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+button, input, textarea { font: inherit; color: inherit; }
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: 2.5rem; font-weight: 600; letter-spacing: -0.05em; line-height: 1.02; }
+h2 { font-size: 2.125rem; font-weight: 600; letter-spacing: -0.05em; line-height: 1.02; }
+h3 {
+  font-family: var(--font-ui);
+  font-size: max(10.5px, 0.59375rem);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+code, .mono { font-family: var(--font-mono); }
+code { font-size: 0.76rem; }
+.muted { color: var(--muted); }
+.tiny { font-size: 0.65625rem; line-height: 1.5; }
+.error { color: var(--danger); font-size: 0.6875rem; line-height: 1.5; }
+.spin { animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes ping {
+  0%, 100% { box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15); }
+  50% { box-shadow: 0 0 0 5px rgba(16, 185, 129, 0.05); }
+}
+
+button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+

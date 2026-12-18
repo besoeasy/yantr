@@ -1,0 +1,31 @@
+x-yantr:
+  name: Flatnotes
+  description: Self-hosted Markdown notes with search, tags, and WYSIWYG editing.
+  website: https://github.com/dullage/flatnotes
+  env_generators:
+    FLATNOTES_PASSWORD: {length: 20, charset: alnum_symbols}
+    FLATNOTES_SECRET_KEY: {length: 32, charset: hex}
+  notes:
+    - Default username is admin with an auto-generated password.
+    - Notes are stored as plain Markdown files in a named volume.
+  ports:
+    - {port: 8080, protocol: HTTP, show: true, label: Web UI, service: flatnotes}
+
+services:
+  flatnotes:
+    image: docker.io/dullage/flatnotes:latest
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      FLATNOTES_AUTH_TYPE: "password"
+      FLATNOTES_USERNAME: ${FLATNOTES_USERNAME:-admin}
+      FLATNOTES_PASSWORD: ${FLATNOTES_PASSWORD}
+      FLATNOTES_SECRET_KEY: ${FLATNOTES_SECRET_KEY}
+    ports:
+      - "8080"
+    volumes:
+      - flatnotes_data:/data
+    restart: unless-stopped
+
+volumes:
+  flatnotes_data:

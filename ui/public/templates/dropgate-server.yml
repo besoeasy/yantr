@@ -1,0 +1,34 @@
+x-yantr:
+  name: Dropgate Server
+  description: Privacy-first file drop with encrypted uploads and P2P transfer.
+  website: https://diamonddigital.dev/projects/dropgate
+  notes:
+    - Uploads are end-to-end encrypted and expire after 24 hours by default.
+    - Limits are 100 MB per file and 10 GB of total storage; tune them in the environment block.
+    - Each upload is capped at a single download before it is discarded.
+  ports:
+    - {port: 52443, protocol: HTTP, show: true, label: Web UI, service: dropgate-server}
+
+services:
+  dropgate-server:
+    image: docker.io/willtda/dropgate-server:latest
+    restart: unless-stopped
+    environment:
+      SERVER_PORT: "52443"
+      SERVER_NAME: Dropgate Server
+      ENABLE_WEB_UI: "true"
+      ENABLE_UPLOAD: "true"
+      UPLOAD_ENABLE_E2EE: "true"
+      UPLOAD_PRESERVE_UPLOADS: "false"
+      UPLOAD_MAX_FILE_SIZE_MB: "100"
+      UPLOAD_MAX_STORAGE_GB: "10"
+      UPLOAD_MAX_FILE_LIFETIME_HOURS: "24"
+      UPLOAD_MAX_FILE_DOWNLOADS: "1"
+      ENABLE_P2P: "true"
+    ports:
+      - "52443"
+    volumes:
+      - dropgate_uploads:/usr/src/app/uploads
+
+volumes:
+  dropgate_uploads:

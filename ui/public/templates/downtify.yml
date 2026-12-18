@@ -1,0 +1,23 @@
+x-yantr:
+  name: Downtify
+  description: Music downloader for playlists with a clean web dashboard.
+  website: https://github.com/henriquesebastiao/downtify
+  notes:
+    - Downloads persist in a named volume.
+    - Configure sources in the web UI.
+  ports:
+    - {port: 8000, protocol: HTTP, show: true, label: Web UI, service: downtify}
+
+services:
+  downtify:
+    image: ghcr.io/henriquesebastiao/downtify:latest
+    ports:
+      - "8000"
+    volumes:
+      - downtify_downloads:/downloads
+      - downtify_data:/data
+    restart: unless-stopped
+
+volumes:
+  downtify_downloads:
+  downtify_data:

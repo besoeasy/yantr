@@ -1,100 +1,133 @@
-/**
- * usePortConflict — reports whether a requested host port is usable.
- *
- * Field-name note: this reads `container.ports` / `container.name`, which is the
- * shape `/api/containers` returns. It previously read `c.Ports` / `c.Names` —
- * the Podman/Docker SDK shape — so on every real response those were undefined,
- * `.some()` never ran, and *no port was ever reported as conflicting*. Every
- * field silently said "Available". Both spellings are accepted below so the
- * composable is correct against either shape.
- */
+// Live host-port conflict checks for the deploy form. Reads yantr's
+// snapshot container shape (ports[].host_port / protocol, name) and checks
+// both running containers and duplicates inside the form itself.
+
+function containerList(containers) {
+  if (Array.isArray(containers)) return containers
+  const value = containers?.value
+  return Array.isArray(value) ? value : []
+}
+
+function normalizeProtocol(protocol) {
+  return String(protocol ?? '').trim().toLowerCase()
+}
+
 export function usePortConflict(containers) {
   function portBindingsOf(container) {
-    return container?.ports ?? container?.Ports ?? []
+    return container?.ports || []
   }
 
   function containerName(container) {
-    const name = container?.name ?? container?.Names?.[0] ?? 'Container'
+    const name = container?.name || container?.service || 'Container'
     return String(name).replace(/^\//, '')
   }
 
   function checkPortConflict(hostPort, protocol, excludeContainerId = null) {
-    const wanted = parseInt(hostPort, 10)
+    const wanted = Number.parseInt(hostPort, 10)
     if (!wanted) return null
-
+    const proto = normalizeProtocol(protocol)
     return (
-      containers.value.find((c) => {
-        if (excludeContainerId && c.id === excludeContainerId) return false
-        return portBindingsOf(c).some(
-          (p) => p.PublicPort === wanted && (!protocol || p.Type === protocol)
-        )
-      }) ?? null
+      containerList(containers).find((container) => {
+        if (excludeContainerId && container.id === excludeContainerId) return false
+        return portBindingsOf(container).some((binding) => {
+          if (Number(binding?.host_port) !== wanted) return false
+          if (!proto) return true
+          return normalizeProtocol(binding?.protocol || 'tcp') === proto
+        })
+      }) || null
     )
   }
 
-  /**
-   * Finds another field of the same form already bound to the same host port.
-   *
-   * `mappings` is the host-port map keyed by "<containerPort>/<protocol>". This
-   * field's own key is excluded by identity rather than by value — comparing
-   * values would make every field skip a genuine duplicate, since the field
-   * being checked and the duplicate hold the same value.
-   *
-   * Protocol is respected because a tcp and a udp binding may legitimately
-   * share a host port.
-   *
-   * Previously only ports held by *other running containers* were considered, so
-   * assigning one host port to two fields of a single deploy was reported as
-   * "Available" twice and the deploy then failed at `podman compose up`.
-   */
+  // mappings is keyed "<service>:<containerPort>/<protocol>" and holds the
+  // effective host port of every row; the current row is skipped by key so a
+  // field never collides with itself.
   function checkInFormDuplicate(mappings, currentKey, protocol, wantedPort) {
     if (!mappings || typeof mappings !== 'object') return null
-    const wanted = parseInt(wantedPort, 10)
+    const wanted = Number.parseInt(wantedPort, 10)
     if (!wanted) return null
-
+    const proto = normalizeProtocol(protocol)
     for (const [key, value] of Object.entries(mappings)) {
       if (key === currentKey) continue
-      const keyProtocol = key.includes('/') ? key.slice(key.lastIndexOf('/') + 1) : 'tcp'
-      if (protocol && keyProtocol !== protocol) continue
-      if (parseInt(value, 10) === wanted) return key
+      const slash = key.lastIndexOf('/')
+      const keyProtocol = slash >= 0 ? normalizeProtocol(key.slice(slash + 1)) : 'tcp'
+      if (proto && keyProtocol && keyProtocol !== proto) continue
+      if (Number.parseInt(value, 10) === wanted) return key
     }
     return null
   }
 
   function getPortStatus(port, customPortMappings) {
     const mappings = customPortMappings || {}
-    const currentKey = port.hostPort + '/' + port.protocol
-    const hostPort = mappings[currentKey] || port.hostPort
-    const conflict = checkPortConflict(hostPort, port.protocol)
+    const key =
+      port.key || `${port.service || ''}:${port.containerPort}/${normalizeProtocol(port.protocol) || 'tcp'}`
+    const raw =
+      mappings[key] !== undefined
+        ? mappings[key]
+        : port.originalHostPort !== undefined
+          ? port.originalHostPort
+          : port.hostPort
+    const trimmed = String(raw ?? '').trim()
+    const hostPort = Number.parseInt(trimmed, 10)
 
+    if (!trimmed) {
+      if (Number(port.originalHostPort) > 0) {
+        return {
+          status: 'invalid',
+          color: 'red',
+          reason: 'required',
+          message: 'Host port is required',
+        }
+      }
+      return {
+        status: 'auto',
+        color: 'gray',
+        reason: 'ephemeral',
+        message: 'Ephemeral host port',
+      }
+    }
+    if (!/^\d+$/.test(trimmed) || !Number.isInteger(hostPort) || hostPort < 1 || hostPort > 65535) {
+      return {
+        status: 'invalid',
+        color: 'red',
+        reason: 'range',
+        message: 'Enter a port between 1 and 65535',
+      }
+    }
+
+    const conflict = checkPortConflict(hostPort, port.protocol)
     if (conflict) {
       return {
         status: 'conflict',
         color: 'red',
-        message: `Conflict: ${containerName(conflict)}`,
+        reason: 'inUse',
+        params: { name: containerName(conflict) },
+        message: `In use by ${containerName(conflict)}`,
       }
     }
 
-    const duplicate = checkInFormDuplicate(mappings, currentKey, port.protocol, hostPort)
+    const duplicate = checkInFormDuplicate(mappings, key, port.protocol, hostPort)
     if (duplicate) {
       return {
         status: 'conflict',
         color: 'red',
-        message: `Conflict: ${duplicate} is already used in this form`,
+        reason: 'duplicate',
+        message: 'Already used by another port in this stack',
       }
     }
 
-    if (parseInt(hostPort, 10) < 1024) {
+    if (hostPort < 1024) {
       return {
         status: 'warning',
         color: 'yellow',
-        message: 'Privileged (Root req.)',
+        reason: 'privileged',
+        message: 'Privileged port (<1024)',
       }
     }
 
     return {
       status: 'available',
       color: 'green',
+      reason: 'available',
       message: 'Available',
     }
   }

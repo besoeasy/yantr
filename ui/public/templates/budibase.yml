@@ -1,0 +1,25 @@
+x-yantr:
+  name: Budibase
+  description: Low-code platform for internal tools, dashboards, and CRUD apps.
+  website: https://budibase.com/
+  env_generators:
+    JWT_SECRET: {length: 32, charset: hex}
+  notes:
+    - JWT secret is auto-generated on install.
+    - App data persists in a named volume.
+  ports:
+    - {port: 80, protocol: HTTP, show: true, label: Web UI, service: budibase}
+
+services:
+  budibase:
+    image: docker.io/budibase/budibase:latest
+    environment:
+      JWT_SECRET: ${JWT_SECRET}
+    ports:
+      - "80"
+    volumes:
+      - budibase_data:/data
+    restart: unless-stopped
+
+volumes:
+  budibase_data:

@@ -1,0 +1,27 @@
+x-yantr:
+  name: Jotty
+  description: Bookmark manager with full-text search and auto-tagging.
+  website: https://jotty.page
+  notes:
+    - Bookmarks persist in named volumes.
+    - Import existing bookmarks in the web UI.
+  ports:
+    - {port: 3000, protocol: HTTP, show: true, label: Web UI, service: jotty}
+
+services:
+  jotty:
+    image: ghcr.io/fccview/jotty:latest
+    environment:
+      NODE_ENV: production
+    ports:
+      - "3000"
+    volumes:
+      - jotty_data:/app/data
+      - jotty_config:/app/config
+      - jotty_cache:/app/.next/cache
+    restart: unless-stopped
+
+volumes:
+  jotty_data:
+  jotty_config:
+  jotty_cache:

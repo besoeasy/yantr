@@ -1,0 +1,19 @@
+x-yantr:
+  name: MySpeed
+  description: Self-hosted internet speed dashboard with 30-day trends and history.
+  website: https://myspeed.dev
+  ports:
+    - {port: 5216, protocol: HTTP, show: true, label: Web UI, service: myspeed}
+
+services:
+  myspeed:
+    image: docker.io/germannewsmaker/myspeed:latest
+    hostname: myspeed
+    volumes:
+      - myspeed_data:/myspeed/data
+    ports:
+      - "5216"
+    restart: unless-stopped
+
+volumes:
+  myspeed_data: null

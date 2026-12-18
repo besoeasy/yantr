@@ -1,0 +1,17 @@
+x-yantr:
+  name: Web Check
+  description: All-in-one website analysis tool - SSL, DNS, headers, performance, and security checks.
+  website: https://github.com/lissy93/web-check
+  notes:
+    - Runs 30+ checks on any URL you provide
+    - All analysis done locally - no data sent to third parties
+    - Great for security auditing
+  ports:
+    - {port: 3000, protocol: HTTP, show: true, label: Web UI, service: web-check}
+
+services:
+  web-check:
+    image: docker.io/lissy93/web-check:latest
+    ports:
+      - "3000"
+    restart: unless-stopped

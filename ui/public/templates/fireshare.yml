@@ -1,0 +1,42 @@
+x-yantr:
+  name: Fireshare
+  description: Self-hosted video and image sharing with unique links, scanning, and admin controls.
+  website: https://github.com/ShaneIsrael/fireshare
+  env_generators:
+    ADMIN_PASSWORD: {length: 24, charset: alnum}
+  notes:
+    - Sign in with username admin and the generated ADMIN_PASSWORD from the deploy form.
+    - Set ENABLE_TRANSCODING=true if you want lower-quality streaming versions; transcoding can be CPU intensive.
+    - MINUTES_BETWEEN_VIDEO_SCANS controls automatic library scans; set 0 to scan manually.
+  ports:
+    - {port: 80, protocol: HTTP, show: true, label: Web UI, service: fireshare}
+
+services:
+  fireshare:
+    image: shaneisrael/fireshare:1.9.0-lite@sha256:6199cf2d47a8d8fa98fea6bb2544b4e3cd1aa28d7fa28ed9a6516cd8aef1c23b
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      ENABLE_TRANSCODING: ${ENABLE_TRANSCODING:-false}
+      MINUTES_BETWEEN_VIDEO_SCANS: ${MINUTES_BETWEEN_VIDEO_SCANS:-5}
+    ports:
+      - "80"
+    volumes:
+      - fireshare_db:/data
+      - fireshare_processed:/processed
+      - fireshare_videos:/videos
+      - fireshare_images:/images
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1/').read()\""]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 120s
+
+volumes:
+  fireshare_db:
+  fireshare_processed:
+  fireshare_videos:
+  fireshare_images:

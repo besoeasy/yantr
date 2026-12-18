@@ -1,0 +1,22 @@
+x-yantr:
+  name: MongoDB
+  description: Popular NoSQL document database with flexible JSON-like documents and powerful querying.
+  website: https://github.com/mongodb/mongo
+  notes:
+    - Default port is 27017 for client connections
+    - Data stored in /data/db directory in the container
+    - Can require authentication in production deployments
+  ports:
+    - {port: 27017, protocol: TCP, label: Database, service: mongodb}
+
+services:
+  mongodb:
+    image: docker.io/mongo:latest
+    ports:
+      - "27017"
+    volumes:
+      - mongodb_data:/data/db
+    restart: unless-stopped
+
+volumes:
+  mongodb_data: null

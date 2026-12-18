@@ -1,0 +1,22 @@
+x-yantr:
+  name: "FreshRSS"
+  description: "Self-hosted RSS/Atom feed aggregator with multi-user support and powerful filtering."
+  website: "https://github.com/FreshRSS/FreshRSS"
+  notes:
+    - "Create the admin account on first visit."
+    - "Supports OPML import for migrating from other feed readers."
+    - "Feeds can refresh automatically on a schedule."
+  ports:
+    - {port: 80, protocol: HTTP, show: true, label: "Web UI", service: freshrss}
+
+services:
+  freshrss:
+    image: docker.io/linuxserver/freshrss:latest
+    ports:
+      - "80"
+    volumes:
+      - freshrss_config:/config
+    restart: unless-stopped
+
+volumes:
+  freshrss_config: null

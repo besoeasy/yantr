@@ -1,0 +1,20 @@
+x-yantr:
+  name: Yantr Box
+  description: Debian-based Yantr dev box with host networking for direct local access.
+  website: https://github.com/besoeasy/yantr
+  notes:
+    - Uses host networking; services bind directly to the host network stack.
+    - Data persists in the named volume mounted at /data.
+    - "A shell-only dev box with no web UI: attach to it or run your own workloads."
+
+services:
+  yantr-box:
+    image: docker.io/debian:latest
+    network_mode: host
+    command: ["/bin/sh", "-c", "while :; do sleep 3600; done"]
+    volumes:
+      - yantr_box_data:/data
+    restart: unless-stopped
+
+volumes:
+  yantr_box_data:

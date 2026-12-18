@@ -1,0 +1,22 @@
+x-yantr:
+  name: Actual Budget
+  description: Fast, privacy-focused personal finance app with envelope budgeting and multi-device sync.
+  website: https://actualbudget.org
+  notes:
+    - Requires a sync server to share data between multiple devices
+    - Bank sync is optional and requires goCardless or SimpleFIN accounts
+    - Data is stored locally with optional cloud sync to your own server
+  ports:
+    - {port: 5006, protocol: HTTP, show: true, label: Web UI, service: actual-budget}
+
+services:
+  actual-budget:
+    image: docker.io/actualbudget/actual-server:latest
+    ports:
+      - "5006"
+    volumes:
+      - actual_data:/data
+    restart: unless-stopped
+
+volumes:
+  actual_data:

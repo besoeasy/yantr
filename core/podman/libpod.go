@@ -82,15 +82,15 @@ type LibpodPortMapping struct {
 }
 
 type LibpodListContainer struct {
-	ID      string            `json:"Id"`
-	Names   []string          `json:"Names"`
-	Image   string            `json:"Image"`
-	ImageID string            `json:"ImageID"`
-	State   string            `json:"State"`
-	Status  string            `json:"Status"`
-	Created time.Time         `json:"Created"`
+	ID      string              `json:"Id"`
+	Names   []string            `json:"Names"`
+	Image   string              `json:"Image"`
+	ImageID string              `json:"ImageID"`
+	State   string              `json:"State"`
+	Status  string              `json:"Status"`
+	Created time.Time           `json:"Created"`
 	Ports   []LibpodPortMapping `json:"Ports"`
-	Labels  map[string]string `json:"Labels"`
+	Labels  map[string]string   `json:"Labels"`
 }
 
 func LibpodContainerList(ctx context.Context, all bool) ([]LibpodListContainer, error) {

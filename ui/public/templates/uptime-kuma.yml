@@ -1,0 +1,20 @@
+x-yantr:
+  name: "Uptime Kuma"
+  description: "Self-hosted uptime monitoring with HTTP, TCP and ping checks plus status pages."
+  website: "https://github.com/louislam/uptime-kuma"
+  notes:
+    - "Create the admin account on first visit."
+  ports:
+    - {port: 3001, protocol: HTTP, show: true, label: "Dashboard", service: uptime-kuma}
+
+services:
+  uptime-kuma:
+    image: docker.io/louislam/uptime-kuma:1
+    ports:
+      - "3001"
+    volumes:
+      - "uptime_kuma:/app/data"
+    restart: unless-stopped
+
+volumes:
+  uptime_kuma:

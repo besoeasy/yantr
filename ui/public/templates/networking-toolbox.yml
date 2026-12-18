@@ -1,0 +1,17 @@
+x-yantr:
+  name: Networking Toolbox
+  description: Networking utilities for subnetting, DNS, TLS, HTTP, and diagnostics.
+  website: https://networking-toolbox.as93.net
+  notes:
+    - Extensive collection of networking tools
+    - Calculators work offline; lookup and live diagnostic tools may require internet access.
+    - Great for troubleshooting
+  ports:
+    - {port: 3000, protocol: HTTP, show: true, label: Web UI, service: networking-toolbox}
+
+services:
+  networking-toolbox:
+    image: docker.io/lissy93/networking-toolbox:latest
+    ports:
+      - "3000"
+    restart: unless-stopped

@@ -1,0 +1,21 @@
+x-yantr:
+  name: The Lounge
+  description: Modern self-hosted web IRC client with always-on connections.
+  website: https://thelounge.chat
+  notes:
+    - Account setup happens in the web UI.
+    - Config persists in a named volume.
+  ports:
+    - {port: 9000, protocol: HTTP, show: true, label: Web UI, service: thelounge}
+
+services:
+  thelounge:
+    image: ghcr.io/thelounge/thelounge:latest
+    ports:
+      - "9000"
+    volumes:
+      - thelounge_data:/var/opt/thelounge
+    restart: unless-stopped
+
+volumes:
+  thelounge_data:

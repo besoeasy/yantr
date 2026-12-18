@@ -1,0 +1,13 @@
+x-yantr:
+  name: "Caddy"
+  description: "Modern web server with automatic HTTPS and a default starter page."
+  website: "https://caddyserver.com/"
+  ports:
+    - {port: 80, protocol: HTTP, show: true, label: "Web", service: caddy}
+
+services:
+  caddy:
+    image: docker.io/library/caddy:alpine
+    ports:
+      - "80"
+    restart: unless-stopped

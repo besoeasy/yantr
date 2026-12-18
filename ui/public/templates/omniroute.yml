@@ -1,0 +1,39 @@
+x-yantr:
+  name: OmniRoute
+  description: Self-hosted AI gateway routing many providers through one OpenAI-compatible endpoint.
+  website: https://omniroute.online
+  env_generators:
+    REDIS_PASSWORD: {length: 32, charset: hex}
+  notes:
+    - OmniRoute works out of the box with keyless free providers — no API keys needed to start.
+    - Add API keys for paid providers via the web dashboard after deployment.
+    - Use the 'auto' model name for smart routing across all connected providers.
+  ports:
+    - {port: 20128, protocol: HTTP, show: true, label: Dashboard, service: omniroute}
+
+services:
+  omniroute:
+    image: docker.io/diegosouzapw/omniroute:latest
+    ports:
+      - "20128"
+    environment:
+      DATA_DIR: /app/data
+      PORT: 20128
+      REDIS_URL: redis://:${REDIS_PASSWORD}@omniroute-redis:6379
+    volumes:
+      - omniroute_data:/app/data
+    depends_on:
+      - omniroute-redis
+    restart: unless-stopped
+    stop_grace_period: 40s
+
+  omniroute-redis:
+    image: docker.io/redis:7-alpine
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}"]
+    volumes:
+      - omniroute_redis_data:/data
+    restart: unless-stopped
+
+volumes:
+  omniroute_data: null
+  omniroute_redis_data: null

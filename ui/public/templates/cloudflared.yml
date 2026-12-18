@@ -1,0 +1,18 @@
+x-yantr:
+  name: Cloudflared
+  description: Secure tunnel from your server to Cloudflare for remote access without opening firewall ports.
+  website: https://github.com/cloudflare/cloudflared
+  notes:
+    - Requires a Cloudflare account and tunnel token
+    - No ports need to be opened on your firewall
+    - Traffic routed through Cloudflare for DDoS protection
+    - Uses host networking, so tunnel service URLs can reach host-published services via localhost, e.g. http://localhost:PORT
+
+services:
+  cloudflared:
+    image: docker.io/cloudflare/cloudflared:latest
+    network_mode: host
+    command: tunnel --no-autoupdate --protocol http2 run --token ${TUNNEL_TOKEN}
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN}
+    restart: unless-stopped

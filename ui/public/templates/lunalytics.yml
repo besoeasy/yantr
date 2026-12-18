@@ -1,0 +1,23 @@
+x-yantr:
+  name: Lunalytics
+  description: Uptime and status monitoring with alerts and status pages.
+  website: https://lunalytics.xyz/
+  notes:
+    - Configure monitors and notifications in the web UI.
+    - Data and logs persist in named volumes.
+  ports:
+    - {port: 2308, protocol: HTTP, show: true, label: Web UI, service: lunalytics}
+
+services:
+  lunalytics:
+    image: docker.io/ksjaay/lunalytics:latest
+    ports:
+      - "2308"
+    volumes:
+      - lunalytics_data:/app/data
+      - lunalytics_logs:/app/logs
+    restart: unless-stopped
+
+volumes:
+  lunalytics_data:
+  lunalytics_logs:

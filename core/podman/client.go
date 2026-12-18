@@ -40,6 +40,21 @@ func resolveSocketPath() string {
 		}
 	}
 
+	// Rootless local socket: XDG_RUNTIME_DIR is the usual location when
+	// running the agent directly on a workstation or as a user service.
+	if xdg := os.Getenv("XDG_RUNTIME_DIR"); xdg != "" {
+		p := xdg + "/podman/podman.sock"
+		if _, err := os.Stat(p); err == nil {
+			return p
+		}
+	}
+	if p := fmt.Sprintf("/run/user/%d/podman/podman.sock", os.Getuid()); func() bool {
+		_, err := os.Stat(p)
+		return err == nil
+	}() {
+		return p
+	}
+
 	// Fallback: the path install.sh bind-mounts the socket to inside the
 	// container (install.sh).
 	return "/run/podman/podman.sock"

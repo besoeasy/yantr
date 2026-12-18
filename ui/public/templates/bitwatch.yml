@@ -1,0 +1,22 @@
+x-yantr:
+  name: Bitwatch
+  description: Watch Bitcoin addresses and their balances update in real time.
+  website: https://github.com/zapomatic/bitwatch
+  notes:
+    - Reads public Bitcoin chain data, so it needs outbound internet access but no API key.
+    - The address list and its settings persist in the named volume.
+    - Balances refresh on the chain's schedule rather than instantly after each transaction.
+  ports:
+    - {port: 3117, protocol: HTTP, show: true, label: Web UI, service: bitwatch}
+
+services:
+  bitwatch:
+    image: ghcr.io/zapomatic/bitwatch:latest
+    restart: unless-stopped
+    ports:
+      - "3117"
+    volumes:
+      - bitwatch_data:/app/server/data
+
+volumes:
+  bitwatch_data:

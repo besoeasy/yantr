@@ -1,0 +1,29 @@
+x-yantr:
+  name: Komga
+  description: Self-hosted server for comics, manga, magazines, and ebooks.
+  website: https://komga.org/
+  notes:
+    - Add files to the library volume through the volume browser before adding a library in the UI.
+    - Java caps its heap by default; very large libraries may need a higher -Xmx.
+  ports:
+    - {port: 25600, protocol: HTTP, show: true, label: Web UI, service: komga}
+
+services:
+  komga:
+    image: ghcr.io/gotson/komga:latest
+    environment:
+      TZ: ${TZ:-UTC}
+    ports:
+      - "25600"
+    volumes:
+      - komga_config:/config
+      - komga_series:/data
+      - komga_library:/library
+      - komga_downloads:/downloads
+    restart: unless-stopped
+
+volumes:
+  komga_config:
+  komga_series:
+  komga_library:
+  komga_downloads:

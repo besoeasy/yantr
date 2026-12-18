@@ -1,0 +1,26 @@
+x-yantr:
+  name: Duplicati
+  description: Free, open-source backup tool with encryption, deduplication, and cloud storage support.
+  website: https://www.duplicati.com
+  notes:
+    - Supports SFTP, FTP, WebDAV, B2, S3, and many cloud backends
+    - AES-256 encryption keeps backups secure
+    - Incremental backups only store changed files
+  ports:
+    - {port: 8200, protocol: HTTP, show: true, label: Web UI, service: duplicati}
+
+services:
+  duplicati:
+    image: docker.io/linuxserver/duplicati:latest
+    ports:
+      - "8200"
+    volumes:
+      - duplicati_config:/config
+      - duplicati_backups:/backups
+      - duplicati_source:/source
+    restart: unless-stopped
+
+volumes:
+  duplicati_config: null
+  duplicati_backups: null
+  duplicati_source: null

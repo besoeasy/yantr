@@ -1,0 +1,18 @@
+x-yantr:
+  name: Vert
+  description: Elegant file converter for images, audio, video, and docs.
+  website: https://vert.sh/
+  notes:
+    - Stateless app with no volumes.
+    - Files are processed locally on your server.
+  ports:
+    - {port: 80, protocol: HTTP, show: true, label: Web UI, service: vert}
+
+services:
+  vert:
+    image: ghcr.io/vert-sh/vert:latest
+    environment:
+      PUB_ENV: production
+    ports:
+      - "80"
+    restart: unless-stopped

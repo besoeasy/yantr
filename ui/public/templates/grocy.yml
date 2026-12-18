@@ -1,0 +1,25 @@
+x-yantr:
+  name: Grocy
+  description: Grocery, pantry, recipe, and household chore management hub.
+  website: https://grocy.info/
+  notes:
+    - First login is admin/admin; change the password after setup.
+    - Data persists in a named config volume.
+  ports:
+    - {port: 80, protocol: HTTP, show: true, label: Web UI, service: grocy}
+
+services:
+  grocy:
+    image: docker.io/linuxserver/grocy:latest
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      TZ: ${TZ:-UTC}
+    ports:
+      - "80"
+    volumes:
+      - grocy_data:/config
+    restart: unless-stopped
+
+volumes:
+  grocy_data:

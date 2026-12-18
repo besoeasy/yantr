@@ -1,0 +1,22 @@
+x-yantr:
+  name: ThinkDashboard
+  description: Keyboard-driven bookmark dashboard with tags, search, and quick launch.
+  website: https://github.com/MatiasDesuu/ThinkDashboard
+  notes:
+    - 'Built for keyboard control: give focus to the board and navigate without the mouse.'
+    - Bookmarks and settings persist in a named volume across restarts and updates.
+    - Renders entirely in the browser, so the dashboard stays fast on phones and tablets.
+  ports:
+    - {port: 8080, protocol: HTTP, show: true, label: Web UI, service: thinkdashboard}
+
+services:
+  thinkdashboard:
+    image: ghcr.io/matiasdesuu/thinkdashboard:latest
+    restart: unless-stopped
+    ports:
+      - "8080"
+    volumes:
+      - thinkdashboard_data:/app/data
+
+volumes:
+  thinkdashboard_data:

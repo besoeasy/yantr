@@ -1,0 +1,15 @@
+x-yantr:
+  name: BentoPDF
+  description: Privacy-first PDF toolkit that runs fully in your browser.
+  website: https://bentopdf.com/
+  notes:
+    - Stateless app with no volumes; files stay in your browser session.
+  ports:
+    - {port: 8080, protocol: HTTP, show: true, label: Web UI, service: bentopdf}
+
+services:
+  bentopdf:
+    image: ghcr.io/alam00000/bentopdf:latest
+    ports:
+      - "8080"
+    restart: unless-stopped

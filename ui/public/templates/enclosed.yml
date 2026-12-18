@@ -1,0 +1,21 @@
+x-yantr:
+  name: Enclosed
+  description: End-to-end encrypted notes shared with a link and password.
+  website: https://enclosed.cc/
+  notes:
+    - Notes are encrypted in the browser before upload.
+    - Payloads persist in a named volume.
+  ports:
+    - {port: 8787, protocol: HTTP, show: true, label: Web UI, service: enclosed}
+
+services:
+  enclosed:
+    image: docker.io/corentinth/enclosed:latest
+    ports:
+      - "8787"
+    volumes:
+      - enclosed_data:/app/.data
+    restart: unless-stopped
+
+volumes:
+  enclosed_data:
