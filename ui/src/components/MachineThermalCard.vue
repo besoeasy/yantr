@@ -62,7 +62,7 @@ function sensorBar(sensor) {
 </script>
 
 <template>
-  <article class="mv-card mv-tel-card">
+  <article class="mv-card mv-tel-card span-2">
     <header class="mv-card-head mv-tel-head">
       <div>
         <h3 class="mv-eyebrow"><Thermometer :size="13" /> {{ t('machine.auto.5438c312') }}</h3>

@@ -52,7 +52,7 @@ function iops(value) {
 </script>
 
 <template>
-  <article class="mv-card mv-tel-card">
+  <article class="mv-card mv-tel-card span-2">
     <header class="mv-card-head mv-tel-head">
       <div>
         <h3 class="mv-eyebrow"><HardDrive :size="13" /> {{ t('machine.auto.9e092dda') }}</h3>
