@@ -155,7 +155,7 @@ func New(cfg Config) (*Agent, error) {
 		stats:         newStatsCache(),
 	}
 	if a.Name == "" {
-		a.Name, _ = os.Hostname()
+		a.Name = hostHostname()
 	}
 	if a.logf == nil {
 		a.logf = log.Printf
@@ -583,8 +583,24 @@ func annotateStacks(stacks []StackInfo, containers []ContainerInfo) {
 	}
 }
 
-func (a *Agent) hostInfo(ctx context.Context) HostInfo {
+// hostHostname prefers the host's hostname over the container's own when the
+// host root is mounted. The agent container normally uses the default Podman
+// network so only port 2468 is published, which means os.Hostname would return
+// the container ID instead of the machine name the panel links to.
+func hostHostname() string {
+	for _, path := range []string{"/host/proc/sys/kernel/hostname", "/host/etc/hostname"} {
+		if b, err := os.ReadFile(path); err == nil {
+			if name := strings.TrimSpace(string(b)); name != "" {
+				return name
+			}
+		}
+	}
 	host, _ := os.Hostname()
+	return host
+}
+
+func (a *Agent) hostInfo(ctx context.Context) HostInfo {
+	host := hostHostname()
 	h := HostInfo{
 		Hostname: host,
 		OS:       runtime.GOOS,

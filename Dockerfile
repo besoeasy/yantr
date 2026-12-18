@@ -38,14 +38,13 @@ COPY --chmod=0755 docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 
 # RABTA and PUBLIC_KEY are required: pass relay URLs (for example
 # -e RABTA=https://rabta.space) and the panel key (-e PUBLIC_KEY=<hex>).
-# Without PUBLIC_KEY yantr refuses to start. The bundled relay's only
-# configurable setting is RABTA_PORT; its data dir and storage budget are fixed.
+# The bundled Rabta relay is internal and proxied at /rabta; only port 2468
+# is published.
 ENV CONTAINER_HOST=unix:///run/podman/podman.sock \
     PODMAN_HOST=unix:///run/podman/podman.sock \
-    PODMAN_SOCKET=/run/podman/podman.sock \
-    RABTA_PORT=2469
+    PODMAN_SOCKET=/run/podman/podman.sock
 
-EXPOSE 2468 2469
+EXPOSE 2468
 # Tini-free supervision in a tiny POSIX shell script: starts both Rabta and
 # yantr, forwards signals, and stops the sibling when either exits.
 ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]

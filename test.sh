@@ -55,7 +55,7 @@ HEALTH_PID=$!
 CONTAINER_STARTED=1
 
 podman run --rm --name "$CONTAINER_NAME" \
-  --network host \
+  -p "${PORT}:2468" \
   --security-opt label=disable \
   -e PUBLIC_KEY="$PUBLIC_KEY" \
   -e RABTA="$RABTA" \

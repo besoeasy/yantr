@@ -226,7 +226,7 @@ Wants=network-online.target
 [Container]
 Image=${IMAGE}
 ContainerName=yantr
-Network=host
+PublishPort=2468:2468
 SecurityLabelDisable=true
 ${ENV_LINES}
 Volume=yantr_data:/data:z

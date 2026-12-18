@@ -7,23 +7,24 @@ if [ "$#" -gt 0 ]; then
   exec "$@"
 fi
 
-RABTA_BIN="/usr/local/bin/rabta"
-YANTR_BIN="/usr/local/bin/yantr"
-RABTA_DATA="/data/rabta"
-RABTA_PORT="${RABTA_PORT:-2469}"
-RABTA_STORAGE="2GB"
+rabta_bin="/usr/local/bin/rabta"
+yantr_bin="/usr/local/bin/yantr"
+rabta_data="/data/rabta"
+rabta_port="2469"
+rabta_storage="2GB"
 
-mkdir -p "$RABTA_DATA"
+mkdir -p "$rabta_data"
 
-# Rabta reads DATA and PORT, so give Rabta fixed values and run it with a clean
-# environment: only RABTA_PORT is configurable, and container env such as
-# SYNC, POLICY or RUST_LOG cannot change Rabta's behavior.
+# Rabta reads DATA and PORT, so give Rabta fixed values and run it with a
+# clean environment: container env such as SYNC, POLICY or RUST_LOG cannot
+# change Rabta's behavior. Rabta stays on the container-internal port; yantr
+# proxies it at /rabta on port 2468, the only published port.
 (
-  exec env -i DATA="$RABTA_DATA" PORT="$RABTA_PORT" STORAGE="$RABTA_STORAGE" "$RABTA_BIN"
+  exec env -i DATA="$rabta_data" PORT="$rabta_port" STORAGE="$rabta_storage" "$rabta_bin"
 ) &
 rabta_pid=$!
 
-"$YANTR_BIN" &
+"$yantr_bin" &
 yantr_pid=$!
 
 shutting_down=0

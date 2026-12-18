@@ -32,6 +32,7 @@ func TestNodePageLiveStatus(t *testing.T) {
 		`id="lv-cpu-spark"`,
 		"fetch('/api/node'",
 		"setInterval(poll, 2000)",
+		`href="/rabta/"`,
 		// Server-rendered first paint stays intact without JS.
 		e.agent.ID.PubHex,
 		"Web UI",
