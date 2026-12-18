@@ -79,8 +79,6 @@
   color: var(--muted);
 }
 .mv-fp:hover { color: var(--text); }
-.mv-hostline { color: var(--muted); }
-.mv-hostline::before { content: '·'; margin-right: 6px; color: var(--subtle); }
 .mv-identity .status {
   padding: 0;
   border: 0;

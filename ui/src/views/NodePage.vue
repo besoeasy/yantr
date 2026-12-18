@@ -50,19 +50,6 @@ const nodePageUrl = computed(() => {
   return host ? `http://${host}:2468/` : ''
 })
 
-const hostLine = computed(() => {
-  const h = rememberedHost.value || {}
-  const parts = []
-  if (h.hostname && h.hostname !== machine.value?.name) parts.push(h.hostname)
-  if (h.os_name || h.os) parts.push(h.os_name || h.os)
-  if (h.arch) parts.push(h.arch)
-  if (h.cpus) parts.push(t('nodePage.threads', { n: h.cpus }))
-  if (h.podman_ok && h.podman_version) {
-    parts.push(t('nodePage.podmanVersion', { version: h.podman_version }))
-  }
-  return parts.join(' · ')
-})
-
 const command = computed(() => installCommand())
 const copied = ref(false)
 const keyCopied = ref(false)
@@ -192,7 +179,6 @@ onBeforeUnmount(() => {
                 <Check v-if="keyCopied" :size="10" />
                 <Copy v-else :size="10" />
               </button>
-              <span v-if="hostLine" class="mv-hostline">{{ hostLine }}</span>
             </div>
           </div>
         </div>
