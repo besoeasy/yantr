@@ -35,71 +35,86 @@
 
 /* Header */
 .mv-head {
-  position: relative;
-  isolation: isolate;
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 16px;
+  gap: 18px;
   flex-wrap: wrap;
-  padding: 22px 24px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background:
-    radial-gradient(circle at 1px 1px, var(--grid-dot) 1px, transparent 1.5px) 0 0 / 18px 18px,
-    linear-gradient(180deg, var(--panel) 0%, var(--bg) 100%);
-  box-shadow: var(--card-sheen), var(--shadow-card);
-  overflow: hidden;
+  padding: 2px 0;
 }
-.mv-head::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: radial-gradient(ellipse 50% 120% at 0% 0%, var(--accent-soft), transparent 65%);
-  pointer-events: none;
-}
-.mv-identity { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.mv-identity { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
 .mv-identity .tile.big {
-  width: 46px;
-  height: 46px;
-  border-radius: var(--radius);
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 11px;
   background: var(--accent-soft);
-  border-color: var(--accent-border);
   color: var(--accent-strong);
 }
 .mv-identity-text { min-width: 0; }
+.mv-identity .mv-title-row { gap: 11px; }
 .mv-identity h2 {
-  font-size: clamp(1.75rem, 1.35rem + 1.5vw, 2.5rem);
+  font-size: clamp(1.75rem, 1.35rem + 1.5vw, 2.25rem);
   font-weight: 650;
-  letter-spacing: -0.055em;
-  line-height: 0.98;
+  letter-spacing: -0.045em;
+  line-height: 1;
 }
-.mv-sub {
+.mv-meta-row {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 8px;
+  gap: 7px;
   flex-wrap: wrap;
-  font-family: var(--font-ui);
-  font-size: max(10.5px, 0.5625rem);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  margin-top: 8px;
+  font-size: max(10px, 0.5625rem);
+  line-height: 1.5;
   color: var(--muted);
 }
+.mv-fp {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: max(9.5px, 0.53125rem);
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.mv-fp:hover { color: var(--text); }
+.mv-hostline { color: var(--muted); }
+.mv-hostline::before { content: '·'; margin-right: 6px; color: var(--subtle); }
 .mv-identity .status {
-  padding: 2px 8px;
-  border: 1px solid var(--accent-border);
-  border-radius: 999px;
-  background: var(--accent-soft);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--accent-strong);
+  font-size: max(9.5px, 0.53125rem);
+  letter-spacing: 0.07em;
+}
+.mv-identity .status small {
+  font-size: max(10px, 0.5625rem);
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--muted);
 }
 .mv-identity .status.off {
-  border-color: var(--border);
-  background: var(--panel);
+  border: 0;
+  background: transparent;
   color: var(--muted);
 }
-.mv-head-actions { gap: 8px; }
+.mv-head-actions { gap: 6px; align-items: center; }
+.mv-head-actions .small { border-radius: 999px; padding: 7px 11px; }
+.mv-head-actions .ghost {
+  border-color: transparent;
+  color: var(--muted);
+}
+.mv-head-actions .ghost:hover:not(:disabled),
+.mv-head-actions a.ghost:hover {
+  background: var(--panel-2);
+  border-color: transparent;
+  color: var(--text);
+  transform: translateY(-1px);
+}
 
 .mv-feedback { display: flex; flex-direction: column; gap: 8px; }
 .mv-fade-enter-active, .mv-fade-leave-active {
@@ -1121,7 +1136,8 @@ a.mv-port-chip:hover { transform: translateY(-1px); background: rgba(16, 185, 12
   .mv-metal-specs { grid-template-columns: 1fr; gap: 8px; }
   .mv-metal-stats { gap: 8px; }
   .mv-identity .tile.big { width: 38px; height: 38px; }
-  .mv-identity h2 { font-size: 1.125rem; }
+  .mv-identity h2 { font-size: 1.5rem; }
+  .mv-head-actions .ghost, .mv-head-actions a.primary { flex: 1; }
   .mv-stack-actions { width: 100%; justify-content: flex-end; }
   .mv-time-clock { display: none; }
 }
@@ -1241,7 +1257,6 @@ a.mv-port-chip:hover { transform: translateY(-1px); background: rgba(16, 185, 12
 }
 .node-tabs .mv-tab-btn.active .node-tab-count { color: var(--text); }
 .node-tab { display: flex; flex-direction: column; gap: 26px; }
-.node-hostline { margin-top: 5px; }
 
 /* Storage tab (images, volumes, volume browsers) */
 .storage-panel {

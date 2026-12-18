@@ -51,7 +51,7 @@ const nodePageUrl = computed(() => {
 const hostLine = computed(() => {
   const h = rememberedHost.value || {}
   const parts = []
-  if (h.hostname) parts.push(h.hostname)
+  if (h.hostname && h.hostname !== machine.value?.name) parts.push(h.hostname)
   if (h.os_name || h.os) parts.push(h.os_name || h.os)
   if (h.arch) parts.push(h.arch)
   if (h.cpus) parts.push(t('nodePage.threads', { n: h.cpus }))
@@ -152,20 +152,10 @@ onBeforeUnmount(() => {
     <div class="machine-view mv">
       <header class="mv-head">
         <div class="mv-identity">
-          <div class="tile big"><Server :size="20" /></div>
+          <div class="tile big"><Server :size="18" /></div>
           <div class="mv-identity-text">
-            <h2>{{ machine.name }}</h2>
-            <div class="mv-sub">
-              <button
-                type="button"
-                class="fp fp-btn"
-                :title="t('nodePage.copyKeyTitle', { key: machine.publicKey })"
-                @click="copyKey"
-              >
-                {{ fingerprint(machine.publicKey) }}
-                <Check v-if="keyCopied" :size="10" />
-                <Copy v-else :size="10" />
-              </button>
+            <div class="mv-title-row">
+              <h2>{{ machine.name }}</h2>
               <span :class="['status', { off: !online }]">
                 <span :class="online ? 'dot-live' : 'dot-idle'" />
                 {{
@@ -175,13 +165,25 @@ onBeforeUnmount(() => {
                       ? t('nodePage.offline')
                       : t('nodePage.waitingFirstCheckin')
                 }}
-                <template v-if="online">· {{ lastSeenShort }}</template>
-                <template v-else-if="snapshot || machine.lastSeen">
+                <small v-if="online">· {{ lastSeenShort }}</small>
+                <small v-else-if="snapshot || machine.lastSeen">
                   · {{ t('nodePage.lastSeen', { time: lastSeenShort }) }}
-                </template>
+                </small>
               </span>
             </div>
-            <p v-if="hostLine" class="muted tiny node-hostline">{{ hostLine }}</p>
+            <div class="mv-meta-row">
+              <button
+                type="button"
+                class="fp fp-btn mv-fp"
+                :title="t('nodePage.copyKeyTitle', { key: machine.publicKey })"
+                @click="copyKey"
+              >
+                {{ fingerprint(machine.publicKey) }}
+                <Check v-if="keyCopied" :size="10" />
+                <Copy v-else :size="10" />
+              </button>
+              <span v-if="hostLine" class="mv-hostline">{{ hostLine }}</span>
+            </div>
           </div>
         </div>
 
