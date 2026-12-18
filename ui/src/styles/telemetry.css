@@ -6,7 +6,7 @@
   gap: 14px;
   align-items: start;
 }
-.mv-tel-card { gap: 12px; padding: 18px; min-width: 0; }
+.mv-tel-card { gap: 14px; padding: var(--mv-pad, 18px); min-width: 0; }
 .mv-tel-head { align-items: flex-start; }
 .mv-tel-head .mv-eyebrow { display: inline-flex; align-items: center; gap: 6px; }
 .mv-tel-head .mv-eyebrow svg { color: var(--muted); }
@@ -362,7 +362,7 @@
   .mv-tel-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 560px) {
-  .mv-tel-card { padding: 14px; }
+  .mv-tel-card { padding: var(--mv-pad, 14px); }
   .mv-tel-figures, .mv-spark-pair { grid-template-columns: 1fr; }
   .mv-sensor-row { grid-template-columns: minmax(0, 1fr) auto; }
   .mv-sensor-bar, .mv-sensor-trip { grid-column: 1 / -1; }

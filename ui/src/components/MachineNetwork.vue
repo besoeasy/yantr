@@ -197,10 +197,6 @@ onBeforeUnmount(() => clearTimeout(savedTimer))
 </template>
 
 <style scoped>
-.mv-network {
-  border: 1px solid var(--border);
-  background: var(--panel);
-}
 .mv-network-title {
   display: inline-flex;
   align-items: center;

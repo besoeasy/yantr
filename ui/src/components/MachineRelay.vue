@@ -78,15 +78,6 @@ const statusLabel = computed(() => {
 </template>
 
 <style scoped>
-.mv-relay {
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-}
-.mv-relay:hover {
-  border-color: transparent;
-  box-shadow: none;
-}
 .mv-relay-title { display: inline-flex; align-items: center; gap: 6px; }
 .mv-relay-title svg { color: var(--accent-strong); }
 .mv-relay-status {

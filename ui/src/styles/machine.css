@@ -1,6 +1,7 @@
 /* ── Machine page redesign ─────────────────────────────────────────────── */
 .mv {
   --mv-radius: var(--radius-lg);
+  --mv-pad: 18px;
   --mv-ease: cubic-bezier(0.22, 1, 0.36, 1);
   gap: 24px;
   color: var(--text);
@@ -124,8 +125,16 @@
 .mv-metal {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  border: 1px solid var(--border);
   border-radius: var(--mv-radius);
-  padding: 18px 20px;
+  background: var(--bg);
+  padding: var(--mv-pad);
+  box-shadow: var(--card-sheen), var(--shadow-card);
+  transition: border-color 0.18s ease, box-shadow 0.2s ease;
+}
+.mv-metal:hover {
+  border-color: var(--accent-border);
+  box-shadow: var(--card-sheen), var(--shadow-card-hover);
 }
 .mv-metal-main { padding-right: 15px; min-width: 0; }
 .mv-metal-id { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -221,24 +230,29 @@
 .mv-vitals {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
+  gap: 14px;
   border: 0;
   border-radius: 0;
   overflow: visible;
 }
 .mv-vital {
   position: relative;
+  border: 1px solid var(--border);
   border-radius: var(--mv-radius);
-  padding: 16px 18px 14px;
+  background: var(--bg);
+  padding: var(--mv-pad);
   display: flex;
   flex-direction: column;
   gap: 6px;
   min-width: 0;
   overflow: hidden;
-  transition: transform 0.2s ease;
+  box-shadow: var(--card-sheen), var(--shadow-card);
+  transition: transform 0.2s ease, border-color 0.18s ease, box-shadow 0.2s ease;
 }
 .mv-vital:hover {
   transform: translateY(-2px);
+  border-color: var(--accent-border);
+  box-shadow: var(--card-sheen), var(--shadow-card-hover);
 }
 .mv-vital-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .mv-vital-label {
@@ -311,7 +325,7 @@
   border: 1px solid var(--border);
   border-radius: var(--mv-radius);
   background: var(--bg);
-  padding: 20px;
+  padding: var(--mv-pad);
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -394,15 +408,8 @@
   align-items: stretch;
 }
 .mv-chart {
-  gap: 12px;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-  padding: 16px 0 12px;
-}
-.mv-chart:hover {
-  border-color: transparent;
-  box-shadow: none;
+  gap: 14px;
+  padding: var(--mv-pad);
 }
 .mv-chart-head { align-items: center; }
 .mv-chart-summary {
@@ -527,7 +534,7 @@
 .mv-chart-empty span { max-width: 300px; line-height: 1.5; }
 
 /* Top consumers */
-.mv-consumers { gap: 12px; }
+.mv-consumers { gap: 14px; }
 .mv-consumer-list { display: flex; flex-direction: column; gap: 12px; margin-top: 2px; }
 .mv-consumer-line { display: flex; align-items: center; gap: 7px; min-width: 0; margin-bottom: 5px; }
 .mv-consumer-rank {
@@ -596,6 +603,10 @@
   gap: 10px;
   flex-wrap: wrap;
   margin-top: 2px;
+}
+.mv-telemetry > .mv-sec-head,
+.mv-host-details > .mv-sec-head {
+  padding: 0 var(--mv-pad);
 }
 .mv-relay-row {
   display: grid;
@@ -716,14 +727,14 @@ a.mv-port-chip:hover { transform: translateY(-1px); background: rgba(16, 185, 12
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
-  padding: 16px;
+  padding: var(--mv-pad);
 }
 .mv-empty .tile.big { width: 40px; height: 40px; border-radius: var(--radius); }
 .mv-empty > div:nth-child(2) { flex: 1; min-width: 180px; display: flex; flex-direction: column; gap: 2px; }
 .mv-empty strong { font-size: 0.75rem; font-weight: 600; }
 
 /* Connect card */
-.mv-connect { padding: 18px; gap: 12px; }
+.mv-connect { padding: var(--mv-pad); gap: 12px; }
 .mv-connect .modal-title { align-items: flex-start; }
 .mv-connect .modal-title .tile { width: 36px; height: 36px; }
 .mv-connect p { font-size: 0.75rem; line-height: 1.55; }
@@ -736,7 +747,7 @@ a.mv-port-chip:hover { transform: translateY(-1px); background: rgba(16, 185, 12
   border: 1px solid var(--warn-border);
   background: var(--warn-bg);
   border-radius: var(--radius);
-  padding: 10px 13px;
+  padding: 12px var(--mv-pad);
   box-shadow: var(--shadow-card);
 }
 .mv-attn-icon {
@@ -770,7 +781,7 @@ a.mv-port-chip:hover { transform: translateY(-1px); background: rgba(16, 185, 12
 .mv-attn-list li.tone-error strong { color: var(--danger); }
 
 /* Containers */
-.mv-containers { gap: 12px; padding: 15px 16px 14px; }
+.mv-containers { gap: 14px; padding: var(--mv-pad); }
 .mv-containers-head { align-items: center; }
 .mv-container-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .mv-container-search { min-width: 170px; height: 28px; }
@@ -872,7 +883,7 @@ a.mv-port-chip:hover { transform: translateY(-1px); background: rgba(16, 185, 12
   gap: 14px;
   align-items: start;
 }
-.mv-host-card { gap: 12px; padding: 18px; min-width: 0; }
+.mv-host-card { gap: 14px; padding: var(--mv-pad); min-width: 0; }
 .mv-host-card.is-wide { grid-column: 1 / -1; }
 .mv-host-card-title { display: inline-flex; align-items: center; gap: 6px; }
 .mv-host-card-title svg { color: var(--accent-strong); }
@@ -1102,7 +1113,7 @@ a.mv-port-chip:hover { transform: translateY(-1px); background: rgba(16, 185, 12
   .mv-ct-actions { flex: 1 1 100%; justify-content: flex-end; flex-wrap: wrap; padding-top: 2px; }
 }
 @media (max-width: 700px) {
-  .mv-metal { grid-template-columns: 1fr; padding: 12px 13px; }
+  .mv-metal { grid-template-columns: 1fr; }
   .mv-metal-main { padding-right: 0; }
   .mv-metal-stats {
     border-left: 0;
@@ -1121,7 +1132,7 @@ a.mv-port-chip:hover { transform: translateY(-1px); background: rgba(16, 185, 12
 @media (max-width: 560px) {
   .mv-kv { grid-template-columns: 1fr; }
   .mv-net-rates { grid-template-columns: 1fr; }
-  .mv-attn { padding: 11px 12px; }
+  .mv-attn { padding: 11px var(--mv-pad); }
   .mv-tabs { padding: 9px 10px; }
   .node-tabs { padding: 0; gap: 14px; }
   .node-tabs .mv-tab-btn { padding: 9px 1px 10px; }
@@ -1130,6 +1141,9 @@ a.mv-port-chip:hover { transform: translateY(-1px); background: rgba(16, 185, 12
   .mv-seg button { padding: 6px 10px; }
   .mv-seg-mini button { padding: 5px 8px; }
   .mv .fp-btn { padding: 3px 7px; }
+}
+@media (max-width: 560px) {
+  .mv { --mv-pad: 14px; }
 }
 @media (max-width: 420px) {
   .mv-vitals { grid-template-columns: 1fr; }
@@ -1896,7 +1910,7 @@ a.mv-port-chip:hover { transform: translateY(-1px); background: rgba(16, 185, 12
 }
 
 /* Dashboard: stacks expiring next */
-.mv-expiring { padding: 16px 18px; gap: 12px; }
+.mv-expiring { padding: var(--mv-pad); gap: 14px; }
 .mv-exp-head { align-items: center; }
 .mv-exp-ico { width: 30px; height: 30px; flex: none; }
 .mv-exp-next {
