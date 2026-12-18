@@ -27,6 +27,23 @@ const totalContainers = computed(() =>
   groups.value.reduce((sum, group) => sum + group.snapshot.containers.length, 0),
 )
 
+const currentNode = computed(
+  () =>
+    state.machines.find((machine) => machine.id === state.selectedId) ||
+    state.machines[0] ||
+    null,
+)
+
+const backTarget = computed(() =>
+  currentNode.value ? `/nodes/${currentNode.value.id}` : '/nodes',
+)
+
+const backLabel = computed(() =>
+  currentNode.value
+    ? t('stackPage.backToNode')
+    : t('app.backToNodes'),
+)
+
 async function refresh() {
   refreshing.value = true
   try {
@@ -39,6 +56,13 @@ async function refresh() {
 
 <template>
   <div class="page mv allnodes-page">
+    <div class="allnodes-sticky-back">
+      <RouterLink :to="backTarget" class="ghost small allnodes-back">
+        <ArrowLeft :size="12" />
+        {{ backLabel }}
+      </RouterLink>
+    </div>
+
     <div class="page-head">
       <div>
         <h2>{{ t('allContainers.title') }}</h2>
@@ -50,10 +74,6 @@ async function refresh() {
         </p>
       </div>
       <div class="head-actions">
-        <RouterLink to="/nodes" class="ghost small allnodes-back">
-          <ArrowLeft :size="12" />
-          {{ t('app.backToNodes') }}
-        </RouterLink>
         <button type="button" class="ghost small" :disabled="refreshing" @click="refresh">
           <RefreshCw :size="12" :class="{ spin: refreshing }" />
           {{ refreshing ? t('nodes.refreshing') : t('nodes.refresh') }}

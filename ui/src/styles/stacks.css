@@ -145,6 +145,15 @@
 .allnodes-back {
   text-decoration: none;
 }
+.allnodes-sticky-back {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-self: flex-start;
+  padding: 8px 0;
+  background: var(--bg);
+}
 .allstorage-pending {
   display: flex;
   align-items: center;
