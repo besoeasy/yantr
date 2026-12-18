@@ -48,8 +48,7 @@
   cursor: pointer;
   transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
 }
-.sidebar .shell-icon,
-.sidebar .shell-status {
+.sidebar .shell-icon {
   width: 46px;
   height: 46px;
   border-radius: 15px;
@@ -67,22 +66,6 @@
   box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.35);
 }
 
-.shell-status {
-  position: relative;
-  width: 44px;
-  height: 44px;
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  border-radius: 14px;
-  color: var(--muted);
-  text-decoration: none;
-  transition: background 0.18s ease, color 0.18s ease;
-}
-.shell-status:hover { background: var(--panel-2); color: var(--text); }
 .shell-status-dot {
   width: 6px;
   height: 6px;
@@ -97,19 +80,6 @@
   animation: ping 2.4s ease-out infinite;
 }
 .shell-status-dot.err { background: var(--danger); box-shadow: 0 0 0 3px var(--danger-bg); }
-.shell-latency {
-  font-family: var(--font-ui);
-  font-size: max(8.5px, 0.46rem);
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: 0.02em;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.shell-latency.warn { color: var(--warn); }
-.shell-status.err .shell-latency,
-.shell-latency.err { color: var(--danger); }
 
 /* Tooltips that slide out from the icon rail */
 .sidebar-tip {
@@ -140,9 +110,7 @@
   margin-left: 4px;
 }
 .sidebar .shell-icon:hover .sidebar-tip,
-.sidebar .shell-icon:focus-visible .sidebar-tip,
-.sidebar .shell-status:hover .sidebar-tip,
-.sidebar .shell-status:focus-visible .sidebar-tip {
+.sidebar .shell-icon:focus-visible .sidebar-tip {
   opacity: 1;
   transform: translate(0, -50%);
 }
@@ -584,9 +552,7 @@ input:focus, textarea:focus { border-color: var(--text); box-shadow: 0 0 0 3px v
   transform: translate(4px, -50%);
 }
 [dir="rtl"] .sidebar .shell-icon:hover .sidebar-tip,
-[dir="rtl"] .sidebar .shell-icon:focus-visible .sidebar-tip,
-[dir="rtl"] .sidebar .shell-status:hover .sidebar-tip,
-[dir="rtl"] .sidebar .shell-status:focus-visible .sidebar-tip {
+[dir="rtl"] .sidebar .shell-icon:focus-visible .sidebar-tip {
   transform: translate(0, -50%);
 }
 [dir="rtl"] .stack-expiry-track i,

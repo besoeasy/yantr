@@ -17,7 +17,7 @@ import {
 } from '@lucide/vue'
 import { copyText } from './lib/clipboard.js'
 import { encryptBackup } from './lib/keys.js'
-import { formatLatency, latencyTone } from './lib/latency.js'
+import { formatLatency } from './lib/latency.js'
 import { state, fingerprint } from './composables/useDashboard.js'
 import {
   shell,
@@ -31,14 +31,6 @@ import LanguagePicker from './components/LanguagePicker.vue'
 
 const route = useRoute()
 const { t } = useI18n()
-const relayLatencyLabel = computed(() => {
-  if (!state.relayConnected || state.relayError) return '—'
-  return formatLatency(state.relayLatencyMs)
-})
-const relayLatencyTone = computed(() => {
-  if (!state.relayConnected || state.relayError) return 'none'
-  return latencyTone(state.relayLatencyMs)
-})
 const relayStatusTitle = computed(() => {
   if (state.relayError) return t('app.relayError', { error: state.relayError })
   if (!state.relayConnected) return t('app.relayWaiting')
@@ -189,16 +181,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
       </nav>
 
       <div class="sidebar-actions">
-        <RouterLink
-          to="/settings"
-          :class="['shell-status', { err: !!state.relayError }]"
-          :title="relayStatusTitle"
-          :aria-label="t('app.relayStatus', { status: relayStatusTitle })"
-        >
-          <span :class="['shell-status-dot', { on: state.relayConnected, err: !!state.relayError }]" />
-          <span :class="['shell-latency', relayLatencyTone]">{{ relayLatencyLabel }}</span>
-          <span class="sidebar-tip">{{ relayStatusTitle }}</span>
-        </RouterLink>
         <LanguagePicker />
         <button
           type="button"
