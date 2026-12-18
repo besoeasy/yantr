@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { queryAllEvents, queryEvents } from '../src/lib/rabta.js'
+import { queryAllEvents, queryEvents, stateQueryFilter } from '../src/lib/rabta.js'
 
 function response({ status = 200, etag = '', value = { events: [], next_cursor: null } } = {}) {
   return {
@@ -95,4 +95,28 @@ test('queryAllEvents caches ETags and short-circuits on 304', async () => {
   } finally {
     globalThis.fetch = originalFetch
   }
+})
+
+test('stateQueryFilter buckets cold-boot windows and uses overlap cursor once synced', () => {
+  const admin = 'a'.repeat(64)
+  const nowSec = 1_700_000_047 // 47s past a minute boundary
+
+  const step0 = stateQueryFilter(admin, { nowSec, coldStep: 0 })
+  assert.equal(step0.collection, 'yantr/state')
+  assert.deepEqual(step0.labels, ['v1', `admin:${admin}`])
+  assert.equal(step0.limit, 50)
+  assert.equal(step0.since % 60, 0)
+  assert.equal(step0.since, Math.floor((nowSec - 600) / 60) * 60)
+
+  const step1 = stateQueryFilter(admin, { nowSec, coldStep: 1 })
+  assert.equal(step1.limit, 50)
+  assert.equal(step1.since, Math.floor((nowSec - 1800) / 60) * 60)
+
+  const step2 = stateQueryFilter(admin, { nowSec, coldStep: 2 })
+  assert.equal(step2.limit, 10)
+  assert.equal(step2.since, undefined)
+
+  const synced = stateQueryFilter(admin, { lastCreatedAt: 1_700_000_000, overlapSec: 120, nowSec })
+  assert.equal(synced.limit, 50)
+  assert.equal(synced.since, 1_700_000_000 - 120)
 })

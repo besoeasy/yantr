@@ -312,6 +312,41 @@ function nowMs() {
   return globalThis.performance?.now?.() ?? Date.now()
 }
 
+// Progressive cold-boot windows keep initial state discovery fast on busy
+// relays where an unbounded limit=100 query can exceed the request timeout.
+// `since` values are bucketed to 60s so Rabta ETags stay cacheable across retries.
+export const COLD_BOOT_WINDOWS = [
+  { sinceSec: 600, limit: 50 },
+  { sinceSec: 1800, limit: 50 },
+  { sinceSec: 0, limit: 10 },
+]
+
+export function stateQueryFilter(
+  admin,
+  { lastCreatedAt = 0, nowSec = Math.floor(Date.now() / 1000), overlapSec = 120, coldStep = 0 } = {},
+) {
+  const labels = ['v1', `admin:${admin}`]
+  if (lastCreatedAt > 0) {
+    return {
+      collection: 'yantr/state',
+      labels,
+      since: Math.max(1, lastCreatedAt - overlapSec),
+      limit: 50,
+    }
+  }
+  const win = COLD_BOOT_WINDOWS[Math.min(Math.max(0, coldStep), COLD_BOOT_WINDOWS.length - 1)]
+  const filter = {
+    collection: 'yantr/state',
+    labels,
+    limit: win.limit,
+  }
+  if (win.sinceSec > 0) {
+    const bucketed = Math.floor((nowSec - win.sinceSec) / 60) * 60
+    if (bucketed > 0) filter.since = bucketed
+  }
+  return filter
+}
+
 export async function queryEvents(relays, filter, options = {}) {
   const params = eventParams(filter)
 

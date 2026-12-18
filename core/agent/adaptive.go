@@ -16,7 +16,7 @@ const (
 	pollErrorMax       = 30 * time.Second
 
 	stateActiveInterval = 30 * time.Second
-	stateIdleInterval   = 15 * time.Minute
+	stateIdleInterval   = 5 * time.Minute
 	stateErrorBase      = time.Minute
 	stateErrorMax       = time.Hour
 	// A local state change (command seen, mutation done) asks the state loop
@@ -107,7 +107,6 @@ type changeContainer struct {
 	Name    string
 	Image   string
 	State   string
-	Status  string
 	Stack   string
 	Service string
 }
@@ -173,7 +172,7 @@ func stateChangeFingerprint(s *State) stateFingerprint {
 	for _, c := range s.Containers {
 		view.Containers = append(view.Containers, changeContainer{
 			ID: c.ID, Name: c.Name, Image: c.Image, State: c.State,
-			Status: c.Status, Stack: c.Stack, Service: c.Service,
+			Stack: c.Stack, Service: c.Service,
 		})
 	}
 	for _, st := range s.Stacks {

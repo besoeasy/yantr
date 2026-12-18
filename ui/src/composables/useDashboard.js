@@ -8,6 +8,7 @@ import {
   fingerprint,
 } from '../lib/keys.js'
 import {
+  COLD_BOOT_WINDOWS,
   commandTTLSeconds,
   decryptEnvelope,
   deriveSeed,
@@ -21,6 +22,7 @@ import {
   queryEvents,
   sharedSecret,
   signEvent,
+  stateQueryFilter,
   STATE_TTL_SECONDS,
   verifyEvent,
 } from '../lib/rabta.js'
@@ -57,10 +59,10 @@ const IGNORED_KEY = 'yantr-ignored-nodes'
 const RELAY_REV_KEY = 'yantr-relay-rev'
 const DISCOVERY_KEY = 'yantr-relay-discovery'
 // The node answers on request and only publishes a slow heartbeat. Keep a
-// machine "online" until well past one heartbeat so a healthy node does not
-// flicker offline between them.
+// machine "online" until well past two heartbeats (matching the agent's
+// stateIdleInterval = 5m) so a dropped relay event does not flicker it offline.
 const NODE_HEARTBEAT_MS = 5 * 60 * 1000
-const ONLINE_WINDOW_MS = NODE_HEARTBEAT_MS + 60 * 1000
+const ONLINE_WINDOW_MS = NODE_HEARTBEAT_MS * 2 + 60 * 1000
 const SEEN_LIMIT = 4000
 const HISTORY_SEEN_LIMIT = 12000
 // Charts and relative times only need a coarse clock. Updating the reactive
@@ -320,6 +322,7 @@ export function forgetIdentity() {
   historySeen.clear()
   historyEtags.clear()
   lastStateCreatedAt = 0
+  coldBootExhausted = false
   resetRelayLatency()
   clearIdentity()
 }
@@ -418,6 +421,7 @@ const seenStateEvents = new Set()
 const historySeen = new Set()
 const historyLoadingKeys = new Set()
 let lastStateCreatedAt = 0
+let coldBootExhausted = false
 let latencySamples = []
 const latencySamplesByRelay = new Map()
 
@@ -465,6 +469,7 @@ function stopRelay() {
   pollingKey = ''
   stateEtags.clear()
   lastStateCreatedAt = 0
+  coldBootExhausted = false
 }
 
 function restartRelay() {
@@ -628,24 +633,37 @@ export async function pollStates() {
   polling = true
   try {
     const seed = deriveSeed(identity)
-    const since =
-      lastStateCreatedAt > 0 ? Math.max(1, lastStateCreatedAt - STATE_SINCE_OVERLAP_SEC) : undefined
-    const filter = {
-      collection: 'yantr/state',
-      labels: ['v1', `admin:${admin}`],
-      limit: since ? 50 : 100,
+    const nowSec = Math.floor(Date.now() / 1000)
+    const pruneStateEtags = (target) => {
+      for (const url of stateEtags.keys()) {
+        const hasSameSince = target.since
+          ? url.includes(`since=${target.since}`)
+          : !url.includes('since=')
+        if (!hasSameSince) stateEtags.delete(url)
+      }
     }
-    if (since) filter.since = since
-    // Keep only ETag entries for the current since window so advancing since
-    // does not grow stateEtags without bound.
-    for (const url of stateEtags.keys()) {
-      const hasSameSince = since ? url.includes(`since=${since}`) : !url.includes('since=')
-      if (!hasSameSince) stateEtags.delete(url)
+    const queryOpts = { onLatency: recordRelayLatency, etagCache: stateEtags }
+    let events = []
+    if (lastStateCreatedAt > 0 || coldBootExhausted) {
+      const filter = stateQueryFilter(admin, {
+        lastCreatedAt: lastStateCreatedAt,
+        nowSec,
+        overlapSec: STATE_SINCE_OVERLAP_SEC,
+        coldStep: 0,
+      })
+      pruneStateEtags(filter)
+      events = await queryEvents(relays, filter, queryOpts)
+    } else {
+      const primary = stateQueryFilter(admin, { nowSec, coldStep: 0 })
+      pruneStateEtags(primary)
+      for (let step = 0; step < COLD_BOOT_WINDOWS.length; step++) {
+        const filter =
+          step === 0 ? primary : stateQueryFilter(admin, { nowSec, coldStep: step })
+        events = await queryEvents(relays, filter, queryOpts)
+        if (events.length > 0) break
+      }
+      if (events.length === 0) coldBootExhausted = true
     }
-    const events = await queryEvents(relays, filter, {
-      onLatency: recordRelayLatency,
-      etagCache: stateEtags,
-    })
     // Relay pages arrive newest first, so process oldest first to make the
     // newest snapshot win and keep the compact history ordered.
     const ordered = [...events].sort((a, b) => {

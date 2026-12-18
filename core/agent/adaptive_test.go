@@ -52,9 +52,8 @@ func TestAdaptiveStateBackoffAndRecovery(t *testing.T) {
 		time.Minute,
 		2 * time.Minute,
 		4 * time.Minute,
-		8 * time.Minute,
-		15 * time.Minute,
-		15 * time.Minute,
+		5 * time.Minute,
+		5 * time.Minute,
 	}
 	for i, want := range wantStable {
 		if got := p.nextState(false, nil); got != want {
@@ -100,6 +99,7 @@ func TestStateFingerprintIgnoresVolatileData(t *testing.T) {
 	volatile.Host.MemAvailableKB = 5
 	volatile.UpdatedAt = 12345
 	volatile.Containers = append([]ContainerInfo(nil), base.Containers...)
+	volatile.Containers[0].Status = "Up 99 minutes"
 	volatile.Containers[0].Stats = &ContainerStats{CPUPerc: 88}
 	volatile.Tunnels = append([]TunnelInfo(nil), base.Tunnels...)
 	volatile.Tunnels[0].Lines = []string{"line 2", "line 3"}
