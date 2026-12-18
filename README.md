@@ -106,31 +106,16 @@ There is no Yantr server holding your keys or terminating TLS for you.
 
 ## 🚀 Quick Start
 
-**Requirements**
-- **Node:** **64 MB RAM** and a **Linux OS** with systemd and `apt-get`, `dnf`, or `pacman` (the installer sets up rootless Podman, lingering, the user socket, and the Quadlet unit — `podman-compose` is bundled inside the container image).
-- **Panel:** any modern browser (use the hosted static PWA or self-host `./ui`).
-- **Relay:** one or more [Rabta](https://github.com/besoeasy/rabta) relay URLs (e.g. `https://rabta.space`, `https://rabta.yantr.org`, or your own local relay).
+**Requirements:** **64 MB RAM** and a **Linux OS** (`apt-get`, `dnf`, or `pacman` with systemd).
 
-**1. Create your identity** — open the panel to generate your Ed25519 keypair locally and save an Argon2id-encrypted backup.
+1. Open **[yantr.org](https://yantr.org)** and create your private key.
+2. Click **Add node** and run the install command on your Linux machine (as your normal user, not `sudo`).
+3. Your node appears in the panel in seconds — manage it from anywhere.
 
-**2. Install a node** — run the command shown in the panel as your **normal user** (never with `sudo`):
-
-```bash
-curl -fsSL https://yantr.org/install.sh | \
-  PUBLIC_KEY=<your-panel-public-key> \
-  BOOTSTRAP_NODES="https://rabta.space,https://rabta.yantr.org" \
-  bash
-```
-
-The installer pre-pulls `ghcr.io/besoeasy/yantr:heatblast`, enables `podman-auto-update.timer` (skip with `--no-auto-update`), starts the Quadlet service, and checks `http://127.0.0.1:2468/api/health`.
-
-**3. Manage from anywhere** — your node checks in over the relay in seconds. No port forwarding, VPN, or public IP required.
-
-**Uninstall** cleanly with one command:
+To remove a node later:
 
 ```bash
 curl -fsSL https://yantr.org/install.sh | bash -s -- --uninstall
-# Add --purge to also remove the yantr_data volume
 ```
 
 ---
