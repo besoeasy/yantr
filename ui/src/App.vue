@@ -194,11 +194,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           <SlidersHorizontal :size="19" />
           <span class="sidebar-tip">{{ t('app.settings') }}</span>
         </RouterLink>
-      </nav>
-
-      <span class="sidebar-spacer" />
-
-      <div class="sidebar-actions">
         <button
           type="button"
           class="shell-icon"
@@ -209,6 +204,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           <Search :size="17" />
           <span class="sidebar-tip">{{ t('app.commandPalette') }} <kbd>⌘K</kbd></span>
         </button>
+      </nav>
+
+      <span class="sidebar-spacer" />
+
+      <div class="sidebar-actions">
         <RouterLink
           to="/settings"
           :class="['shell-status', { err: !!state.relayError }]"
