@@ -15,11 +15,13 @@ IMAGE="${YANTR_IMAGE:-ghcr.io/besoeasy/yantr:heatblast}"
 
 MODE="install"
 PURGE=0
+AUTO_UPDATE=1
 for arg in "$@"; do
   case "$arg" in
     --help|-h|help) MODE="help" ;;
     --uninstall|-u|uninstall) MODE="uninstall" ;;
     --purge|-p) PURGE=1 ;;
+    --no-auto-update) AUTO_UPDATE=0 ;;
     --yes|-y) ;;
     --no-color) export NO_COLOR=1 ;;
     *) echo "warning: unknown option '$arg' (ignored)" ;;
@@ -62,9 +64,10 @@ Supported package managers:
   apt-get (Debian/Ubuntu), dnf (Fedora), pacman (Arch Linux)
 
 Options:
-  --uninstall, -u   remove the yantr service and container
-  --purge, -p       with --uninstall, also delete the yantr_data volume
-  --help, -h        show this help
+  --uninstall, -u     remove the yantr service and container
+  --purge, -p         with --uninstall, also delete the yantr_data volume
+  --no-auto-update    keep the current image and do not enable podman-auto-update.timer
+  --help, -h          show this help
 EOF
   exit 0
 fi
@@ -305,6 +308,11 @@ fi
 # ---------------------------------------------------------------------------
 mkdir -p "$QUADLET_DIR"
 
+AUTO_UPDATE_LINE=""
+if [ "$AUTO_UPDATE" -eq 1 ]; then
+  AUTO_UPDATE_LINE="AutoUpdate=registry"
+fi
+
 ENV_LINES="Environment=PUBLIC_KEY=${PUBLIC_KEY}
 Environment=BOOTSTRAP_NODES=${BOOTSTRAP_NODES_JOINED}
 Environment=HOST_PODMAN_SOCKET=${HOST_SOCK}"
@@ -327,7 +335,7 @@ Volume=${HOST_SOCK}:/run/podman/podman.sock
 # details without granting write access. Submounts follow the host (rslave).
 Volume=/:/host:ro,rslave
 Volume=/sys:/sys:ro
-AutoUpdate=registry
+${AUTO_UPDATE_LINE}
 
 [Service]
 Restart=always
@@ -344,6 +352,17 @@ fi
 log "Starting yantr service (first run pulls ${IMAGE})..."
 $SYSTEMCTL daemon-reload
 $SYSTEMCTL restart yantr.service
+
+if [ "$AUTO_UPDATE" -eq 1 ]; then
+  log "Enabling daily Podman auto-update timer..."
+  if $SYSTEMCTL enable --now podman-auto-update.timer >/dev/null 2>&1; then
+    ok "Daily container updates enabled (podman-auto-update.timer)."
+  else
+    warn "Could not enable podman-auto-update.timer; update the image manually or run: $SYSTEMCTL enable --now podman-auto-update.timer"
+  fi
+else
+  log "Automatic container updates disabled (--no-auto-update)."
+fi
 
 if have curl; then
   for _ in $(seq 1 30); do
