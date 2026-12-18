@@ -195,10 +195,12 @@ onBeforeUnmount(() => {
           :to="`/nodes/${machine.id}`"
           :label="t('app.backToNode')"
         />
-        <AllStacksCard v-if="route.meta?.tab === 'overview'" :machine-id="machine.id" />
-        <AllContainersCard v-if="route.meta?.tab === 'overview'" :machine-id="machine.id" />
-        <AllSharingCard v-if="route.meta?.tab === 'overview'" :machine-id="machine.id" />
-        <AllStorageCard v-if="route.meta?.tab === 'overview'" />
+        <div v-if="route.meta?.tab === 'overview'" class="mv-viewall-grid">
+          <AllStacksCard :machine-id="machine.id" />
+          <AllContainersCard :machine-id="machine.id" />
+          <AllSharingCard :machine-id="machine.id" />
+          <AllStorageCard />
+        </div>
 
         <RouterView />
       </template>
