@@ -343,29 +343,6 @@ type StackInfo struct {
 	Raw         json.RawMessage  `json:"-"`
 }
 
-// VolumeBackup describes a volume archive written to or restored from the
-// node's backup directory.
-type VolumeBackup struct {
-	Volume    string `json:"volume"`
-	File      string `json:"file"`
-	Path      string `json:"path"`
-	Bytes     int64  `json:"bytes"`
-	CreatedAt int64  `json:"created_at"`
-}
-
-// VolumeBackupSchedule configures automatic volume backups and how many recent
-// archives to keep for one volume.
-type VolumeBackupSchedule struct {
-	Volume        string `json:"volume"`
-	IntervalHours int    `json:"interval_hours"`
-	Retention     int    `json:"retention"`
-	Enabled       bool   `json:"enabled"`
-	LastRunAt     int64  `json:"last_run_at,omitempty"`
-	NextRunAt     int64  `json:"next_run_at,omitempty"`
-	LastFile      string `json:"last_file,omitempty"`
-	LastError     string `json:"last_error,omitempty"`
-}
-
 // StackValidation is the result of parsing and validating a compose file
 // without deploying it.
 type StackValidation struct {
@@ -433,10 +410,9 @@ type State struct {
 	Containers      []ContainerInfo        `json:"containers"`
 	Stacks          []StackInfo            `json:"stacks"`
 	Browsers        []BrowserInfo          `json:"browsers,omitempty"`
-	Tunnels         []TunnelInfo           `json:"tunnels,omitempty"`
-	CloudflaredOK   bool                   `json:"cloudflared_ok"`
-	BackupSchedules []VolumeBackupSchedule `json:"backup_schedules,omitempty"`
-	Op              *StackOp               `json:"op,omitempty"`
+	Tunnels       []TunnelInfo `json:"tunnels,omitempty"`
+	CloudflaredOK bool         `json:"cloudflared_ok"`
+	Op            *StackOp     `json:"op,omitempty"`
 }
 
 func nowUnix() int64 { return time.Now().Unix() }

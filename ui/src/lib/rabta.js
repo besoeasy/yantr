@@ -37,7 +37,6 @@ const READ_ONLY_COMMANDS = new Set([
   'stack.get',
   'volumes.list',
   'images.list',
-  'volume.backup.list',
   'system.info',
   'ports.suggest',
   'ports.used',

@@ -95,11 +95,10 @@ type stateChangeView struct {
 	ActiveRelay     string
 	Containers      []changeContainer
 	Stacks          []changeStack
-	Browsers        []BrowserInfo
-	Tunnels         []changeTunnel
-	CloudflaredOK   bool
-	BackupSchedules []changeBackupSchedule
-	Op              *changeOp
+	Browsers      []BrowserInfo
+	Tunnels       []changeTunnel
+	CloudflaredOK bool
+	Op            *changeOp
 }
 
 type changeContainer struct {
@@ -136,17 +135,6 @@ type changeTunnel struct {
 	ExpiresAt     int64
 }
 
-type changeBackupSchedule struct {
-	Volume        string
-	IntervalHours int
-	Retention     int
-	Enabled       bool
-	LastRunAt     int64
-	NextRunAt     int64
-	LastFile      string
-	LastError     string
-}
-
 type changeOp struct {
 	StackID string
 	Action  string
@@ -164,10 +152,9 @@ func stateChangeFingerprint(s *State) stateFingerprint {
 		ActiveRelay:     s.ActiveRelay,
 		Browsers:        s.Browsers,
 		CloudflaredOK:   s.CloudflaredOK,
-		Containers:      make([]changeContainer, 0, len(s.Containers)),
-		Stacks:          make([]changeStack, 0, len(s.Stacks)),
-		Tunnels:         make([]changeTunnel, 0, len(s.Tunnels)),
-		BackupSchedules: make([]changeBackupSchedule, 0, len(s.BackupSchedules)),
+		Containers:    make([]changeContainer, 0, len(s.Containers)),
+		Stacks:        make([]changeStack, 0, len(s.Stacks)),
+		Tunnels:       make([]changeTunnel, 0, len(s.Tunnels)),
 	}
 	for _, c := range s.Containers {
 		view.Containers = append(view.Containers, changeContainer{
@@ -188,13 +175,6 @@ func stateChangeFingerprint(s *State) stateFingerprint {
 	}
 	for _, t := range s.Tunnels {
 		view.Tunnels = append(view.Tunnels, tunnelChange(t))
-	}
-	for _, b := range s.BackupSchedules {
-		view.BackupSchedules = append(view.BackupSchedules, changeBackupSchedule{
-			Volume: b.Volume, IntervalHours: b.IntervalHours, Retention: b.Retention,
-			Enabled: b.Enabled, LastRunAt: b.LastRunAt, NextRunAt: b.NextRunAt,
-			LastFile: b.LastFile, LastError: b.LastError,
-		})
 	}
 	if s.Op != nil {
 		view.Op = &changeOp{

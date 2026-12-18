@@ -1,6 +1,5 @@
 // Helpers for the node Volumes tab: optional browse credentials, links and
 // labels. Kept pure so they are testable under node --test.
-import { activeLocale } from '../i18n/translate.js'
 import { appUrl } from './stackPorts.js'
 
 const USERNAME_RE = /^[A-Za-z0-9_.-]{1,64}$/
@@ -45,56 +44,4 @@ export function volumeInUseLabel(volume) {
   const names = Array.isArray(volume?.used_by) ? volume.used_by.filter(Boolean) : []
   if (names.length) return names.join(', ')
   return volume?.in_use ? 'In use' : 'Unused'
-}
-
-const VOLUME_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$/
-
-export function validateVolumeBackup({ volume, path } = {}) {
-  const name = String(volume ?? '').trim()
-  const file = String(path ?? '').trim()
-  if (!name) return { ok: false, error: 'Volume name is required.' }
-  if (!VOLUME_NAME_RE.test(name)) {
-    return {
-      ok: false,
-      error: "Volume name must start with a letter or digit and use only letters, digits, '_', '.', '-'.",
-    }
-  }
-  if (!file) return { ok: false, error: 'Backup file path is required.' }
-  return { ok: true, error: '' }
-}
-
-export function validateBackupSchedule({ interval_hours, retention } = {}) {
-  const hours = Number(interval_hours)
-  const keep = Number(retention)
-  if (!Number.isInteger(hours) || hours < 1 || hours > 24 * 30) {
-    return { ok: false, error: 'Interval must be a whole number of hours between 1 and 720.' }
-  }
-  if (!Number.isInteger(keep) || keep < 1 || keep > 100) {
-    return { ok: false, error: 'Retention must be a whole number between 1 and 100 backups.' }
-  }
-  return { ok: true, error: '' }
-}
-
-export function backupScheduleSummary(schedule) {
-  if (!schedule || !schedule.enabled) return ''
-  const hours = Number(schedule.interval_hours) || 0
-  const keep = Number(schedule.retention) || 0
-  return `Every ${hours}h · keep ${keep}`
-}
-
-// Summarises what a retention setting would keep/prune for a volume's
-// existing local backup archives.
-export function backupRetentionPreview(backups, retention) {
-  const existing = Array.isArray(backups) ? backups.length : 0
-  const keepLimit = Math.max(1, Math.floor(Number(retention) || 1))
-  const keep = Math.min(existing, keepLimit)
-  return { existing, keep, prune: existing - keep }
-}
-
-export function formatScheduleTime(ts) {
-  const n = Number(ts)
-  if (!n) return ''
-  const date = new Date(n < 1e12 ? n * 1000 : n)
-  if (Number.isNaN(date.getTime())) return ''
-  return date.toLocaleString(activeLocale())
 }

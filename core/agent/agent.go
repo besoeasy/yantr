@@ -63,7 +63,6 @@ type Config struct {
 	BootstrapNodes  []string
 	Podman          Podman
 	Compose         ComposeRunner
-	VolumeBackups   VolumeBackupRunner
 	StateTTL        time.Duration
 	Logf            func(format string, args ...any)
 	// TunnelStarter overrides the tunnel container runner (tests).
@@ -90,11 +89,10 @@ type Agent struct {
 	networkMu sync.RWMutex
 	network   NetworkSettings
 
-	Podman        Podman
-	Compose       ComposeRunner
-	VolumeBackups VolumeBackupRunner
-	Stacks        *StackStore
-	browsers      *browserRegistry
+	Podman   Podman
+	Compose  ComposeRunner
+	Stacks   *StackStore
+	browsers *browserRegistry
 
 	StateTTL time.Duration
 	logf     func(format string, args ...any)
@@ -126,9 +124,6 @@ type Agent struct {
 	// In-memory vitals ring served to the panel by history.get.
 	histMu sync.Mutex
 	hist   []HistorySample
-
-	// Volume backup schedules (see volume_schedule.go).
-	backupMu sync.Mutex
 
 	// Internet sharing (see proxy.go).
 	proxyMu       sync.Mutex
@@ -167,10 +162,9 @@ func New(cfg Config) (*Agent, error) {
 		BuildTime:     cfg.BuildTime,
 		DataDir:       cfg.DataDir,
 		Relays:        cfg.Relays,
-		Podman:        cfg.Podman,
-		Compose:       cfg.Compose,
-		VolumeBackups: cfg.VolumeBackups,
-		StateTTL:      cfg.StateTTL,
+		Podman:    cfg.Podman,
+		Compose:   cfg.Compose,
+		StateTTL:  cfg.StateTTL,
 		stateKick:     make(chan struct{}, 1),
 		seen:          map[string]bool{},
 		browsers:      newBrowserRegistry(),
@@ -206,9 +200,6 @@ func New(cfg Config) (*Agent, error) {
 	}
 	if a.Compose == nil {
 		a.Compose = NewSystemCompose()
-	}
-	if a.VolumeBackups == nil {
-		a.VolumeBackups = NewSystemVolumeBackup()
 	}
 	a.Stacks = NewStackStore(cfg.DataDir, a.Compose)
 
@@ -365,7 +356,6 @@ func (a *Agent) Run(ctx context.Context) error {
 	a.sweepTunnels()
 	defer a.stopAllBrowsers()
 	defer a.stopAllTunnels()
-	go a.backupScheduleLoop(ctx)
 	go a.expiryLoop(ctx)
 	go a.metricsLoop(ctx)
 	if !a.relayReady() {
@@ -660,10 +650,9 @@ func (a *Agent) Snapshot(ctx context.Context) *State {
 		Containers:      containers,
 		Stacks:          stacks,
 		Browsers:        a.reconcileBrowsers(ctx),
-		Tunnels:         tunnels,
-		CloudflaredOK:   a.cloudflaredOK,
-		BackupSchedules: a.backupSchedulesSnapshot(),
-		Op:              a.opSnapshot(),
+		Tunnels:       tunnels,
+		CloudflaredOK: a.cloudflaredOK,
+		Op:            a.opSnapshot(),
 	}
 	a.mu.Lock()
 	a.lastState = state
@@ -947,7 +936,7 @@ func readOnlyCommand(name string) bool {
 	switch name {
 	case "ping", "state.get", "history.get", "containers.list", "container.logs",
 		"container.stats", "container.inspect", "stack.list", "stack.validate",
-		"stack.get", "volumes.list", "images.list", "volume.backup.list",
+		"stack.get", "volumes.list", "images.list",
 		"system.info", "ports.suggest", "ports.used":
 		return true
 	}
@@ -1019,7 +1008,7 @@ func commandTimeout(cmd string) time.Duration {
 	switch cmd {
 	case "stack.deploy", "stack.duplicate", "stack.update", "stack.redeploy", "stack.delete", "stack.down", "stack.up", "stack.restart", "stack.pull":
 		return 30 * time.Minute
-	case "proxy.set", "proxy.remove", "volume.browse", "volume.export", "volume.import", "volume.backup.run", "volume.backup.schedule", "volume.backup.list", "volume.backup.remove", "images.purge", "volumes.purge", "images.remove", "volumes.remove":
+	case "proxy.set", "proxy.remove", "volume.browse", "images.purge", "volumes.purge", "images.remove", "volumes.remove":
 		return 5 * time.Minute
 	case "volumes.list", "images.list":
 		return 2 * time.Minute
@@ -1078,19 +1067,6 @@ type deployArgs struct {
 	Env           map[string]string      `json:"env"`
 	ExpiresIn     int                    `json:"expires_in,omitempty"`
 	PortOverrides []compose.PortOverride `json:"port_overrides,omitempty"`
-}
-
-type volumeBackupArgs struct {
-	Volume string `json:"volume"`
-	Path   string `json:"path"`
-	File   string `json:"file"`
-}
-
-type volumeBackupScheduleArgs struct {
-	Volume        string `json:"volume"`
-	IntervalHours int    `json:"interval_hours"`
-	Retention     int    `json:"retention"`
-	Enabled       bool   `json:"enabled"`
 }
 
 type renameStackArgs struct {
@@ -1643,73 +1619,6 @@ func (a *Agent) handleCommand(ctx context.Context, cmd Command) (any, error) {
 			protected[volume] = true
 		}
 		return a.Podman.RemoveVolume(ctx, name, protected)
-
-	case "volume.export":
-		var args volumeBackupArgs
-		if err := decodeArgs(cmd.Args, &args); err != nil {
-			return nil, err
-		}
-		name := strings.TrimSpace(args.Volume)
-		if !validVolumeNameRe.MatchString(name) {
-			return nil, fmt.Errorf("invalid volume name %q", name)
-		}
-		exists, err := a.Podman.VolumeExists(ctx, name)
-		if err != nil {
-			return nil, err
-		}
-		if !exists {
-			return nil, fmt.Errorf("volume %q not found", name)
-		}
-		return a.exportVolumeBackup(ctx, name)
-
-	case "volume.import":
-		var args volumeBackupArgs
-		if err := decodeArgs(cmd.Args, &args); err != nil {
-			return nil, err
-		}
-		name := strings.TrimSpace(args.Volume)
-		if !validVolumeNameRe.MatchString(name) {
-			return nil, fmt.Errorf("invalid volume name %q", name)
-		}
-		return a.importVolumeBackup(ctx, name, strings.TrimSpace(args.Path))
-
-	case "volume.backup.list":
-		var args volumeBackupArgs
-		if hasOptionalArgs(cmd.Args) {
-			if err := decodeArgs(cmd.Args, &args); err != nil {
-				return nil, err
-			}
-		}
-		volume := strings.TrimSpace(args.Volume)
-		if volume != "" && !validVolumeNameRe.MatchString(volume) {
-			return nil, fmt.Errorf("invalid volume name %q", volume)
-		}
-		return a.listVolumeBackups(volume)
-
-	case "volume.backup.remove":
-		var args volumeBackupArgs
-		if err := decodeArgs(cmd.Args, &args); err != nil {
-			return nil, err
-		}
-		file := strings.TrimSpace(args.File)
-		if err := a.removeVolumeBackup(file); err != nil {
-			return nil, err
-		}
-		return map[string]any{"file": file, "removed": true}, nil
-
-	case "volume.backup.run":
-		var args volumeBackupArgs
-		if err := decodeArgs(cmd.Args, &args); err != nil {
-			return nil, err
-		}
-		return a.runVolumeBackupNow(ctx, args.Volume)
-
-	case "volume.backup.schedule":
-		var args volumeBackupScheduleArgs
-		if err := decodeArgs(cmd.Args, &args); err != nil {
-			return nil, err
-		}
-		return a.setVolumeBackupSchedule(ctx, args)
 
 	case "volume.browse":
 		var args volumeBrowseArgs

@@ -4,8 +4,6 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
-  CalendarClock,
-  Download,
   ExternalLink,
   FolderOpen,
   LoaderCircle,
@@ -14,7 +12,6 @@ import {
 import { formatBytes } from '../lib/machineMetrics.js'
 import { isResourceRemovable } from '../lib/storage.js'
 import { browserUrl } from '../lib/volumes.js'
-import { scheduleSummaryText } from '../lib/volumeErrors.js'
 
 const { t, locale } = useI18n()
 
@@ -26,11 +23,8 @@ const props = defineProps({
   error: { type: String, default: '' },
   host: { type: String, default: '' },
   sessionByVolume: { type: Object, default: () => ({}) },
-  scheduleByVolume: { type: Object, default: () => ({}) },
   busy: { type: String, default: '' },
   starting: { type: Boolean, default: false },
-  savingSchedule: { type: Boolean, default: false },
-  backingUp: { type: String, default: '' },
   sortKey: { type: String, default: '' },
   sortDir: { type: String, default: 'asc' },
   selectableCount: { type: Number, default: 0 },
@@ -45,8 +39,6 @@ const emit = defineEmits([
   'toggle-select-all',
   'browse',
   'stop-browse',
-  'schedule',
-  'export',
   'remove',
 ])
 
@@ -64,10 +56,6 @@ function formatCreated(raw) {
 
 function sessionFor(name) {
   return props.sessionByVolume[name] || null
-}
-
-function scheduleFor(name) {
-  return props.scheduleByVolume[name] || null
 }
 
 function isSelected(v) {
@@ -137,12 +125,8 @@ function isSelected(v) {
           </td>
           <td class="storage-res-cell" :title="v.name">
             <div class="storage-res-name">{{ v.name }}</div>
-            <div v-if="v.driver || scheduleFor(v.name)" class="storage-res-sub">
-              <template v-if="v.driver">{{ t('volumes.driverLabel', { driver: v.driver }) }}</template>
-              <template v-if="v.driver && scheduleFor(v.name)"> · </template>
-              <template v-if="scheduleFor(v.name)">
-                {{ scheduleSummaryText(t, scheduleFor(v.name)) }}
-              </template>
+            <div v-if="v.driver" class="storage-res-sub">
+              {{ t('volumes.driverLabel', { driver: v.driver }) }}
             </div>
           </td>
           <td class="mv-num">{{ v.size_known ? formatBytes(v.size_bytes) : '—' }}</td>
@@ -191,31 +175,6 @@ function isSelected(v) {
               >
                 <FolderOpen :size="11" />
                 {{ t('volumes.browse') }}
-              </button>
-              <button
-                type="button"
-                class="ghost small"
-                :disabled="savingSchedule"
-                :title="
-                  scheduleFor(v.name)
-                    ? t('volumes.scheduledTitle', { summary: scheduleSummaryText(t, scheduleFor(v.name)) })
-                    : t('volumes.scheduleTitle')
-                "
-                @click="emit('schedule', v)"
-              >
-                <CalendarClock :size="11" />
-                {{ t('volumes.schedule') }}
-              </button>
-              <button
-                type="button"
-                class="ghost small"
-                :disabled="!!busy || !!backingUp"
-                :title="t('volumes.exportTitle')"
-                @click="emit('export', v)"
-              >
-                <LoaderCircle v-if="backingUp === v.name" :size="11" class="spin" />
-                <Download v-else :size="11" />
-                {{ backingUp === v.name ? t('volumes.exporting') : t('volumes.backup') }}
               </button>
               <button
                 v-if="!v.in_use && !v.is_browsing"

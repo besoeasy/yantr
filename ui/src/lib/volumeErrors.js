@@ -6,27 +6,12 @@ const LIB_ERROR_KEYS = {
     'volumes.authUsernameInvalid',
   'Password is too long (max 128 characters).': 'volumes.authPasswordLong',
   'Password may not contain spaces or any of : @ , |': 'volumes.authPasswordChars',
-  'Volume name is required.': 'volumes.backupVolumeRequired',
-  "Volume name must start with a letter or digit and use only letters, digits, '_', '.', '-'.":
-    'volumes.backupVolumeInvalid',
-  'Backup file path is required.': 'volumes.backupPathRequired',
-  'Interval must be a whole number of hours between 1 and 720.':
-    'volumes.scheduleIntervalInvalid',
-  'Retention must be a whole number between 1 and 100 backups.':
-    'volumes.scheduleRetentionInvalid',
 }
 
 export function libErrorText(t, message) {
   if (!message) return ''
   const key = LIB_ERROR_KEYS[message]
   return key ? t(key) : message
-}
-
-export function scheduleSummaryText(t, schedule) {
-  if (!schedule || !schedule.enabled) return ''
-  const hours = Number(schedule.interval_hours) || 0
-  const keep = Number(schedule.retention) || 0
-  return t('volumes.scheduleSummary', { hours, keep })
 }
 
 export function purgeNoticeText(t, result, kind) {

@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Archive, LoaderCircle, RefreshCw, Search, ShieldCheck, Trash2, Upload } from '@lucide/vue'
+import { LoaderCircle, RefreshCw, Search, ShieldCheck, Trash2 } from '@lucide/vue'
 import { hostFor } from '../lib/stackPorts.js'
 import {
   filterResources,
@@ -16,13 +16,11 @@ import {
 import { runCommand, state } from '../composables/useDashboard.js'
 import { useMachineOps } from '../composables/useMachineOps.js'
 import { useVolumeActions } from '../composables/useVolumeActions.js'
-import { useVolumeBackups } from '../composables/useVolumeBackups.js'
 import StorageBrowsersGrid from '../components/StorageBrowsersGrid.vue'
 import StorageCleanupModal from '../components/StorageCleanupModal.vue'
 import StorageImagesTable from '../components/StorageImagesTable.vue'
 import StorageSummaryPanel from '../components/StorageSummaryPanel.vue'
 import StorageVolumesTable from '../components/StorageVolumesTable.vue'
-import VolumeBackupModals from '../components/VolumeBackupModals.vue'
 import VolumeBrowseModal from '../components/VolumeBrowseModal.vue'
 
 const props = defineProps({
@@ -62,14 +60,6 @@ const { busy, error: opError, notice: opNotice, act, refresh } = useMachineOps(
 const sessionByVolume = computed(() => {
   const out = {}
   for (const b of sessions.value) out[b.volume] = b
-  return out
-})
-
-const scheduleByVolume = computed(() => {
-  const out = {}
-  for (const s of snapshot.value?.backup_schedules || []) {
-    if (s?.enabled) out[s.volume] = s
-  }
   return out
 })
 
@@ -228,7 +218,6 @@ async function refreshActive() {
   else await refresh()
 }
 
-const vb = useVolumeBackups({ machine, opError, opNotice, loadStorage, t })
 const va = useVolumeActions({
   machine,
   host,
@@ -258,7 +247,6 @@ watch(
     danglingOnly.value = false
     clearSelection()
     va.closeDialog()
-    vb.resetBackupModals()
     loadStorage()
   },
   { immediate: true },
@@ -266,11 +254,7 @@ watch(
 
 function onKeydown(event) {
   if (event.key !== 'Escape') return
-  if (vb.backupsOpen.value) vb.closeBackups()
-  else if (vb.scheduleOpen.value) vb.closeSchedule()
-  else if (vb.backupOpen.value) vb.closeBackup()
-  else if (vb.importOpen.value) vb.closeImport()
-  else if (va.cleanupOpen.value) va.closeCleanup()
+  if (va.cleanupOpen.value) va.closeCleanup()
   else if (va.dialogOpen.value) va.closeDialog()
 }
 
@@ -308,12 +292,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
             <button type="button" class="ghost small" :disabled="activeLoading" @click="refreshActive">
               <RefreshCw :size="11" :class="{ spin: activeLoading }" />
               {{ activeLoading ? t('volumes.refreshing') : t('volumes.refresh') }}
-            </button>
-            <button v-if="resourceTab === 'volumes'" type="button" class="ghost small" :disabled="vb.backupsLoading.value" :title="t('volumes.browseBackupsTitle')" @click="vb.openBackups">
-              <Archive :size="11" /> {{ t('volumes.backups') }}
-            </button>
-            <button v-if="resourceTab === 'volumes'" type="button" class="ghost small" :disabled="!!busy || vb.importing.value" :title="t('volumes.importTitle')" @click="vb.openImport">
-              <Upload :size="11" /> {{ t('volumes.import') }}
             </button>
             <button type="button" class="ghost small danger" :disabled="!purgeCount || !!busy" :title="purgeTitle" @click="va.requestPurge">
               <LoaderCircle v-if="activePurgeCmd && busy === activePurgeCmd" :size="11" class="spin" />
@@ -376,11 +354,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           :error="loadError"
           :host="host"
           :session-by-volume="sessionByVolume"
-          :schedule-by-volume="scheduleByVolume"
           :busy="busy"
           :starting="va.starting.value"
-          :saving-schedule="vb.savingSchedule.value"
-          :backing-up="vb.backingUp.value"
           :sort-key="sortKey"
           :sort-dir="sortDir"
           :selectable-count="selectableResources.length"
@@ -392,8 +367,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           @toggle-select-all="toggleSelectAll"
           @browse="va.openDialog"
           @stop-browse="va.stopBrowse"
-          @schedule="(v) => vb.openSchedule(v, scheduleByVolume[v.name])"
-          @export="vb.exportVolume"
           @remove="va.requestRemoveVolume"
         />
         <StorageBrowsersGrid v-else :sessions="sessions" :host="host" :busy="busy" @stop-browse="va.stopBrowse" />
@@ -416,42 +389,5 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
       @submit="va.submitBrowse"
     />
     <StorageCleanupModal :open="va.cleanupOpen.value" :target="va.cleanupTarget.value" :busy="busy" @close="va.closeCleanup" @confirm="va.confirmCleanup" />
-    <VolumeBackupModals
-      v-model:schedule-interval="vb.scheduleInterval.value"
-      v-model:schedule-retention="vb.scheduleRetention.value"
-      v-model:import-name="vb.importName.value"
-      v-model:import-path="vb.importPath.value"
-      :backups-open="vb.backupsOpen.value"
-      :backups="vb.backups.value"
-      :backups-loading="vb.backupsLoading.value"
-      :backups-error="vb.backupsError.value"
-      :backup-deleting="vb.backupDeleting.value"
-      :schedule-open="vb.scheduleOpen.value"
-      :schedule-volume="vb.scheduleVolume.value"
-      :schedule-current="scheduleByVolume[vb.scheduleVolume.value] || null"
-      :schedule-backups="vb.scheduleBackups.value"
-      :schedule-backups-loading="vb.scheduleBackupsLoading.value"
-      :schedule-error="vb.scheduleError.value"
-      :saving-schedule="vb.savingSchedule.value"
-      :run-backup-busy="vb.runBackupBusy.value"
-      :backup-open="vb.backupOpen.value"
-      :backup-result="vb.backupResult.value"
-      :backup-copied="vb.backupCopied.value"
-      :import-open="vb.importOpen.value"
-      :import-error="vb.importError.value"
-      :importing="vb.importing.value"
-      @close-backups="vb.closeBackups"
-      @refresh-backups="vb.loadBackups"
-      @restore-backup="vb.restoreFromBackup"
-      @delete-backup="vb.deleteBackup"
-      @close-schedule="vb.closeSchedule"
-      @submit-schedule="vb.submitSchedule"
-      @disable-schedule="vb.disableSchedule"
-      @run-backup-now="vb.runBackupNow"
-      @close-backup="vb.closeBackup"
-      @copy-backup-path="vb.copyBackupPath"
-      @close-import="vb.closeImport"
-      @submit-import="vb.submitImport"
-    />
   </div>
 </template>
