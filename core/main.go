@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"strings"
 	"syscall"
 	"time"
@@ -26,31 +27,45 @@ func main() {
 	name := strings.TrimSpace(os.Getenv("NAME"))
 	adminKey := strings.TrimSpace(os.Getenv("PUBLIC_KEY"))
 
-	relayURLs, err := requireRelays(os.Getenv("RABTA"))
+	bootstrap, err := parseBootstrapNodes(os.Getenv("BOOTSTRAP_NODES"))
 	if err != nil {
-		log.Printf("yantr: %v", err)
-		log.Printf("yantr: no relay configured, shutting down")
-		return
+		log.Fatalf("yantr: %v", err)
+	}
+	cfg, err := loadRelayStartup(dataDir, bootstrap)
+	if err != nil {
+		log.Fatalf("yantr: %v", err)
 	}
 	if adminKey == "" {
 		log.Fatalf("yantr: PUBLIC_KEY is required (panel public key); refusing to start")
 	}
-	relays := rabta.NewPool(relayURLs)
-	urls := relays.Relays()
-	log.Printf("yantr: %d relay(s): %s", len(urls), strings.Join(urls, ", "))
+	relays := rabta.NewPool(cfg.Relays)
+	if cfg.ActiveRelay != "" {
+		relays.SetActiveRelay(cfg.ActiveRelay)
+	}
+	log.Printf("yantr: %d relay(s) at rev %d: %s", len(cfg.Relays), cfg.RelayRev, strings.Join(cfg.Relays, ", "))
+	if len(bootstrap) > 0 {
+		log.Printf("yantr: %d bootstrap fallback relay(s)", len(bootstrap))
+	}
+	relayConfigPath := filepath.Join(dataDir, relayConfigFilename)
 
 	a, err := agent.New(agent.Config{
-		DataDir:     dataDir,
-		Name:        name,
-		Version:     version,
-		AdminPubHex: adminKey,
-		Relays:      relays,
-		StateTTL:    agent.DefaultStateTTL,
+		DataDir:         dataDir,
+		Name:            name,
+		Version:         version,
+		AdminPubHex:     adminKey,
+		Relays:          relays,
+		RelayRev:        cfg.RelayRev,
+		RelayConfigPath: relayConfigPath,
+		BootstrapNodes:  bootstrap,
+		StateTTL:        agent.DefaultStateTTL,
 	})
 	if err != nil {
 		log.Fatalf("yantr: init: %v", err)
 	}
-	log.Printf("yantr: node %s (%s), data %s", a.Name, a.ID.Fingerprint(), dataDir)
+	if a.Admin == "" {
+		log.Fatalf("yantr: PUBLIC_KEY is required (panel public key); refusing to start")
+	}
+	log.Printf("yantr: node %s (%s), data %s, active relay %s", a.Name, a.ID.Fingerprint(), dataDir, a.ActiveRelay())
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()

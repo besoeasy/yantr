@@ -19,7 +19,15 @@ import (
 const (
 	maxQueryPages = 5
 	relayTimeout  = 10 * time.Second
+
+	// Circuit breaker tuning. Relay selection itself is deterministic; only
+	// breaker backoff jitter and periodic timing are randomized.
+	failureThreshold = 3
+	breakerBase      = 5 * time.Second
+	breakerMax       = 5 * time.Minute
 )
+
+var errAllRelaysOpen = errors.New("all relays are unavailable")
 
 // newRelayTransport keeps relay traffic on plain HTTP/1.1 with bounded
 // keep-alives. A multiplexed HTTP/2 connection can stay in the pool after a
@@ -39,17 +47,35 @@ func newRelayTransport() *http.Transport {
 	}
 }
 
-// Pool talks to one or more Rabta relays. A single relay is simply a pool of
-// one: publishing succeeds when any relay accepts the event, and queries merge
-// events from every reachable relay, deduplicated by event id.
+type relayBreaker struct {
+	failures  int
+	opens     int
+	openUntil time.Time
+}
+
+// Pool talks to Rabta relays through one sticky active relay chosen by
+// rendezvous hashing of the node key and relay URL. Publishing and querying
+// use that active relay only. Consecutive failures open a circuit breaker,
+// switch to the next deterministic healthy relay and probe recovered relays
+// through GET /api/v1/health before reuse. BOOTSTRAP_NODES relays are used
+// only as a fallback when every synced relay is unavailable.
 type Pool struct {
-	relays []string
-	http   *http.Client
+	http *http.Client
 
 	// etags remembers each query URL's ETag so idle polls answer 304 instead
 	// of re-downloading the same event list.
 	etagMu sync.Mutex
 	etags  map[string]string
+
+	mu       sync.RWMutex
+	relays   []string
+	fallback []string
+	nodeKey  string
+	active   string
+	breakers map[string]*relayBreaker
+	onActive func(string)
+	now      func() time.Time
+	jitterFn func(time.Duration) time.Duration
 }
 
 // NewPool builds a pool from relay base URLs. Blank and duplicate entries are
@@ -59,41 +85,40 @@ func NewPool(urls []string) *Pool {
 }
 
 func newPool(urls []string, timeout time.Duration) *Pool {
-	pool := &Pool{
-		http:  &http.Client{Timeout: timeout, Transport: newRelayTransport()},
-		etags: map[string]string{},
+	return &Pool{
+		http:     &http.Client{Timeout: timeout, Transport: newRelayTransport()},
+		etags:    map[string]string{},
+		breakers: map[string]*relayBreaker{},
+		relays:   dedupeRelays(urls),
+		now:      time.Now,
 	}
+}
+
+func normalizeRelayBase(raw string) string {
+	return strings.TrimRight(strings.TrimSpace(raw), "/")
+}
+
+func dedupeRelays(urls []string) []string {
 	seen := map[string]bool{}
+	var out []string
 	for _, raw := range urls {
-		base := strings.TrimRight(strings.TrimSpace(raw), "/")
+		base := normalizeRelayBase(raw)
 		if base == "" || seen[base] {
 			continue
 		}
 		seen[base] = true
-		pool.relays = append(pool.relays, base)
+		out = append(out, base)
 	}
-	return pool
+	return out
 }
 
-// dropStaleConnections clears pooled keep-alive connections after a transport
-// error so a wedged socket cannot poison every following poll.
-func (p *Pool) dropStaleConnections() {
-	if p != nil && p.http != nil {
-		p.http.CloseIdleConnections()
+func containsRelay(list []string, relay string) bool {
+	for _, item := range list {
+		if item == relay {
+			return true
+		}
 	}
-}
-
-// Enabled reports whether the pool has at least one relay.
-func (p *Pool) Enabled() bool {
-	return p != nil && len(p.relays) > 0
-}
-
-// Relays lists the configured relay base URLs in pool order.
-func (p *Pool) Relays() []string {
-	if p == nil {
-		return nil
-	}
-	return append([]string(nil), p.relays...)
+	return false
 }
 
 func (p *Pool) etagFor(url string) string {
@@ -171,39 +196,16 @@ type listResponse struct {
 	NextCursor *string `json:"next_cursor"`
 }
 
-// Publish sends one signed event to every relay in the pool. It succeeds if at
-// least one relay accepts it.
+// Publish sends one signed event to the active relay, failing over when the
+// circuit breaker opens on that relay.
 func (p *Pool) Publish(ctx context.Context, ev Event) error {
-	if !p.Enabled() {
-		return errors.New("no relays configured")
-	}
 	body, err := json.Marshal(ev)
 	if err != nil {
 		return err
 	}
-	type result struct {
-		relay string
-		err   error
-	}
-	results := make(chan result, len(p.relays))
-	var wg sync.WaitGroup
-	for _, relay := range p.relays {
-		wg.Add(1)
-		go func(relay string) {
-			defer wg.Done()
-			results <- result{relay: relay, err: p.publishOne(ctx, relay, body)}
-		}(relay)
-	}
-	wg.Wait()
-	close(results)
-	var errs []string
-	for r := range results {
-		if r.err == nil {
-			return nil
-		}
-		errs = append(errs, fmt.Sprintf("%s: %v", r.relay, r.err))
-	}
-	return errors.New("publish failed: " + strings.Join(errs, "; "))
+	return p.withRelay(ctx, func(relay string) error {
+		return p.publishOne(ctx, relay, body)
+	})
 }
 
 func (p *Pool) publishOne(ctx context.Context, relay string, body []byte) error {
@@ -226,54 +228,26 @@ func (p *Pool) publishOne(ctx context.Context, relay string, body []byte) error 
 	return fmt.Errorf("relay status %d: %s", resp.StatusCode, strings.TrimSpace(string(msg)))
 }
 
-// Query merges live events across every relay in the pool, deduplicated by
-// event id. It fails only when every relay fails.
+// Query reads this node's events from the active relay.
 func (p *Pool) Query(ctx context.Context, f Filter) ([]Event, error) {
-	if !p.Enabled() {
-		return nil, errors.New("no relays configured")
-	}
-	type result struct {
-		events []Event
-		err    error
-	}
-	ch := make(chan result, len(p.relays))
-	var wg sync.WaitGroup
-	for _, relay := range p.relays {
-		wg.Add(1)
-		go func(relay string) {
-			defer wg.Done()
-			events, err := p.queryOne(ctx, relay, f)
-			ch <- result{events: events, err: err}
-		}(relay)
-	}
-	wg.Wait()
-	close(ch)
-
-	seen := map[string]bool{}
-	var merged []Event
-	var errs []string
-	okCount := 0
-	for r := range ch {
-		if r.err != nil {
-			errs = append(errs, r.err.Error())
-			continue
+	var events []Event
+	err := p.withRelay(ctx, func(relay string) error {
+		evs, err := p.queryOne(ctx, relay, f)
+		if err != nil {
+			return err
 		}
-		okCount++
-		for _, ev := range r.events {
-			if ev.ID != "" && !seen[ev.ID] {
-				seen[ev.ID] = true
-				merged = append(merged, ev)
-			}
-		}
+		events = evs
+		return nil
+	})
+	if err != nil {
+		return nil, err
 	}
-	if okCount == 0 && len(errs) > 0 {
-		return nil, errors.New("query failed: " + strings.Join(errs, "; "))
-	}
-	return merged, nil
+	return events, nil
 }
 
 func (p *Pool) queryOne(ctx context.Context, relay string, f Filter) ([]Event, error) {
 	var all []Event
+	seenIDs := map[string]bool{}
 	cursor := f.Cursor
 	seenCursors := map[string]bool{}
 	for page := 0; page < maxQueryPages; page++ {
@@ -286,7 +260,15 @@ func (p *Pool) queryOne(ctx context.Context, relay string, f Filter) ([]Event, e
 			}
 			return nil, err
 		}
-		all = append(all, events...)
+		for _, ev := range events {
+			if ev.ID != "" {
+				if seenIDs[ev.ID] {
+					continue
+				}
+				seenIDs[ev.ID] = true
+			}
+			all = append(all, ev)
+		}
 		if next == "" || seenCursors[next] || len(events) == 0 {
 			break
 		}

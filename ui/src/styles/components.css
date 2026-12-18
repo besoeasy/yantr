@@ -1042,6 +1042,15 @@
 }
 .relay-warning > svg { flex: none; margin-top: 2px; }
 
+.relay-revision {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.relay-revision > svg { flex: none; color: var(--accent-strong); }
+.relay-local-note { line-height: 1.45; }
+
 .theme-choice { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .theme-option {
   display: flex;

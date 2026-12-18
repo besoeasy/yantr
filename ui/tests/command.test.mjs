@@ -4,7 +4,7 @@ import { highlightCommand } from '../src/lib/command.js'
 
 test('highlightCommand marks urls and env assignments without losing text', () => {
   const command =
-    'curl -fsSL https://raw.githubusercontent.com/besoeasy/yantr/main/install.sh | PUBLIC_KEY=abcd RABTA="https://rabta.space" bash'
+    'curl -fsSL https://raw.githubusercontent.com/besoeasy/yantr/main/install.sh | PUBLIC_KEY=abcd BOOTSTRAP_NODES="https://rabta.space,https://rabta.yantr.org" bash'
   const parts = highlightCommand(command)
   assert.equal(parts.map((p) => p.text).join(''), command)
   assert.deepEqual(
@@ -17,9 +17,9 @@ test('highlightCommand marks urls and env assignments without losing text', () =
       ['op', '='],
       ['val', 'abcd'],
       ['plain', ' '],
-      ['env', 'RABTA'],
+      ['env', 'BOOTSTRAP_NODES'],
       ['op', '='],
-      ['val', '"https://rabta.space"'],
+      ['val', '"https://rabta.space,https://rabta.yantr.org"'],
       ['plain', ' bash'],
     ],
   )

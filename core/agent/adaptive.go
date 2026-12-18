@@ -90,6 +90,9 @@ func backoff(base, max time.Duration, streak int) time.Duration {
 // change constantly, but container/stack/tunnel shape changing means the
 // heartbeat should stay responsive for a while.
 type stateChangeView struct {
+	RelayRev        int64
+	Relays          []string
+	ActiveRelay     string
 	Containers      []changeContainer
 	Stacks          []changeStack
 	Browsers        []BrowserInfo
@@ -157,6 +160,9 @@ type stateFingerprint [sha256.Size]byte
 
 func stateChangeFingerprint(s *State) stateFingerprint {
 	view := stateChangeView{
+		RelayRev:        s.RelayRev,
+		Relays:          s.Relays,
+		ActiveRelay:     s.ActiveRelay,
 		Browsers:        s.Browsers,
 		CloudflaredOK:   s.CloudflaredOK,
 		Containers:      make([]changeContainer, 0, len(s.Containers)),

@@ -32,7 +32,6 @@ func TestNodePageLiveStatus(t *testing.T) {
 		`id="lv-cpu-spark"`,
 		"fetch('/api/node'",
 		"setInterval(poll, 2000)",
-		`href="/rabta/"`,
 		// Server-rendered first paint stays intact without JS.
 		e.agent.ID.PubHex,
 		"Web UI",
@@ -43,6 +42,9 @@ func TestNodePageLiveStatus(t *testing.T) {
 		if !strings.Contains(body, want) {
 			t.Errorf("page missing %q", want)
 		}
+	}
+	if strings.Contains(body, "/rabta") {
+		t.Errorf("page still links to the removed bundled Rabta relay")
 	}
 
 	// The page ships its own copy of the panel typeface.

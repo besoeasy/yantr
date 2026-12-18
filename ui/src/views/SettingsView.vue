@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Check, KeyRound, Moon, Plus, Sun, Trash2, TriangleAlert } from '@lucide/vue'
+import { Check, KeyRound, Moon, Plus, RadioTower, Sun, Trash2, TriangleAlert } from '@lucide/vue'
 import {
   fingerprint,
   forgetIdentity,
@@ -12,32 +12,35 @@ import {
 import { openBackupModal } from '../composables/useShell.js'
 import { timeAgo } from '../lib/time.js'
 import { formatLatency, latencyTone } from '../lib/latency.js'
-import { parseRelays } from '../lib/rabta.js'
+import { isValidRelayUrl, normalizeRelayList } from '../lib/relaySync.js'
 import { setTheme, theme } from '../composables/useTheme.js'
 import { SUPPORTED_LOCALES } from '../i18n/locales.js'
 import { setLocale } from '../i18n/index.js'
 
 const { t, locale } = useI18n()
-const relayList = computed(() => parseRelays(state.relay))
+const relayList = computed(() => normalizeRelayList(state.relay))
 
 function rowsFromState() {
-  const list = parseRelays(state.relay)
+  const list = normalizeRelayList(state.relay)
   return list.length ? list : ['']
 }
 
 function rowsToRelay(rows) {
-  return rows.map((row) => row.trim()).filter(Boolean).join(',')
+  return rows.map((row) => row.trim().replace(/\/+$/, '')).filter(Boolean).join(',')
 }
 
 const relayRows = ref(rowsFromState())
+const invalidRows = computed(() =>
+  relayRows.value.filter((row) => row.trim() && !isValidRelayUrl(row)),
+)
 
 function commitRelayRows() {
+  if (invalidRows.value.length) return
   state.relay = rowsToRelay(relayRows.value)
 }
 
 function setRelayRow(index, value) {
   relayRows.value[index] = value
-  commitRelayRows()
 }
 
 function addRelayRow() {
@@ -94,8 +97,15 @@ function signOut() {
         </div>
         <p class="muted">
           <i18n-t keypath="settings.relayCopy">
-            <template #rabta><code class="inline-code">RABTA</code></template>
+            <template #bootstrap><code class="inline-code">BOOTSTRAP_NODES</code></template>
           </i18n-t>
+        </p>
+        <p class="muted tiny relay-revision">
+          <RadioTower :size="11" />
+          {{ t('settings.relayRevision', { rev: state.relayRev }) }}
+          <template v-if="state.discoveryRelays.length">
+            · {{ t('settings.relayTransition', { n: state.discoveryRelays.length, rev: state.relayRev }) }}
+          </template>
         </p>
         <div class="field">
           <span>{{ t('settings.relayUrls') }}</span>
@@ -107,6 +117,8 @@ function signOut() {
                 spellcheck="false"
                 :aria-label="t('settings.relayUrlAria', { n: index + 1 })"
                 @input="setRelayRow(index, $event.target.value)"
+                @change="commitRelayRows"
+                @keydown.enter="$event.target.blur()"
               />
               <button
                 type="button"
@@ -124,7 +136,11 @@ function signOut() {
             </button>
           </div>
         </div>
-        <div v-if="relayEmpty" class="relay-warning" role="alert">
+        <div v-if="invalidRows.length" class="relay-warning" role="alert">
+          <TriangleAlert :size="13" />
+          <span>{{ t('settings.relayInvalid') }}</span>
+        </div>
+        <div v-else-if="relayEmpty" class="relay-warning" role="alert">
           <TriangleAlert :size="13" />
           <span>
             {{ t('settings.relayEmptyWarning') }}
@@ -140,6 +156,7 @@ function signOut() {
           </template>
           <template v-else>{{ t('settings.waitingPoll') }}</template>
         </p>
+        <p class="muted tiny relay-local-note">{{ t('settings.relayLocalNote') }}</p>
         <div v-if="relayList.length > 1" class="relay-breakdown">
           <div v-for="relay in relayList" :key="relay" class="relay-latency-row">
             <span class="relay-breakdown-url" :title="relay">

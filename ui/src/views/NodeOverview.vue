@@ -10,6 +10,7 @@ import MachineChart from '../components/MachineChart.vue'
 import MachineConsumers from '../components/MachineConsumers.vue'
 import MachineHostDetails from '../components/MachineHostDetails.vue'
 import MachineTelemetry from '../components/MachineTelemetry.vue'
+import MachineRelay from '../components/MachineRelay.vue'
 import MachineStackCard from '../components/MachineStackCard.vue'
 import MachineExpiring from '../components/MachineExpiring.vue'
 import { useMachineOps } from '../composables/useMachineOps.js'
@@ -262,6 +263,8 @@ onBeforeUnmount(stopHistoryLoop)
     </div>
 
     <MachineTelemetry :snapshot="snapshot" :samples="historySamples" :now="state.now" />
+
+    <MachineRelay :snapshot="snapshot" />
 
     <div class="mv-sec-head">
       <div class="mv-title-row">

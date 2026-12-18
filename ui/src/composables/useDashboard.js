@@ -23,7 +23,20 @@ import {
   verifyEvent,
 } from '../lib/rabta.js'
 import { compactSample, mergeHistory } from '../lib/machineMetrics.js'
-import { effectiveRelay } from '../lib/relay.js'
+import { buildInstallCommand, effectiveRelay } from '../lib/relay.js'
+import {
+  commandRelays,
+  decodeDiscovery,
+  jitterDelay,
+  needsRelaySync,
+  nextRelayRevision,
+  normalizeRelayList,
+  pollRelays,
+  pruneDiscovery,
+  relayRevisionFromStorage,
+  retainDiscovery,
+  sameRelayList,
+} from '../lib/relaySync.js'
 import { appendLatencySample, averageLatency } from '../lib/latency.js'
 import { isExpired as isExpiredAt, OFFLINE_RETENTION_MS } from '../lib/machineRetention.js'
 
@@ -31,7 +44,8 @@ const MACHINES_KEY = 'yantr-machines'
 const SELECTED_KEY = 'yantr-selected-machine'
 const RELAY_KEY = 'yantr-relay'
 const IGNORED_KEY = 'yantr-ignored-nodes'
-export 
+const RELAY_REV_KEY = 'yantr-relay-rev'
+const DISCOVERY_KEY = 'yantr-relay-discovery'
 // The node answers on request and only publishes a slow heartbeat. Keep a
 // machine "online" until well past one heartbeat so a healthy node does not
 // flicker offline between them.
@@ -51,7 +65,18 @@ function loadMachines() {
 }
 
 function loadRelay() {
-  return effectiveRelay(localStorage.getItem(RELAY_KEY), import.meta.env.VITE_RABTA)
+  return effectiveRelay(localStorage.getItem(RELAY_KEY))
+}
+
+function loadRelayRev() {
+  const raw = localStorage.getItem(RELAY_REV_KEY)
+  const rev = relayRevisionFromStorage(raw, Date.now())
+  if (raw !== String(rev)) localStorage.setItem(RELAY_REV_KEY, String(rev))
+  return rev
+}
+
+function loadDiscovery() {
+  return decodeDiscovery(localStorage.getItem(DISCOVERY_KEY))
 }
 
 function loadIgnored() {
@@ -84,6 +109,8 @@ export const state = reactive({
   machines: loadMachines(),
   selectedId: localStorage.getItem(SELECTED_KEY) || '',
   relay: loadRelay(),
+  relayRev: loadRelayRev(),
+  discoveryRelays: loadDiscovery(),
   relayError: '',
   relayConnected: false,
   relayLatencyMs: null,
@@ -116,15 +143,36 @@ watch(
 
 watch(
   () => state.relay,
-  (relay) => {
+  (relay, previous) => {
     localStorage.setItem(RELAY_KEY, relay)
+    const nextList = normalizeRelayList(relay)
+    const previousList = normalizeRelayList(previous || '')
+    if (!sameRelayList(previousList, nextList)) {
+      state.relayRev = nextRelayRevision(state.relayRev)
+      localStorage.setItem(RELAY_REV_KEY, String(state.relayRev))
+      if (previousList.length) {
+        state.discoveryRelays = retainDiscovery(
+          state.discoveryRelays,
+          previousList,
+          nextList,
+          Date.now(),
+        )
+      }
+      relaySyncBookkeeping.clear()
+    }
     resetRelayLatency()
     restartRelay()
   },
 )
 
+watch(
+  () => state.discoveryRelays,
+  (list) => localStorage.setItem(DISCOVERY_KEY, JSON.stringify(list)),
+  { deep: true },
+)
+
 // True when no relay is configured (explicitly cleared): install commands then
-// carry no RABTA and nodes cannot check in.
+// carry no BOOTSTRAP_NODES and nodes cannot check in.
 export const relayEmpty = computed(() => parseRelays(state.relay).length === 0)
 
 // Restoring or generating an identity inside the gate must start relay polling
@@ -296,17 +344,21 @@ export function restoreMachine(publicKey) {
 
 export function installCommand() {
   if (!state.identity) return ''
-  const relays = parseRelays(state.relay)
-  const relayEnv = relays.length ? ` RABTA="${relays.join(',')}"` : ''
-  return `curl -fsSL https://raw.githubusercontent.com/besoeasy/yantr/main/install.sh | PUBLIC_KEY=${state.identity.publicHex}${relayEnv} bash`
+  return buildInstallCommand(state.identity.publicHex, state.relay)
 }
 
 // ─── Relay polling ──────────────────────────────────────────────────────────
 
 let pollTimer = null
 let polling = false
+let pollGeneration = 0
 let pollingKey = ''
 const stateEtags = new Map()
+const relaySyncBookkeeping = new Map()
+const POLL_BASE_MS = 2000
+const RELAY_SYNC_BASE_MS = 5000
+const RELAY_SYNC_MAX_MS = 5 * 60 * 1000
+const RELAY_SYNC_TIMEOUT_MS = 15000
 const seenStateEvents = new Set()
 const historySeen = new Set()
 const historyLoadingKeys = new Set()
@@ -350,9 +402,10 @@ function pushHistorySample(nodeKey, snapshot, t) {
 
 function stopRelay() {
   if (pollTimer) {
-    clearInterval(pollTimer)
+    clearTimeout(pollTimer)
     pollTimer = null
   }
+  pollGeneration++
   pollingKey = ''
   stateEtags.clear()
 }
@@ -361,23 +414,131 @@ function restartRelay() {
   stopRelay()
   if (!state.identity) return
   pollingKey = `${state.identity.publicHex}|${state.relay}`
-  pollStates()
-  pollTimer = setInterval(pollStates, 2000)
+  const generation = pollGeneration
+  const tick = async () => {
+    if (generation !== pollGeneration) return
+    await pollStates()
+    if (generation !== pollGeneration) return
+    pollTimer = setTimeout(tick, jitterDelay(POLL_BASE_MS, 0.25))
+  }
+  tick()
 }
 
 export function refreshRelay() {
   pollStates()
 }
 
+function pruneDiscoveryNow() {
+  if (!state.discoveryRelays.length) return
+  const next = pruneDiscovery(
+    state.discoveryRelays,
+    state.relay,
+    state.machines,
+    state.snapshots,
+    state.relayRev,
+    Date.now(),
+  )
+  if (JSON.stringify(next) !== JSON.stringify(state.discoveryRelays)) {
+    state.discoveryRelays = next
+  }
+}
+
+function applyRelaySetResult(machine, result, rev, relays) {
+  const data = result?.result || {}
+  const appliedRev = Number(data.relay_rev ?? rev)
+  const appliedRelays = Array.isArray(data.relays) ? data.relays : relays
+  const activeRelay = data.active_relay || state.snapshots[machine.publicKey]?.active_relay || ''
+  const snapshot = state.snapshots[machine.publicKey]
+  if (snapshot) {
+    state.snapshots[machine.publicKey] = {
+      ...snapshot,
+      relay_rev: appliedRev,
+      relays: appliedRelays,
+      active_relay: activeRelay,
+    }
+  }
+  return { appliedRev, appliedRelays }
+}
+
+async function syncMachineRelays(machine, rev, relays) {
+  const snapshot = state.snapshots[machine.publicKey]
+  const result = await sendCommand(
+    machine,
+    'relay.set',
+    { rev, relays },
+    { timeoutMs: RELAY_SYNC_TIMEOUT_MS },
+  )
+  if (!result?.ok) return result
+  return { ...result, applied: applyRelaySetResult(machine, result, rev, relays) }
+}
+
+function reconcileRelays() {
+  const relays = normalizeRelayList(state.relay)
+  if (!relays.length) return
+  const rev = state.relayRev
+  const now = Date.now()
+  for (const machine of state.machines) {
+    if (!isOnline(machine)) continue
+    const key = machine.publicKey
+    const snapshot = state.snapshots[key]
+    const book = relaySyncBookkeeping.get(key)
+    if (
+      !snapshot &&
+      book &&
+      book.ackedRev === rev &&
+      sameRelayList(book.ackedRelays, relays)
+    ) {
+      continue
+    }
+    if (!needsRelaySync(snapshot, rev, relays)) {
+      if (book && !book.sending) relaySyncBookkeeping.delete(key)
+      continue
+    }
+    const nextBook = book || { sending: false, attempts: 0, nextAt: 0 }
+    if (nextBook.sending || now < nextBook.nextAt) continue
+    nextBook.sending = true
+    relaySyncBookkeeping.set(key, nextBook)
+    syncMachineRelays(machine, rev, relays)
+      .then((result) => {
+        nextBook.sending = false
+        if (result?.ok) {
+          nextBook.attempts = 0
+          nextBook.nextAt = 0
+          nextBook.ackedRev = result.applied?.appliedRev ?? rev
+          nextBook.ackedRelays = result.applied?.appliedRelays || relays
+        } else {
+          nextBook.attempts += 1
+          const backoff = Math.min(
+            RELAY_SYNC_MAX_MS,
+            RELAY_SYNC_BASE_MS * 2 ** Math.min(nextBook.attempts, 8),
+          )
+          nextBook.nextAt = Date.now() + jitterDelay(backoff, 0.3)
+        }
+        pruneDiscoveryNow()
+      })
+      .catch(() => {
+        nextBook.sending = false
+        nextBook.attempts += 1
+        const backoff = Math.min(
+          RELAY_SYNC_MAX_MS,
+          RELAY_SYNC_BASE_MS * 2 ** Math.min(nextBook.attempts, 8),
+        )
+        nextBook.nextAt = Date.now() + jitterDelay(backoff, 0.3)
+      })
+  }
+  pruneDiscoveryNow()
+}
+
 export async function pollStates() {
   if (!state.identity || polling) return
-  const relays = parseRelays(state.relay)
-  if (!relays.length) {
+  const configured = parseRelays(state.relay)
+  if (!configured.length) {
     state.relayError = 'No relay URL configured'
     state.relayConnected = false
     resetRelayLatency()
     return
   }
+  const relays = pollRelays(state.relay, state.discoveryRelays)
   const identity = state.identity
   const admin = normalizeHex(identity.publicHex)
   polling = true
@@ -449,6 +610,8 @@ export async function pollStates() {
     }
     state.relayError = ''
     state.relayConnected = true
+    pruneDiscoveryNow()
+    reconcileRelays()
     return fresh
   } catch (err) {
     state.relayConnected = false
@@ -497,7 +660,7 @@ async function waitForResult(relays, identity, machineKey, shared, cmdId, timeou
       // relay errors instead of making the user run the action twice.
       lastError = err?.message || String(err)
     }
-    await new Promise((r) => setTimeout(r, 700))
+    await new Promise((r) => setTimeout(r, jitterDelay(700, 0.3)))
   }
   throw new Error(
     `Timed out waiting for the node to finish ${cmdId}${lastError ? ` (${lastError})` : ''}`,
@@ -506,12 +669,17 @@ async function waitForResult(relays, identity, machineKey, shared, cmdId, timeou
 
 export async function sendCommand(machine, cmd, args = undefined, options = {}) {
   if (!state.identity) throw new Error('No panel identity')
-  const relays = parseRelays(state.relay)
-  if (!relays.length) throw new Error('No relay URL configured')
+  if (!parseRelays(state.relay).length) throw new Error('No relay URL configured')
+  const machineKey = normalizeHex(machine.publicKey)
+  const snapshot = state.snapshots[machineKey]
+  const relays = commandRelays(
+    snapshot?.active_relay,
+    state.relay,
+    state.discoveryRelays,
+  )
   const identity = state.identity
   const seed = deriveSeed(identity)
   const admin = normalizeHex(identity.publicHex)
-  const machineKey = normalizeHex(machine.publicKey)
   const shared = sharedSecret(seed, machineKey)
   const cmdId = `cmd-${crypto.randomUUID()}`
   const now = Math.floor(Date.now() / 1000)
@@ -571,8 +739,8 @@ export async function loadHistory(machine, options = {}) {
   if (!state.identity || !machine?.publicKey) return state.history[machine?.publicKey] || []
   const nodeKey = normalizeHex(machine.publicKey)
   if (historyLoadingKeys.has(nodeKey) && !options.force) return state.history[nodeKey] || []
-  const relays = parseRelays(state.relay)
-  if (!relays.length) return state.history[nodeKey] || []
+  if (!parseRelays(state.relay).length) return state.history[nodeKey] || []
+  const relays = pollRelays(state.relay, state.discoveryRelays)
   const identity = state.identity
   const admin = normalizeHex(identity.publicHex)
   const windowStartMs = Date.now() - EVENT_TTL_SECONDS * 1000

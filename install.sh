@@ -5,7 +5,7 @@
 #
 # Optional environment:
 #   PUBLIC_KEY     panel Ed25519 public key (64 hex chars) — required
-#   RABTA          comma-separated relay URLs (required)
+#   BOOTSTRAP_NODES comma-separated relay URLs (required on first install)
 #   YANTR_IMAGE  container image (default: ghcr.io/besoeasy/yantr:heatblast)
 
 set -euo pipefail
@@ -53,7 +53,8 @@ Usage:
 
 Environment:
   PUBLIC_KEY     panel Ed25519 public key (64 hex chars, required for install)
-  RABTA          comma-separated relay URLs (required, for example https://rabta.space)
+  BOOTSTRAP_NODES comma-separated relay URLs (required on first install, for example
+                  https://rabta.space,https://rabta.yantr.org)
   YANTR_IMAGE  container image to run (default: ghcr.io/besoeasy/yantr:heatblast)
   NO_COLOR=1     disable colored output
 
@@ -117,20 +118,25 @@ if ! printf '%s' "$PUBLIC_KEY" | grep -Eq '^[0-9a-f]{64}$'; then
 fi
 
 # ---------------------------------------------------------------------------
-# Validate RABTA (comma- or whitespace-separated relay URLs)
+# Validate BOOTSTRAP_NODES (comma- or whitespace-separated relay URLs)
 # ---------------------------------------------------------------------------
 RELAY_URLS=()
-IFS=$', \t\n' read -r -a _relay_parts <<< "${RABTA:-}"
+IFS=$', \t\n' read -r -a _relay_parts <<< "${BOOTSTRAP_NODES:-}"
 for _relay in "${_relay_parts[@]}"; do
   _relay="${_relay#"${_relay%%[![:space:]]*}"}"
   _relay="${_relay%"${_relay##*[![:space:]]}"}"
   _relay="${_relay%/}"
-  [ -n "$_relay" ] && RELAY_URLS+=("$_relay")
+  [ -n "$_relay" ] || continue
+  case "$_relay" in
+    http://*|https://*) ;;
+    *) die "BOOTSTRAP_NODES entries must start with http:// or https:// (got '$_relay')." ;;
+  esac
+  RELAY_URLS+=("$_relay")
 done
 if [ "${#RELAY_URLS[@]}" -eq 0 ]; then
-  die "RABTA is required: re-run with RABTA=<relay URLs> (for example https://rabta.space,https://rabta.gupt.app)."
+  die "BOOTSTRAP_NODES is required: re-run with BOOTSTRAP_NODES=<relay URLs> (for example https://rabta.space,https://rabta.yantr.org)."
 fi
-RABTA_JOINED="$(IFS=,; printf '%s' "${RELAY_URLS[*]}")"
+BOOTSTRAP_NODES_JOINED="$(IFS=,; printf '%s' "${RELAY_URLS[*]}")"
 
 # ---------------------------------------------------------------------------
 # Podman + rootless socket
@@ -215,7 +221,7 @@ ENV_LINES="Environment=PUBLIC_KEY=${PUBLIC_KEY}
 Environment=CONTAINER_HOST=unix:///run/podman/podman.sock
 Environment=PODMAN_SOCKET=/run/podman/podman.sock
 Environment=HOST_PODMAN_SOCKET=${HOST_SOCK}
-Environment=RABTA=${RABTA_JOINED}"
+Environment=BOOTSTRAP_NODES=${BOOTSTRAP_NODES_JOINED}"
 
 cat > "$QUADLET_FILE" <<EOF
 [Unit]
@@ -280,5 +286,5 @@ echo "  ${BOLD}Status:${NC}    $SYSTEMCTL status yantr"
 echo "  ${BOLD}Logs:${NC}      journalctl --user -u yantr -f"
 echo "  ${BOLD}Uninstall:${NC} curl -fsSL ${INSTALL_URL} | bash -s -- --uninstall"
 echo ""
-echo "  The node should appear in your yantr panel while the relay is reachable."
+echo "  The node will follow the relay list configured in your yantr panel."
 echo ""

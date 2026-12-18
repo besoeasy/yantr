@@ -174,21 +174,29 @@ export function verifyEvent(ev, expectedOwner = '') {
 }
 
 export async function publishEvent(relays, ev) {
+  const list = parseRelays(relays)
+  if (!list.length) throw new Error('No relay configured')
   const body = JSON.stringify(ev)
   const errors = []
-  for (const relay of parseRelays(relays)) {
-    try {
-      await fetchJson(`${relay}/api/v1/events`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body,
-      })
-      return ev.id
-    } catch (err) {
-      errors.push(`${relay}: ${err?.message || err}`)
-    }
-  }
-  throw new Error(errors.length ? errors.join('; ') : 'No relay configured')
+  let delivered = 0
+  // Fan out so a node that failed over or still follows an older relay list
+  // receives the command; receivers deduplicate by event id.
+  await Promise.all(
+    list.map(async (relay) => {
+      try {
+        await fetchJson(`${relay}/api/v1/events`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body,
+        })
+        delivered++
+      } catch (err) {
+        errors.push(`${relay}: ${err?.message || err}`)
+      }
+    }),
+  )
+  if (!delivered) throw new Error(errors.join('; ') || 'Relay publish failed')
+  return ev.id
 }
 
 function eventParams(filter = {}, cursor = '') {

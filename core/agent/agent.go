@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"math/rand/v2"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -45,16 +46,19 @@ const (
 
 // Config configures an Agent.
 type Config struct {
-	DataDir       string
-	Name          string
-	Version       string
-	AdminPubHex   string
-	Relays        *rabta.Pool
-	Podman        Podman
-	Compose       ComposeRunner
-	VolumeBackups VolumeBackupRunner
-	StateTTL      time.Duration
-	Logf          func(format string, args ...any)
+	DataDir         string
+	Name            string
+	Version         string
+	AdminPubHex     string
+	Relays          *rabta.Pool
+	RelayRev        int64
+	RelayConfigPath string
+	BootstrapNodes  []string
+	Podman          Podman
+	Compose         ComposeRunner
+	VolumeBackups   VolumeBackupRunner
+	StateTTL        time.Duration
+	Logf            func(format string, args ...any)
 	// TunnelStarter overrides the tunnel container runner (tests).
 	TunnelStarter tunnelStarterFunc
 }
@@ -68,6 +72,12 @@ type Agent struct {
 	Version string
 	DataDir string
 	Relays  *rabta.Pool
+
+	relayMu         sync.RWMutex
+	relayPersistMu  sync.Mutex
+	relayRev        int64
+	relayConfigPath string
+	bootstrapRelays []string
 
 	Podman        Podman
 	Compose       ComposeRunner
@@ -160,6 +170,19 @@ func New(cfg Config) (*Agent, error) {
 	if a.logf == nil {
 		a.logf = log.Printf
 	}
+	a.relayRev = cfg.RelayRev
+	a.relayConfigPath = cfg.RelayConfigPath
+	if a.relayConfigPath == "" {
+		a.relayConfigPath = filepath.Join(a.DataDir, "relays.json")
+	}
+	a.bootstrapRelays = append([]string(nil), cfg.BootstrapNodes...)
+	if a.Relays != nil {
+		a.Relays.SetNodeKey(id.PubHex)
+		if len(a.bootstrapRelays) > 0 {
+			a.Relays.SetFallbackRelays(a.bootstrapRelays)
+		}
+		a.Relays.SetOnActiveChange(a.onActiveRelayChange)
+	}
 	if a.StateTTL <= 0 {
 		a.StateTTL = DefaultStateTTL
 	}
@@ -207,7 +230,65 @@ func New(cfg Config) (*Agent, error) {
 		a.Shared = shared
 	}
 	a.loadWatermark()
+	if a.Relays != nil && len(a.Relays.Relays()) > 0 {
+		if err := a.persistRelayConfig(); err != nil {
+			a.logf("yantr: persist relay config: %v", err)
+		}
+	}
 	return a, nil
+}
+
+// ActiveRelay reports the relay currently used by the node.
+func (a *Agent) ActiveRelay() string {
+	if a == nil || a.Relays == nil {
+		return ""
+	}
+	return a.Relays.ActiveRelay()
+}
+
+func (a *Agent) relayRevValue() int64 {
+	a.relayMu.RLock()
+	defer a.relayMu.RUnlock()
+	return a.relayRev
+}
+
+func (a *Agent) relayConfigSnapshot() rabta.Config {
+	a.relayMu.RLock()
+	rev := a.relayRev
+	a.relayMu.RUnlock()
+	cfg := rabta.Config{RelayRev: rev, Relays: []string{}}
+	if a.Relays != nil {
+		cfg.Relays = a.Relays.Relays()
+		if cfg.Relays == nil {
+			cfg.Relays = []string{}
+		}
+		cfg.ActiveRelay = a.Relays.ActiveRelay()
+	}
+	return cfg
+}
+
+func (a *Agent) persistRelayConfig() error {
+	a.relayPersistMu.Lock()
+	defer a.relayPersistMu.Unlock()
+	cfg := a.relayConfigSnapshot()
+	if len(cfg.Relays) == 0 {
+		return nil
+	}
+	path := a.relayConfigPath
+	if path == "" {
+		path = filepath.Join(a.DataDir, "relays.json")
+	}
+	return rabta.SaveConfig(path, cfg)
+}
+
+func (a *Agent) onActiveRelayChange(relay string) {
+	if err := a.persistRelayConfig(); err != nil {
+		a.logf("yantr: persist relay config: %v", err)
+	}
+	if relay != "" {
+		a.logf("yantr: active relay %s", relay)
+	}
+	a.kickState()
 }
 
 func (a *Agent) statePath() string {
@@ -315,7 +396,7 @@ func (a *Agent) stateLoop(ctx context.Context) {
 			lastFP = fp
 			haveFP = true
 		}
-		return a.adaptive.nextState(changed, err)
+		return jitterDelay(a.adaptive.nextState(changed, err), 0.15)
 	}
 	delay := publish()
 	timer := time.NewTimer(delay)
@@ -337,6 +418,20 @@ func (a *Agent) stateLoop(ctx context.Context) {
 			timer.Reset(delay)
 		}
 	}
+}
+
+// jitterDelay spreads periodic timers so many nodes do not sync in lockstep.
+// Relay selection itself remains deterministic.
+func jitterDelay(d time.Duration, fraction float64) time.Duration {
+	if d <= 0 || fraction <= 0 {
+		return d
+	}
+	delta := float64(d) * fraction * (rand.Float64()*2 - 1)
+	out := time.Duration(float64(d) + delta)
+	if out < 0 {
+		return 0
+	}
+	return out
 }
 
 func resetTimer(t *time.Timer, d time.Duration) {
@@ -467,7 +562,7 @@ func (a *Agent) pollLoop(ctx context.Context) {
 		if commands > 0 {
 			a.kickState()
 		}
-		delay := a.adaptive.nextPoll(active, err)
+		delay := jitterDelay(a.adaptive.nextPoll(active, err), 0.2)
 		timer := time.NewTimer(delay)
 		select {
 		case <-ctx.Done():
@@ -521,7 +616,19 @@ func (a *Agent) Snapshot(ctx context.Context) *State {
 			tunnels = append(tunnels, *ti)
 		}
 	}
+	relayRev := a.relayRevValue()
+	relays := []string{}
+	activeRelay := ""
+	if a.Relays != nil {
+		if list := a.Relays.Relays(); list != nil {
+			relays = list
+		}
+		activeRelay = a.Relays.ActiveRelay()
+	}
 	state := &State{
+		RelayRev:        relayRev,
+		Relays:          relays,
+		ActiveRelay:     activeRelay,
 		NodeID:          a.ID.PubHex,
 		NodeName:        a.Name,
 		Fingerprint:     a.ID.Fingerprint(),
@@ -927,6 +1034,11 @@ type volumePurgeArgs struct {
 	Names []string `json:"names"`
 }
 
+type relaySetArgs struct {
+	Rev    int64    `json:"rev"`
+	Relays []string `json:"relays"`
+}
+
 func decodeArgs(raw json.RawMessage, v any) error {
 	if len(raw) == 0 || string(raw) == "null" {
 		return errors.New("missing args")
@@ -998,6 +1110,39 @@ func (a *Agent) purgeSelectedVolumes(ctx context.Context, names []string, protec
 		res.Errors = nil
 	}
 	return res
+}
+
+func (a *Agent) handleRelaySet(args relaySetArgs) (any, error) {
+	rev := args.Rev
+	if rev < 0 {
+		return nil, errors.New("relay revision must be non-negative")
+	}
+	relays, err := rabta.NormalizeRelays(args.Relays)
+	if err != nil {
+		return nil, err
+	}
+	if a.Relays == nil {
+		return nil, errors.New("relay client unavailable")
+	}
+	a.relayMu.Lock()
+	if rev < a.relayRev {
+		current := a.relayRev
+		a.relayMu.Unlock()
+		return nil, fmt.Errorf("stale relay revision %d (current %d)", rev, current)
+	}
+	a.relayRev = rev
+	a.relayMu.Unlock()
+	a.Relays.SetRelays(relays)
+	if err := a.persistRelayConfig(); err != nil {
+		a.logf("yantr: persist relay config: %v", err)
+	}
+	a.kickState()
+	cfg := a.relayConfigSnapshot()
+	return map[string]any{
+		"relay_rev":    cfg.RelayRev,
+		"relays":       cfg.Relays,
+		"active_relay": cfg.ActiveRelay,
+	}, nil
 }
 
 func (a *Agent) handleCommand(ctx context.Context, cmd Command) (any, error) {
@@ -1526,6 +1671,13 @@ func (a *Agent) handleCommand(ctx context.Context, cmd Command) (any, error) {
 
 	case "system.info":
 		return a.hostInfo(ctx), nil
+
+	case "relay.set":
+		var args relaySetArgs
+		if err := decodeArgs(cmd.Args, &args); err != nil {
+			return nil, err
+		}
+		return a.handleRelaySet(args)
 
 	default:
 		return nil, fmt.Errorf("unknown command %q", cmd.Cmd)

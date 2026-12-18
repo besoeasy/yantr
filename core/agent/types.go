@@ -414,6 +414,9 @@ type HistorySample struct {
 }
 
 type State struct {
+	RelayRev        int64                  `json:"relay_rev"`
+	Relays          []string               `json:"relays"`
+	ActiveRelay     string                 `json:"active_relay"`
 	NodeID          string                 `json:"node_id"`
 	NodeName        string                 `json:"node_name"`
 	Fingerprint     string                 `json:"fingerprint"`

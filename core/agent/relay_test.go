@@ -1,0 +1,74 @@
+package agent
+
+import (
+	"context"
+	"path/filepath"
+	"reflect"
+	"testing"
+	"time"
+
+	"github.com/besoeasy/yantr/core/rabta"
+)
+
+func TestRelaySetCommandUpdatesStateAndPersists(t *testing.T) {
+	e := newTestEnv(t)
+	ctx := context.Background()
+	rev := time.Now().Unix() * 1_000_000
+
+	e.sendCommand(100, "cmd-relay", "relay.set", map[string]any{
+		"rev":    rev,
+		"relays": []string{e.rt.URL + "/"},
+	})
+	if err := e.agent.PollOnce(ctx); err != nil {
+		t.Fatal(err)
+	}
+	results := e.results()
+	if len(results) != 1 {
+		t.Fatalf("results = %+v, want 1", results)
+	}
+	res := results[0]
+	if !res.OK {
+		t.Fatalf("relay.set failed: %s", res.Error)
+	}
+	if res.Result == nil {
+		t.Fatal("relay.set result is nil")
+	}
+
+	snap := e.agent.Snapshot(ctx)
+	if snap.RelayRev != rev {
+		t.Errorf("snapshot relay_rev = %d, want %d", snap.RelayRev, rev)
+	}
+	if !reflect.DeepEqual(snap.Relays, []string{e.rt.URL}) {
+		t.Errorf("snapshot relays = %v, want [%s]", snap.Relays, e.rt.URL)
+	}
+	if snap.ActiveRelay != e.rt.URL {
+		t.Errorf("snapshot active_relay = %q, want %q", snap.ActiveRelay, e.rt.URL)
+	}
+
+	cfg, err := rabta.LoadConfig(filepath.Join(e.dir, "relays.json"))
+	if err != nil {
+		t.Fatalf("load persisted relays.json: %v", err)
+	}
+	if cfg.RelayRev != rev || !reflect.DeepEqual(cfg.Relays, []string{e.rt.URL}) || cfg.ActiveRelay != e.rt.URL {
+		t.Errorf("persisted config = %+v", cfg)
+	}
+
+	// A lower revision is rejected and must not overwrite the accepted list.
+	e.sendCommand(101, "cmd-relay-stale", "relay.set", map[string]any{
+		"rev":    rev - 1,
+		"relays": []string{"https://old.example"},
+	})
+	if err := e.agent.PollOnce(ctx); err != nil {
+		t.Fatal(err)
+	}
+	byID := map[string]CommandResult{}
+	for _, r := range e.results() {
+		byID[r.ID] = r
+	}
+	if byID["cmd-relay-stale"].OK {
+		t.Fatal("stale relay.set succeeded, want error")
+	}
+	if got := e.agent.Snapshot(ctx).Relays; !reflect.DeepEqual(got, []string{e.rt.URL}) {
+		t.Errorf("stale relay.set changed relays: %v", got)
+	}
+}
