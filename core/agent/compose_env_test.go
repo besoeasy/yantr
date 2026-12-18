@@ -7,6 +7,7 @@ import (
 )
 
 func TestPodmanCLIEnvInjectsSocketAndHostSocket(t *testing.T) {
+	t.Setenv("HOST_PODMAN_SOCKET", "/run/user/1000/podman/podman.sock")
 	env := map[string]string{}
 	for _, kv := range podmanCLIEnv() {
 		for i := 0; i < len(kv); i++ {
@@ -19,8 +20,8 @@ func TestPodmanCLIEnvInjectsSocketAndHostSocket(t *testing.T) {
 	if got := env["CONTAINER_HOST"]; got != "unix://"+podman.SocketPath {
 		t.Fatalf("CONTAINER_HOST = %q, want unix://%s", got, podman.SocketPath)
 	}
-	if got := env["HOST_PODMAN_SOCKET"]; got != podman.HostSocket() {
-		t.Fatalf("HOST_PODMAN_SOCKET = %q, want %q", got, podman.HostSocket())
+	if got := env["HOST_PODMAN_SOCKET"]; got != "/run/user/1000/podman/podman.sock" {
+		t.Fatalf("HOST_PODMAN_SOCKET = %q, want host socket path", got)
 	}
 	for _, removed := range []string{"PODMAN_SOCKET", "PODMAN_HOST"} {
 		if _, ok := env[removed]; ok {

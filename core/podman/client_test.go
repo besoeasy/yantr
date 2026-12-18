@@ -2,9 +2,6 @@ package podman
 
 import (
 	"context"
-	"net"
-	"os"
-	"path/filepath"
 	"testing"
 	"time"
 )
@@ -15,35 +12,17 @@ func TestSocketPathIsContainerMount(t *testing.T) {
 	}
 }
 
-func TestDetectHostSocketFromMountedHostRoot(t *testing.T) {
-	root := t.TempDir()
-	dir := filepath.Join(root, "run", "user", "1000", "podman")
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	sock := filepath.Join(dir, "podman.sock")
-	ln, err := net.Listen("unix", sock)
-	if err != nil {
-		t.Skipf("unix socket unavailable in temp dir: %v", err)
-	}
-	defer ln.Close()
-
-	if got := detectHostSocket(root); got != "/run/user/1000/podman/podman.sock" {
-		t.Fatalf("detectHostSocket() = %q, want host socket path", got)
+func TestHostSocketReadsEnv(t *testing.T) {
+	t.Setenv("HOST_PODMAN_SOCKET", "  /run/user/1001/podman/podman.sock\n")
+	if got := HostSocket(); got != "/run/user/1001/podman/podman.sock" {
+		t.Fatalf("HostSocket() = %q, want trimmed host socket path", got)
 	}
 }
 
-func TestDetectHostSocketIgnoresRegularFiles(t *testing.T) {
-	root := t.TempDir()
-	dir := filepath.Join(root, "run", "user", "1000", "podman")
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(dir, "podman.sock"), []byte("not a socket"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	if got := detectHostSocket(root); got != "" {
-		t.Fatalf("detectHostSocket() = %q, want empty for non-socket", got)
+func TestHostSocketEmptyWhenUnset(t *testing.T) {
+	t.Setenv("HOST_PODMAN_SOCKET", "")
+	if got := HostSocket(); got != "" {
+		t.Fatalf("HostSocket() = %q, want empty fallback", got)
 	}
 }
 

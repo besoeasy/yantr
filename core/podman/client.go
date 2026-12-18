@@ -3,12 +3,9 @@ package podman
 
 import (
 	"context"
-	"fmt"
 	"net"
 	"net/http"
 	"os"
-	"path/filepath"
-	"sort"
 	"strings"
 	"time"
 
@@ -66,43 +63,8 @@ func Background() context.Context {
 }
 
 // HostSocket returns the rootless Podman socket path as seen on the host.
-// App templates interpolate it to mount the host socket into their containers;
-// inside the yantr container the host filesystem is mounted at /host, so the
-// host path is derived from the mounted runtime directory rather than env.
+// install.sh resolves the socket once and passes it in HOST_PODMAN_SOCKET;
+// app templates interpolate it to mount the host socket into their containers.
 func HostSocket() string {
-	if sock := detectHostSocket("/host"); sock != "" {
-		return sock
-	}
-	userSock := fmt.Sprintf("/run/user/%d/podman/podman.sock", os.Getuid())
-	if isSocket(userSock) {
-		return userSock
-	}
-	return SocketPath
-}
-
-func detectHostSocket(hostRoot string) string {
-	if hostRoot == "" {
-		return ""
-	}
-	matches, _ := filepath.Glob(filepath.Join(hostRoot, "run", "user", "*", "podman", "podman.sock"))
-	sort.Strings(matches)
-	for _, match := range matches {
-		if !isSocket(match) {
-			continue
-		}
-		rel, err := filepath.Rel(hostRoot, match)
-		if err != nil {
-			continue
-		}
-		rel = filepath.ToSlash(rel)
-		if strings.HasPrefix(rel, "run/user/") {
-			return "/" + rel
-		}
-	}
-	return ""
-}
-
-func isSocket(path string) bool {
-	info, err := os.Stat(path)
-	return err == nil && info.Mode()&os.ModeSocket != 0
+	return strings.TrimSpace(os.Getenv("HOST_PODMAN_SOCKET"))
 }
