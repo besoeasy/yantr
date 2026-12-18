@@ -1186,6 +1186,9 @@
   gap: 18px;
   padding: 20px;
 }
+.deploy-sheet-divider {
+  border-top: 1px solid var(--border);
+}
 .deploy-sheet-foot {
   display: flex;
   align-items: center;

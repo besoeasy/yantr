@@ -259,6 +259,40 @@ async function deployStack() {
         </header>
 
         <div v-show="activeTab === 'configure'" class="deploy-sheet-section">
+          <DeployPortMapping
+            ref="portMappingRef"
+            :machine="machine"
+            :compose-text="composeText"
+          />
+
+          <DeployExpiryPicker
+            v-model:enabled="temporary"
+            v-model:hours="expiryHours"
+          />
+        </div>
+
+        <div v-show="activeTab === 'yaml'" class="deploy-sheet-section">
+          <div class="deploy-head">
+            <div>
+              <strong>{{ template ? t('deploy.configure.composeAndEnv') : t('deploy.configure.customCompose') }}</strong>
+              <p class="muted tiny">
+                {{ t('deploy.auto.ffe55230') }}
+                <code class="inline-code">x-yantr</code>
+                {{ t('deploy.auto.651b276b') }}
+                <code class="inline-code">x-yantr.name</code>
+                {{ t('deploy.auto.a4839167') }}
+              </p>
+            </div>
+          </div>
+          <ComposeEditor
+            v-model="composeText"
+            :rows="18"
+            :validate="validateOnNode"
+            placeholder="x-yantr:&#10;  name: &quot;demo&quot;&#10;  ports:&#10;    - {port: 3000, protocol: HTTP, show: true, label: &quot;Web UI&quot;, service: web}&#10;services:&#10;  web:&#10;    image: nginx:alpine&#10;    ports:&#10;      - &quot;8080:3000&quot;"
+          />
+        </div>
+
+        <div class="deploy-sheet-section deploy-sheet-divider">
           <div class="deploy-env-field">
             <div class="deploy-env-head">
               <span class="deploy-env-label">
@@ -299,38 +333,6 @@ async function deployStack() {
               </ul>
             </div>
           </div>
-
-          <DeployPortMapping
-            ref="portMappingRef"
-            :machine="machine"
-            :compose-text="composeText"
-          />
-
-          <DeployExpiryPicker
-            v-model:enabled="temporary"
-            v-model:hours="expiryHours"
-          />
-        </div>
-
-        <div v-show="activeTab === 'yaml'" class="deploy-sheet-section">
-          <div class="deploy-head">
-            <div>
-              <strong>{{ template ? t('deploy.configure.composeAndEnv') : t('deploy.configure.customCompose') }}</strong>
-              <p class="muted tiny">
-                {{ t('deploy.auto.ffe55230') }}
-                <code class="inline-code">x-yantr</code>
-                {{ t('deploy.auto.651b276b') }}
-                <code class="inline-code">x-yantr.name</code>
-                {{ t('deploy.auto.a4839167') }}
-              </p>
-            </div>
-          </div>
-          <ComposeEditor
-            v-model="composeText"
-            :rows="18"
-            :validate="validateOnNode"
-            placeholder="x-yantr:&#10;  name: &quot;demo&quot;&#10;  ports:&#10;    - {port: 3000, protocol: HTTP, show: true, label: &quot;Web UI&quot;, service: web}&#10;services:&#10;  web:&#10;    image: nginx:alpine&#10;    ports:&#10;      - &quot;8080:3000&quot;"
-          />
         </div>
 
         <footer class="deploy-sheet-foot">
