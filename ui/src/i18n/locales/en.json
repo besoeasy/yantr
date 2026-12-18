@@ -1032,7 +1032,21 @@
     "thisBrowser": "This browser",
     "thisBrowserCopy": "Signing out removes the panel private key from this browser. Nodes stay configured with your public key and will appear again when you restore it.",
     "title": "Settings",
-    "waitingPoll": "Waiting for a successful poll."
+    "waitingPoll": "Waiting for a successful poll.",
+    "localRabta": {
+      "nav": "Local relay",
+      "title": "Run a local Rabta relay",
+      "badge": "100% offline",
+      "subtitle": "Self-host Rabta on localhost or your LAN so your panel and nodes stay connected with zero internet dependency.",
+      "featureOffline": "Zero internet required",
+      "featureSigned": "Signed events · no account",
+      "featureStorage": "Bounded local storage",
+      "quickStart": "Quick start",
+      "runtimeAria": "Container runtime",
+      "healthHint": "Verify with {url}",
+      "addLocal": "Add local relay",
+      "addedLocal": "Added to relays"
+    }
   },
   "stack": {
     "auto": {

@@ -1032,7 +1032,21 @@
     "thisBrowser": "este navegador",
     "thisBrowserCopy": "Al cerrar sesión se elimina la clave privada del panel de este navegador. Los nodos permanecen configurados con su clave pública y aparecerán nuevamente cuando la restaure.",
     "title": "Ajustes",
-    "waitingPoll": "Esperando una encuesta exitosa."
+    "waitingPoll": "Esperando una encuesta exitosa.",
+    "localRabta": {
+      "nav": "Relé local",
+      "title": "Ejecuta un relé Rabta local",
+      "badge": "100% sin conexión",
+      "subtitle": "Autoaloja Rabta en localhost o tu red local para que el panel y los nodos funcionen sin depender de internet.",
+      "featureOffline": "Sin internet necesario",
+      "featureSigned": "Eventos firmados · sin cuenta",
+      "featureStorage": "Almacenamiento local acotado",
+      "quickStart": "Inicio rápido",
+      "runtimeAria": "Motor de contenedores",
+      "healthHint": "Verifica con {url}",
+      "addLocal": "Añadir relé local",
+      "addedLocal": "Añadido a los relés"
+    }
   },
   "stack": {
     "auto": {

@@ -11,6 +11,7 @@ import {
   Palette,
   RadioTower,
   Sun,
+  WifiOff,
 } from '@lucide/vue'
 import { copyText } from '../lib/clipboard.js'
 import {
@@ -25,6 +26,7 @@ import { setTheme, theme } from '../composables/useTheme.js'
 import { SUPPORTED_LOCALES } from '../i18n/locales.js'
 import { setLocale } from '../i18n/index.js'
 import SettingsRelayCard from '../components/SettingsRelayCard.vue'
+import SettingsLocalRabtaCard from '../components/SettingsLocalRabtaCard.vue'
 
 const { t, locale } = useI18n()
 
@@ -39,6 +41,7 @@ const sections = computed(() => [
     icon: RadioTower,
     dot: state.relayError ? 'err' : state.relayConnected ? 'on' : '',
   },
+  { id: 'settings-local-rabta', label: t('settings.localRabta.nav'), icon: WifiOff },
   { id: 'settings-appearance', label: t('settings.appearance'), icon: Palette },
   { id: 'settings-key', label: t('settings.panelKey'), icon: KeyRound },
   {
@@ -105,6 +108,7 @@ onBeforeUnmount(() => clearTimeout(copyTimer))
 
       <div class="settings-stack">
         <SettingsRelayCard />
+        <SettingsLocalRabtaCard />
 
         <section id="settings-appearance" class="card settings-card">
           <div class="card-head settings-card-head">

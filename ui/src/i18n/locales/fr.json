@@ -1032,7 +1032,21 @@
     "thisBrowser": "Ce navigateur",
     "thisBrowserCopy": "La déconnexion supprime la clé privée du panneau de ce navigateur. Les nœuds restent configurés avec votre clé publique et réapparaîtront lorsque vous la restaurerez.",
     "title": "Paramètres",
-    "waitingPoll": "En attendant un sondage réussi."
+    "waitingPoll": "En attendant un sondage réussi.",
+    "localRabta": {
+      "nav": "Relais local",
+      "title": "Exécuter un relais Rabta local",
+      "badge": "100% hors ligne",
+      "subtitle": "Auto-hébergez Rabta en local ou sur votre LAN pour que le panneau et les nœuds restent connectés sans internet.",
+      "featureOffline": "Aucun accès internet requis",
+      "featureSigned": "Événements signés · sans compte",
+      "featureStorage": "Stockage local borné",
+      "quickStart": "Démarrage rapide",
+      "runtimeAria": "Moteur de conteneurs",
+      "healthHint": "Vérifiez avec {url}",
+      "addLocal": "Ajouter le relais local",
+      "addedLocal": "Ajouté aux relais"
+    }
   },
   "stack": {
     "auto": {

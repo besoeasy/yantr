@@ -1032,7 +1032,21 @@
     "thisBrowser": "这个浏览器",
     "thisBrowserCopy": "注销会从此浏览器中删除面板私钥。节点保持使用您的公钥进行配置，并在您恢复节点时再次出现。",
     "title": "设置",
-    "waitingPoll": "等待投票成功。"
+    "waitingPoll": "等待投票成功。",
+    "localRabta": {
+      "nav": "本地中继",
+      "title": "运行本地 Rabta 中继",
+      "badge": "100% 离线",
+      "subtitle": "在 localhost 或局域网自托管 Rabta，让面板和节点完全不依赖互联网即可通信。",
+      "featureOffline": "无需互联网",
+      "featureSigned": "签名事件 · 无需账号",
+      "featureStorage": "受限本地存储",
+      "quickStart": "快速启动",
+      "runtimeAria": "容器运行时",
+      "healthHint": "访问 {url} 验证",
+      "addLocal": "添加本地中继",
+      "addedLocal": "已添加到中继"
+    }
   },
   "stack": {
     "auto": {

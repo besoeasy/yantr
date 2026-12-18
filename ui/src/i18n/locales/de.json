@@ -1032,7 +1032,21 @@
     "thisBrowser": "Dieser Browser",
     "thisBrowserCopy": "Durch das Abmelden wird der private Schlüssel des Panels aus diesem Browser entfernt. Knoten bleiben mit Ihrem öffentlichen Schlüssel konfiguriert und werden wieder angezeigt, wenn Sie ihn wiederherstellen.",
     "title": "Einstellungen",
-    "waitingPoll": "Warten auf eine erfolgreiche Umfrage."
+    "waitingPoll": "Warten auf eine erfolgreiche Umfrage.",
+    "localRabta": {
+      "nav": "Lokales Relay",
+      "title": "Lokales Rabta-Relay betreiben",
+      "badge": "100% offline",
+      "subtitle": "Hoste Rabta lokal oder im LAN, damit Panel und Nodes komplett ohne Internetverbindung zusammenarbeiten.",
+      "featureOffline": "Kein Internet nötig",
+      "featureSigned": "Signierte Events · kein Konto",
+      "featureStorage": "Begrenzter lokaler Speicher",
+      "quickStart": "Schnellstart",
+      "runtimeAria": "Container-Laufzeit",
+      "healthHint": "Prüfen unter {url}",
+      "addLocal": "Lokales Relay hinzufügen",
+      "addedLocal": "Zu Relays hinzugefügt"
+    }
   },
   "stack": {
     "auto": {
