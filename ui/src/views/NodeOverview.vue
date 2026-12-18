@@ -251,7 +251,9 @@ onBeforeUnmount(stopHistoryLoop)
 
     <MachineTelemetry :snapshot="snapshot" :samples="historySamples" :now="state.now" />
 
-    <MachineRelay :snapshot="snapshot" />
+    <div class="mv-relay-row">
+      <MachineRelay :snapshot="snapshot" />
+    </div>
 
     <MachineHostDetails
       :snapshot="snapshot"
