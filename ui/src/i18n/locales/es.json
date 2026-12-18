@@ -1,16 +1,15 @@
 {
   "access": {
     "activeNamed": "Túnel con nombre · enlace estable, reglas de acceso en vivo en Cloudflare",
-    "activeQuick": "Enlace público · Se requiere PIN",
+    "activeQuick": "Enlace público",
     "appsOnNode": "Aplicaciones en este nodo",
     "appsOnNodeHint": "un túnel por aplicación · Los puertos TCP/UDP siempre permanecen directos",
     "cloudflaredUnavailable": "Este nodo no puede ejecutar el contenedor del túnel, por lo que el uso compartido no está disponible. Reinstale el nodo con la imagen yantr actual para habilitarlo.",
     "connectingNamed": "Conectando el túnel nombrado…",
     "copyPublicLink": "Copiar enlace público",
     "durationAria": "Duración del intercambio",
-    "emailForPin": "Correo electrónico para el PIN del visitante",
+    "emailForPin": "Correo para el PIN de visitante (opcional)",
     "emailInvalid": "Ingrese un correo electrónico válido: los visitantes solo pueden iniciar sesión con el PIN enviado allí.",
-    "enterEmailFirst": "Ingrese su correo electrónico arriba primero",
     "enterHostnameFirst": "Ingrese primero el nombre de host que agregó en Cloudflare",
     "expired": "Venció",
     "expiredMessage": "El uso compartido expiró: el enlace está inactivo. Compártelo nuevamente en cualquier momento para obtener un enlace nuevo.",
@@ -67,7 +66,8 @@
     "nodeLinksSub": "Direct addresses for this node's page on your network and from the internet.",
     "lanLink": "LAN",
     "internetLink": "Internet",
-    "copyNodeLink": "Copy node link"
+    "copyNodeLink": "Copy node link",
+    "emailOptionalHint": "Déjalo en blanco para compartir un enlace público sin PIN."
   },
   "allContainers": {
     "empty": "Aún no hay contenedores",

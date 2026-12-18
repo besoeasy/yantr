@@ -1,16 +1,15 @@
 {
   "access": {
     "activeNamed": "命名隧道 · 链接稳定，访问规则在Cloudflare",
-    "activeQuick": "公共链接 · 需要 PIN",
+    "activeQuick": "公开链接",
     "appsOnNode": "该节点上的应用程序",
     "appsOnNodeHint": "每个应用程序一个隧道 · TCP/UDP 端口始终保持直通",
     "cloudflaredUnavailable": "该节点无法运行隧道容器，因此无法共享。使用当前 yantr 映像重新安装节点以启用它。",
     "connectingNamed": "连接指定隧道...",
     "copyPublicLink": "复制公共链接",
     "durationAria": "分享时长",
-    "emailForPin": "访客 PIN 码的电子邮件",
+    "emailForPin": "访客 PIN 邮箱（可选）",
     "emailInvalid": "输入有效的电子邮件 - 访问者只能使用发送到该电子邮件的 PIN 码登录。",
-    "enterEmailFirst": "首先在上面输入您的电子邮件",
     "enterHostnameFirst": "先输入你在Cloudflare中添加的主机名",
     "expired": "已到期",
     "expiredMessage": "共享已过期 — 链接已失效。随时再次分享以获得新链接。",
@@ -67,7 +66,8 @@
     "nodeLinksSub": "Direct addresses for this node's page on your network and from the internet.",
     "lanLink": "LAN",
     "internetLink": "Internet",
-    "copyNodeLink": "Copy node link"
+    "copyNodeLink": "Copy node link",
+    "emailOptionalHint": "留空即可分享无需 PIN 的公开链接。"
   },
   "allContainers": {
     "empty": "暂无容器",

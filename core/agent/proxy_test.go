@@ -26,7 +26,7 @@ func TestValidateProxySet(t *testing.T) {
 		{"ttl too long", "web", 3000, 7, "user@example.com", "at most 6"},
 		{"ttl zero", "web", 3000, 0, "user@example.com", "at least 1"},
 		{"bad email", "web", 3000, 2, "not-an-email", "valid email"},
-		{"empty email", "web", 3000, 2, "", "valid email"},
+		{"empty email allowed", "web", 3000, 2, "", ""},
 		{"bad port", "web", 0, 2, "user@example.com", "out of range"},
 		{"empty service", "", 3000, 2, "user@example.com", "service is required"},
 	}

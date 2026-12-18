@@ -203,7 +203,8 @@ func validateProxySet(service string, containerPort, ttlHours int, email, hostna
 		}
 		return nil
 	}
-	if !tunnelEmailRe.MatchString(strings.TrimSpace(email)) {
+	email = strings.TrimSpace(email)
+	if email != "" && !tunnelEmailRe.MatchString(email) {
 		return fmt.Errorf("a valid email is required for the tunnel PIN")
 	}
 	return nil

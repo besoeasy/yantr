@@ -1,16 +1,15 @@
 {
   "access": {
     "activeNamed": "Именованный туннель · стабильное соединение, правила доступа доступны в Cloudflare",
-    "activeQuick": "Публичная ссылка · Требуется PIN-код",
+    "activeQuick": "Публичная ссылка",
     "appsOnNode": "Приложения на этом узле",
     "appsOnNodeHint": "один туннель для каждого приложения · Порты TCP/UDP всегда остаются прямыми",
     "cloudflaredUnavailable": "Этот узел не может запустить туннельный контейнер, поэтому общий доступ недоступен. Переустановите узел с текущим образом yantr, чтобы включить его.",
     "connectingNamed": "Подключение названного туннеля…",
     "copyPublicLink": "Скопировать общедоступную ссылку",
     "durationAria": "Продолжительность совместного использования",
-    "emailForPin": "Электронная почта для PIN-кода посетителя",
+    "emailForPin": "Email для PIN-кода посетителя (необязательно)",
     "emailInvalid": "Введите действительный адрес электронной почты — посетители смогут войти в систему только с помощью отправленного туда PIN-кода.",
-    "enterEmailFirst": "Сначала введите свой адрес электронной почты выше",
     "enterHostnameFirst": "Сначала введите имя хоста, которое вы добавили в Cloudflare.",
     "expired": "Истекший",
     "expiredMessage": "Срок предоставления доступа истек — ссылка не работает. Поделитесь снова в любое время, чтобы получить свежую ссылку.",
@@ -67,7 +66,8 @@
     "nodeLinksSub": "Direct addresses for this node's page on your network and from the internet.",
     "lanLink": "LAN",
     "internetLink": "Internet",
-    "copyNodeLink": "Copy node link"
+    "copyNodeLink": "Copy node link",
+    "emailOptionalHint": "Оставьте пустым, чтобы открыть публичную ссылку без PIN."
   },
   "allContainers": {
     "empty": "Контейнеров пока нет",

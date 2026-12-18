@@ -1,16 +1,15 @@
 {
   "access": {
     "activeNamed": "Benannter Tunnel · stabile Verbindung, Zugriffsregeln live in Cloudflare",
-    "activeQuick": "Öffentlicher Link · PIN erforderlich",
+    "activeQuick": "Öffentlicher Link",
     "appsOnNode": "Apps auf diesem Knoten",
     "appsOnNodeHint": "ein Tunnel pro App · TCP/UDP-Ports bleiben immer direkt",
     "cloudflaredUnavailable": "Dieser Knoten kann den Tunnelcontainer nicht ausführen, daher ist die Freigabe nicht verfügbar. Installieren Sie den Knoten mit dem aktuellen yantr-Image neu, um ihn zu aktivieren.",
     "connectingNamed": "Den benannten Tunnel verbinden…",
     "copyPublicLink": "Öffentlichen Link kopieren",
     "durationAria": "Dauer des Teilens",
-    "emailForPin": "E-Mail für die Besucher-PIN",
+    "emailForPin": "E-Mail für die Besucher-PIN (optional)",
     "emailInvalid": "Geben Sie eine gültige E-Mail-Adresse ein – Besucher können sich nur mit der dort gesendeten PIN anmelden.",
-    "enterEmailFirst": "Geben Sie oben zuerst Ihre E-Mail-Adresse ein",
     "enterHostnameFirst": "Geben Sie zuerst den Hostnamen ein, den Sie in Cloudflare hinzugefügt haben",
     "expired": "Abgelaufen",
     "expiredMessage": "Die Freigabe ist abgelaufen – der Link ist tot. Teilen Sie es jederzeit erneut, um einen neuen Link zu erhalten.",
@@ -67,7 +66,8 @@
     "nodeLinksSub": "Direct addresses for this node's page on your network and from the internet.",
     "lanLink": "LAN",
     "internetLink": "Internet",
-    "copyNodeLink": "Copy node link"
+    "copyNodeLink": "Copy node link",
+    "emailOptionalHint": "Leer lassen, um einen öffentlichen Link ohne PIN zu teilen."
   },
   "allContainers": {
     "empty": "Noch keine Container",

@@ -107,7 +107,7 @@ watch(
 
 onBeforeUnmount(() => clearTimeout(copyTimer))
 
-const emailOK = computed(() => isValidEmail(email.value))
+const emailOK = computed(() => email.value.trim() === '' || isValidEmail(email.value))
 const named = computed(() => shareMode.value === 'named')
 
 // Accepts what people copy from the Cloudflare dashboard: a URL or a bare host.
@@ -159,7 +159,7 @@ function shareTitle(row) {
     if (!tokenOK(row)) return t('access.pasteTokenFirst')
     return ''
   }
-  return emailOK.value ? '' : t('access.enterEmailFirst')
+  return emailOK.value ? '' : t('access.emailInvalid')
 }
 const sharedCount = computed(
   () => (snapshot.value?.stacks || []).filter((s) => s.proxy).length,
@@ -218,7 +218,7 @@ async function share(row) {
   if (named.value) {
     args.hostname = shareHost(row)
     if (token.value.trim()) args.token = token.value.trim()
-  } else {
+  } else if (email.value.trim()) {
     args.email = email.value.trim().toLowerCase()
   }
   const res = await act('proxy.set', args, { timeoutMs: 5 * 60 * 1000 })
@@ -379,6 +379,9 @@ async function copyUrl(url) {
         </div>
         <p class="muted tiny" v-if="!named && email !== '' && !emailOK">
           {{ t('access.emailInvalid') }}
+        </p>
+        <p class="muted tiny" v-else-if="!named && email.trim() === ''">
+          {{ t('access.emailOptionalHint') }}
         </p>
       </section>
 

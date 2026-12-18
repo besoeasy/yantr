@@ -1,16 +1,15 @@
 {
   "access": {
     "activeNamed": "名前付きトンネル · 安定したリンク、アクセス ルールは Cloudflare に存在します",
-    "activeQuick": "パブリックリンク・PINが必要です",
+    "activeQuick": "公開リンク",
     "appsOnNode": "このノード上のアプリ",
     "appsOnNodeHint": "アプリごとに 1 つのトンネル · TCP/UDP ポートは常に直接のままです",
     "cloudflaredUnavailable": "このノードはトンネル コンテナを実行できないため、共有は利用できません。現在の yantr イメージを使用してノードを再インストールし、有効にします。",
     "connectingNamed": "名前付きトンネルを接続中…",
     "copyPublicLink": "パブリックリンクをコピーする",
     "durationAria": "共有期間",
-    "emailForPin": "訪問者PINのメールアドレス",
+    "emailForPin": "訪問者 PIN 用メール（任意）",
     "emailInvalid": "有効な電子メールを入力してください。訪問者は、そこに送信された PIN を使用してのみサインインできます。",
-    "enterEmailFirst": "まず上にメールアドレスを入力してください",
     "enterHostnameFirst": "最初に Cloudflare に追加したホスト名を入力します",
     "expired": "期限切れ",
     "expiredMessage": "共有の有効期限が切れました - リンクが切れています。新しいリンクを得るために、いつでも再度共有してください。",
@@ -67,7 +66,8 @@
     "nodeLinksSub": "Direct addresses for this node's page on your network and from the internet.",
     "lanLink": "LAN",
     "internetLink": "Internet",
-    "copyNodeLink": "Copy node link"
+    "copyNodeLink": "Copy node link",
+    "emailOptionalHint": "空欄にすると PIN なしの公開リンクを共有できます。"
   },
   "allContainers": {
     "empty": "コンテナはまだありません",

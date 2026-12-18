@@ -1,16 +1,15 @@
 {
   "access": {
     "activeNamed": "Named tunnel · stable link, access rules live in Cloudflare",
-    "activeQuick": "Public link · PIN required",
+    "activeQuick": "Public link",
     "appsOnNode": "Apps on this node",
     "appsOnNodeHint": "one tunnel per app · TCP/UDP ports always stay direct",
     "cloudflaredUnavailable": "This node cannot run the tunnel container, so sharing is unavailable. Reinstall the node with the current yantr image to enable it.",
     "connectingNamed": "Connecting the named tunnel…",
     "copyPublicLink": "Copy public link",
     "durationAria": "Sharing duration",
-    "emailForPin": "Email for the visitor PIN",
+    "emailForPin": "Email for the visitor PIN (optional)",
     "emailInvalid": "Enter a valid email — visitors can only sign in with the PIN sent there.",
-    "enterEmailFirst": "Enter your email above first",
     "enterHostnameFirst": "Enter the hostname you added in Cloudflare first",
     "expired": "Expired",
     "expiredMessage": "Sharing expired — the link is dead. Share again any time for a fresh link.",
@@ -67,7 +66,8 @@
     "nodeLinksSub": "Direct addresses for this node's page on your network and from the internet.",
     "lanLink": "LAN",
     "internetLink": "Internet",
-    "copyNodeLink": "Copy node link"
+    "copyNodeLink": "Copy node link",
+    "emailOptionalHint": "Leave blank to share a public link without a PIN."
   },
   "allContainers": {
     "empty": "No containers yet",
