@@ -1159,6 +1159,15 @@ a.mv-port-chip:hover { transform: translateY(-1px); background: rgba(16, 185, 12
 .mv-access .mv-card-head { align-items: center; }
 .mv-access .mv-title-row { flex: 1; }
 .access-form { display: flex; flex-direction: column; gap: 14px; padding: 16px; }
+.access-node-links { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; }
+.access-node-links-head { display: flex; align-items: flex-start; gap: 8px; }
+.access-node-links-head svg { margin-top: 2px; color: var(--accent-strong); }
+.access-node-links-head p { margin: 2px 0 0; }
+.access-node-links-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.access-node-link { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); transition: border-color 0.18s ease; }
+.access-node-link:hover { border-color: var(--accent-border); }
+.access-node-link a { overflow: hidden; flex: 1; min-width: 0; font-size: 0.71875rem; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 700px) { .access-node-links-grid { grid-template-columns: 1fr; } }
 .access-form .field input { max-width: 360px; width: 100%; }
 .access-ttl-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .access-ttl-label { font-size: 0.6875rem; color: var(--muted); }

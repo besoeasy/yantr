@@ -62,7 +62,12 @@
     "unshareNotice": "{name} wird nicht mehr geteilt.",
     "waitingForNode": "Warten auf diesen Knoten…",
     "waitingForNodeState": "Warten darauf, dass der Knoten seinen Status veröffentlicht …",
-    "webPortToShare": "Webport zum Teilen"
+    "webPortToShare": "Webport zum Teilen",
+    "nodeLinks": "Node links",
+    "nodeLinksSub": "Direct addresses for this node's page on your network and from the internet.",
+    "lanLink": "LAN",
+    "internetLink": "Internet",
+    "copyNodeLink": "Copy node link"
   },
   "allContainers": {
     "empty": "Noch keine Container",
@@ -771,7 +776,10 @@
     "networkSave": "Netzwerkidentität speichern",
     "networkSaving": "Speichern…",
     "networkSaved": "Gespeichert",
-    "networkHint": "Wird auf dem Knoten gespeichert; Links passen sich an, je nachdem ob das Panel lokal oder remote geöffnet ist."
+    "networkHint": "Wird auf dem Knoten gespeichert; Links passen sich an, je nachdem ob das Panel lokal oder remote geöffnet ist.",
+    "networkErrHostname": "Use a hostname like node.example.com — no scheme, port or path.",
+    "networkErrLan": "Enter a valid IPv4 or IPv6 address.",
+    "networkErrInternet": "Enter a valid IP address or DDNS hostname."
   },
   "nodes": {
     "acrossNodes": "Über alle Knoten hinweg",

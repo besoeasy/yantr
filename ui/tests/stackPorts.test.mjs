@@ -227,3 +227,24 @@ test('resolves node network identity by panel origin', async () => {
   assert.equal(nodeNetworkHosts(snapshot, '192.168.1.10').source, 'lan')
   assert.equal(nodeNetworkHosts(snapshot, 'panel.example.com').source, 'internet')
 })
+
+test('validates network identity input before saving', async () => {
+  const { validateNetworkIdentity, isValidIPAddress, isValidHostname } = await import(
+    '../src/lib/stackPorts.js'
+  )
+  assert.equal(isValidHostname('node.example.com'), true)
+  assert.equal(isValidHostname('https://node.example.com'), false)
+  assert.equal(isValidHostname('node.example.com:8080'), false)
+  assert.equal(isValidHostname('-bad.example'), false)
+  assert.equal(isValidIPAddress('192.168.1.50'), true)
+  assert.equal(isValidIPAddress('999.1.1.1'), false)
+  assert.equal(isValidIPAddress('fd00::1'), true)
+  assert.equal(isValidIPAddress('fd00:::1'), false)
+  assert.deepEqual(validateNetworkIdentity({ hostname: 'node.example.com', lanIp: '192.168.1.50', internetIp: 'node.duckdns.org' }), {})
+  assert.deepEqual(validateNetworkIdentity({ hostname: 'bad/host', lanIp: 'not-ip', internetIp: 'http://x' }), {
+    hostname: true,
+    lanIp: true,
+    internetIp: true,
+  })
+  assert.deepEqual(validateNetworkIdentity({ internetIp: '203.0.113.10' }), {})
+})

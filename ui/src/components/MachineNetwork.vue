@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Check, Globe, Network, Save, TriangleAlert } from '@lucide/vue'
-import { nodeNetworkHosts } from '../lib/stackPorts.js'
+import { nodeNetworkHosts, validateNetworkIdentity } from '../lib/stackPorts.js'
 import { refreshSnapshot, runCommand } from '../composables/useDashboard.js'
 
 const props = defineProps({
@@ -41,6 +41,14 @@ function markDirty() {
   saved.value = false
 }
 
+const validation = computed(() =>
+  validateNetworkIdentity({
+    hostname: hostname.value,
+    lanIp: lanIp.value,
+    internetIp: internetIp.value,
+  }),
+)
+const hasValidationErrors = computed(() => Object.keys(validation.value).length > 0)
 const resolved = computed(() => nodeNetworkHosts(props.snapshot))
 const detected = computed(
   () =>
@@ -64,7 +72,7 @@ const sourceLabel = computed(() => {
 })
 
 async function save() {
-  if (!props.machine || busy.value) return
+  if (!props.machine || busy.value || hasValidationErrors.value) return
   busy.value = true
   error.value = ''
   saved.value = false
@@ -128,8 +136,10 @@ onBeforeUnmount(() => clearTimeout(savedTimer))
           autocomplete="off"
           spellcheck="false"
           :placeholder="t('nodePage.networkHostnamePlaceholder')"
+          :aria-invalid="!!validation.hostname"
           @input="markDirty"
         />
+        <span v-if="validation.hostname" class="mv-network-error">{{ t('nodePage.networkErrHostname') }}</span>
       </label>
       <label class="field">
         <span>{{ t('nodePage.networkLanIp') }}</span>
@@ -139,8 +149,10 @@ onBeforeUnmount(() => clearTimeout(savedTimer))
           autocomplete="off"
           spellcheck="false"
           :placeholder="t('nodePage.networkLanIpPlaceholder')"
+          :aria-invalid="!!validation.lanIp"
           @input="markDirty"
         />
+        <span v-if="validation.lanIp" class="mv-network-error">{{ t('nodePage.networkErrLan') }}</span>
       </label>
       <label class="field">
         <span>{{ t('nodePage.networkInternetIp') }}</span>
@@ -150,8 +162,10 @@ onBeforeUnmount(() => clearTimeout(savedTimer))
           autocomplete="off"
           spellcheck="false"
           :placeholder="t('nodePage.networkInternetIpPlaceholder')"
+          :aria-invalid="!!validation.internetIp"
           @input="markDirty"
         />
+        <span v-if="validation.internetIp" class="mv-network-error">{{ t('nodePage.networkErrInternet') }}</span>
       </label>
     </div>
 
@@ -162,7 +176,12 @@ onBeforeUnmount(() => clearTimeout(savedTimer))
 
     <div class="mv-network-actions">
       <span class="mv-network-hint">{{ t('nodePage.networkHint') }}</span>
-      <button type="button" class="primary small" :disabled="busy || !machine" @click="save">
+      <button
+        type="button"
+        class="primary small"
+        :disabled="busy || !machine || hasValidationErrors"
+        @click="save"
+      >
         <Check v-if="saved" :size="12" />
         <Save v-else :size="12" />
         {{
@@ -253,6 +272,14 @@ onBeforeUnmount(() => clearTimeout(savedTimer))
 .mv-network-form .field input {
   width: 100%;
   font-size: 0.71875rem;
+}
+.mv-network-form .field input[aria-invalid='true'] {
+  border-color: var(--danger, #e5484d);
+}
+.mv-network-error {
+  font-size: 0.625rem;
+  line-height: 1.35;
+  color: var(--danger, #e5484d);
 }
 .mv-network-feedback {
   display: flex;

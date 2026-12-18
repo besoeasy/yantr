@@ -225,3 +225,30 @@ test('range requests and non-GET requests bypass the worker', async () => {
   )
   assert.equal(fetchCalls, 0)
 })
+
+test('cached assets older than 7 days are dropped and refetched', async () => {
+  let fetchCalls = 0
+  const caches = new FakeCaches()
+  const worker = await installedWorker({
+    caches,
+    fetchImpl: async () => {
+      fetchCalls++
+      return new Response(`v${fetchCalls}`, { status: 200 })
+    },
+  })
+  const asset = () => request(`${BASE}assets/index-old.js`)
+  const first = await worker.dispatch('fetch', { request: asset() }).settle()
+  assert.equal(await first.text(), 'v1')
+  const cache = await caches.open(`yantr-app-${worker.buildId}`)
+  const key = new URL(`${BASE}assets/index-old.js`, BASE).href
+  await cache.put(
+    key,
+    new Response('stale', {
+      status: 200,
+      headers: { 'x-yantr-cached-at': String(Date.now() - 8 * 24 * 60 * 60 * 1000) },
+    }),
+  )
+  const second = await worker.dispatch('fetch', { request: asset() }).settle()
+  assert.equal(fetchCalls, 2)
+  assert.equal(await second.text(), 'v2')
+})

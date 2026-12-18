@@ -116,6 +116,59 @@ export function hostFor(snapshot, originHost) {
   return nodeNetworkHosts(snapshot, originHost).host
 }
 
+// Client-side validation mirrors the node's network.set rules so bad input is
+// caught before a round-trip.
+export function isValidHostname(raw) {
+  const host = String(raw ?? '').trim().toLowerCase().replace(/\.$/, '')
+  if (!host || host.length > 253) return false
+  if (/[:\/\\?#@\s]/.test(host)) return false
+  return host.split('.').every((label) => {
+    if (!label || label.length > 63) return false
+    if (label.startsWith('-') || label.endsWith('-')) return false
+    return /^[a-z0-9-]+$/.test(label)
+  })
+}
+
+export function isValidIPv4(raw) {
+  const parts = String(raw ?? '').trim().split('.')
+  if (parts.length !== 4) return false
+  return parts.every((part) => {
+    if (!/^\d{1,3}$/.test(part)) return false
+    if (part.length > 1 && part.startsWith('0')) return false
+    return Number(part) <= 255
+  })
+}
+
+export function isValidIPv6(raw) {
+  const value = String(raw ?? '').trim()
+  if (!value || !value.includes(':') || !/^[0-9a-fA-F:.]+$/.test(value)) return false
+  if ((value.match(/::/g) || []).length > 1) return false
+  try {
+    const url = new URL(`http://[${value}]/`)
+    return url.hostname.startsWith('[') && url.hostname.endsWith(']')
+  } catch {
+    return false
+  }
+}
+
+export function isValidIPAddress(raw) {
+  const value = String(raw ?? '').trim()
+  return isValidIPv4(value) || isValidIPv6(value)
+}
+
+export function validateNetworkIdentity({ hostname = '', lanIp = '', internetIp = '' } = {}) {
+  const errors = {}
+  const host = String(hostname).trim()
+  if (host && !isValidHostname(host)) errors.hostname = true
+  const lan = String(lanIp).trim()
+  if (lan && !isValidIPAddress(lan)) errors.lanIp = true
+  const internet = String(internetIp).trim()
+  if (internet && !isValidIPAddress(internet) && !isValidHostname(internet)) {
+    errors.internetIp = true
+  }
+  return errors
+}
+
 export function appUrl(host, port, protocol = 'http') {
   const scheme = normalizeScheme(protocol)
   const p = Number(port)

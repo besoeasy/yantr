@@ -62,7 +62,12 @@
     "unshareNotice": "{name} ya no se comparte.",
     "waitingForNode": "Esperando este nodo...",
     "waitingForNodeState": "Esperando que el nodo publique su estado…",
-    "webPortToShare": "Puerto web para compartir"
+    "webPortToShare": "Puerto web para compartir",
+    "nodeLinks": "Node links",
+    "nodeLinksSub": "Direct addresses for this node's page on your network and from the internet.",
+    "lanLink": "LAN",
+    "internetLink": "Internet",
+    "copyNodeLink": "Copy node link"
   },
   "allContainers": {
     "empty": "Aún no hay contenedores",
@@ -771,7 +776,10 @@
     "networkSave": "Guardar identidad de red",
     "networkSaving": "Guardando…",
     "networkSaved": "Guardado",
-    "networkHint": "Se guarda en el nodo; los enlaces se adaptan según si el panel se abre en local o en remoto."
+    "networkHint": "Se guarda en el nodo; los enlaces se adaptan según si el panel se abre en local o en remoto.",
+    "networkErrHostname": "Use a hostname like node.example.com — no scheme, port or path.",
+    "networkErrLan": "Enter a valid IPv4 or IPv6 address.",
+    "networkErrInternet": "Enter a valid IP address or DDNS hostname."
   },
   "nodes": {
     "acrossNodes": "En todos los nodos",

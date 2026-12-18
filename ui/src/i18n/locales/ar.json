@@ -62,7 +62,12 @@
     "unshareNotice": "لم تعد تتم مشاركة {name}.",
     "waitingForNode": "في انتظار هذه العقدة...",
     "waitingForNodeState": "في انتظار العقدة لنشر حالتها...",
-    "webPortToShare": "منفذ ويب للمشاركة"
+    "webPortToShare": "منفذ ويب للمشاركة",
+    "nodeLinks": "Node links",
+    "nodeLinksSub": "Direct addresses for this node's page on your network and from the internet.",
+    "lanLink": "LAN",
+    "internetLink": "Internet",
+    "copyNodeLink": "Copy node link"
   },
   "allContainers": {
     "empty": "لا توجد حاويات بعد",
@@ -771,7 +776,10 @@
     "networkSave": "حفظ هوية الشبكة",
     "networkSaving": "جارٍ الحفظ…",
     "networkSaved": "تم الحفظ",
-    "networkHint": "يُحفظ على العقدة؛ تتكيف الروابط حسب فتح اللوحة محليًا أو عن بُعد."
+    "networkHint": "يُحفظ على العقدة؛ تتكيف الروابط حسب فتح اللوحة محليًا أو عن بُعد.",
+    "networkErrHostname": "Use a hostname like node.example.com — no scheme, port or path.",
+    "networkErrLan": "Enter a valid IPv4 or IPv6 address.",
+    "networkErrInternet": "Enter a valid IP address or DDNS hostname."
   },
   "nodes": {
     "acrossNodes": "عبر جميع العقد",

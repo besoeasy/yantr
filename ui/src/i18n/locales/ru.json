@@ -62,7 +62,12 @@
     "unshareNotice": "{name} больше не доступен для общего доступа.",
     "waitingForNode": "Ожидание этого узла…",
     "waitingForNodeState": "Ожидание, пока узел опубликует свое состояние…",
-    "webPortToShare": "Веб-порт для обмена"
+    "webPortToShare": "Веб-порт для обмена",
+    "nodeLinks": "Node links",
+    "nodeLinksSub": "Direct addresses for this node's page on your network and from the internet.",
+    "lanLink": "LAN",
+    "internetLink": "Internet",
+    "copyNodeLink": "Copy node link"
   },
   "allContainers": {
     "empty": "Контейнеров пока нет",
@@ -771,7 +776,10 @@
     "networkSave": "Сохранить сетевую идентификацию",
     "networkSaving": "Сохранение…",
     "networkSaved": "Сохранено",
-    "networkHint": "Хранится на узле; ссылки подстраиваются под локальное или удалённое открытие панели."
+    "networkHint": "Хранится на узле; ссылки подстраиваются под локальное или удалённое открытие панели.",
+    "networkErrHostname": "Use a hostname like node.example.com — no scheme, port or path.",
+    "networkErrLan": "Enter a valid IPv4 or IPv6 address.",
+    "networkErrInternet": "Enter a valid IP address or DDNS hostname."
   },
   "nodes": {
     "acrossNodes": "По всем узлам",

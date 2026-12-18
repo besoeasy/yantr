@@ -6,13 +6,14 @@ import {
   Copy,
   ExternalLink,
   Globe,
+  Network,
   Server,
   Terminal,
   TriangleAlert,
 } from '@lucide/vue'
 import { copyText } from '../lib/clipboard.js'
 import { stackPath } from '../lib/stacks.js'
-import { resolveStackPorts } from '../lib/stackPorts.js'
+import { nodeNetworkHosts, resolveStackPorts } from '../lib/stackPorts.js'
 import {
   MAX_TTL_HOURS,
   TTL_OPTIONS,
@@ -38,6 +39,21 @@ const snapshot = computed(() =>
   machine.value ? state.snapshots[machine.value.publicKey] || null : null,
 )
 const cloudflaredOK = computed(() => !!snapshot.value?.cloudflared_ok)
+const nodeLinks = computed(() => {
+  const hosts = nodeNetworkHosts(snapshot.value)
+  const links = []
+  if (hosts.lan) {
+    links.push({ key: 'lan', label: t('access.lanLink'), url: `http://${hosts.lan}:2468/` })
+  }
+  if (hosts.internet) {
+    links.push({
+      key: 'internet',
+      label: t('access.internetLink'),
+      url: `http://${hosts.internet}:2468/`,
+    })
+  }
+  return links
+})
 
 const email = ref('')
 const ttlHours = ref(3)
@@ -241,6 +257,32 @@ async function copyUrl(url) {
       <p class="muted tiny access-intro">
         {{ t('access.intro', { max: MAX_TTL_HOURS }) }}
       </p>
+
+      <section v-if="nodeLinks.length" class="card access-node-links" :aria-label="t('access.nodeLinks')">
+        <div class="access-node-links-head">
+          <Network :size="14" />
+          <div>
+            <strong>{{ t('access.nodeLinks') }}</strong>
+            <p class="muted tiny">{{ t('access.nodeLinksSub') }}</p>
+          </div>
+        </div>
+        <div class="access-node-links-grid">
+          <div v-for="link in nodeLinks" :key="link.key" class="access-node-link">
+            <span class="access-ttl-label">{{ link.label }}</span>
+            <a :href="link.url" target="_blank" rel="noopener noreferrer" class="mono">{{ link.url }}</a>
+            <button
+              type="button"
+              class="icon-btn"
+              :title="t('access.copyNodeLink')"
+              :aria-label="t('access.copyNodeLink')"
+              @click="copyUrl(link.url)"
+            >
+              <Check v-if="copiedUrl === link.url" :size="12" />
+              <Copy v-else :size="12" />
+            </button>
+          </div>
+        </div>
+      </section>
 
       <p v-if="snapshot && !cloudflaredOK" class="banner error-banner">
         <TriangleAlert :size="13" />

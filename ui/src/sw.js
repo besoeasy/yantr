@@ -15,6 +15,10 @@ const APP_CACHE = `${CACHE_PREFIX}app-${BUILD_ID}`
 // read can never go stale. The purge on every worker update clears the rest.
 const MAX_STATIC_ENTRIES = 400
 const MAX_ENTRY_BYTES = 8 * 1024 * 1024
+// Nothing in Cache Storage may live forever either: cached entries expire
+// after 7 days even when no new build is deployed.
+const CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000
+const CACHED_AT_HEADER = 'x-yantr-cached-at'
 const STATIC_ASSET_RE = /\.(?:js|css|svg|png|ico|woff2?|json|yml|yaml)$/i
 
 self.addEventListener('install', (event) => {
@@ -40,12 +44,38 @@ self.addEventListener('activate', (event) => {
           .filter((key) => key.startsWith(CACHE_PREFIX) && key !== APP_CACHE)
           .map((key) => caches.delete(key)),
       )
+      const cache = await caches.open(APP_CACHE)
+      await pruneExpiredCache(cache)
       await self.clients.claim()
     })(),
   )
 })
 
+function isExpiredResponse(response, now = Date.now()) {
+  const at = Number(response?.headers?.get?.(CACHED_AT_HEADER)) || 0
+  return at > 0 && now - at > CACHE_TTL_MS
+}
+
+function stampResponse(response, now = Date.now()) {
+  const headers = new Headers(response.headers)
+  headers.set(CACHED_AT_HEADER, String(now))
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  })
+}
+
+async function pruneExpiredCache(cache, now = Date.now()) {
+  const keys = await cache.keys()
+  for (const key of keys) {
+    const response = await cache.match(key)
+    if (response && isExpiredResponse(response, now)) await cache.delete(key)
+  }
+}
+
 async function trimCache(cache, maxEntries) {
+  await pruneExpiredCache(cache)
   const keys = await cache.keys()
   const excess = keys.length - maxEntries
   if (excess <= 0) return
@@ -56,13 +86,14 @@ async function trimCache(cache, maxEntries) {
 async function cacheFirst(request) {
   const cache = await caches.open(APP_CACHE)
   const cached = await cache.match(request)
-  if (cached) return cached
+  if (cached && !isExpiredResponse(cached)) return cached
+  if (cached) await cache.delete(request)
   const response = await fetch(request)
   if (response.status === 200) {
     try {
       const declared = Number(response.headers.get('content-length'))
       if (!(Number.isFinite(declared) && declared > MAX_ENTRY_BYTES)) {
-        await cache.put(request, response.clone())
+        await cache.put(request, stampResponse(response.clone()))
         await trimCache(cache, MAX_STATIC_ENTRIES)
       }
     } catch {
@@ -79,13 +110,14 @@ async function navigationResponse(request) {
     const response = await fetch(request)
     if (response.status === 200) {
       try {
-        await cache.put(shellKey, response.clone())
+        await cache.put(shellKey, stampResponse(response.clone()))
       } catch {}
     }
     return response
   } catch (error) {
     const shell = await cache.match(shellKey)
-    if (shell) return shell
+    if (shell && !isExpiredResponse(shell)) return shell
+    if (shell) await cache.delete(shellKey)
     throw error
   }
 }

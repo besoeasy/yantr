@@ -62,7 +62,12 @@
     "unshareNotice": "{name} 不再共享。",
     "waitingForNode": "等待这个节点...",
     "waitingForNodeState": "等待节点发布其状态...",
-    "webPortToShare": "用于共享的 Web 端口"
+    "webPortToShare": "用于共享的 Web 端口",
+    "nodeLinks": "Node links",
+    "nodeLinksSub": "Direct addresses for this node's page on your network and from the internet.",
+    "lanLink": "LAN",
+    "internetLink": "Internet",
+    "copyNodeLink": "Copy node link"
   },
   "allContainers": {
     "empty": "暂无容器",
@@ -771,7 +776,10 @@
     "networkSave": "保存网络标识",
     "networkSaving": "保存中…",
     "networkSaved": "已保存",
-    "networkHint": "保存在节点上；链接会根据面板是本地还是远程访问自动切换。"
+    "networkHint": "保存在节点上；链接会根据面板是本地还是远程访问自动切换。",
+    "networkErrHostname": "Use a hostname like node.example.com — no scheme, port or path.",
+    "networkErrLan": "Enter a valid IPv4 or IPv6 address.",
+    "networkErrInternet": "Enter a valid IP address or DDNS hostname."
   },
   "nodes": {
     "acrossNodes": "跨所有节点",

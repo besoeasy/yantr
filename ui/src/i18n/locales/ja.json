@@ -62,7 +62,12 @@
     "unshareNotice": "{name} は共有されなくなりました。",
     "waitingForNode": "このノードを待っています…",
     "waitingForNodeState": "ノードが状態を公開するのを待っています…",
-    "webPortToShare": "共有するWebポート"
+    "webPortToShare": "共有するWebポート",
+    "nodeLinks": "Node links",
+    "nodeLinksSub": "Direct addresses for this node's page on your network and from the internet.",
+    "lanLink": "LAN",
+    "internetLink": "Internet",
+    "copyNodeLink": "Copy node link"
   },
   "allContainers": {
     "empty": "コンテナはまだありません",
@@ -771,7 +776,10 @@
     "networkSave": "ネットワーク ID を保存",
     "networkSaving": "保存中…",
     "networkSaved": "保存しました",
-    "networkHint": "ノードに保存されます。パネルをローカルまたはリモートで開いたかに応じてリンクが切り替わります。"
+    "networkHint": "ノードに保存されます。パネルをローカルまたはリモートで開いたかに応じてリンクが切り替わります。",
+    "networkErrHostname": "Use a hostname like node.example.com — no scheme, port or path.",
+    "networkErrLan": "Enter a valid IPv4 or IPv6 address.",
+    "networkErrInternet": "Enter a valid IP address or DDNS hostname."
   },
   "nodes": {
     "acrossNodes": "すべてのノードにわたって",
