@@ -69,8 +69,6 @@ onMounted(() => {
 
 <template>
   <section class="gh-card" aria-labelledby="gh-showcase-title">
-    <div class="gh-backdrop" aria-hidden="true" />
-
     <div class="gh-head">
       <div class="gh-brand">
         <a :href="repoUrl" target="_blank" rel="noopener noreferrer" class="gh-mark" :aria-label="repoName">
@@ -172,9 +170,9 @@ onMounted(() => {
         rel="noopener noreferrer"
         class="gh-fund-cta"
       >
-        <Heart :size="13" aria-hidden="true" class="gh-fund-heart" />
+        <Heart :size="12" aria-hidden="true" class="gh-fund-heart" />
         <span>{{ t('community.fundCta') }}</span>
-        <ArrowUpRight :size="13" aria-hidden="true" class="gh-fund-arrow" />
+        <ArrowUpRight :size="12" aria-hidden="true" class="gh-fund-arrow" />
       </a>
     </div>
 

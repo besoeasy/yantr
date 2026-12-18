@@ -8,8 +8,6 @@ const { t } = useI18n()
 
 <template>
   <section id="settings-local-rabta" class="card settings-card lrabta-card">
-    <div class="lrabta-backdrop" aria-hidden="true" />
-
     <div class="card-head settings-card-head lrabta-head">
       <div class="settings-card-title">
         <span class="tile lrabta-tile"><WifiOff :size="15" /></span>

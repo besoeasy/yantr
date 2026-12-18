@@ -1,22 +1,17 @@
 .lrabta-card {
-  position: relative;
-  overflow: hidden;
+  border-color: var(--border);
+  background: var(--bg);
 }
-.lrabta-backdrop {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background-image: radial-gradient(circle, var(--grid-dot) 1px, transparent 1px);
-  background-size: 20px 20px;
-  mask-image: linear-gradient(135deg, rgba(0, 0, 0, 0.55), transparent 60%);
+.lrabta-card:hover {
+  border-color: var(--border-strong);
 }
 .lrabta-head {
-  position: relative;
+  align-items: center;
 }
 .lrabta-tile {
-  color: var(--accent-strong);
-  background: var(--accent-soft);
-  border-color: var(--accent-border);
+  color: var(--text);
+  background: var(--panel);
+  border-color: var(--border);
 }
 .lrabta-title-row {
   display: flex;
@@ -25,25 +20,30 @@
   flex-wrap: wrap;
 }
 .lrabta-badge {
-  padding: 2px 7px;
-  border-radius: 999px;
-  border: 1px solid var(--accent-border);
-  background: var(--accent-soft);
-  color: var(--accent-strong);
-  font-size: 0.625rem;
-  font-weight: 600;
-  letter-spacing: 0.03em;
+  padding: 1px 6px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: max(9.5px, 0.53125rem);
+  font-weight: 500;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 .lrabta-repo-btn {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   text-decoration: none;
-  transition: transform 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+  border-color: var(--border-strong);
+  background: var(--inverse-bg);
+  color: var(--inverse-text);
+  transition: opacity 0.16s ease;
 }
 .lrabta-repo-btn:hover {
-  transform: translateY(-1px);
-  border-color: var(--accent-border);
-  color: var(--accent-strong);
+  opacity: 0.84;
+  border-color: var(--border-strong);
+  background: var(--inverse-bg);
+  color: var(--inverse-text);
 }
