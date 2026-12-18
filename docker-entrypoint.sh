@@ -15,7 +15,7 @@ RABTA_STORAGE="2GB"
 
 mkdir -p "$RABTA_DATA"
 
-# Both read PORT, so give Rabta a fixed port and run it with a clean
+# Rabta reads DATA and PORT, so give Rabta fixed values and run it with a clean
 # environment: only RABTA_PORT is configurable, and container env such as
 # SYNC, POLICY or RUST_LOG cannot change Rabta's behavior.
 (

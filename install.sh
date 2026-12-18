@@ -218,10 +218,6 @@ Environment=CONTAINER_HOST=unix:///run/podman/podman.sock
 Environment=PODMAN_SOCKET=/run/podman/podman.sock
 Environment=HOST_PODMAN_SOCKET=${HOST_SOCK}
 Environment=RABTA=${RABTA_JOINED}"
-if [ -n "${PORT:-}" ]; then
-  ENV_LINES="${ENV_LINES}
-Environment=PORT=${PORT}"
-fi
 if [ -n "${YANTR_CLOUDFLARED_IMAGE:-}" ]; then
   ENV_LINES="${ENV_LINES}
 Environment=YANTR_CLOUDFLARED_IMAGE=${YANTR_CLOUDFLARED_IMAGE}"

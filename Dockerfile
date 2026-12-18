@@ -43,7 +43,6 @@ COPY --chmod=0755 docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 ENV CONTAINER_HOST=unix:///run/podman/podman.sock \
     PODMAN_HOST=unix:///run/podman/podman.sock \
     PODMAN_SOCKET=/run/podman/podman.sock \
-    PORT=2468 \
     RABTA_PORT=2469
 
 EXPOSE 2468 2469

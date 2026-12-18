@@ -19,16 +19,10 @@ import (
 
 var version = "0.1.0"
 
-func envOr(key, fallback string) string {
-	if v := strings.TrimSpace(os.Getenv(key)); v != "" {
-		return v
-	}
-	return fallback
-}
+const nodePort = "2468"
 
 func main() {
 	dataDir := "/data"
-	port := envOr("PORT", "2468")
 	name := strings.TrimSpace(os.Getenv("NAME"))
 	adminKey := strings.TrimSpace(os.Getenv("PUBLIC_KEY"))
 
@@ -66,14 +60,14 @@ func main() {
 	go func() { agentDone <- a.Run(ctx) }()
 
 	srv := &http.Server{
-		Addr:              ":" + port,
+		Addr:              ":" + nodePort,
 		Handler:           agent.Handler(a),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 
 	srvErr := make(chan error, 1)
 	go func() {
-		log.Printf("yantr: node page on http://0.0.0.0:%s", port)
+		log.Printf("yantr: node page on http://0.0.0.0:%s", nodePort)
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			srvErr <- err
 		}
