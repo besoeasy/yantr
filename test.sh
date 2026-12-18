@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 
 CONTAINER_NAME="${YANTR_CONTAINER:-yantr-test}"
 DATA_VOLUME="${YANTR_DATA_VOLUME:-yantr_test_data}"
-IMAGE="${YANTR_IMAGE:-ghcr.io/besoeasy/yantr:latest}"
+IMAGE="${YANTR_IMAGE:-ghcr.io/besoeasy/yantr:heatblast}"
 PUBLIC_KEY="${PUBLIC_KEY:-8ac1fc0eb6952d813350bf40de5736c5ec7dedbdb667371a8d7bd22824553858}"
 RABTA="${RABTA:-https://rabta.space}"
 PORT="${PORT:-2468}"

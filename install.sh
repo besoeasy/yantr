@@ -6,12 +6,12 @@
 # Optional environment:
 #   PUBLIC_KEY     panel Ed25519 public key (64 hex chars) — required
 #   RABTA          comma-separated relay URLs (required)
-#   YANTR_IMAGE  container image (default: ghcr.io/besoeasy/yantr:latest)
+#   YANTR_IMAGE  container image (default: ghcr.io/besoeasy/yantr:heatblast)
 
 set -euo pipefail
 
 INSTALL_URL="https://raw.githubusercontent.com/besoeasy/yantr/main/install.sh"
-IMAGE="${YANTR_IMAGE:-ghcr.io/besoeasy/yantr:latest}"
+IMAGE="${YANTR_IMAGE:-ghcr.io/besoeasy/yantr:heatblast}"
 
 MODE="install"
 PURGE=0
@@ -54,7 +54,7 @@ Usage:
 Environment:
   PUBLIC_KEY     panel Ed25519 public key (64 hex chars, required for install)
   RABTA          comma-separated relay URLs (required, for example https://rabta.space)
-  YANTR_IMAGE  container image to run (default: ghcr.io/besoeasy/yantr:latest)
+  YANTR_IMAGE  container image to run (default: ghcr.io/besoeasy/yantr:heatblast)
   YANTR_CLOUDFLARED_IMAGE  cloudflared image for internet sharing
                  (default: docker.io/cloudflare/cloudflared:latest)
   NO_COLOR=1     disable colored output
