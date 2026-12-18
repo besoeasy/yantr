@@ -1376,7 +1376,11 @@
     "cachedDays": "Zwischengespeichert · {days}T",
     "loadFailed": "GitHub-Statistiken derzeit nicht verfügbar.",
     "fundTitle": "Konzernfrei & dauerhaft kostenloses Open Source",
-    "fundCopy": "Kein Risikokapital, kein Tracking, keine Bezahlstufen. Unterstütze Yantr, damit die Entwicklung unabhängig und für alle frei bleibt.",
-    "fundCta": "Auf GitHub sponsern"
+    "fundCopy": "Yantr entsteht offen für alle. Unterstütze die Entwicklung, damit es unabhängig und dauerhaft kostenlos bleibt.",
+    "fundCta": "Auf GitHub sponsern",
+    "fundEyebrow": "Unabhängig",
+    "fundNoVc": "Kein Risikokapital",
+    "fundNoTracking": "Kein Tracking",
+    "fundNoPaid": "Keine Bezahlstufen"
   }
 }

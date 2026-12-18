@@ -3,8 +3,11 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   ArrowUpRight,
+  Ban,
+  EyeOff,
   GitFork,
   Heart,
+  Infinity as InfinityIcon,
   RefreshCw,
   Scale,
   Star,
@@ -140,22 +143,38 @@ onMounted(() => {
     </div>
 
     <div class="gh-fund">
-      <div class="gh-fund-copy">
-        <span class="gh-fund-icon" aria-hidden="true"><Heart :size="14" /></span>
-        <div>
-          <strong>{{ t('community.fundTitle') }}</strong>
-          <p>{{ t('community.fundCopy') }}</p>
+      <div class="gh-fund-main">
+        <span class="gh-fund-eyebrow">
+          <Heart :size="10" aria-hidden="true" />
+          {{ t('community.fundEyebrow') }}
+        </span>
+        <strong class="gh-fund-title">{{ t('community.fundTitle') }}</strong>
+        <p class="gh-fund-copy">{{ t('community.fundCopy') }}</p>
+        <div class="gh-fund-pillars">
+          <span class="gh-fund-pillar">
+            <Ban :size="11" aria-hidden="true" />
+            {{ t('community.fundNoVc') }}
+          </span>
+          <span class="gh-fund-pillar">
+            <EyeOff :size="11" aria-hidden="true" />
+            {{ t('community.fundNoTracking') }}
+          </span>
+          <span class="gh-fund-pillar">
+            <InfinityIcon :size="11" aria-hidden="true" />
+            {{ t('community.fundNoPaid') }}
+          </span>
         </div>
       </div>
+
       <a
         :href="GITHUB_SPONSOR_URL"
         target="_blank"
         rel="noopener noreferrer"
         class="gh-fund-cta"
       >
-        <Heart :size="12" aria-hidden="true" />
-        {{ t('community.fundCta') }}
-        <ArrowUpRight :size="12" aria-hidden="true" />
+        <Heart :size="13" aria-hidden="true" class="gh-fund-heart" />
+        <span>{{ t('community.fundCta') }}</span>
+        <ArrowUpRight :size="13" aria-hidden="true" class="gh-fund-arrow" />
       </a>
     </div>
 

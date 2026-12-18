@@ -1376,7 +1376,11 @@
     "cachedDays": "Cache · {days} j",
     "loadFailed": "Statistiques GitHub indisponibles.",
     "fundTitle": "Open source indépendant et gratuit pour toujours",
-    "fundCopy": "Sans investisseurs, sans pistage, sans offre payante. Sponsorisez Yantr pour garder son développement libre et gratuit pour tous.",
-    "fundCta": "Sponsoriser sur GitHub"
+    "fundCopy": "Yantr est développé à cœur ouvert pour tous. Soutenez-le pour qu’il reste indépendant et gratuit pour toujours.",
+    "fundCta": "Sponsoriser sur GitHub",
+    "fundEyebrow": "Indépendant",
+    "fundNoVc": "Sans investisseurs",
+    "fundNoTracking": "Sans pistage",
+    "fundNoPaid": "Sans offre payante"
   }
 }

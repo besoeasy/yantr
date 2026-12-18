@@ -1376,7 +1376,11 @@
     "cachedDays": "En caché · {days}d",
     "loadFailed": "Estadísticas de GitHub no disponibles ahora.",
     "fundTitle": "Código abierto sin corporaciones y siempre gratis",
-    "fundCopy": "Sin capital de riesgo, sin rastreo, sin planes de pago. Patrocina Yantr para mantener su desarrollo independiente y gratuito para todos.",
-    "fundCta": "Patrocinar en GitHub"
+    "fundCopy": "Yantr se construye en abierto para todos. Patrocina su desarrollo para mantenerlo independiente y gratis para siempre.",
+    "fundCta": "Patrocinar en GitHub",
+    "fundEyebrow": "Independiente",
+    "fundNoVc": "Sin capital de riesgo",
+    "fundNoTracking": "Sin rastreo",
+    "fundNoPaid": "Sin planes de pago"
   }
 }

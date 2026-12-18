@@ -1376,7 +1376,11 @@
     "cachedDays": "缓存 · {days}天",
     "loadFailed": "暂时无法获取 GitHub 统计信息。",
     "fundTitle": "无资本控制、永久免费的开源项目",
-    "fundCopy": "没有风投、没有追踪、没有付费版。赞助 Yantr，让项目保持独立并对所有人永久免费。",
-    "fundCta": "在 GitHub 赞助"
+    "fundCopy": "Yantr 面向所有人开源构建。赞助开发，让它保持独立并对所有人永久免费。",
+    "fundCta": "在 GitHub 赞助",
+    "fundEyebrow": "独立维护",
+    "fundNoVc": "无风投控制",
+    "fundNoTracking": "无追踪",
+    "fundNoPaid": "无付费版"
   }
 }

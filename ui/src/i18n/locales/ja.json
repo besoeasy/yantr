@@ -1376,7 +1376,11 @@
     "cachedDays": "キャッシュ · {days}日",
     "loadFailed": "現在 GitHub の統計を取得できません。",
     "fundTitle": "企業に縛られない、ずっと無料のオープンソース",
-    "fundCopy": "VC 資金もトラッキングも有料プランもありません。Yantr の独立した開発と無料提供を続けるために支援してください。",
-    "fundCta": "GitHub で支援する"
+    "fundCopy": "Yantr はすべての人のためにオープンに作られています。独立性と永久無料を守るために支援してください。",
+    "fundCta": "GitHub で支援する",
+    "fundEyebrow": "独立系",
+    "fundNoVc": "VC 資金なし",
+    "fundNoTracking": "トラッキングなし",
+    "fundNoPaid": "有料プランなし"
   }
 }

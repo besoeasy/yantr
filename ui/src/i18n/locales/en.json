@@ -1376,7 +1376,11 @@
     "cachedDays": "Cached · {days}d TTL",
     "loadFailed": "GitHub stats unavailable right now.",
     "fundTitle": "Corporate-free & always free open source",
-    "fundCopy": "No venture funding, no tracking, no paid tiers. Sponsor Yantr to keep development independent and free for everyone.",
-    "fundCta": "Sponsor on GitHub"
+    "fundCopy": "Yantr is built in the open for everyone. Sponsor development to keep it independent and free forever.",
+    "fundCta": "Sponsor on GitHub",
+    "fundEyebrow": "Independent",
+    "fundNoVc": "No VC funding",
+    "fundNoTracking": "No tracking",
+    "fundNoPaid": "No paid tiers"
   }
 }

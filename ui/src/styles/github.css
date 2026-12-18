@@ -150,69 +150,123 @@
 
 .gh-fund {
   position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: 18px;
   flex-wrap: wrap;
-  padding: 12px 14px;
-  border: 1px solid var(--accent-border);
-  border-radius: var(--radius);
-  background: var(--accent-soft);
-  transition: border-color 0.2s ease, transform 0.2s ease;
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background:
+    radial-gradient(420px 140px at 0% 0%, var(--accent-soft), transparent 70%),
+    var(--bg);
+  transition: border-color 0.22s ease, box-shadow 0.22s ease;
+}
+.gh-fund::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent-border) 30%, var(--accent) 50%, var(--accent-border) 70%, transparent);
+  opacity: 0.7;
 }
 .gh-fund:hover {
-  border-color: var(--accent);
+  border-color: var(--accent-border);
+  box-shadow: 0 10px 28px -18px var(--accent-glow);
 }
-.gh-fund-copy {
+.gh-fund-main {
+  position: relative;
   display: flex;
-  align-items: center;
-  gap: 10px;
+  flex-direction: column;
+  gap: 5px;
   min-width: 0;
-  flex: 1 1 280px;
+  flex: 1 1 320px;
 }
-.gh-fund-icon {
-  flex: none;
-  width: 30px;
-  height: 30px;
-  border-radius: 999px;
-  display: grid;
-  place-items: center;
-  background: var(--bg);
-  border: 1px solid var(--accent-border);
-  color: var(--accent-strong);
-}
-.gh-fund-copy strong {
-  display: block;
-  font-size: 0.78rem;
-  font-weight: 650;
-  color: var(--text);
-}
-.gh-fund-copy p {
-  margin: 2px 0 0;
-  font-size: 0.72rem;
-  line-height: 1.4;
-  color: var(--muted);
-}
-.gh-fund-cta {
-  flex: none;
+.gh-fund-eyebrow {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 6px 12px;
+  width: fit-content;
+  font-size: 0.625rem;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-strong);
+}
+.gh-fund-title {
+  font-size: 0.92rem;
+  font-weight: 680;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--text);
+}
+.gh-fund-copy {
+  margin: 0;
+  max-width: 56ch;
+  font-size: 0.74rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.gh-fund-pillars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.gh-fund-pillar {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  font-size: 0.65625rem;
+  font-weight: 500;
+  color: var(--muted);
+  transition: border-color 0.16s ease, color 0.16s ease;
+}
+.gh-fund-pillar svg {
+  color: var(--accent);
+}
+.gh-fund:hover .gh-fund-pillar {
+  border-color: color-mix(in srgb, var(--accent-border) 60%, var(--border));
+  color: var(--text);
+}
+.gh-fund-cta {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 16px;
   border-radius: 999px;
   border: 1px solid var(--accent);
   background: var(--accent);
   color: var(--inverse-text);
-  font-size: 0.72rem;
-  font-weight: 600;
+  font-size: 0.76rem;
+  font-weight: 650;
   text-decoration: none;
-  transition: transform 0.18s ease, opacity 0.18s ease, box-shadow 0.18s ease;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+.gh-fund-heart,
+.gh-fund-arrow {
+  transition: transform 0.2s ease;
 }
 .gh-fund-cta:hover {
-  transform: translateY(-1px);
-  opacity: 0.94;
-  box-shadow: 0 6px 16px -8px var(--accent-glow);
+  transform: translateY(-2px);
+  filter: brightness(1.04);
+  box-shadow: 0 10px 22px -10px var(--accent-glow);
+}
+.gh-fund-cta:hover .gh-fund-heart {
+  transform: scale(1.18);
+}
+.gh-fund-cta:hover .gh-fund-arrow {
+  transform: translate(2px, -2px);
 }
 
 .gh-contrib {
