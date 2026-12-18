@@ -6,6 +6,7 @@ import NodePage from './views/NodePage.vue'
 // Views load on demand so the first paint ships less JavaScript and heavy
 // pages (storage, settings, deploy) are parsed only when opened.
 const loadNodeOverview = () => import('./views/NodeOverview.vue')
+const loadNodeStacks = () => import('./views/NodeStacks.vue')
 const loadNodeContainers = () => import('./views/NodeContainers.vue')
 const loadNodeVolumes = () => import('./views/NodeVolumes.vue')
 const loadAccessPage = () => import('./views/AccessPage.vue')
@@ -50,6 +51,12 @@ const router = createRouter({
           name: 'node',
           component: loadNodeOverview,
           meta: { title: 'Overview', nav: 'nodes', tab: 'overview' },
+        },
+        {
+          path: 'stacks',
+          name: 'node-stacks',
+          component: loadNodeStacks,
+          meta: { title: 'Stacks', nav: 'nodes', tab: 'stacks' },
         },
         {
           path: 'containers',
