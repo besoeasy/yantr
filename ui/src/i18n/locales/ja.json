@@ -120,8 +120,6 @@
     "backupTitle": "秘密鍵をバックアップする",
     "backupWarning": "これは秘密にしておいてください。このキーを持っている人は誰でもノードを制御できます。",
     "close": "近い",
-    "commandPalette": "コマンドパレット",
-    "commandPaletteShortcut": "コマンドパレット(⌘K)",
     "confirmPassword": "パスワードを認証する",
     "copied": "コピーされました",
     "copy": "コピー",
@@ -945,28 +943,6 @@
     "unavailable": "利用不可",
     "uptime": "稼働時間",
     "uptimeTitle": "稼働時間: {value} · {note}"
-  },
-  "palette": {
-    "groups": {
-      "actions": "アクション",
-      "goTo": "移動",
-      "nodes": "ノード"
-    },
-    "hints": {
-      "containers": "コンテナ、ログ、統計",
-      "deploy": "Compose、テンプレート、貼り付け",
-      "everyNode": "すべての yantr ノード",
-      "settings": "リレー、外観、キー",
-      "sharing": "インターネットアクセスとトンネル",
-      "storage": "イメージ、ボリューム、バックアップ"
-    },
-    "aria": "コマンドパレット",
-    "close": "近い",
-    "empty": "「{query}」に一致するものはありません。",
-    "navigate": "ナビゲートする",
-    "open": "開ける",
-    "placeholder": "ページ、ノード、アクションを検索…",
-    "searchAria": "コマンドパレット検索"
   },
   "ports": {
     "auto": {

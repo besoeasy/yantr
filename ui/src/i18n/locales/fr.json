@@ -120,8 +120,6 @@
     "backupTitle": "Sauvegarder la clé privée",
     "backupWarning": "Gardez cela privé. Toute personne possédant cette clé peut contrôler vos nœuds.",
     "close": "Fermer",
-    "commandPalette": "Palette de commandes",
-    "commandPaletteShortcut": "Palette de commandes (⌘K)",
     "confirmPassword": "Confirmez le mot de passe",
     "copied": "Copié",
     "copy": "Copie",
@@ -945,28 +943,6 @@
     "unavailable": "Indisponible",
     "uptime": "Temps de disponibilité",
     "uptimeTitle": "Temps de disponibilité : {value} · {note}"
-  },
-  "palette": {
-    "groups": {
-      "actions": "Actions",
-      "goTo": "Aller à",
-      "nodes": "Nœuds"
-    },
-    "hints": {
-      "containers": "Conteneurs, journaux et statistiques",
-      "deploy": "Compose, modèle ou collage",
-      "everyNode": "Chaque nœud yantr",
-      "settings": "Relais, apparence et clés",
-      "sharing": "Accès Internet et tunnels",
-      "storage": "Images, volumes et sauvegardes"
-    },
-    "aria": "Palette de commandes",
-    "close": "fermer",
-    "empty": "Rien ne correspond à « {query} ».",
-    "navigate": "naviguer",
-    "open": "ouvrir",
-    "placeholder": "Pages de recherche, nœuds, actions…",
-    "searchAria": "Recherche par palette de commandes"
   },
   "ports": {
     "auto": {

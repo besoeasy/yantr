@@ -120,8 +120,6 @@
     "backupTitle": "عمل نسخة احتياطية من المفتاح الخاص",
     "backupWarning": "احتفظ بهذا خاصًا. يمكن لأي شخص لديه هذا المفتاح التحكم في العقد الخاصة بك.",
     "close": "يغلق",
-    "commandPalette": "لوحة الأوامر",
-    "commandPaletteShortcut": "لوحة الأوامر (⌘K)",
     "confirmPassword": "تأكيد كلمة المرور",
     "copied": "منقول",
     "copy": "ينسخ",
@@ -945,28 +943,6 @@
     "unavailable": "غير متاح",
     "uptime": "الجهوزية",
     "uptimeTitle": "وقت التشغيل: {value} · {note}"
-  },
-  "palette": {
-    "groups": {
-      "actions": "إجراءات",
-      "goTo": "الانتقال إلى",
-      "nodes": "العقد"
-    },
-    "hints": {
-      "containers": "الحاويات والسجلات والإحصاءات",
-      "deploy": "Compose أو قالب أو لصق",
-      "everyNode": "كل عقدة yantr",
-      "settings": "المرحّل والمظهر والمفاتيح",
-      "sharing": "الوصول إلى الإنترنت والأنفاق",
-      "storage": "الصور والأحجام والنسخ الاحتياطية"
-    },
-    "aria": "لوحة الأوامر",
-    "close": "يغلق",
-    "empty": "لا شيء يطابق \"{query}\".",
-    "navigate": "التنقل",
-    "open": "يفتح",
-    "placeholder": "صفحات البحث والعقد والإجراءات ...",
-    "searchAria": "بحث لوحة الأوامر"
   },
   "ports": {
     "auto": {

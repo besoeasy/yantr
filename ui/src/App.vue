@@ -9,7 +9,6 @@ import {
   Download,
   KeyRound,
   Moon,
-  Search,
   Server,
   SlidersHorizontal,
   Sun,
@@ -26,7 +25,6 @@ import {
 } from './composables/useShell.js'
 import { theme, toggleTheme } from './composables/useTheme.js'
 import IdentityGate from './components/IdentityGate.vue'
-import CommandPalette from './components/CommandPalette.vue'
 import LanguagePicker from './components/LanguagePicker.vue'
 
 const route = useRoute()
@@ -38,7 +36,6 @@ const relayStatusTitle = computed(() => {
     ? t('app.relayConnectedLatency', { latency: formatLatency(state.relayLatencyMs) })
     : t('app.relayMeasuringLatency')
 })
-const paletteOpen = ref(false)
 const backupCopied = ref(false)
 const backupRevealed = ref(false)
 const generatedAt = ref('')
@@ -135,14 +132,7 @@ async function downloadEncryptedBackup() {
 }
 
 function onKeydown(event) {
-  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
-    event.preventDefault()
-    paletteOpen.value = !paletteOpen.value
-    return
-  }
-  if (event.key !== 'Escape') return
-  if (paletteOpen.value) paletteOpen.value = false
-  else if (shell.showBackup) closeBackupModal()
+  if (event.key === 'Escape' && shell.showBackup) closeBackupModal()
 }
 
 onMounted(() => window.addEventListener('keydown', onKeydown))
@@ -168,16 +158,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           <SlidersHorizontal :size="19" />
           <span class="sidebar-tip">{{ t('app.settings') }}</span>
         </RouterLink>
-        <button
-          type="button"
-          class="shell-icon"
-          :title="t('app.commandPaletteShortcut')"
-          :aria-label="t('app.commandPalette')"
-          @click="paletteOpen = true"
-        >
-          <Search :size="17" />
-          <span class="sidebar-tip">{{ t('app.commandPalette') }} <kbd>⌘K</kbd></span>
-        </button>
       </nav>
 
       <div class="sidebar-divider" aria-hidden="true" />
@@ -238,15 +218,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
       <span class="mobilebar-spacer" />
 
       <div class="mobilebar-actions">
-        <button
-          type="button"
-          class="shell-icon"
-          :title="t('app.commandPaletteShortcut')"
-          :aria-label="t('app.commandPalette')"
-          @click="paletteOpen = true"
-        >
-          <Search :size="16" />
-        </button>
         <RouterLink
           to="/settings"
           :class="['shell-icon mobilebar-status', { err: !!state.relayError }]"
@@ -281,8 +252,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
     <main class="content">
       <RouterView />
     </main>
-
-    <CommandPalette :open="paletteOpen" @close="paletteOpen = false" />
 
     <div v-if="shell.showBackup" class="modal-backdrop" @click.self="closeBackupModal">
       <div class="modal">

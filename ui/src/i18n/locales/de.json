@@ -120,8 +120,6 @@
     "backupTitle": "Sichern Sie den privaten Schlüssel",
     "backupWarning": "Halten Sie dies privat. Jeder mit diesem Schlüssel kann Ihre Knoten steuern.",
     "close": "Schließen",
-    "commandPalette": "Befehlspalette",
-    "commandPaletteShortcut": "Befehlspalette (⌘K)",
     "confirmPassword": "Passwort bestätigen",
     "copied": "Kopiert",
     "copy": "Kopie",
@@ -945,28 +943,6 @@
     "unavailable": "Nicht verfügbar",
     "uptime": "Betriebszeit",
     "uptimeTitle": "Betriebszeit: {value} · {note}"
-  },
-  "palette": {
-    "groups": {
-      "actions": "Aktionen",
-      "goTo": "Gehe zu",
-      "nodes": "Knoten"
-    },
-    "hints": {
-      "containers": "Container, Protokolle und Statistiken",
-      "deploy": "Compose, Vorlage oder Einfügen",
-      "everyNode": "Jeder yantr-Knoten",
-      "settings": "Relay, Aussehen und Schlüssel",
-      "sharing": "Internetzugang und Tunnel",
-      "storage": "Images, Volumes und Backups"
-    },
-    "aria": "Befehlspalette",
-    "close": "schließen",
-    "empty": "Nichts stimmt mit „{query}“ überein.",
-    "navigate": "navigieren",
-    "open": "offen",
-    "placeholder": "Suchseiten, Knoten, Aktionen ...",
-    "searchAria": "Suche nach Befehlspalette"
   },
   "ports": {
     "auto": {

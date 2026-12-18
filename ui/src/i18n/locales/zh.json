@@ -120,8 +120,6 @@
     "backupTitle": "备份私钥",
     "backupWarning": "保密。任何拥有此密钥的人都可以控制您的节点。",
     "close": "关闭",
-    "commandPalette": "命令面板",
-    "commandPaletteShortcut": "命令面板 (⌘K)",
     "confirmPassword": "确认密码",
     "copied": "已复制",
     "copy": "复制",
@@ -945,28 +943,6 @@
     "unavailable": "不可用",
     "uptime": "正常运行时间",
     "uptimeTitle": "正常运行时间：{value} · {note}"
-  },
-  "palette": {
-    "groups": {
-      "actions": "操作",
-      "goTo": "前往",
-      "nodes": "节点"
-    },
-    "hints": {
-      "containers": "容器、日志和统计",
-      "deploy": "Compose、模板或粘贴",
-      "everyNode": "每个 yantr 节点",
-      "settings": "中继、外观和密钥",
-      "sharing": "互联网访问和隧道",
-      "storage": "镜像、卷和备份"
-    },
-    "aria": "命令面板",
-    "close": "关闭",
-    "empty": "没有任何内容与“{query}”匹配。",
-    "navigate": "导航",
-    "open": "打开",
-    "placeholder": "搜索页面、节点、操作……",
-    "searchAria": "命令面板搜索"
   },
   "ports": {
     "auto": {

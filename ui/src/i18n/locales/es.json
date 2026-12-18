@@ -120,8 +120,6 @@
     "backupTitle": "Copia de seguridad de la clave privada",
     "backupWarning": "Mantenga esto en privado. Cualquier persona con esta clave puede controlar sus nodos.",
     "close": "Cerca",
-    "commandPalette": "paleta de comandos",
-    "commandPaletteShortcut": "Paleta de comandos (⌘K)",
     "confirmPassword": "Confirmar Contraseña",
     "copied": "Copiado",
     "copy": "Copiar",
@@ -945,28 +943,6 @@
     "unavailable": "Indisponible",
     "uptime": "tiempo de actividad",
     "uptimeTitle": "Tiempo de actividad: {value} · {note}"
-  },
-  "palette": {
-    "groups": {
-      "actions": "Acciones",
-      "goTo": "Ir a",
-      "nodes": "Nodos"
-    },
-    "hints": {
-      "containers": "Contenedores, registros y estadísticas",
-      "deploy": "Compose, plantilla o pegar",
-      "everyNode": "Cada nodo de yantr",
-      "settings": "Relé, apariencia y claves",
-      "sharing": "Acceso a internet y túneles",
-      "storage": "Imágenes, volúmenes y copias de seguridad"
-    },
-    "aria": "paleta de comandos",
-    "close": "cerca",
-    "empty": "Nada coincide con \"{query}\".",
-    "navigate": "navegar por",
-    "open": "abierto",
-    "placeholder": "Buscar páginas, nodos, acciones…",
-    "searchAria": "Búsqueda en la paleta de comandos"
   },
   "ports": {
     "auto": {

@@ -120,8 +120,6 @@
     "backupTitle": "Back up private key",
     "backupWarning": "Keep this private. Anyone with this key can control your nodes.",
     "close": "Close",
-    "commandPalette": "Command palette",
-    "commandPaletteShortcut": "Command palette (⌘K)",
     "confirmPassword": "Confirm password",
     "copied": "Copied",
     "copy": "Copy",
@@ -945,28 +943,6 @@
     "unavailable": "Unavailable",
     "uptime": "Uptime",
     "uptimeTitle": "Uptime: {value} · {note}"
-  },
-  "palette": {
-    "groups": {
-      "actions": "Actions",
-      "goTo": "Go to",
-      "nodes": "Nodes"
-    },
-    "hints": {
-      "containers": "Containers, logs and stats",
-      "deploy": "Compose, template or paste",
-      "everyNode": "Every yantr node",
-      "settings": "Relay, appearance and keys",
-      "sharing": "Internet access and tunnels",
-      "storage": "Images, volumes and backups"
-    },
-    "aria": "Command palette",
-    "close": "close",
-    "empty": "Nothing matches “{query}”.",
-    "navigate": "navigate",
-    "open": "open",
-    "placeholder": "Search pages, nodes, actions…",
-    "searchAria": "Command palette search"
   },
   "ports": {
     "auto": {
