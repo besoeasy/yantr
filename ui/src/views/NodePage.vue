@@ -10,7 +10,6 @@ import {
   ExternalLink,
   HardDrive,
   LayoutDashboard,
-  Plus,
   RefreshCw,
   Server,
   Share2,
@@ -198,15 +197,6 @@ onBeforeUnmount(() => {
             <ExternalLink :size="12" />
             {{ t('nodePage.nodePage') }}
           </a>
-          <RouterLink
-            v-if="snapshot"
-            :to="`/nodes/${machine.id}/deploy`"
-            class="primary small"
-            :title="t('nodePage.deployTitle')"
-          >
-            <Plus :size="13" />
-            {{ t('nodePage.deployStack') }}
-          </RouterLink>
         </div>
       </header>
 
