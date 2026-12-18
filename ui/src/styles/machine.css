@@ -847,7 +847,15 @@ a.mv-port-chip:hover { transform: translateY(-1px); background: rgba(16, 185, 12
 .mv-ct-actions .icon-btn { width: 26px; height: 26px; border-radius: var(--radius); }
 
 /* Host details */
-.mv-host { padding: 0; gap: 0; overflow: hidden; }
+.mv-host {
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.mv-host:hover { border-color: transparent; box-shadow: none; }
 .mv-host-head {
   padding: 16px 18px;
   display: flex;
