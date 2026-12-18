@@ -16,12 +16,12 @@
   overflow-y: auto;
   background: var(--bg);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   padding: 22px;
   display: flex;
   flex-direction: column;
   gap: 14px;
-  box-shadow: var(--shadow-modal);
+  box-shadow: var(--card-sheen), var(--shadow-modal);
   animation: modal-in 0.18s cubic-bezier(0.22, 1, 0.36, 1);
 }
 @keyframes modal-in {
@@ -372,14 +372,17 @@
   display: grid;
   place-items: center;
   padding: 24px 16px;
-  background: var(--bg);
+  background:
+    radial-gradient(circle at 1px 1px, var(--grid-dot) 1px, transparent 1.5px) 0 0 / 20px 20px,
+    radial-gradient(ellipse 55% 45% at 50% 0%, var(--accent-soft), transparent 70%),
+    var(--bg);
 }
 .gate-card {
   width: min(420px, 100%);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   background: var(--bg);
-  box-shadow: var(--shadow);
+  box-shadow: var(--card-sheen), var(--shadow-card-hover);
   padding: 32px 28px;
   display: flex;
   flex-direction: column;
@@ -399,8 +402,9 @@
   width: 40px;
   height: 40px;
   border-radius: var(--radius);
-  background: var(--inverse-bg);
-  color: var(--inverse-text);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  color: var(--accent-strong);
   display: grid;
   place-items: center;
 }
@@ -485,7 +489,8 @@
   .c-name { flex: 1; width: auto; }
   .stack-row { align-items: flex-start; }
   .stack-row .row-actions { flex-wrap: wrap; }
-  .page-head h2 { font-size: 1.125rem; }
+  .page-head { padding: 18px; }
+  .page-head h2 { font-size: 1.5rem; }
   .modal { padding: 15px; }
   .backup-encrypt-fields { grid-template-columns: 1fr; }
   .node-stats { gap: 12px; }

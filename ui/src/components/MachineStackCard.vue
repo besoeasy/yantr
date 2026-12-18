@@ -12,8 +12,12 @@ import {
   Timer,
   Trash2,
 } from '@lucide/vue'
+import { computed } from 'vue'
 import { expiryProgress } from '../lib/expiry.js'
+import { stackAppearance } from '../lib/stackAppearance.js'
 import { stackPath } from '../lib/stacks.js'
+import { templates } from '../lib/templates.js'
+import { templateIcon } from '../lib/templateIcons.js'
 
 const { t } = useI18n()
 
@@ -27,6 +31,11 @@ const props = defineProps({
 
 const emit = defineEmits(['stack-action'])
 const router = useRouter()
+
+const appearance = computed(() => stackAppearance(props.stack, templates.value))
+const stackIcon = computed(() =>
+  appearance.value.icon ? templateIcon(appearance.value.icon) : Layers,
+)
 
 function openStack(event) {
   if (event.target.closest?.('a, button')) return
@@ -102,7 +111,9 @@ function expiry() {
     @click="openStack"
   >
     <header class="mv-stack-head">
-      <div class="tile"><Layers :size="15" /></div>
+      <div class="tile" :style="{ '--app-hue': appearance.hue }">
+        <component :is="stackIcon" :size="16" />
+      </div>
       <div class="mv-stack-title">
         <RouterLink
           class="mv-stack-link"

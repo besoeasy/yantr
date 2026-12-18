@@ -77,6 +77,7 @@ const cards = computed(() => {
       main: formatPercent(h.cpu_percent, 0),
       part: '',
       note: t('machine.vitals.loadNote', { load: formatLoad(h.load1), cpus }),
+      meter: clampPercent(h.cpu_percent),
       series: sparkFor('cpu', 0, 100),
       aria: t('machine.vitals.cpuAria', { percent: formatPercent(h.cpu_percent, 1) }),
     },
@@ -92,6 +93,7 @@ const cards = computed(() => {
               percent: formatPercent(memoryPercent(props.snapshot), 0),
             }) + swapNote
           : t('machine.vitals.memUnavailable'),
+      meter: memTotal > 0 ? clampPercent(memoryPercent(props.snapshot)) : null,
       series: sparkFor('memory', 0, 100),
       aria: t('machine.vitals.memAria', { value: memPct }),
     },
@@ -105,6 +107,7 @@ const cards = computed(() => {
         diskTotal > 0
           ? `${t('machine.vitals.used', { percent: formatPercent(diskPercent(props.snapshot), 0) })} · ${h.disk_mount || '/'}${h.disk_fs ? ` (${h.disk_fs})` : ''}`
           : t('machine.vitals.rootNotExposed'),
+      meter: diskTotal > 0 ? clampPercent(diskPercent(props.snapshot)) : null,
       series: sparkFor('disk', 0, 100),
       aria: t('machine.vitals.diskAria', { value: diskPct }),
     },
@@ -118,11 +121,24 @@ const cards = computed(() => {
         r.netBps == null
           ? t('machine.vitals.collecting')
           : `↓ ${formatRate(r.netRxBps)} · ↑ ${formatRate(r.netTxBps)}`,
+      meter: null,
       series: sparkFor('network', 0, undefined),
       aria: t('machine.vitals.networkAria', { value: netRate }),
     },
   ]
 })
+
+function clampPercent(value) {
+  if (value == null || !Number.isFinite(Number(value))) return null
+  return Math.max(0, Math.min(100, Number(value)))
+}
+
+function meterTone(value) {
+  if (value == null) return ''
+  if (value >= 90) return 'danger'
+  if (value >= 75) return 'warn'
+  return ''
+}
 
 </script>
 
@@ -147,6 +163,13 @@ const cards = computed(() => {
         <span v-if="card.part" class="mv-vital-part mv-num">{{ card.part }}</span>
       </div>
       <p class="mv-vital-note">{{ card.note }}</p>
+      <div
+        v-if="card.meter != null"
+        :class="['mv-vital-meter', meterTone(card.meter)]"
+        aria-hidden="true"
+      >
+        <i :style="{ '--w': `${card.meter}%` }" />
+      </div>
       <div class="mv-vital-spark">
         <svg viewBox="0 0 160 38" preserveAspectRatio="none" aria-hidden="true">
           <template v-if="card.series.points.length">

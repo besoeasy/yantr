@@ -17,6 +17,7 @@ import {
 import { openAddModal } from '../composables/useShell.js'
 import { timeAgo } from '../lib/time.js'
 import { formatLatency } from '../lib/latency.js'
+import { diskPercent, formatPercent, memoryPercent } from '../lib/machineMetrics.js'
 
 const { t } = useI18n()
 const filter = ref('')
@@ -72,6 +73,38 @@ function metaLine(machine) {
 
 function runningCount(machine) {
   return statFor(machine)?.running || 0
+}
+
+function clampPercent(value) {
+  if (value == null || !Number.isFinite(Number(value))) return null
+  return Math.max(0, Math.min(100, Number(value)))
+}
+
+// Live host load shown on each card while a snapshot is held in memory.
+function hostMeters(machine) {
+  const snap = state.snapshots[machine.publicKey]
+  const host = snap?.host
+  if (!host) return []
+  const meters = [
+    { key: 'cpu', label: t('machine.vitals.cpu'), value: clampPercent(host.cpu_percent) },
+    {
+      key: 'memory',
+      label: t('machine.vitals.memory'),
+      value: Number(host.mem_total_kb) > 0 ? clampPercent(memoryPercent(snap)) : null,
+    },
+    {
+      key: 'disk',
+      label: t('machine.vitals.disk'),
+      value: Number(host.disk_total_bytes) > 0 ? clampPercent(diskPercent(snap)) : null,
+    },
+  ]
+  return meters.filter((meter) => meter.value != null)
+}
+
+function meterTone(value) {
+  if (value >= 90) return 'danger'
+  if (value >= 75) return 'warn'
+  return ''
 }
 
 const hiddenMachines = computed(() => state.machines.filter(isExpired))
@@ -270,6 +303,25 @@ async function refresh() {
             </div>
           </div>
           <div class="node-meta">{{ metaLine(machine) }}</div>
+          <div
+            v-if="hostMeters(machine).length"
+            class="node-meters"
+            :aria-label="t('machine.auto.07e7bb5d')"
+          >
+            <div
+              v-for="meter in hostMeters(machine)"
+              :key="meter.key"
+              :class="['node-meter', meterTone(meter.value)]"
+            >
+              <div class="node-meter-head">
+                <span>{{ meter.label }}</span>
+                <strong>{{ formatPercent(meter.value, 0) }}</strong>
+              </div>
+              <div class="node-meter-track">
+                <i :style="{ '--w': `${meter.value}%` }" />
+              </div>
+            </div>
+          </div>
           <div class="node-stats">
             <div>
               <div class="ns-k">{{ t('nodes.stacks') }}</div>
