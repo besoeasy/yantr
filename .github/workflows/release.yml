@@ -19,6 +19,7 @@ jobs:
     outputs:
       short: ${{ steps.tag.outputs.short }}
       version: ${{ steps.tag.outputs.version }}
+      timestamp: ${{ steps.tag.outputs.timestamp }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -36,8 +37,10 @@ jobs:
           # A release tag on HEAD is the version; otherwise describe the
           # distance from the last tag (for example 2026.12.17-25-g271d09c).
           version="$(git describe --tags --always --dirty 2>/dev/null || echo "$short")"
+          timestamp="$(date -u +%Y%m%d%H%M%S)"
           echo "short=$short" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "timestamp=$timestamp" >> "$GITHUB_OUTPUT"
 
   # Build each architecture natively: amd64 on ubuntu-latest, arm64 on the
   # free arm64 hosted runner for public repos. Each leg pushes by digest; the
@@ -132,12 +135,11 @@ jobs:
         run: |
           docker buildx imagetools create \
             -t "${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:heatblast" \
-            -t "${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:sha-${{ needs.meta.outputs.short }}" \
-            -t "${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ needs.meta.outputs.version }}" \
+            -t "${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ needs.meta.outputs.timestamp }}" \
             $(printf '${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@sha256:%s ' *)
 
       - name: Inspect image
-        run: docker buildx imagetools inspect "${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ needs.meta.outputs.version }}"
+        run: docker buildx imagetools inspect "${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ needs.meta.outputs.timestamp }}"
 
   pages:
     runs-on: ubuntu-latest
