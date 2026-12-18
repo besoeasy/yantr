@@ -12,7 +12,6 @@ import {
   LoaderCircle,
   Play,
   RefreshCw,
-  Server,
   SlidersHorizontal,
   TriangleAlert,
 } from '@lucide/vue'
@@ -31,7 +30,7 @@ import {
 import { loadTemplateContent, templateBySlug } from '../lib/templates.js'
 import { lintCompose } from '../lib/compose.js'
 import { DEFAULT_EXPIRY_HOURS } from '../lib/expiry.js'
-import { isOnline, refreshSnapshot, runCommand } from '../composables/useDashboard.js'
+import { refreshSnapshot, runCommand } from '../composables/useDashboard.js'
 import ComposeEditor from './ComposeEditor.vue'
 import DeployPortMapping from './DeployPortMapping.vue'
 import DeployExpiryPicker from './DeployExpiryPicker.vue'
@@ -49,7 +48,6 @@ const props = defineProps({
 const isBlank = computed(() => props.slug === 'blank')
 const template = computed(() => (isBlank.value ? null : templateBySlug(props.slug)))
 const missingTemplate = computed(() => !isBlank.value && !template.value)
-const online = computed(() => isOnline(props.machine))
 
 const activeTab = ref(isBlank.value ? 'yaml' : 'configure')
 const baseCompose = ref('')
@@ -236,43 +234,31 @@ async function deployStack() {
       <span class="muted">{{ t('deploy.configure.waiting') }}</span>
     </div>
 
-    <div v-else class="deploy-studio">
-      <div class="deploy-studio-main">
-        <section v-if="template" class="card deploy-hero-card">
-          <div class="deploy-template-main">
-            <div class="deploy-template-info">
-              <div class="stack-title">
-                <h2>{{ template.name }}</h2>
-                <span v-for="tag in templateTags" :key="tag" class="pill">{{ tag }}</span>
-                <span class="chip">{{ template.file }}</span>
-              </div>
-              <p>{{ template.description || template.short_description }}</p>
-              <a
-                v-if="template.website"
-                class="stack-link"
-                :href="template.website"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {{ template.website }}
-                <ExternalLink :size="10" />
-              </a>
-            </div>
+    <div v-else class="deploy-single">
+      <div class="card deploy-sheet">
+        <header v-if="template" class="deploy-sheet-head">
+          <div class="stack-title">
+            <h2>{{ template.name }}</h2>
+            <span v-for="tag in templateTags" :key="tag" class="pill">{{ tag }}</span>
+            <span class="chip">{{ template.file }}</span>
           </div>
-
-          <div v-if="template.usecases?.length" class="deploy-usecases">
-            <span v-for="uc in template.usecases" :key="uc" class="tpl-usecase">
-              <span class="tpl-usecase-dot" aria-hidden="true" />
-              {{ uc }}
-            </span>
-          </div>
-
+          <p class="muted">{{ template.description || template.short_description }}</p>
+          <a
+            v-if="template.website"
+            class="stack-link"
+            :href="template.website"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {{ template.website }}
+            <ExternalLink :size="10" />
+          </a>
           <ul v-if="template.notes?.length" class="notes">
             <li v-for="(note, i) in template.notes" :key="i">{{ note }}</li>
           </ul>
-        </section>
+        </header>
 
-        <section v-show="activeTab === 'configure'" class="card deploy-editor">
+        <div v-show="activeTab === 'configure'" class="deploy-sheet-section">
           <div class="deploy-env-field">
             <div class="deploy-env-head">
               <span class="deploy-env-label">
@@ -313,62 +299,6 @@ async function deployStack() {
               </ul>
             </div>
           </div>
-        </section>
-
-        <section v-show="activeTab === 'yaml'" class="card deploy-editor">
-          <div class="deploy-head">
-            <div>
-              <strong>{{ template ? t('deploy.configure.composeAndEnv') : t('deploy.configure.customCompose') }}</strong>
-              <p class="muted tiny">
-                {{ t('deploy.auto.ffe55230') }}
-                <code class="inline-code">x-yantr</code>
-                {{ t('deploy.auto.651b276b') }}
-                <code class="inline-code">x-yantr.name</code>
-                {{ t('deploy.auto.a4839167') }}
-              </p>
-            </div>
-            <button
-              v-if="dirty"
-              type="button"
-              class="ghost small"
-              :disabled="deploying"
-              @click="resetTemplate"
-            >
-              <Check :size="12" />
-              {{ t('deploy.auto.3f259ade') }}
-            </button>
-          </div>
-          <ComposeEditor
-            v-model="composeText"
-            :rows="18"
-            :validate="validateOnNode"
-            placeholder="x-yantr:&#10;  name: &quot;demo&quot;&#10;  ports:&#10;    - {port: 3000, protocol: HTTP, show: true, label: &quot;Web UI&quot;, service: web}&#10;services:&#10;  web:&#10;    image: nginx:alpine&#10;    ports:&#10;      - &quot;8080:3000&quot;"
-          />
-        </section>
-
-        <LiveStackOp
-          v-if="showLog"
-          :machine="machine"
-          :since="attemptAt"
-          :waiting="t('deploy.configure.waiting')"
-          @hide="showLog = false"
-        />
-      </div>
-
-      <aside class="deploy-studio-rail">
-        <div class="card deploy-rail-card">
-          <div class="deploy-rail-node">
-            <span class="tile"><Server :size="14" /></span>
-            <div class="deploy-rail-node-copy">
-              <strong>{{ machine.name }}</strong>
-              <span :class="['status', { off: !online }]">
-                <span :class="online ? 'dot-live' : 'dot-idle'" />
-                {{ online ? t('nodes.online') : t('nodes.offline') }}
-              </span>
-            </div>
-          </div>
-
-          <div class="settings-divider" />
 
           <DeployPortMapping
             ref="portMappingRef"
@@ -380,9 +310,30 @@ async function deployStack() {
             v-model:enabled="temporary"
             v-model:hours="expiryHours"
           />
+        </div>
 
-          <div class="settings-divider" />
+        <div v-show="activeTab === 'yaml'" class="deploy-sheet-section">
+          <div class="deploy-head">
+            <div>
+              <strong>{{ template ? t('deploy.configure.composeAndEnv') : t('deploy.configure.customCompose') }}</strong>
+              <p class="muted tiny">
+                {{ t('deploy.auto.ffe55230') }}
+                <code class="inline-code">x-yantr</code>
+                {{ t('deploy.auto.651b276b') }}
+                <code class="inline-code">x-yantr.name</code>
+                {{ t('deploy.auto.a4839167') }}
+              </p>
+            </div>
+          </div>
+          <ComposeEditor
+            v-model="composeText"
+            :rows="18"
+            :validate="validateOnNode"
+            placeholder="x-yantr:&#10;  name: &quot;demo&quot;&#10;  ports:&#10;    - {port: 3000, protocol: HTTP, show: true, label: &quot;Web UI&quot;, service: web}&#10;services:&#10;  web:&#10;    image: nginx:alpine&#10;    ports:&#10;      - &quot;8080:3000&quot;"
+          />
+        </div>
 
+        <footer class="deploy-sheet-foot">
           <div class="deploy-rail-checks">
             <span :class="['deploy-check', composeLint.errors ? 'err' : 'ok']">
               <CircleAlert v-if="composeLint.errors" :size="12" />
@@ -399,28 +350,37 @@ async function deployStack() {
             </span>
           </div>
 
-          <button
-            type="button"
-            class="primary deploy-rail-submit"
-            :disabled="deploying || !composeText.trim()"
-            @click="deployStack"
-          >
-            <RefreshCw v-if="deploying" :size="13" class="spin" />
-            <Play v-else :size="13" />
-            {{ deploying ? t('deploy.configure.deploying') : t('deploy.configure.deployStack') }}
-          </button>
+          <div class="deploy-sheet-actions">
+            <button
+              v-if="dirty"
+              type="button"
+              class="ghost small"
+              :disabled="deploying"
+              @click="resetTemplate"
+            >
+              {{ t('deploy.auto.3f259ade') }}
+            </button>
+            <button
+              type="button"
+              class="primary"
+              :disabled="deploying || !composeText.trim()"
+              @click="deployStack"
+            >
+              <RefreshCw v-if="deploying" :size="13" class="spin" />
+              <Play v-else :size="13" />
+              {{ deploying ? t('deploy.configure.deploying') : t('deploy.configure.deployStack') }}
+            </button>
+          </div>
+        </footer>
+      </div>
 
-          <button
-            v-if="dirty"
-            type="button"
-            class="ghost small deploy-rail-reset"
-            :disabled="deploying"
-            @click="resetTemplate"
-          >
-            {{ t('deploy.auto.3f259ade') }}
-          </button>
-        </div>
-      </aside>
+      <LiveStackOp
+        v-if="showLog"
+        :machine="machine"
+        :since="attemptAt"
+        :waiting="t('deploy.configure.waiting')"
+        @hide="showLog = false"
+      />
     </div>
   </div>
 </template>
