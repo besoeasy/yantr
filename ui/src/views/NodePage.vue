@@ -5,7 +5,6 @@ import { useI18n } from 'vue-i18n'
 import {
   Boxes,
   Check,
-  ChevronRight,
   Copy,
   ExternalLink,
   HardDrive,
@@ -139,12 +138,6 @@ onBeforeUnmount(() => {
 
 <template>
   <div v-if="machine" class="page machine-page">
-    <div class="crumb">
-      <RouterLink to="/nodes">{{ t('nodePage.nodes') }}</RouterLink>
-      <ChevronRight :size="11" />
-      <b>{{ machine.name }}</b>
-    </div>
-
     <div class="machine-view mv">
       <header class="mv-head">
         <div class="mv-identity">
