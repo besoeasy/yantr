@@ -2,18 +2,52 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href="%BASE_URL%favicon.svg" />
     <link rel="manifest" href="%BASE_URL%manifest.webmanifest" />
     <link rel="apple-touch-icon" href="%BASE_URL%apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+
+    <title>yantr · Rootless Podman control plane</title>
+    <meta
+      name="description"
+      content="Self-hosted rootless Podman control panel. Manage stacks, containers, images, volumes, backups and sharing across nodes from anywhere, encrypted at source."
+    />
+    <meta name="author" content="Aman Singh (besoeasy)" />
     <meta name="application-name" content="yantr" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="robots" content="index, follow" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="yantr" />
+    <meta property="og:title" content="yantr · Rootless Podman control plane" />
+    <meta
+      property="og:description"
+      content="Your nodes. Your keys. From anywhere. A self-hosted control plane for rootless Podman that replaces Portainer: stacks, containers, images, volumes, backups and sharing across every node, end-to-end encrypted at source."
+    />
+    <meta property="og:image" content="%BASE_URL%og-banner.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="yantr banner: Your nodes. Your keys. From anywhere." />
+    <meta property="og:locale" content="en_US" />
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="yantr · Rootless Podman control plane" />
+    <meta
+      name="twitter:description"
+      content="Self-hosted rootless Podman control panel that replaces Portainer. Manage stacks, containers, images, volumes, backups and sharing across nodes from anywhere, end-to-end encrypted at source."
+    />
+    <meta name="twitter:image" content="%BASE_URL%og-banner.png" />
+    <meta name="twitter:image:alt" content="yantr banner: Your nodes. Your keys. From anywhere." />
+
     <meta name="apple-mobile-web-app-title" content="yantr" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
-    <title>yantr</title>
   </head>
   <body>
     <div id="app"></div>
