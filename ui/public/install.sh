@@ -227,17 +227,6 @@ if ! grep -q "^${USER_NAME}:" /etc/subuid 2>/dev/null || ! grep -q "^${USER_NAME
   warn "Missing subordinate UID/GID ranges for $USER_NAME; add them with: sudo usermod --add-subuids 100000-165535 --add-subgids 100000-165535 $USER_NAME"
 fi
 
-# The agent shells out to `podman compose` or `podman-compose` to deploy
-# stacks; Podman alone ships neither provider.
-if ! have podman-compose && ! podman compose version >/dev/null 2>&1; then
-  log "Installing podman-compose..."
-  if ! install_pkg podman-compose; then
-    warn "Could not install podman-compose; install a compose provider so stacks can deploy."
-  fi
-else
-  log "Compose provider already available."
-fi
-
 if have loginctl; then
   linger_now="$(loginctl show-user "$USER_NAME" --property=Linger 2>/dev/null || true)"
   if [ "$linger_now" != "Linger=yes" ]; then
@@ -371,7 +360,10 @@ if have podman && podman container exists yantr 2>/dev/null; then
   podman rm -f yantr >/dev/null 2>&1 || true
 fi
 
-log "Starting yantr service (first run pulls ${IMAGE})..."
+log "Pulling ${IMAGE}..."
+podman pull "$IMAGE" || die "Failed to pull ${IMAGE}."
+
+log "Starting yantr service..."
 $SYSTEMCTL daemon-reload
 $SYSTEMCTL restart yantr.service
 
@@ -387,17 +379,19 @@ else
 fi
 
 if have curl; then
+  healthy=0
   for _ in $(seq 1 30); do
     if curl -fsS -m 2 http://127.0.0.1:2468/api/health >/dev/null 2>&1; then
+      healthy=1
       break
     fi
     sleep 1
   done
 
-  if curl -fsS -m 2 http://127.0.0.1:2468/api/health >/dev/null 2>&1; then
+  if [ "$healthy" -eq 1 ]; then
     ok "yantr is running as ${NODE_NAME} (http://127.0.0.1:2468)."
   else
-    warn "Service started as ${NODE_NAME}; it may still be pulling the image. Check: $SYSTEMCTL status yantr"
+    warn "Service started as ${NODE_NAME}; it is still starting up. Check: $SYSTEMCTL status yantr"
   fi
 else
   warn "curl is not installed; cannot verify startup. Check: $SYSTEMCTL status yantr"
@@ -405,7 +399,7 @@ fi
 
 NODE_KEY=""
 if have curl; then
-  NODE_KEY="$(curl -fsS -m 3 http://127.0.0.1:2468/api/node 2>/dev/null | sed -n 's/.*"node_id":"\([0-9a-f]*\)".*/\1/p' | head -n1 || true)"
+  NODE_KEY="$(curl -fsS -m 3 http://127.0.0.1:2468/api/node 2>/dev/null | sed -n 's/.*"node_id"[[:space:]]*:[[:space:]]*"\([0-9a-f]*\)".*/\1/p' | head -n1 || true)"
 fi
 
 echo ""
