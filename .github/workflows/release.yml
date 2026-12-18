@@ -139,6 +139,15 @@ jobs:
       - name: Inspect image
         run: docker buildx imagetools inspect "${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ needs.meta.outputs.timestamp }}"
 
+      - name: Publish summary
+        run: |
+          {
+            echo "## Published image tags"
+            echo ""
+            echo "- \`${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:heatblast\`"
+            echo "- \`${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ needs.meta.outputs.timestamp }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
   pages:
     runs-on: ubuntu-latest
     permissions:
