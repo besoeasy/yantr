@@ -17,6 +17,7 @@ import AllStacksCard from '../components/AllStacksCard.vue'
 import AllContainersCard from '../components/AllContainersCard.vue'
 import AllSharingCard from '../components/AllSharingCard.vue'
 import AllStorageCard from '../components/AllStorageCard.vue'
+import PageBack from '../components/PageBack.vue'
 import { installCommand, isOnline, relayEmpty, state } from '../composables/useDashboard.js'
 import { useMachineOps } from '../composables/useMachineOps.js'
 import { timeAgo } from '../lib/time.js'
@@ -187,6 +188,11 @@ onBeforeUnmount(() => {
       </section>
 
       <template v-else>
+        <PageBack
+          v-if="route.meta?.tab && route.meta.tab !== 'overview'"
+          :to="`/nodes/${machine.id}`"
+          :label="t('app.backToNode')"
+        />
         <AllStacksCard v-if="route.meta?.tab === 'overview'" :machine-id="machine.id" />
         <AllContainersCard v-if="route.meta?.tab === 'overview'" :machine-id="machine.id" />
         <AllSharingCard v-if="route.meta?.tab === 'overview'" :machine-id="machine.id" />

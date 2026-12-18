@@ -19,6 +19,7 @@ import { findMachineForStack } from '../lib/stacks.js'
 import { runCommand, state } from '../composables/useDashboard.js'
 import { useMachineOps } from '../composables/useMachineOps.js'
 import ComposeEditor from '../components/ComposeEditor.vue'
+import PageBack from '../components/PageBack.vue'
 const { t } = useI18n()
 
 const route = useRoute()
@@ -194,6 +195,7 @@ async function saveEnv() {
 
 <template>
   <div v-if="machine && stack" class="page machine-page stack-files-page">
+    <PageBack :to="`/stacks/${stack.id}`" :label="t('stackFiles.auto.b3d9de24')" />
     <div class="crumb">
       <RouterLink to="/nodes">{{ t('stackFiles.auto.9e325452') }}</RouterLink>
       <ChevronRight :size="11" />
@@ -215,9 +217,6 @@ async function saveEnv() {
             </div>
             <p class="stack-hero-desc"> {{ t('stackFiles.auto.5ae79f18') }} <code class="inline-code">.env</code> {{ t('stackFiles.auto.7ff439c5') }} </p>
           </div>
-        </div>
-        <div class="head-actions">
-          <RouterLink :to="`/stacks/${stack.id}`" class="ghost small"> {{ t('stackFiles.auto.b3d9de24') }} </RouterLink>
         </div>
       </header>
 

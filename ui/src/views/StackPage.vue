@@ -36,6 +36,7 @@ import {
 import { state } from '../composables/useDashboard.js'
 import { useMachineOps } from '../composables/useMachineOps.js'
 import LiveStackOp from '../components/LiveStackOp.vue'
+import PageBack from '../components/PageBack.vue'
 import ServiceDrawer from '../components/ServiceDrawer.vue'
 import StackExpiryNotice from '../components/StackExpiryNotice.vue'
 const { t } = useI18n()
@@ -392,6 +393,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div v-if="machine && stack" class="page machine-page stack-page">
+    <PageBack :to="`/nodes/${machine.id}`" :label="t('app.backToNode')" />
     <div class="crumb">
       <RouterLink to="/nodes">{{ t('stack.auto.9e325452') }}</RouterLink>
       <ChevronRight :size="11" />

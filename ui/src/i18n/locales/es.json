@@ -111,6 +111,7 @@
   },
   "app": {
     "backToNodes": "Volver a nodos",
+    "backToNode": "Volver al nodo",
     "installCommandLabel": "Comando de instalación",
     "installIncludes": "Incluye tu clave del panel y la lista actual de retransmisores",
     "installStepRun": "Ejecútalo en un host con Podman",

@@ -111,6 +111,7 @@
   },
   "app": {
     "backToNodes": "العودة إلى العقد",
+    "backToNode": "العودة إلى العقدة",
     "installCommandLabel": "أمر التثبيت",
     "installIncludes": "يتضمن مفتاح اللوحة وقائمة المرحّلات الحالية",
     "installStepRun": "شغّله على مضيف Podman",

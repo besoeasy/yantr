@@ -111,6 +111,7 @@
   },
   "app": {
     "backToNodes": "ノードに戻る",
+    "backToNode": "ノードに戻る",
     "installCommandLabel": "インストールコマンド",
     "installIncludes": "パネルキーと現在のリレー リストが含まれます",
     "installStepRun": "Podman ホストで実行",

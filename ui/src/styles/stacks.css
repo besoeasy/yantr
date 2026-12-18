@@ -145,7 +145,7 @@
 .allnodes-back {
   text-decoration: none;
 }
-.allnodes-sticky-back {
+.page-back {
   position: sticky;
   top: 0;
   z-index: 30;
@@ -153,6 +153,9 @@
   align-self: flex-start;
   padding: 8px 0;
   background: var(--bg);
+}
+.page-back-link {
+  text-decoration: none;
 }
 .allstorage-pending {
   display: flex;

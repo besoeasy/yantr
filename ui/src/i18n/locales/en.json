@@ -111,6 +111,7 @@
   },
   "app": {
     "backToNodes": "Back to nodes",
+    "backToNode": "Back to node",
     "installCommandLabel": "Install command",
     "installIncludes": "Includes your panel key and current relay list",
     "installStepRun": "Run on a Podman host",

@@ -2,8 +2,9 @@
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { ArrowLeft, ChevronDown, Layers, Plus, RefreshCw, Server } from '@lucide/vue'
+import { ChevronDown, Layers, Plus, RefreshCw, Server } from '@lucide/vue'
 import NodeStacksGroup from '../components/NodeStacksGroup.vue'
+import PageBack from '../components/PageBack.vue'
 import { isOnline, pollStates, state } from '../composables/useDashboard.js'
 
 const { t } = useI18n()
@@ -50,6 +51,7 @@ async function refresh() {
 
 <template>
   <div class="page mv allnodes-page">
+    <PageBack to="/nodes" />
     <div class="page-head">
       <div>
         <h2>{{ t('allStacks.title') }}</h2>
@@ -61,10 +63,6 @@ async function refresh() {
         </p>
       </div>
       <div class="head-actions">
-        <RouterLink to="/nodes" class="ghost small allnodes-back">
-          <ArrowLeft :size="12" />
-          {{ t('app.backToNodes') }}
-        </RouterLink>
         <button type="button" class="ghost small" :disabled="refreshing" @click="refresh">
           <RefreshCw :size="12" :class="{ spin: refreshing }" />
           {{ refreshing ? t('nodes.refreshing') : t('nodes.refresh') }}

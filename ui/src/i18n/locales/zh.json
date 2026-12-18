@@ -111,6 +111,7 @@
   },
   "app": {
     "backToNodes": "返回节点",
+    "backToNode": "返回节点",
     "installCommandLabel": "安装命令",
     "installIncludes": "包含你的面板密钥和当前中继列表",
     "installStepRun": "在装有 Podman 的主机上运行",

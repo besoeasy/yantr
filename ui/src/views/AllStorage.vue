@@ -2,8 +2,9 @@
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { ArrowLeft, HardDrive, RefreshCw } from '@lucide/vue'
+import { HardDrive, RefreshCw } from '@lucide/vue'
 import NodeStorageGroup from '../components/NodeStorageGroup.vue'
+import PageBack from '../components/PageBack.vue'
 import { isOnline, pollStates, state } from '../composables/useDashboard.js'
 
 const { t } = useI18n()
@@ -35,12 +36,7 @@ async function refresh() {
 
 <template>
   <div class="page mv allnodes-page">
-    <div class="allnodes-sticky-back">
-      <RouterLink to="/nodes" class="ghost small allnodes-back">
-        <ArrowLeft :size="12" />
-        {{ t('app.backToNodes') }}
-      </RouterLink>
-    </div>
+    <PageBack to="/nodes" />
 
     <div class="page-head">
       <div>

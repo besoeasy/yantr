@@ -111,6 +111,7 @@
   },
   "app": {
     "backToNodes": "Zurück zu den Knoten",
+    "backToNode": "Zurück zum Knoten",
     "installCommandLabel": "Installationsbefehl",
     "installIncludes": "Enthält deinen Panel-Schlüssel und die aktuelle Relay-Liste",
     "installStepRun": "Auf einem Podman-Host ausführen",

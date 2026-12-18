@@ -2,8 +2,9 @@
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { ArrowLeft, Check, ChevronRight, Copy } from '@lucide/vue'
+import { Check, ChevronRight, Copy } from '@lucide/vue'
 import CommandText from '../components/CommandText.vue'
+import PageBack from '../components/PageBack.vue'
 import { copyText } from '../lib/clipboard.js'
 import { formatLatency, latencyTone } from '../lib/latency.js'
 import { parseRelays } from '../lib/rabta.js'
@@ -55,15 +56,12 @@ onBeforeUnmount(() => clearTimeout(copyTimer))
 
 <template>
   <div class="page install-node-page">
+    <PageBack to="/nodes" />
     <div class="page-head">
       <div>
         <h2>{{ t('app.installNode') }}</h2>
         <p class="page-sub">{{ t('app.installNodeSub') }}</p>
       </div>
-      <RouterLink to="/nodes" class="ghost small link-button">
-        <ArrowLeft :size="12" />
-        {{ t('app.backToNodes') }}
-      </RouterLink>
     </div>
 
     <section class="card install-node-card">

@@ -111,6 +111,7 @@
   },
   "app": {
     "backToNodes": "Retour aux nœuds",
+    "backToNode": "Retour au nœud",
     "installCommandLabel": "Commande d’installation",
     "installIncludes": "Inclut votre clé du panneau et la liste actuelle des relais",
     "installStepRun": "À exécuter sur un hôte avec Podman",

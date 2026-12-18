@@ -111,6 +111,7 @@
   },
   "app": {
     "backToNodes": "Вернуться к узлам",
+    "backToNode": "Вернуться к узлу",
     "installCommandLabel": "Команда установки",
     "installIncludes": "Включает ключ панели и текущий список ретрансляторов",
     "installStepRun": "Запустите на хосте с Podman",
