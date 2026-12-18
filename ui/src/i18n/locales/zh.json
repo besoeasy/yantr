@@ -700,6 +700,69 @@
       "unreadable": "/proc/vmstat 不可读，因此交换流量和页面计数器不可用。"
     }
   },
+  "metrics": {
+    "nav": "节点指标",
+    "live": "实时",
+    "cpu": {
+      "title": "CPU",
+      "hint": "负载、核心与主要占用者"
+    },
+    "memory": {
+      "title": "内存",
+      "hint": "工作集、缓存与交换"
+    },
+    "network": {
+      "title": "网络",
+      "hint": "吞吐、链路与身份"
+    },
+    "disk": {
+      "title": "磁盘",
+      "hint": "文件系统、I/O 与容量"
+    },
+    "thermal": {
+      "title": "温度",
+      "hint": "温度、风扇与 GPU 热量"
+    },
+    "pressure": {
+      "title": "压力",
+      "hint": "CPU、内存与 I/O 停顿"
+    },
+    "gpu": {
+      "title": "GPU",
+      "hint": "利用率、显存与温度"
+    },
+    "swap": {
+      "title": "交换",
+      "hint": "交换流量、脏页与回写"
+    },
+    "podman": {
+      "title": "Podman",
+      "hint": "引擎、套接字与诊断"
+    },
+    "host": {
+      "title": "主机",
+      "hint": "硬件、内核、网络与存储"
+    },
+    "labels": {
+      "available": "可用",
+      "cached": "缓存",
+      "dirty": "脏页",
+      "filesystems": "文件系统",
+      "gpuCount": "GPU",
+      "interfaces": "接口",
+      "load": "负载 1 / 5 / 15",
+      "read": "读取",
+      "receive": "接收",
+      "sensors": "传感器",
+      "send": "发送",
+      "swapIn": "换入",
+      "swapOut": "换出",
+      "temperature": "温度",
+      "vram": "显存",
+      "write": "写入",
+      "writeback": "回写"
+    }
+  },
   "nodePage": {
     "backToNodes": "返回节点",
     "copied": "已复制",

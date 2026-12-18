@@ -13,6 +13,7 @@ import MachineTelemetry from '../components/MachineTelemetry.vue'
 import MachineRelay from '../components/MachineRelay.vue'
 import MachineNetwork from '../components/MachineNetwork.vue'
 import MachineExpiring from '../components/MachineExpiring.vue'
+import NodeMetricsNav from '../components/NodeMetricsNav.vue'
 import { isOnline, state, loadHistory, loadNodeHistory } from '../composables/useDashboard.js'
 
 const route = useRoute()
@@ -259,6 +260,8 @@ onMounted(loadOverviewHistory)
         <code class="mv-update-cmd">{{ updateNotice.command }}</code>
       </div>
     </section>
+
+    <NodeMetricsNav :machine-id="machine.id" />
 
     <MachineExpiring :snapshot="snapshot" :now="state.now" />
 

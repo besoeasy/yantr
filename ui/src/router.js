@@ -1,5 +1,6 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 import { state } from './composables/useDashboard.js'
+import { METRIC_DOMAINS } from './lib/metricDomains.js'
 import NodesList from './views/NodesList.vue'
 import NodePage from './views/NodePage.vue'
 
@@ -9,6 +10,7 @@ const loadNodeOverview = () => import('./views/NodeOverview.vue')
 const loadNodeStacks = () => import('./views/NodeStacks.vue')
 const loadNodeContainers = () => import('./views/NodeContainers.vue')
 const loadNodeVolumes = () => import('./views/NodeVolumes.vue')
+const loadNodeMetricPage = () => import('./views/NodeMetricPage.vue')
 const loadAccessPage = () => import('./views/AccessPage.vue')
 const loadDeployPage = () => import('./views/DeployPage.vue')
 const loadStackPage = () => import('./views/StackPage.vue')
@@ -75,6 +77,13 @@ const router = createRouter({
           component: loadAccessPage,
           meta: { title: 'Sharing', nav: 'nodes', tab: 'sharing' },
         },
+        // One page per host metric domain; the widget grid links here.
+        ...METRIC_DOMAINS.map((domain) => ({
+          path: `metrics/${domain.id}`,
+          name: `node-metric-${domain.id}`,
+          component: loadNodeMetricPage,
+          meta: { title: domain.title, nav: 'nodes', tab: 'metrics', domain: domain.id },
+        })),
       ],
     },
 

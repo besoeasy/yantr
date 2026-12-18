@@ -700,6 +700,69 @@
       "unreadable": "/proc/vmstat no era legible, por lo que el tráfico de intercambio y los contadores de páginas no están disponibles."
     }
   },
+  "metrics": {
+    "nav": "Métricas del nodo",
+    "live": "En vivo",
+    "cpu": {
+      "title": "CPU",
+      "hint": "Carga, núcleos y principales consumidores"
+    },
+    "memory": {
+      "title": "Memoria",
+      "hint": "Conjunto de trabajo, caché y swap"
+    },
+    "network": {
+      "title": "Red",
+      "hint": "Rendimiento, enlaces e identidad"
+    },
+    "disk": {
+      "title": "Disco",
+      "hint": "Sistemas de archivos, E/S y capacidad"
+    },
+    "thermal": {
+      "title": "Térmica",
+      "hint": "Temperaturas, ventiladores y calor de la GPU"
+    },
+    "pressure": {
+      "title": "Presión",
+      "hint": "Bloqueos de CPU, memoria y E/S"
+    },
+    "gpu": {
+      "title": "GPU",
+      "hint": "Uso, VRAM y temperatura"
+    },
+    "swap": {
+      "title": "Swap",
+      "hint": "Tráfico de swap, páginas sucias y writeback"
+    },
+    "podman": {
+      "title": "Podman",
+      "hint": "Motor, socket y diagnóstico"
+    },
+    "host": {
+      "title": "Host",
+      "hint": "Hardware, kernel, red y almacenamiento"
+    },
+    "labels": {
+      "available": "Disponible",
+      "cached": "En caché",
+      "dirty": "Páginas sucias",
+      "filesystems": "Sistemas de archivos",
+      "gpuCount": "GPUs",
+      "interfaces": "Interfaces",
+      "load": "Carga 1 / 5 / 15",
+      "read": "Lectura",
+      "receive": "Recepción",
+      "sensors": "Sensores",
+      "send": "Envío",
+      "swapIn": "Entrada de swap",
+      "swapOut": "Salida de swap",
+      "temperature": "Temperatura",
+      "vram": "VRAM",
+      "write": "Escritura",
+      "writeback": "Writeback"
+    }
+  },
   "nodePage": {
     "backToNodes": "Volver a nodos",
     "copied": "Copiado",

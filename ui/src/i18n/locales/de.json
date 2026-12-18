@@ -700,6 +700,69 @@
       "unreadable": "/proc/vmstat war nicht lesbar, daher sind Swap-Verkehr und Seitenzähler nicht verfügbar."
     }
   },
+  "metrics": {
+    "nav": "Knoten-Metriken",
+    "live": "Live",
+    "cpu": {
+      "title": "CPU",
+      "hint": "Last, Kerne und Top-Verbraucher"
+    },
+    "memory": {
+      "title": "Arbeitsspeicher",
+      "hint": "Arbeitssatz, Cache und Swap"
+    },
+    "network": {
+      "title": "Netzwerk",
+      "hint": "Durchsatz, Links und Identität"
+    },
+    "disk": {
+      "title": "Festplatte",
+      "hint": "Dateisysteme, E/A und Kapazität"
+    },
+    "thermal": {
+      "title": "Temperatur",
+      "hint": "Temperaturen, Lüfter und GPU-Wärme"
+    },
+    "pressure": {
+      "title": "Druck",
+      "hint": "CPU-, Speicher- und E/A-Staus"
+    },
+    "gpu": {
+      "title": "GPU",
+      "hint": "Auslastung, VRAM und Temperatur"
+    },
+    "swap": {
+      "title": "Swap",
+      "hint": "Swap-Verkehr, Dirty Pages und Writeback"
+    },
+    "podman": {
+      "title": "Podman",
+      "hint": "Engine, Socket und Diagnose"
+    },
+    "host": {
+      "title": "Host",
+      "hint": "Hardware, Kernel, Netzwerk und Speicher"
+    },
+    "labels": {
+      "available": "Verfügbar",
+      "cached": "Cache",
+      "dirty": "Dirty Pages",
+      "filesystems": "Dateisysteme",
+      "gpuCount": "GPUs",
+      "interfaces": "Schnittstellen",
+      "load": "Last 1 / 5 / 15",
+      "read": "Lesen",
+      "receive": "Empfangen",
+      "sensors": "Sensoren",
+      "send": "Senden",
+      "swapIn": "Swap rein",
+      "swapOut": "Swap raus",
+      "temperature": "Temperatur",
+      "vram": "VRAM",
+      "write": "Schreiben",
+      "writeback": "Writeback"
+    }
+  },
   "nodePage": {
     "backToNodes": "Zurück zu den Knoten",
     "copied": "Kopiert",

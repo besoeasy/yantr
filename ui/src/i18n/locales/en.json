@@ -700,6 +700,69 @@
       "unreadable": "/proc/vmstat was not readable, so swap traffic and page counters are unavailable."
     }
   },
+  "metrics": {
+    "nav": "Node metrics",
+    "live": "Live",
+    "cpu": {
+      "title": "CPU",
+      "hint": "Load, cores and top consumers"
+    },
+    "memory": {
+      "title": "Memory",
+      "hint": "Working set, cache and swap"
+    },
+    "network": {
+      "title": "Network",
+      "hint": "Throughput, links and identity"
+    },
+    "disk": {
+      "title": "Disk",
+      "hint": "Filesystems, I/O and capacity"
+    },
+    "thermal": {
+      "title": "Thermal",
+      "hint": "Temperatures, fans and GPU heat"
+    },
+    "pressure": {
+      "title": "Pressure",
+      "hint": "CPU, memory and I/O stalls"
+    },
+    "gpu": {
+      "title": "GPU",
+      "hint": "Utilisation, VRAM and temperature"
+    },
+    "swap": {
+      "title": "Swap",
+      "hint": "Swap traffic, dirty pages and writeback"
+    },
+    "podman": {
+      "title": "Podman",
+      "hint": "Engine, socket and diagnostics"
+    },
+    "host": {
+      "title": "Host",
+      "hint": "Hardware, kernel, network and storage"
+    },
+    "labels": {
+      "available": "Available",
+      "cached": "Cached",
+      "dirty": "Dirty pages",
+      "filesystems": "Filesystems",
+      "gpuCount": "GPUs",
+      "interfaces": "Interfaces",
+      "load": "Load 1 / 5 / 15",
+      "read": "Read",
+      "receive": "Receive",
+      "sensors": "Sensors",
+      "send": "Send",
+      "swapIn": "Swap in",
+      "swapOut": "Swap out",
+      "temperature": "Temperature",
+      "vram": "VRAM",
+      "write": "Write",
+      "writeback": "Writeback"
+    }
+  },
   "nodePage": {
     "backToNodes": "Back to nodes",
     "copied": "Copied",

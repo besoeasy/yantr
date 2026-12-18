@@ -700,6 +700,69 @@
       "unreadable": "/proc/vmstat が読み取れなかったため、スワップ トラフィックとページ カウンターは使用できません。"
     }
   },
+  "metrics": {
+    "nav": "ノードメトリクス",
+    "live": "ライブ",
+    "cpu": {
+      "title": "CPU",
+      "hint": "負荷、コア、上位の消費プロセス"
+    },
+    "memory": {
+      "title": "メモリ",
+      "hint": "ワーキングセット、キャッシュ、スワップ"
+    },
+    "network": {
+      "title": "ネットワーク",
+      "hint": "スループット、リンク、識別情報"
+    },
+    "disk": {
+      "title": "ディスク",
+      "hint": "ファイルシステム、I/O、容量"
+    },
+    "thermal": {
+      "title": "温度",
+      "hint": "温度、ファン、GPU の発熱"
+    },
+    "pressure": {
+      "title": "プレッシャー",
+      "hint": "CPU・メモリ・I/O のストール"
+    },
+    "gpu": {
+      "title": "GPU",
+      "hint": "使用率、VRAM、温度"
+    },
+    "swap": {
+      "title": "スワップ",
+      "hint": "スワップ通信、ダーティページ、書き戻し"
+    },
+    "podman": {
+      "title": "Podman",
+      "hint": "エンジン、ソケット、診断"
+    },
+    "host": {
+      "title": "ホスト",
+      "hint": "ハードウェア、カーネル、ネットワーク、ストレージ"
+    },
+    "labels": {
+      "available": "空き",
+      "cached": "キャッシュ",
+      "dirty": "ダーティページ",
+      "filesystems": "ファイルシステム",
+      "gpuCount": "GPU",
+      "interfaces": "インターフェース",
+      "load": "負荷 1 / 5 / 15",
+      "read": "読み取り",
+      "receive": "受信",
+      "sensors": "センサー",
+      "send": "送信",
+      "swapIn": "スワップイン",
+      "swapOut": "スワップアウト",
+      "temperature": "温度",
+      "vram": "VRAM",
+      "write": "書き込み",
+      "writeback": "書き戻し"
+    }
+  },
   "nodePage": {
     "backToNodes": "ノードに戻る",
     "copied": "コピーされました",
