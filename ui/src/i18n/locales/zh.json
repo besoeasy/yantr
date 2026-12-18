@@ -1374,6 +1374,9 @@
     "joinUs": "前往 GitHub 参与",
     "refresh": "刷新 GitHub 统计",
     "cachedDays": "缓存 · {days}天",
-    "loadFailed": "暂时无法获取 GitHub 统计信息。"
+    "loadFailed": "暂时无法获取 GitHub 统计信息。",
+    "fundTitle": "无资本控制、永久免费的开源项目",
+    "fundCopy": "没有风投、没有追踪、没有付费版。赞助 Yantr，让项目保持独立并对所有人永久免费。",
+    "fundCta": "在 GitHub 赞助"
   }
 }

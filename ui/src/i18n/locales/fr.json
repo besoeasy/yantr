@@ -1374,6 +1374,9 @@
     "joinUs": "Nous rejoindre sur GitHub",
     "refresh": "Actualiser les stats GitHub",
     "cachedDays": "Cache · {days} j",
-    "loadFailed": "Statistiques GitHub indisponibles."
+    "loadFailed": "Statistiques GitHub indisponibles.",
+    "fundTitle": "Open source indépendant et gratuit pour toujours",
+    "fundCopy": "Sans investisseurs, sans pistage, sans offre payante. Sponsorisez Yantr pour garder son développement libre et gratuit pour tous.",
+    "fundCta": "Sponsoriser sur GitHub"
   }
 }

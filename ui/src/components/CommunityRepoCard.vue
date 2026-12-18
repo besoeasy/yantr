@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import {
   ArrowUpRight,
   GitFork,
+  Heart,
   RefreshCw,
   Scale,
   Star,
@@ -19,6 +20,7 @@ import {
   loadGithubShowcase,
 } from '../lib/github.js'
 
+const GITHUB_SPONSOR_URL = 'https://github.com/sponsors/besoeasy'
 const { t } = useI18n()
 
 const loading = ref(true)
@@ -135,6 +137,26 @@ onMounted(() => {
           <ArrowUpRight :size="13" aria-hidden="true" />
         </a>
       </div>
+    </div>
+
+    <div class="gh-fund">
+      <div class="gh-fund-copy">
+        <span class="gh-fund-icon" aria-hidden="true"><Heart :size="14" /></span>
+        <div>
+          <strong>{{ t('community.fundTitle') }}</strong>
+          <p>{{ t('community.fundCopy') }}</p>
+        </div>
+      </div>
+      <a
+        :href="GITHUB_SPONSOR_URL"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="gh-fund-cta"
+      >
+        <Heart :size="12" aria-hidden="true" />
+        {{ t('community.fundCta') }}
+        <ArrowUpRight :size="12" aria-hidden="true" />
+      </a>
     </div>
 
     <div class="gh-contrib">

@@ -148,6 +148,73 @@
   opacity: 0.9;
 }
 
+.gh-fund {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+.gh-fund:hover {
+  border-color: var(--accent);
+}
+.gh-fund-copy {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1 1 280px;
+}
+.gh-fund-icon {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  border: 1px solid var(--accent-border);
+  color: var(--accent-strong);
+}
+.gh-fund-copy strong {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: var(--text);
+}
+.gh-fund-copy p {
+  margin: 2px 0 0;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.gh-fund-cta {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--inverse-text);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: transform 0.18s ease, opacity 0.18s ease, box-shadow 0.18s ease;
+}
+.gh-fund-cta:hover {
+  transform: translateY(-1px);
+  opacity: 0.94;
+  box-shadow: 0 6px 16px -8px var(--accent-glow);
+}
+
 .gh-contrib {
   position: relative;
   display: flex;

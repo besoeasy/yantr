@@ -1374,6 +1374,9 @@
     "joinUs": "Auf GitHub mitmachen",
     "refresh": "GitHub-Daten aktualisieren",
     "cachedDays": "Zwischengespeichert · {days}T",
-    "loadFailed": "GitHub-Statistiken derzeit nicht verfügbar."
+    "loadFailed": "GitHub-Statistiken derzeit nicht verfügbar.",
+    "fundTitle": "Konzernfrei & dauerhaft kostenloses Open Source",
+    "fundCopy": "Kein Risikokapital, kein Tracking, keine Bezahlstufen. Unterstütze Yantr, damit die Entwicklung unabhängig und für alle frei bleibt.",
+    "fundCta": "Auf GitHub sponsern"
   }
 }
