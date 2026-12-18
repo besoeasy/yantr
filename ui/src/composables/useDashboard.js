@@ -6,6 +6,7 @@ import {
   restoreIdentity,
   saveIdentity,
   fingerprint,
+  nodeDisplayName,
 } from '../lib/keys.js'
 import {
   COLD_BOOT_WINDOWS,
@@ -707,7 +708,12 @@ export async function pollStates() {
         const snapshot = JSON.parse(token.decode(plain))
         if (normalizeHex(snapshot.node_id) !== nodeKey) continue
         const { machine } = recordMachine({
-          name: snapshot.node_name,
+          name: nodeDisplayName({
+            hostnameOverride: snapshot.host?.hostname_override,
+            nodeName: snapshot.node_name,
+            hostname: snapshot.host?.hostname,
+            publicKey: nodeKey,
+          }),
           publicKey: nodeKey,
           lastSeen: Date.now(),
         })
@@ -853,7 +859,16 @@ export async function refreshSnapshot(machine, options = {}) {
       receivedAt: Date.now(),
     }
     rememberSummary(machine, result)
-    recordMachine({ name: result.node_name, publicKey: machine.publicKey, lastSeen: Date.now() })
+    recordMachine({
+      name: nodeDisplayName({
+        hostnameOverride: result.host?.hostname_override,
+        nodeName: result.node_name,
+        hostname: result.host?.hostname,
+        publicKey: machine.publicKey,
+      }),
+      publicKey: machine.publicKey,
+      lastSeen: Date.now(),
+    })
     pushHistorySample(normalizeHex(result.node_id), result)
   }
   return result

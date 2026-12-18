@@ -694,8 +694,9 @@ func TestDeployPingWatermarkAndState(t *testing.T) {
 	if err := json.Unmarshal(plain, &st); err != nil {
 		t.Fatal(err)
 	}
-	if st.NodeID != e.agent.ID.PubHex || st.NodeName != "test-node" {
-		t.Errorf("state identity = %+v", st)
+	wantName := nodeDisplayName("", "test-node", e.agent.ID.PubHex)
+	if st.NodeID != e.agent.ID.PubHex || st.NodeName != wantName {
+		t.Errorf("state identity = %+v, want NodeName=%q", st, wantName)
 	}
 	if len(st.Stacks) != 1 || st.Stacks[0].Status != "running" || st.Stacks[0].Running != 1 {
 		t.Errorf("stack status = %+v", st.Stacks)

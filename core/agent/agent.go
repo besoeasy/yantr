@@ -598,6 +598,25 @@ func (a *Agent) mutationsBusy() bool {
 
 // Snapshot builds the current node state. Podman errors are reported inside
 // Host rather than failing the snapshot.
+func nodeDisplayName(hostnameOverride, fallbackName, pubHex string) string {
+	base := strings.TrimSpace(hostnameOverride)
+	if base == "" {
+		base = strings.TrimSpace(fallbackName)
+	}
+	if base == "" {
+		base = "node"
+	}
+	key := strings.ToLower(strings.TrimSpace(pubHex))
+	if len(key) < 4 {
+		return base
+	}
+	suffix := key[len(key)-4:]
+	if strings.HasSuffix(strings.ToLower(base), "-"+suffix) {
+		return base
+	}
+	return base + "-" + suffix
+}
+
 func (a *Agent) Snapshot(ctx context.Context) *State {
 	host := a.hostInfo(ctx)
 	containers, err := a.Podman.Containers(ctx)
@@ -641,7 +660,7 @@ func (a *Agent) Snapshot(ctx context.Context) *State {
 		Relays:          relays,
 		ActiveRelay:     activeRelay,
 		NodeID:          a.ID.PubHex,
-		NodeName:        a.Name,
+		NodeName:        nodeDisplayName(host.HostnameOverride, a.Name, a.ID.PubHex),
 		Fingerprint:     a.ID.Fingerprint(),
 		Version:         a.Version,
 		BuildTime:       a.BuildTime,

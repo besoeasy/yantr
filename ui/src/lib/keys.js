@@ -34,6 +34,16 @@ export function fingerprint(publicHex) {
   return hex.slice(0, 8).match(/.{1,4}/g)?.join(' ') ?? ''
 }
 
+// Formats a node's display name from its Network identity (hostname override,
+// falling back to node_name/hostname) plus the last 4 hex chars of its public key.
+export function nodeDisplayName({ hostnameOverride = '', nodeName = '', hostname = '', publicKey = '' } = {}) {
+  const base = String(hostnameOverride || nodeName || hostname || '').trim() || 'node'
+  const key = String(publicKey || '').trim().toLowerCase().replace(/^ed25519:/, '')
+  if (key.length < 4) return base
+  const suffix = key.slice(-4)
+  return base.toLowerCase().endsWith(`-${suffix}`) ? base : `${base}-${suffix}`
+}
+
 export async function generateIdentity() {
   const pair = await crypto.subtle.generateKey({ name: 'Ed25519' }, true, ['sign', 'verify'])
   const publicHex = toHex(await crypto.subtle.exportKey('raw', pair.publicKey))
