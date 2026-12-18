@@ -2,12 +2,23 @@
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { ArrowLeft, Layers, RefreshCw } from '@lucide/vue'
+import { ArrowLeft, ChevronDown, Layers, Plus, RefreshCw, Server } from '@lucide/vue'
 import NodeStacksGroup from '../components/NodeStacksGroup.vue'
 import { isOnline, pollStates, state } from '../composables/useDashboard.js'
 
 const { t } = useI18n()
 const refreshing = ref(false)
+const deployOpen = ref(false)
+
+const deployNodes = computed(() =>
+  [...state.machines]
+    .map((machine) => ({ machine, online: isOnline(machine) }))
+    .sort(
+      (a, b) =>
+        Number(b.online) - Number(a.online) ||
+        (b.machine.lastSeen || 0) - (a.machine.lastSeen || 0),
+    ),
+)
 
 const groups = computed(() => {
   const rows = []
@@ -58,6 +69,33 @@ async function refresh() {
           <RefreshCw :size="12" :class="{ spin: refreshing }" />
           {{ refreshing ? t('nodes.refreshing') : t('nodes.refresh') }}
         </button>
+        <div v-if="deployNodes.length" class="allstacks-deploy">
+          <button
+            type="button"
+            class="primary small"
+            :aria-expanded="deployOpen"
+            @click="deployOpen = !deployOpen"
+          >
+            <Plus :size="12" />
+            {{ t('overview.deployStack') }}
+            <ChevronDown :size="11" />
+          </button>
+          <div v-if="deployOpen" class="allstacks-deploy-menu">
+            <RouterLink
+              v-for="row in deployNodes"
+              :key="row.machine.id"
+              :to="`/nodes/${row.machine.id}/deploy`"
+              class="allstacks-deploy-node"
+              @click="deployOpen = false"
+            >
+              <span :class="['status', { off: !row.online }]">
+                <span :class="row.online ? 'dot-live' : 'dot-idle'" />
+              </span>
+              <Server :size="13" />
+              <span>{{ row.machine.name }}</span>
+            </RouterLink>
+          </div>
+        </div>
       </div>
     </div>
 

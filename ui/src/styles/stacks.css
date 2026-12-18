@@ -157,6 +157,39 @@
   font-size: 0.6875rem;
 }
 .allnodes-page .mv-stack-grid { width: 100%; }
+.allstacks-deploy { position: relative; }
+.allstacks-deploy-menu {
+  position: absolute;
+  top: calc(100% + 7px);
+  right: 0;
+  z-index: 60;
+  min-width: 200px;
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-modal);
+}
+[dir="rtl"] .allstacks-deploy-menu { right: auto; left: 0; }
+.allstacks-deploy-node {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius);
+  color: var(--text);
+  text-decoration: none;
+  font-size: 0.6875rem;
+  transition: background 0.14s;
+}
+.allstacks-deploy-node:hover { background: var(--panel); }
+.allstacks-deploy-node .status { padding: 0; border: 0; background: none; }
+.allstacks-deploy-node svg { color: var(--muted); flex: none; }
 
 @media (max-width: 560px) {
   .mv-viewall-sub { white-space: normal; }
