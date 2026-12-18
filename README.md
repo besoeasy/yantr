@@ -6,10 +6,10 @@
 
 *App, not OS. Rootless Podman. Browser-held Ed25519 keys. End-to-end encrypted over a dumb relay. Zero inbound ports.*
 
-**202+ Apps** · **100% Rootless** · **Encrypted at source** · **Corporate-free** · **Apache-2.0**
+**App Catalog** · **100% Rootless** · **Encrypted at source** · **Corporate-free** · **Apache-2.0**
 
 [![Podman](https://img.shields.io/badge/Podman-rootless-892ca0?style=flat-square&logo=podman&logoColor=white)](https://podman.io)
-[![Templates](https://img.shields.io/badge/Templates-202%2B%20apps-10b981?style=flat-square)](https://github.com/besoeasy/yantr/tree/main/ui/public/templates)
+[![Templates](https://img.shields.io/badge/Templates-catalog-10b981?style=flat-square)](https://github.com/besoeasy/yantr/tree/main/ui/public/templates)
 [![Go](https://img.shields.io/badge/Go-1.26+-00ADD8?style=flat-square&logo=go&logoColor=white)](https://go.dev)
 [![Vue 3](https://img.shields.io/badge/Vue-3-42b883?style=flat-square&logo=vue.js&logoColor=white)](https://vuejs.org)
 [![License](https://img.shields.io/badge/License-Apache--2.0-blue?style=flat-square)](LICENSE)
@@ -46,7 +46,7 @@ One static panel. Any number of nodes. One line installs it, one flag removes it
 ## ✨ Features
 
 ### App Catalog & One-Click Deploy
-- **202+ curated templates** across 56 categories — lazy-loaded directly from [`ui/public/templates/`](https://github.com/besoeasy/yantr/tree/main/ui/public/templates), or deploy your own custom Compose YAML.
+- **Curated app catalog** — lazy-loaded directly from [`ui/public/templates/`](https://github.com/besoeasy/yantr/tree/main/ui/public/templates), or deploy your own custom Compose YAML.
 - **Single-column deploy studio** — toggle between **Configure** (ports, expiry) and **YAML** (live linter & formatter powered by the same rules on both panel and node).
 - **Auto-generated secrets** — templates declare `env_generators` so strong, URL/compose-safe passwords and keys are created with one click, masked by default, and always visible in both Configure and YAML modes.
 - **Temporary stacks with auto-expiry** — try apps for 1 hour to 30 days and let the node clean them up automatically when time is up.
@@ -143,7 +143,7 @@ Want zero internet dependency? Self-host a local **[Rabta](https://github.com/be
 
 ## 📦 App Templates
 
-All 202+ app templates live in **[`ui/public/templates/`](https://github.com/besoeasy/yantr/tree/main/ui/public/templates)** as flat `<slug>.yml` files indexed by `index.json`.
+All app templates live in **[`ui/public/templates/`](https://github.com/besoeasy/yantr/tree/main/ui/public/templates)** as flat `<slug>.yml` files indexed by `index.json`.
 
 See **[AGENTS.md](AGENTS.md)** for the exact `x-yantr` schema, compose lint rules, and verification steps (`cd ui && npm test && npm run build`).
 
