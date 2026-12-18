@@ -176,6 +176,14 @@ const storageRows = computed(() => {
   ]
 })
 
+function autoUpdateLabel(value) {
+  const v = String(value || '').trim().toLowerCase()
+  if (!v) return '—'
+  if (v === 'off' || v === 'disabled' || v === 'false' || v === '0') return t('machine.host.autoUpdateOff')
+  if (v === 'registry') return t('machine.host.autoUpdateRegistry')
+  return v
+}
+
 const podmanRows = computed(() => {
   const h = host.value
   const p = podman.value || {}
@@ -184,6 +192,7 @@ const podmanRows = computed(() => {
     { label: t('machine.host.apiVersion'), value: p.api_version || '—', mono: true },
     { label: t('machine.host.socket'), value: p.socket_path || '—', mono: true, wide: true },
     { label: t('machine.host.hostSocket'), value: h.host_podman_socket || '—', mono: true, wide: true },
+    { label: t('machine.host.autoUpdate'), value: autoUpdateLabel(h.auto_update), mono: true },
     { label: t('machine.host.storageDriver'), value: p.driver || '—', mono: true },
     {
       label: t('machine.host.rootless'),

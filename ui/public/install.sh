@@ -326,14 +326,17 @@ fi
 mkdir -p "$QUADLET_DIR"
 
 AUTO_UPDATE_LINE=""
+AUTO_UPDATE_MODE="off"
 if [ "$AUTO_UPDATE" -eq 1 ]; then
   AUTO_UPDATE_LINE="AutoUpdate=registry"
+  AUTO_UPDATE_MODE="registry"
 fi
 
 ENV_LINES="Environment=PUBLIC_KEY=${PUBLIC_KEY}
 Environment=BOOTSTRAP_NODES=${BOOTSTRAP_NODES_JOINED}
 Environment=NAME=${NODE_NAME}
-Environment=HOST_PODMAN_SOCKET=${HOST_SOCK}"
+Environment=HOST_PODMAN_SOCKET=${HOST_SOCK}
+Environment=AUTO_UPDATE=${AUTO_UPDATE_MODE}"
 
 cat > "$QUADLET_FILE" <<EOF
 [Unit]
@@ -392,9 +395,9 @@ if have curl; then
   done
 
   if curl -fsS -m 2 http://127.0.0.1:2468/api/health >/dev/null 2>&1; then
-    ok "yantr is running."
+    ok "yantr is running as ${NODE_NAME} (http://127.0.0.1:2468)."
   else
-    warn "Service started; it may still be pulling the image. Check: $SYSTEMCTL status yantr"
+    warn "Service started as ${NODE_NAME}; it may still be pulling the image. Check: $SYSTEMCTL status yantr"
   fi
 else
   warn "curl is not installed; cannot verify startup. Check: $SYSTEMCTL status yantr"

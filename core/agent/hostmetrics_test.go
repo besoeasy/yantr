@@ -346,3 +346,15 @@ func TestHostInfoUsesConfiguredNodeName(t *testing.T) {
 		t.Fatalf("hostInfo hostname = %q, want configured node name", got)
 	}
 }
+
+func TestHostInfoReportsAutoUpdateMode(t *testing.T) {
+	t.Setenv("AUTO_UPDATE", "registry")
+	a := &Agent{
+		Name:    "node.example.com",
+		metrics: newHostMetricsCollector(),
+		Podman:  &fakePodman{},
+	}
+	if got := a.hostInfo(context.Background()).AutoUpdate; got != "registry" {
+		t.Fatalf("hostInfo auto-update = %q, want registry", got)
+	}
+}

@@ -718,6 +718,7 @@ func (a *Agent) hostInfo(ctx context.Context) HostInfo {
 		Arch:             runtime.GOARCH,
 		CPUs:             runtime.NumCPU(),
 		HostPodmanSocket: podman.HostSocket(),
+		AutoUpdate:       strings.TrimSpace(os.Getenv("AUTO_UPDATE")),
 	}
 	m := a.metrics.collect()
 	if m.CPUs > 0 {

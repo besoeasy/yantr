@@ -56,6 +56,7 @@ func TestInstallerQuadletWiresHostSocket(t *testing.T) {
 		"hostname -f",
 		"Environment=NAME=${NODE_NAME}",
 		"HostName=${NODE_NAME}",
+		"Environment=AUTO_UPDATE=${AUTO_UPDATE_MODE}",
 	} {
 		if !strings.Contains(script, want) {
 			t.Errorf("install.sh missing %q", want)

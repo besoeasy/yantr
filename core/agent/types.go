@@ -71,6 +71,7 @@ type HostInfo struct {
 	Board            *BoardInfo      `json:"board,omitempty"`
 	PodmanOK         bool            `json:"podman_ok"`
 	HostPodmanSocket string          `json:"host_podman_socket,omitempty"`
+	AutoUpdate       string          `json:"auto_update,omitempty"`
 	PodmanVersion    string          `json:"podman_version,omitempty"`
 	PodmanError      string          `json:"podman_error,omitempty"`
 	PodmanInfo       *PodmanInfo     `json:"podman_info,omitempty"`
