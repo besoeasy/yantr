@@ -10,11 +10,12 @@
   width: 80px;
   flex: none;
   height: 100%;
-  padding: 18px 0 20px;
+  padding: 18px 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
+  justify-content: center;
+  gap: 18px;
   background: color-mix(in srgb, var(--bg) 92%, transparent);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
@@ -29,8 +30,6 @@
   align-items: center;
   gap: 10px;
 }
-.sidebar-nav { padding-top: 10px; }
-.sidebar-spacer { flex: 1; }
 
 .shell-icon {
   position: relative;

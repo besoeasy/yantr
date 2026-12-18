@@ -188,8 +188,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         </button>
       </nav>
 
-      <span class="sidebar-spacer" />
-
       <div class="sidebar-actions">
         <RouterLink
           to="/settings"
