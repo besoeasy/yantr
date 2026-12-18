@@ -247,15 +247,7 @@
 .mv-metal-dot.ok { background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .mv-metal-dot.error { background: var(--danger); box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12); }
 
-/* Vitals strip */
-.mv-vitals {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  border: 0;
-  border-radius: 0;
-  overflow: visible;
-}
+/* Vitals cards: each occupies one column of the page grid */
 .mv-vital {
   position: relative;
   border-radius: var(--mv-radius);
@@ -1113,7 +1105,6 @@ a.mv-port-chip:hover { transform: translateY(-1px); background: rgba(16, 185, 12
   .mv-grid > .node-tab > .span-4,
   .mv-grid .span-3,
   .mv-grid .span-4 { grid-column: 1 / -1; }
-  .mv-vitals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mv-main-grid { grid-template-columns: 1fr; }
   .mv-relay-row { grid-template-columns: 1fr; }
   .mv-host-grid { grid-template-columns: 1fr; }
@@ -1178,7 +1169,6 @@ a.mv-port-chip:hover { transform: translateY(-1px); background: rgba(16, 185, 12
   .mv .fp-btn { padding: 3px 7px; }
 }
 @media (max-width: 420px) {
-  .mv-vitals { grid-template-columns: 1fr; }
   .mv-metal-specs { grid-template-columns: 1fr; gap: 8px; }
   .mv-metal-stats { gap: 8px; }
   .mv-identity .tile.big { width: 38px; height: 38px; }

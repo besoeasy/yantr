@@ -143,14 +143,13 @@ function meterTone(value) {
 </script>
 
 <template>
-  <section class="mv-vitals" :aria-label="t('machine.auto.07e7bb5d')">
-    <article
-      v-for="(card, index) in cards"
-      :key="card.key"
-      class="mv-vital mv-reveal"
-      :style="{ '--i': index + 2 }"
-      :aria-label="card.aria"
-    >
+  <article
+    v-for="(card, index) in cards"
+    :key="card.key"
+    class="mv-vital mv-reveal span-1"
+    :style="{ '--i': index + 2 }"
+    :aria-label="card.aria"
+  >
       <div class="mv-vital-top">
         <span class="mv-vital-label">
           <component :is="card.icon" :size="13" />
@@ -193,6 +192,5 @@ function meterTone(value) {
           <line v-else class="mv-spark-empty" x1="1" y1="28" x2="159" y2="28" vector-effect="non-scaling-stroke" />
         </svg>
       </div>
-    </article>
-  </section>
+  </article>
 </template>
