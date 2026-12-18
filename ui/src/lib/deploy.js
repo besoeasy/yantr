@@ -10,7 +10,9 @@ const CHARSETS = {
   numeric: '0123456789',
   alpha: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz',
   base64url: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_',
-  alnum_symbols: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()-_=+[]{}:,.?',
+  // Excludes $, #, @, :, ?, =, &, %, /, quotes, whitespace and brackets so
+  // generated values stay safe in compose interpolation, .env files and DB URLs.
+  alnum_symbols: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!^*()-_+.,~',
 }
 
 function randomInt(max) {

@@ -42,6 +42,8 @@ test('generates secrets using the requested length and charset', () => {
   assert.match(alnum, /^[A-Za-z0-9]{20}$/)
   const hex = generateSecret({ length: 32, charset: 'hex' })
   assert.match(hex, /^[0-9a-f]{32}$/)
+  const sym = generateSecret({ length: 64, charset: 'alnum_symbols' })
+  assert.doesNotMatch(sym, /[$#@:?=&%/[\]{}\s'"]/)
   assert.notEqual(generateSecret({ length: 20, charset: 'alnum' }), alnum)
 })
 
