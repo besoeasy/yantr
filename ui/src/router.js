@@ -6,6 +6,7 @@ import NodePage from './views/NodePage.vue'
 // Views load on demand so the first paint ships less JavaScript and heavy
 // pages (storage, settings, deploy) are parsed only when opened.
 const loadNodeOverview = () => import('./views/NodeOverview.vue')
+const loadNodeContainers = () => import('./views/NodeContainers.vue')
 const loadNodeVolumes = () => import('./views/NodeVolumes.vue')
 const loadAccessPage = () => import('./views/AccessPage.vue')
 const loadDeployPage = () => import('./views/DeployPage.vue')
@@ -14,7 +15,6 @@ const loadStackFilesPage = () => import('./views/StackFilesPage.vue')
 const loadSettingsView = () => import('./views/SettingsView.vue')
 const loadAddNodePage = () => import('./views/AddNodePage.vue')
 const loadAllStacks = () => import('./views/AllStacks.vue')
-const loadAllContainers = () => import('./views/AllContainers.vue')
 const loadAllStorage = () => import('./views/AllStorage.vue')
 
 const router = createRouter({
@@ -52,6 +52,12 @@ const router = createRouter({
           meta: { title: 'Overview', nav: 'nodes', tab: 'overview' },
         },
         {
+          path: 'containers',
+          name: 'node-containers',
+          component: loadNodeContainers,
+          meta: { title: 'Containers', nav: 'nodes', tab: 'containers' },
+        },
+        {
           path: 'storage',
           alias: 'volumes',
           name: 'node-storage',
@@ -81,9 +87,10 @@ const router = createRouter({
     },
     {
       path: '/containers',
-      name: 'containers',
-      component: loadAllContainers,
-      meta: { title: 'Containers', nav: 'nodes' },
+      redirect: () => {
+        const id = state.selectedId || state.machines[0]?.id
+        return id ? `/nodes/${id}/containers` : '/nodes'
+      },
     },
     {
       path: '/sharing',

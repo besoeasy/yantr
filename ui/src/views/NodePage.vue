@@ -188,7 +188,7 @@ onBeforeUnmount(() => {
 
       <template v-else>
         <AllStacksCard v-if="route.meta?.tab === 'overview'" />
-        <AllContainersCard v-if="route.meta?.tab === 'overview'" />
+        <AllContainersCard v-if="route.meta?.tab === 'overview'" :machine-id="machine.id" />
         <AllSharingCard v-if="route.meta?.tab === 'overview'" :machine-id="machine.id" />
         <AllStorageCard v-if="route.meta?.tab === 'overview'" />
 
