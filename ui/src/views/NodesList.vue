@@ -19,6 +19,7 @@ import { relaySyncState } from '../lib/relaySync.js'
 import { imageStatus } from '../lib/buildInfo.js'
 import FleetSummaryStrip from '../components/FleetSummaryStrip.vue'
 import MachineSpark from '../components/MachineSpark.vue'
+import CommunityRepoCard from '../components/CommunityRepoCard.vue'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -439,6 +440,8 @@ onBeforeUnmount(() => {
         <button class="ghost small" @click="showHidden = true">{{ t('nodes.showHidden') }}</button>
       </div>
     </template>
+
+    <CommunityRepoCard />
 
     <div v-if="removed" class="toast" role="status" aria-live="polite">
       <span>
