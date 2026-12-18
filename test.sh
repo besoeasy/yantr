@@ -9,7 +9,7 @@ IMAGE="${YANTR_IMAGE:-ghcr.io/besoeasy/yantr:heatblast}"
 PUBLIC_KEY="${PUBLIC_KEY:-8ac1fc0eb6952d813350bf40de5736c5ec7dedbdb667371a8d7bd22824553858}"
 BOOTSTRAP_NODES="${BOOTSTRAP_NODES:-https://rabta.space,https://rabta.yantr.org}"
 PORT="${PORT:-2468}"
-PODMAN_SOCKET_PATH="${PODMAN_SOCKET_PATH:-/run/user/$(id -u)/podman/podman.sock}"
+PODMAN_SOCKET_PATH="${PODMAN_SOCKET_PATH:-${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/podman/podman.sock}"
 HEALTH_PID=""
 CONTAINER_STARTED=0
 

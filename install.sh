@@ -73,7 +73,32 @@ if [ "$(id -u)" -eq 0 ]; then
   die "Run as your normal user, not root. Rootless Podman keeps deployed apps unprivileged."
 fi
 
+USER_NAME="$(id -un)"
 if have sudo; then SUDO="sudo"; else SUDO=""; fi
+
+if have dnf; then
+  PKG_MANAGER="dnf"
+elif have apt-get; then
+  PKG_MANAGER="apt-get"
+else
+  die "Unsupported Linux distribution: yantr supports Debian (apt-get) and Fedora (dnf)."
+fi
+APT_UPDATED=0
+apt_update_once() {
+  if [ "$APT_UPDATED" -eq 0 ]; then
+    $SUDO apt-get update -y
+    APT_UPDATED=1
+  fi
+}
+install_pkg() {
+  case "$PKG_MANAGER" in
+    dnf) $SUDO dnf install -y "$@" ;;
+    apt-get)
+      apt_update_once
+      $SUDO apt-get install -y "$@"
+      ;;
+  esac
+}
 
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "${XDG_RUNTIME_DIR}/bus" ]; then
@@ -121,17 +146,23 @@ fi
 # Validate BOOTSTRAP_NODES (comma- or whitespace-separated relay URLs)
 # ---------------------------------------------------------------------------
 RELAY_URLS=()
+declare -A _seen_relays=()
 IFS=$', \t\n' read -r -a _relay_parts <<< "${BOOTSTRAP_NODES:-}"
 for _relay in "${_relay_parts[@]}"; do
   _relay="${_relay#"${_relay%%[![:space:]]*}"}"
   _relay="${_relay%"${_relay##*[![:space:]]}"}"
   _relay="${_relay%/}"
   [ -n "$_relay" ] || continue
+  if ! [[ "$_relay" =~ ^https?://[^/?#]+ ]]; then
+    die "BOOTSTRAP_NODES entries must start with http:// or https:// and include a host (got '$_relay')."
+  fi
   case "$_relay" in
-    http://*|https://*) ;;
-    *) die "BOOTSTRAP_NODES entries must start with http:// or https:// (got '$_relay')." ;;
+    *\?*|*\#*) die "BOOTSTRAP_NODES entries must not include a query or fragment (got '$_relay')." ;;
   esac
-  RELAY_URLS+=("$_relay")
+  if [ -z "${_seen_relays[$_relay]:-}" ]; then
+    _seen_relays[$_relay]=1
+    RELAY_URLS+=("$_relay")
+  fi
 done
 if [ "${#RELAY_URLS[@]}" -eq 0 ]; then
   die "BOOTSTRAP_NODES is required: re-run with BOOTSTRAP_NODES=<relay URLs> (for example https://rabta.space,https://rabta.yantr.org)."
@@ -143,20 +174,8 @@ BOOTSTRAP_NODES_JOINED="$(IFS=,; printf '%s' "${RELAY_URLS[*]}")"
 # ---------------------------------------------------------------------------
 if ! have podman; then
   log "Installing Podman..."
-  if have dnf; then
-    $SUDO dnf install -y podman uidmap
-  elif have apt-get; then
-    $SUDO apt-get update -y
-    $SUDO apt-get install -y podman uidmap
-  elif have pacman; then
-    $SUDO pacman -S --noconfirm podman
-  elif have zypper; then
-    $SUDO zypper install -y podman
-  elif have apk; then
-    $SUDO apk add podman
-  else
-    die "No supported package manager found; install Podman manually and retry."
-  fi
+  install_pkg podman uidmap
+  hash -r
 else
   log "Podman is already installed ($(podman --version 2>/dev/null || echo unknown))."
 fi
@@ -165,30 +184,19 @@ fi
 # stacks; Podman alone ships neither provider.
 if ! have podman-compose && ! podman compose version >/dev/null 2>&1; then
   log "Installing podman-compose..."
-  if have dnf; then
-    $SUDO dnf install -y podman-compose
-  elif have apt-get; then
-    $SUDO apt-get update -y
-    $SUDO apt-get install -y podman-compose
-  elif have pacman; then
-    $SUDO pacman -S --noconfirm podman-compose
-  elif have zypper; then
-    $SUDO zypper install -y podman-compose
-  elif have apk; then
-    $SUDO apk add podman-compose
-  else
-    warn "No compose provider found; install podman-compose so stacks can deploy."
+  if ! install_pkg podman-compose; then
+    warn "Could not install podman-compose; install a compose provider so stacks can deploy."
   fi
 else
   log "Compose provider already available."
 fi
 
 if have loginctl; then
-  linger_now="$(loginctl show-user "$USER" --property=Linger 2>/dev/null || true)"
+  linger_now="$(loginctl show-user "$USER_NAME" --property=Linger 2>/dev/null || true)"
   if [ "$linger_now" != "Linger=yes" ]; then
-    loginctl --no-ask-password enable-linger "$USER" >/dev/null 2>&1 \
-      || $SUDO loginctl --no-ask-password enable-linger "$USER" >/dev/null 2>&1 \
-      || warn "Could not enable lingering; run: sudo loginctl enable-linger $USER"
+    loginctl --no-ask-password enable-linger "$USER_NAME" >/dev/null 2>&1 \
+      || $SUDO loginctl --no-ask-password enable-linger "$USER_NAME" >/dev/null 2>&1 \
+      || warn "Could not enable lingering; run: sudo loginctl enable-linger $USER_NAME"
   fi
 fi
 
@@ -201,13 +209,13 @@ if ! $SYSTEMCTL show-environment >/dev/null 2>&1; then
   done
 fi
 if ! $SYSTEMCTL show-environment >/dev/null 2>&1; then
-  die "Cannot reach the systemd user manager for $USER. Re-run from an SSH login or start user@$(id -u).service."
+  die "Cannot reach the systemd user manager for $USER_NAME. Re-run from an SSH login or start user@$(id -u).service."
 fi
 
 log "Enabling rootless Podman socket..."
 $SYSTEMCTL enable --now podman.socket >/dev/null 2>&1 || $SYSTEMCTL enable --now podman.socket
 
-HOST_SOCK="/run/user/$(id -u)/podman/podman.sock"
+HOST_SOCK="${XDG_RUNTIME_DIR}/podman/podman.sock"
 if [ ! -S "$HOST_SOCK" ]; then
   warn "Podman socket not found at $HOST_SOCK; using it anyway (start podman.socket if needed)."
 fi
@@ -256,17 +264,21 @@ log "Starting yantr service (first run pulls ${IMAGE})..."
 $SYSTEMCTL daemon-reload
 $SYSTEMCTL restart yantr.service
 
-for _ in $(seq 1 30); do
-  if have curl && curl -fsS -m 2 http://127.0.0.1:2468/api/health >/dev/null 2>&1; then
-    break
-  fi
-  sleep 1
-done
+if have curl; then
+  for _ in $(seq 1 30); do
+    if curl -fsS -m 2 http://127.0.0.1:2468/api/health >/dev/null 2>&1; then
+      break
+    fi
+    sleep 1
+  done
 
-if have curl && curl -fsS -m 2 http://127.0.0.1:2468/api/health >/dev/null 2>&1; then
-  ok "yantr is running."
+  if curl -fsS -m 2 http://127.0.0.1:2468/api/health >/dev/null 2>&1; then
+    ok "yantr is running."
+  else
+    warn "Service started; it may still be pulling the image. Check: $SYSTEMCTL status yantr"
+  fi
 else
-  warn "Service started; it may still be pulling the image. Check: $SYSTEMCTL status yantr"
+  warn "curl is not installed; cannot verify startup. Check: $SYSTEMCTL status yantr"
 fi
 
 NODE_KEY=""
