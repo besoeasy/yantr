@@ -27,10 +27,8 @@ COPY --from=build /yantr /usr/local/bin/yantr
 
 # PUBLIC_KEY is required (-e PUBLIC_KEY=<panel hex>). On first boot, pass the
 # panel's relay list in BOOTSTRAP_NODES (comma-separated URLs); after that the
-# panel owns the list and syncs it into /data/relays.json.
-ENV CONTAINER_HOST=unix:///run/podman/podman.sock \
-    PODMAN_HOST=unix:///run/podman/podman.sock \
-    PODMAN_SOCKET=/run/podman/podman.sock
+# panel owns the list and syncs it into /data/relays.json. The host rootless
+# Podman socket is mounted at /run/podman/podman.sock by install.sh.
 
 EXPOSE 2468
 ENTRYPOINT ["/usr/local/bin/yantr"]

@@ -9,7 +9,7 @@ IMAGE="${YANTR_IMAGE:-ghcr.io/besoeasy/yantr:heatblast}"
 PUBLIC_KEY="${PUBLIC_KEY:-8ac1fc0eb6952d813350bf40de5736c5ec7dedbdb667371a8d7bd22824553858}"
 BOOTSTRAP_NODES="${BOOTSTRAP_NODES:-https://rabta.space,https://rabta.yantr.org}"
 PORT="${PORT:-2468}"
-PODMAN_SOCKET_PATH="${PODMAN_SOCKET_PATH:-/run/user/1000/podman/podman.sock}"
+PODMAN_SOCKET_PATH="${PODMAN_SOCKET_PATH:-/run/user/$(id -u)/podman/podman.sock}"
 HEALTH_PID=""
 CONTAINER_STARTED=0
 
@@ -59,9 +59,6 @@ podman run --rm --name "$CONTAINER_NAME" \
   --security-opt label=disable \
   -e PUBLIC_KEY="$PUBLIC_KEY" \
   -e BOOTSTRAP_NODES="$BOOTSTRAP_NODES" \
-  -e CONTAINER_HOST=unix:///run/podman/podman.sock \
-  -e PODMAN_SOCKET=unix:///run/podman/podman.sock \
-  -e HOST_PODMAN_SOCKET="$PODMAN_SOCKET_PATH" \
   -v "${DATA_VOLUME}":/data:z \
   -v "${PODMAN_SOCKET_PATH}":/run/podman/podman.sock \
   -v /:/host:ro,rslave \

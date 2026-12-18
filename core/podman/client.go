@@ -7,8 +7,9 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"path/filepath"
+	"sort"
 	"strings"
-	"sync"
 	"time"
 
 	dockerclient "github.com/docker/docker/client"
@@ -17,52 +18,16 @@ import (
 // Client is the shared Podman API client instance.
 var Client *dockerclient.Client
 
-// SocketPath is the Podman socket path used by the client.
-var SocketPath string
+// SocketPath is where install.sh bind-mounts the host rootless Podman socket
+// inside the yantr container.
+const SocketPath = "/run/podman/podman.sock"
 
 // libpodHTTPClient makes raw HTTP requests over the Podman unix socket. It has
 // no global Timeout so long-lived streams (exports, events) are safe; callers
 // must provide a context with a deadline for one-shot requests.
 var libpodHTTPClient *http.Client
 
-func resolveSocketPath() string {
-	for _, key := range []string{"CONTAINER_HOST", "PODMAN_SOCKET", "DOCKER_SOCKET"} {
-		s := os.Getenv(key)
-		if s == "" {
-			continue
-		}
-		s = strings.TrimPrefix(s, "unix://")
-		if _, err := os.Stat(s); err == nil {
-			return s
-		}
-		if key != "CONTAINER_HOST" {
-			return s
-		}
-	}
-
-	// Rootless local socket: XDG_RUNTIME_DIR is the usual location when
-	// running the agent directly on a workstation or as a user service.
-	if xdg := os.Getenv("XDG_RUNTIME_DIR"); xdg != "" {
-		p := xdg + "/podman/podman.sock"
-		if _, err := os.Stat(p); err == nil {
-			return p
-		}
-	}
-	if p := fmt.Sprintf("/run/user/%d/podman/podman.sock", os.Getuid()); func() bool {
-		_, err := os.Stat(p)
-		return err == nil
-	}() {
-		return p
-	}
-
-	// Fallback: the path install.sh bind-mounts the socket to inside the
-	// container (install.sh).
-	return "/run/podman/podman.sock"
-}
-
 func init() {
-	SocketPath = resolveSocketPath()
-
 	dial := func(ctx context.Context, _, _ string) (net.Conn, error) {
 		return (&net.Dialer{Timeout: 10 * time.Second}).DialContext(ctx, "unix", SocketPath)
 	}
@@ -100,23 +65,44 @@ func Background() context.Context {
 	return WithCtx(context.Background())
 }
 
-var warnHostSocketOnce sync.Once
-
-// HostSocket returns the Podman socket path on the host system.
-//
-// install.sh pins this in the Quadlet as HOST_PODMAN_SOCKET, so the normal
-// path is a plain environment read. There is deliberately no fallback
-// discovery: guessing the host path from inside the container can only ever
-// produce /run/podman/podman.sock, which does not exist on a rootless host —
-// so a silent wrong answer is worse than an explicit complaint.
+// HostSocket returns the rootless Podman socket path as seen on the host.
+// App templates interpolate it to mount the host socket into their containers;
+// inside the yantr container the host filesystem is mounted at /host, so the
+// host path is derived from the mounted runtime directory rather than env.
 func HostSocket() string {
-	if s := os.Getenv("HOST_PODMAN_SOCKET"); s != "" {
-		return strings.TrimPrefix(s, "unix://")
+	if sock := detectHostSocket("/host"); sock != "" {
+		return sock
 	}
-	warnHostSocketOnce.Do(func() {
-		fmt.Fprintln(os.Stderr, "yantr: HOST_PODMAN_SOCKET is not set, so the host Podman socket "+
-			"cannot be identified. Apps mounting /var/run/docker.sock will not deploy correctly. "+
-			"install.sh sets it for you.")
-	})
+	userSock := fmt.Sprintf("/run/user/%d/podman/podman.sock", os.Getuid())
+	if isSocket(userSock) {
+		return userSock
+	}
 	return SocketPath
+}
+
+func detectHostSocket(hostRoot string) string {
+	if hostRoot == "" {
+		return ""
+	}
+	matches, _ := filepath.Glob(filepath.Join(hostRoot, "run", "user", "*", "podman", "podman.sock"))
+	sort.Strings(matches)
+	for _, match := range matches {
+		if !isSocket(match) {
+			continue
+		}
+		rel, err := filepath.Rel(hostRoot, match)
+		if err != nil {
+			continue
+		}
+		rel = filepath.ToSlash(rel)
+		if strings.HasPrefix(rel, "run/user/") {
+			return "/" + rel
+		}
+	}
+	return ""
+}
+
+func isSocket(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && info.Mode()&os.ModeSocket != 0
 }

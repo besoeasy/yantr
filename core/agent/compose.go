@@ -38,10 +38,8 @@ func NewSystemCompose() *SystemCompose { return &SystemCompose{} }
 func podmanCLIEnv() []string {
 	socket := podman.SocketPath
 	overrides := map[string]string{
-		"CONTAINER_HOST": "unix://" + socket,
-		"PODMAN_HOST":    "unix://" + socket,
-		"DOCKER_HOST":    "unix://" + socket,
-		"PODMAN_SOCKET":  socket,
+		"CONTAINER_HOST":     "unix://" + socket,
+		"HOST_PODMAN_SOCKET": podman.HostSocket(),
 	}
 	env := os.Environ()
 	out := make([]string, 0, len(env)+len(overrides))

@@ -207,7 +207,7 @@ fi
 log "Enabling rootless Podman socket..."
 $SYSTEMCTL enable --now podman.socket >/dev/null 2>&1 || $SYSTEMCTL enable --now podman.socket
 
-HOST_SOCK="${XDG_RUNTIME_DIR}/podman/podman.sock"
+HOST_SOCK="/run/user/$(id -u)/podman/podman.sock"
 if [ ! -S "$HOST_SOCK" ]; then
   warn "Podman socket not found at $HOST_SOCK; using it anyway (start podman.socket if needed)."
 fi
@@ -218,9 +218,6 @@ fi
 mkdir -p "$QUADLET_DIR"
 
 ENV_LINES="Environment=PUBLIC_KEY=${PUBLIC_KEY}
-Environment=CONTAINER_HOST=unix:///run/podman/podman.sock
-Environment=PODMAN_SOCKET=/run/podman/podman.sock
-Environment=HOST_PODMAN_SOCKET=${HOST_SOCK}
 Environment=BOOTSTRAP_NODES=${BOOTSTRAP_NODES_JOINED}"
 
 cat > "$QUADLET_FILE" <<EOF
