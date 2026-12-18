@@ -741,7 +741,7 @@
     },
     "host": {
       "title": "Hôte",
-      "hint": "Matériel, noyau, réseau et stockage"
+      "hint": "Matériel, noyau et identité du système"
     },
     "labels": {
       "available": "Disponible",

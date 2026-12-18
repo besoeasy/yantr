@@ -19,10 +19,10 @@ import HostActivity from '../components/HostActivity.vue'
 import HostNetwork from '../components/HostNetwork.vue'
 import HostPodman from '../components/HostPodman.vue'
 import HostStorage from '../components/HostStorage.vue'
+import HostHardware from '../components/HostHardware.vue'
 import MachineConsumers from '../components/MachineConsumers.vue'
 import MetricHistoryChart from '../components/MetricHistoryChart.vue'
 import MachineGpuCard from '../components/MachineGpuCard.vue'
-import MachineHostDetails from '../components/MachineHostDetails.vue'
 import MachineNetworkCard from '../components/MachineNetworkCard.vue'
 import MachinePressureCard from '../components/MachinePressureCard.vue'
 import MachineStorageCard from '../components/MachineStorageCard.vue'
@@ -193,11 +193,10 @@ const sections = computed(() => {
       ]
     case 'host':
       return [
-        {
-          key: 'details',
-          component: MachineHostDetails,
-          props: { snapshot: snap, samples: list, now },
-        },
+        wrapped('hardware', t('machine.host.hardware'), Server, {
+          component: HostHardware,
+          props: { host: host.value },
+        }),
       ]
     default:
       return []

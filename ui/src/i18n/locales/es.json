@@ -741,7 +741,7 @@
     },
     "host": {
       "title": "Host",
-      "hint": "Hardware, kernel, red y almacenamiento"
+      "hint": "Hardware, kernel e identidad del sistema"
     },
     "labels": {
       "available": "Disponible",
