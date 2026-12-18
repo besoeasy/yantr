@@ -67,7 +67,7 @@ const router = createRouter({
           alias: 'volumes',
           name: 'node-storage',
           component: loadNodeVolumes,
-          meta: { title: 'Storage', nav: 'nodes', tab: 'storage' },
+          meta: { title: 'Container storage', nav: 'nodes', tab: 'storage' },
         },
         {
           path: 'sharing',
