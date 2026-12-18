@@ -14,10 +14,8 @@ import {
   Terminal,
 } from '@lucide/vue'
 import { fingerprint } from '../lib/keys.js'
-import { resolveStackPorts } from '../lib/stackPorts.js'
 import { copyText } from '../lib/clipboard.js'
 import CommandText from '../components/CommandText.vue'
-import MachineStacks from '../components/MachineStacks.vue'
 import AllStacksCard from '../components/AllStacksCard.vue'
 import AllContainersCard from '../components/AllContainersCard.vue'
 import AllSharingCard from '../components/AllSharingCard.vue'
@@ -57,15 +55,7 @@ const keyCopied = ref(false)
 const copyTimer = ref(null)
 const keyCopyTimer = ref(null)
 
-const { busy, error, notice, refresh, stackAction } = useMachineOps(() => machine.value)
-
-const stackPortsById = computed(() => {
-  const out = {}
-  for (const stack of snapshot.value?.stacks || []) {
-    out[stack.id] = resolveStackPorts(snapshot.value, stack)
-  }
-  return out
-})
+const { busy, error, notice, refresh } = useMachineOps(() => machine.value)
 
 const tabs = computed(() => {
   const snap = snapshot.value
@@ -226,16 +216,6 @@ onBeforeUnmount(() => {
       </section>
 
       <template v-else>
-        <MachineStacks
-          v-if="route.meta?.tab === 'overview'"
-          :snapshot="snapshot"
-          :machine-id="machine.id"
-          :ports="stackPortsById"
-          :busy="busy"
-          :now="state.now"
-          @stack-action="stackAction"
-        />
-
         <AllStacksCard v-if="route.meta?.tab === 'overview'" />
         <AllContainersCard v-if="route.meta?.tab === 'overview'" />
         <AllSharingCard v-if="route.meta?.tab === 'overview'" />
