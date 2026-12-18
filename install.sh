@@ -58,6 +58,9 @@ Environment:
   YANTR_IMAGE  container image to run (default: ghcr.io/besoeasy/yantr:heatblast)
   NO_COLOR=1     disable colored output
 
+Supported systems:
+  Debian/Ubuntu (apt-get), Fedora (dnf), Arch Linux (pacman)
+
 Options:
   --uninstall, -u   remove the yantr service and container
   --purge, -p       with --uninstall, also delete the yantr_data volume
@@ -78,11 +81,18 @@ if have sudo; then SUDO="sudo"; else SUDO=""; fi
 
 if have dnf; then
   PKG_MANAGER="dnf"
+elif have pacman; then
+  PKG_MANAGER="pacman"
 elif have apt-get; then
   PKG_MANAGER="apt-get"
 else
-  die "Unsupported Linux distribution: yantr supports Debian (apt-get) and Fedora (dnf)."
+  die "Unsupported Linux distribution: yantr supports Debian/Ubuntu (apt-get), Fedora (dnf) and Arch Linux (pacman)."
 fi
+case "$PKG_MANAGER" in
+  dnf) ROOTLESS_DEPS=(podman uidmap) ;;
+  pacman) ROOTLESS_DEPS=(podman shadow) ;; # shadow provides newuidmap/newgidmap
+  *) ROOTLESS_DEPS=(podman uidmap) ;;
+esac
 APT_UPDATED=0
 apt_update_once() {
   if [ "$APT_UPDATED" -eq 0 ]; then
@@ -92,7 +102,12 @@ apt_update_once() {
 }
 install_pkg() {
   case "$PKG_MANAGER" in
-    dnf) $SUDO dnf install -y "$@" ;;
+    dnf)
+      $SUDO dnf install -y "$@"
+      ;;
+    pacman)
+      $SUDO pacman -Sy --needed --noconfirm "$@"
+      ;;
     apt-get)
       apt_update_once
       $SUDO apt-get install -y "$@"
@@ -174,10 +189,21 @@ BOOTSTRAP_NODES_JOINED="$(IFS=,; printf '%s' "${RELAY_URLS[*]}")"
 # ---------------------------------------------------------------------------
 if ! have podman; then
   log "Installing Podman..."
-  install_pkg podman uidmap
+  install_pkg "${ROOTLESS_DEPS[@]}"
   hash -r
 else
   log "Podman is already installed ($(podman --version 2>/dev/null || echo unknown))."
+fi
+
+if ! have newuidmap || ! have newgidmap; then
+  case "$PKG_MANAGER" in
+    pacman) warn "newuidmap/newgidmap not found; install the shadow package for rootless Podman." ;;
+    *) warn "newuidmap/newgidmap not found; install the uidmap package for rootless Podman." ;;
+  esac
+fi
+
+if ! grep -q "^${USER_NAME}:" /etc/subuid 2>/dev/null || ! grep -q "^${USER_NAME}:" /etc/subgid 2>/dev/null; then
+  warn "Missing subordinate UID/GID ranges for $USER_NAME; add them with: sudo usermod --add-subuids 100000-165535 --add-subgids 100000-165535 $USER_NAME"
 fi
 
 # The agent shells out to `podman compose` or `podman-compose` to deploy
