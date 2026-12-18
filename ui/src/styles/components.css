@@ -1151,7 +1151,7 @@
 .app-row-ports { display: flex; align-items: center; gap: 4px; }
 
 /* ── Single-column Deploy sheet (/nodes/:id/deploy/:slug) ──────────────── */
-.deploy-studio-wrap { display: flex; flex-direction: column; gap: 14px; max-width: 780px; }
+.deploy-studio-wrap { display: flex; flex-direction: column; gap: 14px; }
 .deploy-studio-top {
   display: flex;
   align-items: center;
