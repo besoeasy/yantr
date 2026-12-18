@@ -36,10 +36,10 @@ COPY --from=build /yantr /usr/local/bin/yantr
 COPY --from=rabta /rabta /usr/local/bin/rabta
 COPY --chmod=0755 docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 
-# RABTA is required: pass one or more comma-separated relay URLs at runtime
-# (for example -e RABTA=https://rabta.space). Without it yantr logs the
-# missing setting and exits cleanly. The bundled relay's only configurable
-# setting is RABTA_PORT; its data dir and storage budget are fixed.
+# RABTA and PUBLIC_KEY are required: pass relay URLs (for example
+# -e RABTA=https://rabta.space) and the panel key (-e PUBLIC_KEY=<hex>).
+# Without PUBLIC_KEY yantr refuses to start. The bundled relay's only
+# configurable setting is RABTA_PORT; its data dir and storage budget are fixed.
 ENV CONTAINER_HOST=unix:///run/podman/podman.sock \
     PODMAN_HOST=unix:///run/podman/podman.sock \
     PODMAN_SOCKET=/run/podman/podman.sock \

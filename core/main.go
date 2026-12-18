@@ -32,13 +32,12 @@ func main() {
 		log.Printf("yantr: no relay configured, shutting down")
 		return
 	}
-	relays := rabta.NewPool(relayURLs)
 	if adminKey == "" {
-		log.Printf("yantr: PUBLIC_KEY is not set; relay disabled, serving node page only")
-	} else {
-		urls := relays.Relays()
-		log.Printf("yantr: %d relay(s): %s", len(urls), strings.Join(urls, ", "))
+		log.Fatalf("yantr: PUBLIC_KEY is required (panel public key); refusing to start")
 	}
+	relays := rabta.NewPool(relayURLs)
+	urls := relays.Relays()
+	log.Printf("yantr: %d relay(s): %s", len(urls), strings.Join(urls, ", "))
 
 	a, err := agent.New(agent.Config{
 		DataDir:     dataDir,
