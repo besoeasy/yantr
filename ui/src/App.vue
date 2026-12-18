@@ -180,8 +180,19 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         </button>
       </nav>
 
+      <div class="sidebar-divider" aria-hidden="true" />
+
       <div class="sidebar-actions">
-        <LanguagePicker />
+        <button
+          type="button"
+          class="shell-icon"
+          :title="t('app.panelKey')"
+          :aria-label="t('app.panelKey')"
+          @click="openBackupModal"
+        >
+          <KeyRound :size="17" />
+          <span class="sidebar-tip">{{ t('app.panelKey') }}</span>
+        </button>
         <button
           type="button"
           class="shell-icon"
@@ -195,16 +206,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
             {{ theme === 'dark' ? t('app.switchToLight') : t('app.switchToDark') }}
           </span>
         </button>
-        <button
-          type="button"
-          class="shell-icon"
-          :title="t('app.panelKey')"
-          :aria-label="t('app.panelKey')"
-          @click="openBackupModal"
-        >
-          <KeyRound :size="17" />
-          <span class="sidebar-tip">{{ t('app.panelKey') }}</span>
-        </button>
+        <LanguagePicker />
       </div>
     </aside>
 

@@ -28,6 +28,12 @@
   align-items: center;
   gap: 10px;
 }
+.sidebar-divider {
+  width: 28px;
+  height: 1px;
+  background: var(--border);
+  flex: none;
+}
 
 .shell-icon {
   position: relative;
