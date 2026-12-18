@@ -242,9 +242,62 @@ fi
 log "Enabling rootless Podman socket..."
 $SYSTEMCTL enable --now podman.socket >/dev/null 2>&1 || $SYSTEMCTL enable --now podman.socket
 
-HOST_SOCK="${XDG_RUNTIME_DIR}/podman/podman.sock"
+# Resolve the real host socket rather than assuming ${XDG_RUNTIME_DIR}. The
+# systemd user unit's listener is authoritative; podman info and the standard
+# runtime dir are fallbacks for custom setups.
+systemd_socket_path() {
+  $SYSTEMCTL show podman.socket -p Listen --value 2>/dev/null \
+    | head -n 1 | sed 's/ (Stream)$//' || true
+}
+
+resolve_host_socket() {
+  local candidate
+  local -a candidates=()
+
+  candidate="$(systemd_socket_path)"
+  [ -n "$candidate" ] && candidates+=("$candidate")
+
+  if have podman; then
+    candidate="$(podman info --format '{{.Host.RemoteSocket.Path}}' 2>/dev/null | head -n 1 || true)"
+    [ -n "$candidate" ] && candidates+=("$candidate")
+  fi
+
+  if [ -n "${XDG_RUNTIME_DIR:-}" ]; then
+    candidates+=("${XDG_RUNTIME_DIR}/podman/podman.sock")
+  fi
+  candidates+=("/run/user/$(id -u)/podman/podman.sock")
+
+  for candidate in "${candidates[@]}"; do
+    if [ -S "$candidate" ]; then
+      printf '%s' "$candidate"
+      return 0
+    fi
+  done
+
+  # Not present yet: return the path the unit was configured to listen on so
+  # the caller can wait briefly before failing with a precise message.
+  candidate="$(systemd_socket_path)"
+  if [ -n "$candidate" ]; then
+    printf '%s' "$candidate"
+  else
+    printf '%s' "/run/user/$(id -u)/podman/podman.sock"
+  fi
+  return 1
+}
+
+HOST_SOCK="$(resolve_host_socket || true)"
+if [ -z "$HOST_SOCK" ]; then
+  HOST_SOCK="/run/user/$(id -u)/podman/podman.sock"
+fi
 if [ ! -S "$HOST_SOCK" ]; then
-  warn "Podman socket not found at $HOST_SOCK; using it anyway (start podman.socket if needed)."
+  log "Waiting for Podman socket at $HOST_SOCK..."
+  for _ in {1..10}; do
+    [ -S "$HOST_SOCK" ] && break
+    sleep 1
+  done
+fi
+if [ ! -S "$HOST_SOCK" ]; then
+  die "Podman socket not found at $HOST_SOCK. Check: $SYSTEMCTL status podman.socket and $SYSTEMCTL show podman.socket -p Listen."
 fi
 
 # ---------------------------------------------------------------------------
