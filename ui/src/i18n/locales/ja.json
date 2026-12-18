@@ -102,17 +102,9 @@
     "viewAll": "すべてのデプロイ済みスタックを表示"
   },
   "allStorage": {
-    "empty": "ストレージ情報はまだありません",
     "emptyHint": "ノードがチェックインすると、ディスク、イメージ、ボリュームがここに表示されます。",
-    "goNodes": "ノードへ移動",
-    "nodeCount": "{count} ノード | {count} ノード",
-    "nodeMeta": "{percent} 使用 · {used} / {total}",
-    "openStorage": "ストレージを開く",
-    "pageSub": "すべてのノードのディスク使用量とストレージ。",
     "summary": "{nodes} ノードで {used} / {total} 使用 | {nodes} ノードで {used} / {total} 使用",
-    "title": "ストレージ",
-    "viewAll": "すべてのストレージを表示",
-    "loading": "ストレージを読み込み中…"
+    "title": "ストレージ"
   },
   "app": {
     "backToNodes": "ノードに戻る",

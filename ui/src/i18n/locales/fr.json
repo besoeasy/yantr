@@ -102,17 +102,9 @@
     "viewAll": "Voir toutes les piles déployées"
   },
   "allStorage": {
-    "empty": "Aucun stockage signalé pour le moment",
     "emptyHint": "Les nœuds afficheront ici leurs disques, images et volumes dès qu'ils se connecteront.",
-    "goNodes": "Aller aux nœuds",
-    "nodeCount": "{count} nœud | {count} nœuds",
-    "nodeMeta": "{percent} utilisé · {used} sur {total}",
-    "openStorage": "Ouvrir le stockage",
-    "pageSub": "Utilisation des disques et ressources sur vos nœuds.",
     "summary": "{used} utilisé sur {total} sur {nodes} nœud | {used} utilisé sur {total} sur {nodes} nœuds",
-    "title": "Stockage",
-    "viewAll": "Voir tout le stockage",
-    "loading": "Chargement du stockage…"
+    "title": "Stockage"
   },
   "app": {
     "backToNodes": "Retour aux nœuds",

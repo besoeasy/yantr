@@ -150,7 +150,7 @@ onBeforeUnmount(() => {
         <AllStacksCard :machine-id="machine.id" />
         <AllContainersCard :machine-id="machine.id" />
         <AllSharingCard :machine-id="machine.id" />
-        <AllStorageCard />
+        <AllStorageCard :machine-id="machine.id" />
       </div>
 
       <RouterView />

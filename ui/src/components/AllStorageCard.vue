@@ -8,6 +8,14 @@ import { state, summaryFor } from '../composables/useDashboard.js'
 
 const { t } = useI18n()
 
+const props = defineProps({
+  machineId: { type: String, default: '' },
+})
+
+const target = computed(() =>
+  props.machineId ? `/nodes/${props.machineId}/storage` : '/nodes',
+)
+
 const totals = computed(() => {
   let used = 0
   let total = 0
@@ -43,7 +51,7 @@ const subtitle = computed(() =>
 </script>
 
 <template>
-  <RouterLink to="/storage" class="mv-viewall-card">
+  <RouterLink :to="target" class="mv-viewall-card">
     <span class="mv-viewall-top">
       <span class="tile mv-viewall-tile" aria-hidden="true"><HardDrive :size="16" /></span>
       <ArrowRight :size="14" class="mv-viewall-arrow" aria-hidden="true" />

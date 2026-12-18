@@ -102,17 +102,9 @@
     "viewAll": "Alle bereitgestellten Stacks anzeigen"
   },
   "allStorage": {
-    "empty": "Noch kein Speicher gemeldet",
     "emptyHint": "Knoten zeigen hier ihre Festplatten, Images und Volumes, sobald sie sich melden.",
-    "goNodes": "Zu den Knoten",
-    "nodeCount": "{count} Knoten | {count} Knoten",
-    "nodeMeta": "{percent} belegt · {used} von {total}",
-    "openStorage": "Speicher öffnen",
-    "pageSub": "Speichernutzung und Ressourcen auf deinen Knoten.",
     "summary": "{used} von {total} belegt auf {nodes} Knoten | {used} von {total} belegt auf {nodes} Knoten",
-    "title": "Speicher",
-    "viewAll": "Gesamten Speicher anzeigen",
-    "loading": "Speicher wird geladen…"
+    "title": "Speicher"
   },
   "app": {
     "backToNodes": "Zurück zu den Knoten",

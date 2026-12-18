@@ -102,17 +102,9 @@
     "viewAll": "عرض جميع المكدسات المنشورة"
   },
   "allStorage": {
-    "empty": "لم يتم الإبلاغ عن تخزين بعد",
     "emptyHint": "ستعرض العقد أقراصها وصورها ومجلداتها هنا بمجرد اتصالها.",
-    "goNodes": "الذهاب إلى العقد",
-    "nodeCount": "{count} عقدة | {count} عقد",
-    "nodeMeta": "{percent} مستخدم · {used} من {total}",
-    "openStorage": "فتح التخزين",
-    "pageSub": "استخدام القرص والموارد على عقدك.",
     "summary": "{used} مستخدم من {total} على {nodes} عقدة | {used} مستخدم من {total} على {nodes} عقد",
-    "title": "التخزين",
-    "viewAll": "عرض جميع التخزين",
-    "loading": "جارٍ تحميل التخزين…"
+    "title": "التخزين"
   },
   "app": {
     "backToNodes": "العودة إلى العقد",
