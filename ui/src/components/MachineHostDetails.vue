@@ -183,6 +183,7 @@ const podmanRows = computed(() => {
     { label: t('machine.host.version'), value: p.version || h.podman_version || '—', mono: true },
     { label: t('machine.host.apiVersion'), value: p.api_version || '—', mono: true },
     { label: t('machine.host.socket'), value: p.socket_path || '—', mono: true, wide: true },
+    { label: t('machine.host.hostSocket'), value: h.host_podman_socket || '—', mono: true, wide: true },
     { label: t('machine.host.storageDriver'), value: p.driver || '—', mono: true },
     {
       label: t('machine.host.rootless'),

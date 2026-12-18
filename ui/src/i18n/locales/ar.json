@@ -541,6 +541,7 @@
       "free": "حر",
       "gpu": "GPU {card}",
       "hardware": "الأجهزة",
+      "hostSocket": "مقبس المضيف",
       "hostname": "اسم المضيف",
       "hotSensor": "سخونة الاستشعار",
       "hoursAgo": "منذ {hours} س",

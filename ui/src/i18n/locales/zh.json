@@ -541,6 +541,7 @@
       "free": "自由的",
       "gpu": "GPU {card}",
       "hardware": "硬件",
+      "hostSocket": "主机套接字",
       "hostname": "主机名",
       "hotSensor": "最热传感器",
       "hoursAgo": "{hours}小时前",

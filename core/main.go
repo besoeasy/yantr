@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/besoeasy/yantr/core/agent"
+	"github.com/besoeasy/yantr/core/podman"
 	"github.com/besoeasy/yantr/core/rabta"
 )
 
@@ -37,6 +38,9 @@ func main() {
 	}
 	if adminKey == "" {
 		log.Fatalf("yantr: PUBLIC_KEY is required (panel public key); refusing to start")
+	}
+	if podman.HostSocket() == "" {
+		log.Printf("yantr: warning: HOST_PODMAN_SOCKET is not set; templates using ${HOST_PODMAN_SOCKET} will not mount the host Podman socket")
 	}
 	relays := rabta.NewPool(cfg.Relays)
 	if cfg.ActiveRelay != "" {

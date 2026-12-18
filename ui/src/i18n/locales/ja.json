@@ -541,6 +541,7 @@
       "free": "無料",
       "gpu": "GPU {card}",
       "hardware": "ハードウェア",
+      "hostSocket": "ホストソケット",
       "hostname": "ホスト名",
       "hotSensor": "最もホットなセンサー",
       "hoursAgo": "{hours}時間前",

@@ -541,6 +541,7 @@
       "free": "Бесплатно",
       "gpu": "GPU {card}",
       "hardware": "Аппаратное обеспечение",
+      "hostSocket": "Сокет хоста",
       "hostname": "Имя хоста",
       "hotSensor": "Самый горячий датчик",
       "hoursAgo": "{hours} ч назад",

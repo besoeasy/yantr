@@ -22,6 +22,7 @@ import (
 	"github.com/besoeasy/yantr/core/compose"
 	"github.com/besoeasy/yantr/core/envelope"
 	"github.com/besoeasy/yantr/core/identity"
+	"github.com/besoeasy/yantr/core/podman"
 	"github.com/besoeasy/yantr/core/rabta"
 )
 
@@ -709,10 +710,11 @@ func hostHostname() string {
 func (a *Agent) hostInfo(ctx context.Context) HostInfo {
 	host := hostHostname()
 	h := HostInfo{
-		Hostname: host,
-		OS:       runtime.GOOS,
-		Arch:     runtime.GOARCH,
-		CPUs:     runtime.NumCPU(),
+		Hostname:         host,
+		OS:               runtime.GOOS,
+		Arch:             runtime.GOARCH,
+		CPUs:             runtime.NumCPU(),
+		HostPodmanSocket: podman.HostSocket(),
 	}
 	m := a.metrics.collect()
 	if m.CPUs > 0 {

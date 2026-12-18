@@ -2,6 +2,8 @@ package podman
 
 import (
 	"context"
+	"os"
+	"strings"
 	"testing"
 	"time"
 )
@@ -34,5 +36,23 @@ func TestWithCtxHasDeadline(t *testing.T) {
 	}
 	if time.Until(deadline) > DefaultCallTimeout || time.Until(deadline) <= 0 {
 		t.Fatalf("deadline not within DefaultCallTimeout: %v", time.Until(deadline))
+	}
+}
+
+func TestInstallerQuadletWiresHostSocket(t *testing.T) {
+	data, err := os.ReadFile("../../install.sh")
+	if err != nil {
+		t.Fatalf("read install.sh: %v", err)
+	}
+	script := string(data)
+	for _, want := range []string{
+		"Volume=${HOST_SOCK}:" + SocketPath,
+		"Environment=HOST_PODMAN_SOCKET=${HOST_SOCK}",
+		"show podman.socket -p Listen --value",
+		"podman info --format",
+	} {
+		if !strings.Contains(script, want) {
+			t.Errorf("install.sh missing %q", want)
+		}
 	}
 }

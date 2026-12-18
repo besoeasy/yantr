@@ -541,6 +541,7 @@
       "free": "Frei",
       "gpu": "GPU {card}",
       "hardware": "Hardware",
+      "hostSocket": "Host-Socket",
       "hostname": "Hostname",
       "hotSensor": "Heißester Sensor",
       "hoursAgo": "vor {hours}h",

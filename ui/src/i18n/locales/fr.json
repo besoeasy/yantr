@@ -541,6 +541,7 @@
       "free": "Gratuit",
       "gpu": "GPU {card}",
       "hardware": "Matériel",
+      "hostSocket": "Socket de l’hôte",
       "hostname": "Nom d'hôte",
       "hotSensor": "Capteur le plus chaud",
       "hoursAgo": "il y a {hours}h",
