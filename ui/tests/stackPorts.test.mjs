@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  containerPorts,
   containersForStack,
   openablePortCount,
   portChipLabel,
@@ -226,6 +227,65 @@ test('resolves node network identity by panel origin', async () => {
   assert.equal(hostFor({ host: { lan_ip: 'fd00::1' } }, '192.168.1.10'), '[fd00::1]')
   assert.equal(nodeNetworkHosts(snapshot, '192.168.1.10').source, 'lan')
   assert.equal(nodeNetworkHosts(snapshot, 'panel.example.com').source, 'internet')
+})
+
+test('containerPorts shows every port for a container without duplicating mapped ones', () => {
+  const { snapshot } = fixture()
+  const ports = containerPorts(snapshot, snapshot.containers[0])
+  // Metadata ports for the service (including unpublished/hidden) plus the
+  // extra container-published port, with no raw duplicate of :34135 → 80.
+  assert.deepEqual(
+    ports.map((p) => `${p.protocol}:${p.hostPort}->${p.containerPort}`),
+    ['HTTP:34135->80', 'HTTPS:0->443', 'TCP:9001->9000', 'HTTP:0->81', 'TCP:9020->9020'],
+  )
+  assert.equal(ports[0].openable, true)
+  assert.equal(ports[0].url, 'http://meth:34135')
+  assert.equal(ports.at(-1).source, 'container')
+})
+
+test('containerPorts falls back to raw mappings, including exposed-only ports', () => {
+  const snapshot = {
+    host: { hostname: 'meth' },
+    stacks: [],
+    containers: [],
+  }
+  const container = {
+    id: 'solo',
+    name: 'solo-1',
+    state: 'running',
+    ports: [
+      { host_port: 8080, container_port: 80, protocol: 'tcp' },
+      { host_port: 0, container_port: 9000, protocol: 'udp' },
+    ],
+  }
+  const ports = containerPorts(snapshot, container)
+  assert.equal(ports.length, 2)
+  assert.equal(ports[0].mapped, true)
+  assert.equal(ports[0].openable, false)
+  assert.equal(ports[1].mapped, false)
+  assert.equal(ports[1].protocol, 'UDP')
+  assert.equal(ports[1].address, '')
+})
+
+test('containerPorts keeps stopped containers listed but not openable', () => {
+  const { snapshot } = fixture({
+    snapshot: {
+      host: { hostname: 'meth' },
+      containers: [
+        {
+          id: 'c1',
+          name: 'yantr-whoami_whoami_1',
+          state: 'exited',
+          stack: 'yantr-whoami',
+          service: 'whoami',
+          ports: [{ host_port: 34135, container_port: 80, protocol: 'tcp' }],
+        },
+      ],
+    },
+  })
+  const ports = containerPorts(snapshot, snapshot.containers[0])
+  assert.equal(ports[0].hostPort, 34135)
+  assert.equal(ports[0].openable, false)
 })
 
 test('validates network identity input before saving', async () => {

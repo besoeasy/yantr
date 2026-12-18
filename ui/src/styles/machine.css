@@ -815,7 +815,7 @@ a.mv-port-chip:hover { background: rgba(16, 185, 129, 0.12); }
 }
 .mv-ct-head, .mv-ct-row {
   display: grid;
-  grid-template-columns: minmax(150px, 1.5fr) 80px 80px 104px minmax(0, 1fr) auto;
+  grid-template-columns: minmax(150px, 1.4fr) 80px 72px 96px minmax(130px, 1.1fr) minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
   padding-left: 12px;
@@ -881,6 +881,7 @@ a.mv-port-chip:hover { background: rgba(16, 185, 129, 0.12); }
   text-overflow: ellipsis;
   min-width: 0;
 }
+.mv-ct-ports { min-width: 0; }
 .mv-ct-actions { display: flex; align-items: center; gap: 3px; justify-content: flex-end; }
 .mv-ct-actions .icon-btn { width: 26px; height: 26px; border-radius: var(--radius); }
 
@@ -1118,6 +1119,7 @@ a.mv-port-chip:hover { background: rgba(16, 185, 129, 0.12); }
   .mv-ct-cpu::before { content: 'CPU'; font-size: max(10.5px, 0.53125rem); font-weight: 700; letter-spacing: 0.05em; color: var(--subtle); }
   .mv-ct-mem::before { content: 'MEM'; font-size: max(10.5px, 0.53125rem); font-weight: 700; letter-spacing: 0.05em; color: var(--subtle); }
   .mv-ct-image { display: none; }
+  .mv-ct-ports { flex: 1 1 100%; min-width: 0; }
   .mv-ct-actions { flex: 1 1 100%; justify-content: flex-end; flex-wrap: wrap; padding-top: 2px; }
 }
 @media (max-width: 700px) {

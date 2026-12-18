@@ -3,11 +3,15 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RotateCw, Terminal } from '@lucide/vue'
 import { formatBytes } from '../lib/machineMetrics.js'
+import { containerPorts as resolveContainerPorts } from '../lib/stackPorts.js'
+import ContainerPorts from './ContainerPorts.vue'
 
 const { t } = useI18n()
 
 const props = defineProps({
   containers: { type: Array, default: () => [] },
+  ports: { type: Array, default: () => [] },
+  snapshot: { type: Object, default: null },
   busy: { type: String, default: '' },
 })
 
@@ -30,10 +34,18 @@ const totalCpu = computed(() =>
 )
 const totalMem = computed(() => props.containers.reduce((sum, c) => sum + serviceMem(c), 0))
 
-function formatContainerPort(pm) {
-  if (pm?.host_port) return `:${pm.host_port} → ${pm.container_port}`
-  return `:${pm.container_port}`
+function portsFor(c) {
+  return resolveContainerPorts(props.snapshot, c)
 }
+
+// Resolved ports not attached to any listed container (e.g. declared in
+// x-yantr but not published while the stack/container is stopped) still
+// belong in this combined section instead of a separate Access list.
+const orphanPorts = computed(() => {
+  const attached = new Set()
+  for (const c of props.containers) for (const p of portsFor(c)) attached.add(p.key)
+  return props.ports.filter((p) => !attached.has(p.key))
+})
 
 function toggleRowMenu(id) {
   rowMenu.value = rowMenu.value === id ? '' : id
@@ -65,7 +77,7 @@ onBeforeUnmount(() => {
 <template>
   <div class="sec-head">
     <div class="sec-title">
-      {{ t('stack.auto.5cbd5840') }}
+      {{ t('machine.stack.portsServices') }}
       <span class="count">{{ containers.length }}</span>
     </div>
     <span v-if="containers.length" class="muted tiny stack-live-total">
@@ -99,13 +111,7 @@ onBeforeUnmount(() => {
         </span>
       </div>
       <div class="service-ports">
-        <span
-          v-for="pm in c.ports || []"
-          :key="`${pm.protocol}/${pm.host_port}/${pm.container_port}`"
-          class="chip"
-        >
-          {{ formatContainerPort(pm) }}
-        </span>
+        <ContainerPorts :ports="portsFor(c)" />
       </div>
       <div class="c-actions" @click.stop>
         <button
@@ -175,5 +181,9 @@ onBeforeUnmount(() => {
         </div>
       </div>
     </div>
+  </div>
+  <div v-if="orphanPorts.length" class="service-orphan-ports">
+    <span class="muted tiny">{{ t('ports.auto.c3d3f941') }}</span>
+    <ContainerPorts :ports="orphanPorts" />
   </div>
 </template>

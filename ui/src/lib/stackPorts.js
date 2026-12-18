@@ -273,6 +273,55 @@ export function resolveStackPorts(snapshot, stack) {
   return [...out, ...extras]
 }
 
+// Every port belonging to one container: the stack's resolved ports (so web
+// ports keep their openable URL and hidden/unpublished metadata stays listed)
+// plus any raw Podman mapping resolveStackPorts did not cover, including
+// exposed-only ports with no host port. Used by the node Containers list and
+// the stack Ports & services section so neither hides a published port.
+export function containerPorts(snapshot, container) {
+  if (!container) return []
+  const host = hostFor(snapshot)
+  const project = String(container.stack || '')
+  const stack = (snapshot?.stacks || []).find(
+    (s) => project && (s.id === project || `yantr-${s.id}` === project),
+  )
+  const resolved = stack
+    ? resolveStackPorts(snapshot, stack).filter((p) => {
+        if (p.containerName && container.name) return p.containerName === container.name
+        return !!p.service && p.service === container.service
+      })
+    : []
+  const covered = new Set(
+    resolved.filter((p) => p.mapped).map((p) => `${p.hostPort}/${p.containerPort}`),
+  )
+  const extras = []
+  for (const pm of container.ports || []) {
+    if (!pm) continue
+    const hostPort = Number(pm.host_port) || 0
+    const containerPort = Number(pm.container_port) || 0
+    if (!hostPort && !containerPort) continue
+    if (hostPort > 0 && covered.has(`${hostPort}/${containerPort}`)) continue
+    const protocol = String(pm.protocol || 'tcp').toUpperCase() === 'UDP' ? 'UDP' : 'TCP'
+    extras.push({
+      key: `container:${container.id || container.name}:${protocol.toLowerCase()}:${containerPort}:${hostPort}`,
+      source: 'container',
+      label: `${container.service || container.name || 'container'} :${containerPort || hostPort}`,
+      protocol,
+      service: container.service || '',
+      containerPort,
+      hostPort,
+      mapped: hostPort > 0,
+      running: String(container.state || '').toLowerCase() === 'running',
+      show: false,
+      openable: false,
+      url: '',
+      address: hostPort > 0 ? `${host}:${hostPort}` : '',
+      containerName: container.name || '',
+    })
+  }
+  return [...resolved, ...extras]
+}
+
 export function openablePortCount(ports) {
   return (ports || []).filter((p) => p.openable).length
 }

@@ -20,6 +20,8 @@ import {
   formatPercent,
 } from '../lib/machineMetrics.js'
 import { stackPath } from '../lib/stacks.js'
+import { containerPorts as resolveContainerPorts } from '../lib/stackPorts.js'
+import ContainerPorts from './ContainerPorts.vue'
 const { t } = useI18n()
 
 const props = defineProps({
@@ -149,6 +151,7 @@ function setStatus(value) {
         <span>{{ t('machine.auto.a7250206') }}</span>
         <span>CPU</span>
         <span>{{ t('machine.auto.89c8a285') }}</span>
+        <span>{{ t('ports.auto.c3d3f941') }}</span>
         <span>{{ t('machine.auto.50e19fda') }}</span>
         <span class="mv-ct-head-actions">{{ t('machine.auto.c3cd636a') }}</span>
       </div>
@@ -184,6 +187,9 @@ function setStatus(value) {
           <div class="mv-ct-mem">
             <span class="mv-num">{{ memValue(c) }}</span>
             <small v-if="c.stats" class="mv-num">{{ formatPercent(c.stats.mem_percent, 1) }}</small>
+          </div>
+          <div class="mv-ct-ports">
+            <ContainerPorts :ports="resolveContainerPorts(snapshot, c)" />
           </div>
           <div class="mv-ct-image" :title="c.image">{{ c.image }}</div>
           <div class="mv-ct-actions">
