@@ -1,7 +1,7 @@
 x-yantr:
   name: Rabta
   description: Self-healing sync relay for local-first apps with signed events and encrypted blobs.
-  website: https://github.com/rabta-protocol/rabta
+  website: https://github.com/besoeasy/rabta
   notes:
     - Data persists in a named volume at /data.
     - Open the dashboard at / or check /api/v1/health to verify the node.
@@ -11,7 +11,7 @@ x-yantr:
 
 services:
   rabta:
-    image: ghcr.io/rabta-protocol/rabta:latest
+    image: ghcr.io/besoeasy/rabta:latest
     environment:
       SYNC: ${SYNC:-}
     ports:

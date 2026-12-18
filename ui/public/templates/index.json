@@ -2816,7 +2816,7 @@
     "ports": [
       "HTTP :3232"
     ],
-    "website": "https://github.com/rabta-protocol/rabta",
+    "website": "https://github.com/besoeasy/rabta",
     "notes": [
       "Data persists in a named volume at /data.",
       "Open the dashboard at / or check /api/v1/health to verify the node.",
