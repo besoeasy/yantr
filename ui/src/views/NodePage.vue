@@ -6,11 +6,8 @@ import {
   Check,
   Copy,
   ExternalLink,
-  HardDrive,
-  LayoutDashboard,
   RefreshCw,
   Server,
-  Share2,
   Terminal,
 } from '@lucide/vue'
 import { fingerprint } from '../lib/keys.js'
@@ -56,32 +53,6 @@ const copyTimer = ref(null)
 const keyCopyTimer = ref(null)
 
 const { busy, error, notice, refresh } = useMachineOps(() => machine.value)
-
-const tabs = computed(() => {
-  const snap = snapshot.value
-  const shared = (snap?.stacks || []).filter((s) => s.proxy).length
-  return [
-    {
-      key: 'overview',
-      label: t('nodePage.tabOverview'),
-      to: `/nodes/${route.params.id}`,
-      icon: LayoutDashboard,
-    },
-    {
-      key: 'storage',
-      label: t('nodePage.tabStorage'),
-      to: `/nodes/${route.params.id}/storage`,
-      icon: HardDrive,
-    },
-    {
-      key: 'sharing',
-      label: t('nodePage.tabSharing'),
-      to: `/nodes/${route.params.id}/sharing`,
-      count: shared || null,
-      icon: Share2,
-    },
-  ]
-})
 
 watch(
   machine,
@@ -220,19 +191,6 @@ onBeforeUnmount(() => {
         <AllContainersCard v-if="route.meta?.tab === 'overview'" />
         <AllSharingCard v-if="route.meta?.tab === 'overview'" :machine-id="machine.id" />
         <AllStorageCard v-if="route.meta?.tab === 'overview'" />
-
-        <nav class="mv-tabs node-tabs" :aria-label="t('nodePage.nodeViews')">
-          <RouterLink
-            v-for="tab in tabs"
-            :key="tab.key"
-            :to="tab.to"
-            :class="['mv-tab-btn', { active: route.meta?.tab === tab.key }]"
-          >
-            <component :is="tab.icon" :size="13" :stroke-width="1.8" />
-            {{ tab.label }}
-            <span v-if="tab.count != null" class="node-tab-count">{{ tab.count }}</span>
-          </RouterLink>
-        </nav>
 
         <RouterView />
       </template>
