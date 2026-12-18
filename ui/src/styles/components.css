@@ -383,14 +383,23 @@
 
 .connect-card .cmd, .cmd {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 6px;
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 6px 8px;
 }
-.cmd code { flex: 1; overflow-x: auto; white-space: nowrap; font-size: 0.65625rem; color: var(--text); }
+.cmd code {
+  flex: 1;
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+  font-size: 0.65625rem;
+  color: var(--text);
+}
+.cmd .ghost { flex: none; }
 .connect-card h3 { font-size: 0.875rem; text-transform: none; letter-spacing: -0.01em; color: var(--text); }
 
 .key-block {
