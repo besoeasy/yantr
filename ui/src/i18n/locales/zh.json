@@ -64,6 +64,17 @@
     "waitingForNodeState": "等待节点发布其状态...",
     "webPortToShare": "用于共享的 Web 端口"
   },
+  "allContainers": {
+    "empty": "暂无容器",
+    "emptyHint": "节点上报实时状态后，容器会显示在这里。",
+    "goNodes": "前往节点列表",
+    "openNode": "打开节点",
+    "pageSub": "所有节点上的全部容器。",
+    "containerCount": "{count} 个容器 | {count} 个容器",
+    "summary": "{containers} 个容器，分布于 {nodes} 个节点 | {containers} 个容器，分布于 {nodes} 个节点",
+    "title": "所有容器",
+    "viewAll": "查看所有容器"
+  },
   "allStacks": {
     "empty": "暂无已部署的堆栈",
     "emptyHint": "在任意节点部署堆栈后，它会显示在这里。",

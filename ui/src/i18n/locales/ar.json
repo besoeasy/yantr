@@ -64,6 +64,17 @@
     "waitingForNodeState": "في انتظار العقدة لنشر حالتها...",
     "webPortToShare": "منفذ ويب للمشاركة"
   },
+  "allContainers": {
+    "empty": "لا توجد حاويات بعد",
+    "emptyHint": "ستظهر الحاويات هنا بمجرد أن تبلغ العقدة عن حالتها المباشرة.",
+    "goNodes": "الذهاب إلى العقد",
+    "openNode": "فتح العقدة",
+    "pageSub": "جميع الحاويات على عقدك.",
+    "containerCount": "{count} حاوية | {count} حاويات",
+    "summary": "{containers} حاوية على {nodes} عقدة | {containers} حاويات على {nodes} عقد",
+    "title": "جميع الحاويات",
+    "viewAll": "عرض جميع الحاويات"
+  },
   "allStacks": {
     "empty": "لا توجد مكدسات منشورة",
     "emptyHint": "انشر مكدسًا على أي عقدة وسيظهر هنا.",

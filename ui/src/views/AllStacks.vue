@@ -38,7 +38,7 @@ async function refresh() {
 </script>
 
 <template>
-  <div class="page mv allstacks-page">
+  <div class="page mv allnodes-page">
     <div class="page-head">
       <div>
         <h2>{{ t('allStacks.title') }}</h2>
@@ -50,7 +50,7 @@ async function refresh() {
         </p>
       </div>
       <div class="head-actions">
-        <RouterLink to="/nodes" class="ghost small allstacks-back">
+        <RouterLink to="/nodes" class="ghost small allnodes-back">
           <ArrowLeft :size="12" />
           {{ t('app.backToNodes') }}
         </RouterLink>
@@ -70,7 +70,7 @@ async function refresh() {
       </RouterLink>
     </div>
 
-    <div v-else class="allstacks-list">
+    <div v-else class="allnodes-list">
       <NodeStacksGroup
         v-for="group in groups"
         :key="group.machine.id"

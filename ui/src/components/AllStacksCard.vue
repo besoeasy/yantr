@@ -31,13 +31,13 @@ const subtitle = computed(() =>
 </script>
 
 <template>
-  <RouterLink to="/stacks" class="mv-allstacks-card">
-    <span class="tile mv-allstacks-tile" aria-hidden="true"><Layers :size="16" /></span>
-    <span class="mv-allstacks-copy">
+  <RouterLink to="/stacks" class="mv-viewall-card">
+    <span class="tile mv-viewall-tile" aria-hidden="true"><Layers :size="16" /></span>
+    <span class="mv-viewall-copy">
       <strong>{{ t('allStacks.viewAll') }}</strong>
-      <span class="mv-allstacks-sub">{{ subtitle }}</span>
+      <span class="mv-viewall-sub">{{ subtitle }}</span>
     </span>
-    <span class="mv-allstacks-count mv-num">{{ totals.stacks }}</span>
-    <ArrowRight :size="14" class="mv-allstacks-arrow" aria-hidden="true" />
+    <span class="mv-viewall-count mv-num">{{ totals.stacks }}</span>
+    <ArrowRight :size="14" class="mv-viewall-arrow" aria-hidden="true" />
   </RouterLink>
 </template>

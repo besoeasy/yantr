@@ -64,6 +64,17 @@
     "waitingForNodeState": "Esperando que el nodo publique su estado…",
     "webPortToShare": "Puerto web para compartir"
   },
+  "allContainers": {
+    "empty": "Aún no hay contenedores",
+    "emptyHint": "Los contenedores aparecerán aquí en cuanto un nodo informe su estado en vivo.",
+    "goNodes": "Ir a nodos",
+    "openNode": "Abrir nodo",
+    "pageSub": "Todos los contenedores de tus nodos.",
+    "containerCount": "{count} contenedor | {count} contenedores",
+    "summary": "{containers} contenedor en {nodes} nodo | {containers} contenedores en {nodes} nodos",
+    "title": "Todos los contenedores",
+    "viewAll": "Ver todos los contenedores"
+  },
   "allStacks": {
     "empty": "No hay pilas implementadas",
     "emptyHint": "Implementa una pila en cualquier nodo y aparecerá aquí.",

@@ -64,6 +64,17 @@
     "waitingForNodeState": "Waiting for the node to publish its state…",
     "webPortToShare": "Web port to share"
   },
+  "allContainers": {
+    "empty": "No containers yet",
+    "emptyHint": "Containers appear here as soon as a node reports its live state.",
+    "goNodes": "Go to nodes",
+    "openNode": "Open node",
+    "pageSub": "Every container across your nodes.",
+    "containerCount": "{count} container | {count} containers",
+    "summary": "{containers} container across {nodes} node | {containers} containers across {nodes} nodes",
+    "title": "All containers",
+    "viewAll": "View all containers"
+  },
   "allStacks": {
     "empty": "No deployed stacks",
     "emptyHint": "Deploy a stack on any node and it will appear here.",

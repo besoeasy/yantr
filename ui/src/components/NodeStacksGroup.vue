@@ -40,13 +40,13 @@ const counts = computed(() => {
 </script>
 
 <template>
-  <section class="allstacks-node">
-    <header class="mv-sec-head allstacks-node-head">
-      <div class="allstacks-node-id">
-        <span class="tile allstacks-node-tile" aria-hidden="true"><Server :size="15" /></span>
-        <div class="allstacks-node-copy">
-          <div class="allstacks-node-title">
-            <RouterLink :to="`/nodes/${machine.id}`" class="allstacks-node-name">
+  <section class="allnodes-node">
+    <header class="mv-sec-head allnodes-node-head">
+      <div class="allnodes-node-id">
+        <span class="tile allnodes-node-tile" aria-hidden="true"><Server :size="15" /></span>
+        <div class="allnodes-node-copy">
+          <div class="allnodes-node-title">
+            <RouterLink :to="`/nodes/${machine.id}`" class="allnodes-node-name">
               {{ machine.name }}
             </RouterLink>
             <span :class="['status', { off: !online }]">
@@ -54,13 +54,13 @@ const counts = computed(() => {
               {{ online ? t('nodePage.online') : t('nodePage.offline') }}
             </span>
           </div>
-          <span class="allstacks-node-meta">
+          <span class="allnodes-node-meta">
             {{ t('allStacks.stackCount', { count: stacks.length }, stacks.length) }}
             · {{ t('machine.stack.containers', counts) }}
           </span>
         </div>
       </div>
-      <RouterLink :to="`/nodes/${machine.id}`" class="ghost small allstacks-open-node">
+      <RouterLink :to="`/nodes/${machine.id}`" class="ghost small allnodes-open-node">
         {{ t('allStacks.openNode') }}
         <ArrowUpRight :size="12" />
       </RouterLink>

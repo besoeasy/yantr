@@ -64,6 +64,17 @@
     "waitingForNodeState": "En attente que le nœud publie son état…",
     "webPortToShare": "Port Web à partager"
   },
+  "allContainers": {
+    "empty": "Aucun conteneur pour le moment",
+    "emptyHint": "Les conteneurs apparaissent ici dès qu'un nœud signale son état en direct.",
+    "goNodes": "Aller aux nœuds",
+    "openNode": "Ouvrir le nœud",
+    "pageSub": "Tous les conteneurs sur vos nœuds.",
+    "containerCount": "{count} conteneur | {count} conteneurs",
+    "summary": "{containers} conteneur sur {nodes} nœud | {containers} conteneurs sur {nodes} nœuds",
+    "title": "Tous les conteneurs",
+    "viewAll": "Voir tous les conteneurs"
+  },
   "allStacks": {
     "empty": "Aucune pile déployée",
     "emptyHint": "Déployez une pile sur n'importe quel nœud et elle apparaîtra ici.",

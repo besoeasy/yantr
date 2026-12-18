@@ -64,6 +64,17 @@
     "waitingForNodeState": "ノードが状態を公開するのを待っています…",
     "webPortToShare": "共有するWebポート"
   },
+  "allContainers": {
+    "empty": "コンテナはまだありません",
+    "emptyHint": "ノードがライブ状態を報告すると、コンテナがここに表示されます。",
+    "goNodes": "ノードへ移動",
+    "openNode": "ノードを開く",
+    "pageSub": "すべてのノードのコンテナ。",
+    "containerCount": "{count} コンテナ | {count} コンテナ",
+    "summary": "{nodes} ノードの {containers} コンテナ | {nodes} ノードの {containers} コンテナ",
+    "title": "すべてのコンテナ",
+    "viewAll": "すべてのコンテナを表示"
+  },
   "allStacks": {
     "empty": "デプロイ済みのスタックはありません",
     "emptyHint": "任意のノードでスタックをデプロイすると、ここに表示されます。",

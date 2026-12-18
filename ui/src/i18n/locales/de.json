@@ -64,6 +64,17 @@
     "waitingForNodeState": "Warten darauf, dass der Knoten seinen Status veröffentlicht …",
     "webPortToShare": "Webport zum Teilen"
   },
+  "allContainers": {
+    "empty": "Noch keine Container",
+    "emptyHint": "Container erscheinen hier, sobald ein Knoten seinen Live-Status meldet.",
+    "goNodes": "Zu den Knoten",
+    "openNode": "Knoten öffnen",
+    "pageSub": "Alle Container auf deinen Knoten.",
+    "containerCount": "{count} Container | {count} Container",
+    "summary": "{containers} Container auf {nodes} Knoten | {containers} Container auf {nodes} Knoten",
+    "title": "Alle Container",
+    "viewAll": "Alle Container anzeigen"
+  },
   "allStacks": {
     "empty": "Keine Stacks bereitgestellt",
     "emptyHint": "Stelle einen Stack auf einem beliebigen Knoten bereit, und er erscheint hier.",

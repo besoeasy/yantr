@@ -1,5 +1,5 @@
-/* ── View-all-stacks card on the node overview ─────────────────────────── */
-.mv-allstacks-card {
+/* ── View-all cards on the node overview ──────────────────────────────── */
+.mv-viewall-card {
   display: flex;
   align-items: center;
   gap: 11px;
@@ -11,11 +11,11 @@
   min-width: 0;
   transition: background 0.18s ease, transform 0.2s ease;
 }
-.mv-allstacks-card:hover {
+.mv-viewall-card:hover {
   background: var(--panel-2);
   transform: translateY(-2px);
 }
-.mv-allstacks-tile {
+.mv-viewall-tile {
   width: 34px;
   height: 34px;
   border-radius: var(--radius);
@@ -23,20 +23,20 @@
   background: var(--accent-soft);
   color: var(--accent-strong);
 }
-.mv-allstacks-copy {
+.mv-viewall-copy {
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
   flex: 1;
 }
-.mv-allstacks-copy strong {
+.mv-viewall-copy strong {
   font-size: 0.8125rem;
   font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--text);
 }
-.mv-allstacks-sub {
+.mv-viewall-sub {
   font-size: 0.6875rem;
   line-height: 1.4;
   color: var(--muted);
@@ -44,7 +44,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.mv-allstacks-count {
+.mv-viewall-count {
   display: inline-grid;
   place-items: center;
   min-width: 26px;
@@ -58,37 +58,37 @@
   font-weight: 650;
   flex: none;
 }
-.mv-allstacks-arrow {
+.mv-viewall-arrow {
   flex: none;
   color: var(--muted);
   transition: transform 0.18s ease, color 0.18s ease;
 }
-.mv-allstacks-card:hover .mv-allstacks-arrow {
+.mv-viewall-card:hover .mv-viewall-arrow {
   color: var(--text);
   transform: translateX(3px);
 }
 
-/* ── All deployed stacks route ─────────────────────────────────────────── */
-.allstacks-page { color: var(--text); }
-.allstacks-list {
+/* ── All deployed stacks and containers routes ────────────────────────── */
+.allnodes-page { color: var(--text); }
+.allnodes-list {
   display: flex;
   flex-direction: column;
   gap: 26px;
 }
-.allstacks-node {
+.allnodes-node {
   display: flex;
   flex-direction: column;
   gap: 12px;
   min-width: 0;
 }
-.allstacks-node-head { margin-top: 0; }
-.allstacks-node-id {
+.allnodes-node-head { margin-top: 0; }
+.allnodes-node-id {
   display: flex;
   align-items: center;
   gap: 10px;
   min-width: 0;
 }
-.allstacks-node-tile {
+.allnodes-node-tile {
   width: 34px;
   height: 34px;
   border-radius: var(--radius);
@@ -96,58 +96,58 @@
   background: var(--accent-soft);
   color: var(--accent-strong);
 }
-.allstacks-node-copy {
+.allnodes-node-copy {
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
 }
-.allstacks-node-title {
+.allnodes-node-title {
   display: flex;
   align-items: center;
   gap: 7px;
   flex-wrap: wrap;
   min-width: 0;
 }
-.allstacks-node-name {
+.allnodes-node-name {
   font-size: 0.9375rem;
   font-weight: 650;
   letter-spacing: -0.03em;
   color: var(--text);
   text-decoration: none;
 }
-.allstacks-node-name:hover {
+.allnodes-node-name:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.allstacks-node-meta {
+.allnodes-node-meta {
   font-size: max(10.5px, 0.5625rem);
   line-height: 1.4;
   color: var(--muted);
 }
-.allstacks-node-title .status {
+.allnodes-node-title .status {
   padding: 2px 8px;
   border: 1px solid var(--accent-border);
   border-radius: 999px;
   background: var(--accent-soft);
   color: var(--accent-strong);
 }
-.allstacks-node-title .status.off {
+.allnodes-node-title .status.off {
   border-color: var(--border);
   background: var(--panel);
   color: var(--muted);
 }
-.allstacks-open-node {
+.allnodes-open-node {
   text-decoration: none;
   border-radius: 999px;
   padding: 7px 11px;
 }
-.allstacks-back {
+.allnodes-back {
   text-decoration: none;
 }
-.allstacks-page .mv-stack-grid { width: 100%; }
+.allnodes-page .mv-stack-grid { width: 100%; }
 
 @media (max-width: 560px) {
-  .mv-allstacks-sub { white-space: normal; }
-  .allstacks-open-node { width: 100%; justify-content: center; }
+  .mv-viewall-sub { white-space: normal; }
+  .allnodes-open-node { width: 100%; justify-content: center; }
 }
