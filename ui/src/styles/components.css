@@ -283,6 +283,9 @@
 }
 .node-meter.warn .node-meter-track i { background: var(--warn); }
 .node-meter.danger .node-meter-track i { background: var(--danger); }
+/* Offline cards keep their last-known snapshot but read as inactive. */
+.node-card.offline .node-meter-track i { background: var(--subtle); }
+.node-card.offline .node-meter-head strong { color: var(--subtle); }
 .node-stats {
   display: flex;
   gap: 18px;

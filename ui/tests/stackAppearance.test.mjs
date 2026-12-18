@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { stackAppearance } from '../src/lib/stackAppearance.js'
 
 const catalog = [
@@ -28,4 +29,22 @@ test('keeps a stable hue for custom stacks and falls back to no icon', () => {
   assert.notEqual(other.hue, a.hue)
   assert.ok(a.hue >= 0 && a.hue <= 360)
   assert.doesNotThrow(() => stackAppearance(null))
+})
+
+test('matches the bundled catalog for template-deployed stacks', () => {
+  const bundled = JSON.parse(
+    readFileSync(new URL('../public/templates/index.json', import.meta.url), 'utf8'),
+  )
+  const cases = [
+    [{ id: 'actual-budget-x1', metadata: { name: 'Actual Budget' } }, 'chart'],
+    [{ id: 'uptime-kuma-k9', metadata: { name: 'Uptime Kuma' } }, 'heart-pulse'],
+    [{ id: 'nginx-k2m9', metadata: { name: 'Nginx' } }, 'globe'],
+    [{ id: 'immich-a1', metadata: { name: 'Immich' } }, 'folder'],
+    [{ id: 'custom-9x', metadata: { name: 'Paperless-ngx' } }, 'file-text'],
+  ]
+  for (const [stack, icon] of cases) {
+    const result = stackAppearance(stack, bundled)
+    assert.equal(result.icon, icon, stack.id)
+    assert.equal(result.matched, true, stack.id)
+  }
 })

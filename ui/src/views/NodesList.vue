@@ -306,7 +306,8 @@ async function refresh() {
           <div
             v-if="hostMeters(machine).length"
             class="node-meters"
-            :aria-label="t('machine.auto.07e7bb5d')"
+            role="group"
+            :aria-label="isOnline(machine) ? t('machine.auto.07e7bb5d') : undefined"
           >
             <div
               v-for="meter in hostMeters(machine)"
