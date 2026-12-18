@@ -3,20 +3,22 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import {
+  Activity,
+  Box,
   Check,
+  ChevronRight,
   Copy,
   ExternalLink,
+  Globe,
+  HardDrive,
+  Layers,
+  Plus,
   RefreshCw,
   Server,
 } from '@lucide/vue'
 import { fingerprint } from '../lib/keys.js'
 import { copyText } from '../lib/clipboard.js'
-import AllStacksCard from '../components/AllStacksCard.vue'
-import AllContainersCard from '../components/AllContainersCard.vue'
-import AllSharingCard from '../components/AllSharingCard.vue'
-import AllStorageCard from '../components/AllStorageCard.vue'
-import DeployStackCard from '../components/DeployStackCard.vue'
-import PageBack from '../components/PageBack.vue'
+import { metricDomain } from '../lib/metricDomains.js'
 import { hostFor } from '../lib/stackPorts.js'
 import { isOnline, state } from '../composables/useDashboard.js'
 import { useMachineOps } from '../composables/useMachineOps.js'
@@ -43,6 +45,90 @@ const nodePageUrl = computed(() => {
   return host ? `http://${host}:2468/` : ''
 })
 
+const stackCount = computed(
+  () => snapshot.value?.stacks?.length ?? machine.value?.summary?.stacks ?? null,
+)
+const containerCount = computed(
+  () => snapshot.value?.containers?.length ?? machine.value?.summary?.containers ?? null,
+)
+const shareCount = computed(() => {
+  if (snapshot.value?.stacks) {
+    return snapshot.value.stacks.filter((s) => s.proxy).length
+  }
+  return machine.value?.summary?.shared ?? null
+})
+
+const tabs = computed(() => {
+  if (!machine.value) return []
+  const base = `/nodes/${machine.value.id}`
+  return [
+    { id: 'overview', to: base, label: t('nodePage.tabOverview'), icon: Activity, count: null },
+    { id: 'stacks', to: `${base}/stacks`, label: t('overview.stacks'), icon: Layers, count: stackCount.value },
+    { id: 'containers', to: `${base}/containers`, label: t('nodePage.tabContainers'), icon: Box, count: containerCount.value },
+    { id: 'storage', to: `${base}/storage`, label: t('nodePage.tabStorage'), icon: HardDrive, count: null },
+    { id: 'sharing', to: `${base}/sharing`, label: t('nodePage.tabSharing'), icon: Globe, count: shareCount.value },
+  ]
+})
+
+const activeTab = computed(() => String(route.meta?.tab || 'overview'))
+
+const currentStack = computed(() => {
+  const stackId = route.params.stackId ? String(route.params.stackId) : ''
+  if (!stackId) return null
+  return snapshot.value?.stacks?.find((s) => s.id === stackId) || null
+})
+
+const breadcrumbs = computed(() => {
+  if (!machine.value) return []
+  const base = `/nodes/${machine.value.id}`
+  const items = [
+    { label: t('app.nodes'), to: '/nodes' },
+    { label: machine.value.name, to: activeTab.value === 'overview' ? null : base },
+  ]
+  switch (activeTab.value) {
+    case 'stacks':
+      if (route.name === 'stack') {
+        items.push({ label: t('overview.stacks'), to: `${base}/stacks` })
+        items.push({
+          label: currentStack.value?.metadata?.name || String(route.params.stackId || ''),
+          to: null,
+        })
+      } else if (route.name === 'stack-files') {
+        const stackId = String(route.params.stackId || '')
+        items.push({ label: t('overview.stacks'), to: `${base}/stacks` })
+        items.push({
+          label: currentStack.value?.metadata?.name || stackId,
+          to: `${base}/stacks/${encodeURIComponent(stackId)}`,
+        })
+        items.push({ label: t('stack.auto.6ce6c512'), to: null })
+      } else {
+        items.push({ label: t('overview.stacks'), to: null })
+      }
+      break
+    case 'containers':
+      items.push({ label: t('nodePage.tabContainers'), to: null })
+      break
+    case 'storage':
+      items.push({ label: t('nodePage.tabStorage'), to: null })
+      break
+    case 'sharing':
+      items.push({ label: t('nodePage.tabSharing'), to: null })
+      break
+    case 'deploy':
+      items.push({ label: t('nodePage.deployStack'), to: null })
+      break
+    case 'metrics': {
+      const domain = metricDomain(String(route.params.domain || ''))
+      items.push({
+        label: domain ? t(`metrics.${domain.id}.title`, domain.title) : String(route.params.domain || ''),
+        to: null,
+      })
+      break
+    }
+  }
+  return items
+})
+
 const keyCopied = ref(false)
 const keyCopyTimer = ref(null)
 
@@ -57,9 +143,14 @@ watch(
 )
 
 watch(
-  [() => machine.value?.name, () => route.meta?.title],
-  ([name, title]) => {
-    if (name && title) document.title = `${title} · ${name} · yantr`
+  [() => machine.value?.name, () => route.meta?.title, () => currentStack.value?.metadata?.name],
+  ([name, title, stackName]) => {
+    if (!name) return
+    if (route.name === 'stack' && stackName) {
+      document.title = `${stackName} · ${name} · yantr`
+    } else if (title) {
+      document.title = `${title} · ${name} · yantr`
+    }
   },
   { immediate: true },
 )
@@ -81,6 +172,14 @@ onBeforeUnmount(() => {
 <template>
   <div v-if="machine" class="page machine-page">
     <div class="machine-view mv">
+      <nav class="crumb" aria-label="Breadcrumb">
+        <template v-for="(item, index) in breadcrumbs" :key="`${index}-${item.label}`">
+          <ChevronRight v-if="index > 0" :size="11" />
+          <RouterLink v-if="item.to" :to="item.to">{{ item.label }}</RouterLink>
+          <b v-else>{{ item.label }}</b>
+        </template>
+      </nav>
+
       <header class="mv-head">
         <div class="mv-identity">
           <div class="tile big"><Server :size="18" /></div>
@@ -118,6 +217,10 @@ onBeforeUnmount(() => {
         </div>
 
         <div class="head-actions mv-head-actions">
+          <RouterLink :to="`/nodes/${machine.id}/deploy`" class="primary small link-btn">
+            <Plus :size="12" />
+            {{ t('nodePage.deployStack') }}
+          </RouterLink>
           <button type="button" class="ghost small" :disabled="!!busy" @click="refresh">
             <RefreshCw :size="12" :class="{ spin: busy === 'refresh' }" />
             {{ busy === 'refresh' ? t('nodePage.refreshing') : t('nodePage.refresh') }}
@@ -135,22 +238,22 @@ onBeforeUnmount(() => {
         </div>
       </header>
 
+      <nav class="mv-tabs node-tabs" :aria-label="machine.name">
+        <RouterLink
+          v-for="tab in tabs"
+          :key="tab.id"
+          :to="tab.to"
+          :class="['mv-tab-btn', { active: activeTab === tab.id }]"
+        >
+          <component :is="tab.icon" :size="13" />
+          <span>{{ tab.label }}</span>
+          <span v-if="tab.count != null" class="node-tab-count">{{ tab.count }}</span>
+        </RouterLink>
+      </nav>
+
       <div v-if="error || notice" class="mv-feedback">
         <p v-if="error" class="banner error-banner">{{ error }}</p>
         <p v-if="notice" class="banner notice-banner">{{ notice }}</p>
-      </div>
-
-      <PageBack
-        v-if="route.meta?.tab && route.meta.tab !== 'overview'"
-        :to="`/nodes/${machine.id}`"
-        :label="t('app.backToNode')"
-      />
-      <div v-if="route.meta?.tab === 'overview'" class="mv-viewall-grid">
-        <DeployStackCard :machine-id="machine.id" />
-        <AllStacksCard :machine-id="machine.id" />
-        <AllContainersCard :machine-id="machine.id" />
-        <AllSharingCard :machine-id="machine.id" />
-        <AllStorageCard :machine-id="machine.id" />
       </div>
 
       <RouterView />

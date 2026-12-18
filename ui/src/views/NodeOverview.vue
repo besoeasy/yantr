@@ -167,7 +167,7 @@ onMounted(loadOverviewHistory)
       :online="online"
     />
 
-    <MachineExpiring :snapshot="snapshot" :now="state.now" />
+    <MachineExpiring :machine-id="machine.id" :snapshot="snapshot" :now="state.now" />
 
     <div class="mv-relay-row">
       <MachineNetwork :snapshot="snapshot" :machine="machine" />

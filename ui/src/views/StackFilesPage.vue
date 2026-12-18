@@ -15,20 +15,17 @@ import {
 } from '@lucide/vue'
 import { compactDiff, diffSummary, envRowsToMap, previewStackDiff } from '../lib/diff.js'
 import { lintEnvEntries } from '../lib/deploy.js'
-import { findMachineForStack } from '../lib/stacks.js'
+import { stackPath } from '../lib/stacks.js'
 import { runCommand, state } from '../composables/useDashboard.js'
 import { useMachineOps } from '../composables/useMachineOps.js'
 import ComposeEditor from '../components/ComposeEditor.vue'
-import PageBack from '../components/PageBack.vue'
 const { t } = useI18n()
 
 const route = useRoute()
 const router = useRouter()
 
 const stackId = computed(() => String(route.params.stackId || ''))
-const machine = computed(() =>
-  findMachineForStack(state.machines, state.snapshots, stackId.value, state.selectedId),
-)
+const machine = computed(() => state.machines.find((m) => m.id === route.params.id) || null)
 const snapshot = computed(() =>
   machine.value ? state.snapshots[machine.value.publicKey] || null : null,
 )
@@ -36,7 +33,7 @@ const stack = computed(
   () => snapshot.value?.stacks?.find((s) => s.id === stackId.value) || null,
 )
 
-const { busy, error, act } = useMachineOps(() => machine.value)
+const { busy, error, act } = useMachineOps(() => machine.value, { autoRefresh: false })
 
 const envError = ref('')
 const envCompose = ref('')
@@ -188,24 +185,13 @@ async function saveEnv() {
     envError.value = error.value || t('stackFiles.redeployFailed')
     return
   }
-  router.push({ path: `/stacks/${stack.value.id}`, query: { files: '1' } })
+  router.push({ path: stackPath(machine.value.id, stack.value.id), query: { files: '1' } })
 }
 
 </script>
 
 <template>
-  <div v-if="machine && stack" class="page machine-page stack-files-page">
-    <PageBack :to="`/stacks/${stack.id}`" :label="t('stackFiles.auto.b3d9de24')" />
-    <div class="crumb">
-      <RouterLink to="/nodes">{{ t('stackFiles.auto.9e325452') }}</RouterLink>
-      <ChevronRight :size="11" />
-      <RouterLink :to="`/nodes/${machine.id}`">{{ machine.name }}</RouterLink>
-      <ChevronRight :size="11" />
-      <RouterLink :to="`/stacks/${stack.id}`">{{ stack.metadata.name }}</RouterLink>
-      <ChevronRight :size="11" />
-      <b>{{ t('stackFiles.auto.6ce6c512') }}</b>
-    </div>
-
+  <div v-if="machine && stack" class="node-tab stack-files-page">
     <div class="machine-view stack-view">
       <header class="card stack-hero">
         <div class="stack-hero-main">
@@ -364,7 +350,7 @@ async function saveEnv() {
         </div>
 
         <div class="form-actions">
-          <RouterLink :to="`/stacks/${stack.id}`" class="ghost small">{{ t('stackFiles.auto.77dfd213') }}</RouterLink>
+          <RouterLink :to="stackPath(machine.id, stack.id)" class="ghost small">{{ t('stackFiles.auto.77dfd213') }}</RouterLink>
           <button
             type="button"
             class="primary small"
@@ -408,6 +394,8 @@ async function saveEnv() {
           : t('stackFiles.installFirst')
       }}
     </p>
-    <RouterLink to="/nodes" class="ghost small link-button">{{ t('stackFiles.auto.18d7ef2a') }}</RouterLink>
+    <RouterLink :to="machine ? `/nodes/${machine.id}/stacks` : '/nodes'" class="ghost small link-button">
+      {{ machine ? t('overview.stacks') : t('stackFiles.auto.18d7ef2a') }}
+    </RouterLink>
   </div>
 </template>

@@ -1242,10 +1242,14 @@ a.mv-port-chip:hover { transform: translateY(-1px); background: rgba(16, 185, 12
 .node-tabs::-webkit-scrollbar { display: none; }
 .node-tabs .mv-tab-btn {
   position: relative;
+  display: inline-flex;
+  align-items: center;
   flex: none;
   border: 0;
   background: transparent;
   color: var(--muted);
+  text-decoration: none;
+  white-space: nowrap;
   padding: 12px 1px 13px;
   border-radius: 0;
   gap: 5px;

@@ -220,6 +220,6 @@ export function parseEnv(text) {
 // the node did not return an id.
 export function deployDestination(machineId, info) {
   if (!machineId) return '/nodes'
-  if (info?.id) return `${stackPath(info.id)}?deployed=1`
-  return `/nodes/${machineId}`
+  if (info?.id) return `${stackPath(machineId, info.id)}?deployed=1`
+  return `/nodes/${encodeURIComponent(machineId)}`
 }

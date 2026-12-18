@@ -1,13 +1,14 @@
 // Templates live under public/templates as runtime assets: index.json holds
-// the catalog metadata and each app's compose YAML sits next to it. main.js
-// loads them before the first render, so the rest of the UI can keep reading
-// the catalog synchronously.
+// catalog metadata loaded on boot, while individual compose YAML files are
+// fetched lazily when opened or copied so startup stays at 1 HTTP request.
 import { ref } from 'vue'
 
 export const templates = ref([])
 export const templatesError = ref('')
 
 let pending = null
+const contentCache = new Map()
+const contentPending = new Map()
 
 async function fetchText(url) {
   const res = await fetch(url)
@@ -25,13 +26,10 @@ export function loadTemplates(force = false) {
   pending = (async () => {
     try {
       const index = JSON.parse(await fetchText(templateURL('index.json')))
-      const entries = await Promise.all(
-        index.map(async (entry) => {
-          const file = entry.file || `${entry.slug}.yml`
-          return { ...entry, file, content: await fetchText(templateURL(file)) }
-        }),
-      )
-      templates.value = entries
+      templates.value = index.map((entry) => ({
+        ...entry,
+        file: entry.file || `${entry.slug}.yml`,
+      }))
       templatesError.value = ''
     } catch (err) {
       templates.value = []
@@ -43,5 +41,24 @@ export function loadTemplates(force = false) {
 }
 
 export function templateBySlug(slug) {
-  return templates.value.find((t) => t.slug === slug) || null
+  return templates.value.find((entry) => entry.slug === slug) || null
+}
+
+export async function loadTemplateContent(slugOrEntry) {
+  const entry = typeof slugOrEntry === 'string' ? templateBySlug(slugOrEntry) : slugOrEntry
+  const slug = entry?.slug || (typeof slugOrEntry === 'string' ? slugOrEntry : '')
+  if (!slug) throw new Error('Missing template slug')
+  if (contentCache.has(slug)) return contentCache.get(slug)
+  if (contentPending.has(slug)) return contentPending.get(slug)
+  const file = entry?.file || `${slug}.yml`
+  const req = fetchText(templateURL(file))
+    .then((text) => {
+      contentCache.set(slug, text)
+      return text
+    })
+    .finally(() => {
+      contentPending.delete(slug)
+    })
+  contentPending.set(slug, req)
+  return req
 }

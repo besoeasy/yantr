@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import {
   CornerDownLeft,
   HardDrive,
+  Layers,
   Moon,
   Plus,
   Rocket,
@@ -32,6 +33,7 @@ const icons = {
   nodes: Server,
   plus: Plus,
   settings: SlidersHorizontal,
+  stacks: Layers,
   containers: Terminal,
   storage: HardDrive,
   sharing: Share2,

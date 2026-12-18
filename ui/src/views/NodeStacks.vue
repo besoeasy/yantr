@@ -1,10 +1,12 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Layers, Plus } from '@lucide/vue'
-import NodeStacksGroup from '../components/NodeStacksGroup.vue'
+import { Box, Globe, Layers, Plus, Search, Timer, X } from '@lucide/vue'
+import MachineStackCard from '../components/MachineStackCard.vue'
 import { state } from '../composables/useDashboard.js'
+import { useMachineOps } from '../composables/useMachineOps.js'
+import { resolveStackPorts } from '../lib/stackPorts.js'
 
 const route = useRoute()
 const { t } = useI18n()
@@ -14,17 +16,209 @@ const snapshot = computed(() =>
   machine.value ? state.snapshots[machine.value.publicKey] || null : null,
 )
 const stacks = computed(() => snapshot.value?.stacks || [])
+
+const { busy, error, notice, stackAction } = useMachineOps(() => machine.value, {
+  autoRefresh: false,
+})
+
+const query = ref('')
+const statusFilter = ref('all')
+
+const portsById = computed(() => {
+  const out = {}
+  if (!snapshot.value) return out
+  for (const stack of stacks.value) {
+    out[stack.id] = resolveStackPorts(snapshot.value, stack)
+  }
+  return out
+})
+
+const stats = computed(() => {
+  let runningStacks = 0
+  let stoppedStacks = 0
+  let runningContainers = 0
+  let totalContainers = 0
+  let shared = 0
+  let expiring = 0
+  for (const stack of stacks.value) {
+    if (stack.status === 'running') runningStacks++
+    else stoppedStacks++
+    runningContainers += Number(stack.running) || 0
+    totalContainers += Number(stack.containers) || 0
+    if (stack.proxy) shared++
+    if (Number(stack.expires_at) > 0) expiring++
+  }
+  return {
+    total: stacks.value.length,
+    runningStacks,
+    stoppedStacks,
+    runningContainers,
+    totalContainers,
+    shared,
+    expiring,
+    stackRatio: stacks.value.length ? Math.round((runningStacks / stacks.value.length) * 100) : 0,
+    containerRatio: totalContainers ? Math.round((runningContainers / totalContainers) * 100) : 0,
+  }
+})
+
+const filteredStacks = computed(() => {
+  const q = query.value.trim().toLowerCase()
+  return stacks.value.filter((stack) => {
+    if (statusFilter.value === 'running' && stack.status !== 'running') return false
+    if (statusFilter.value === 'stopped' && stack.status === 'running') return false
+    if (!q) return true
+    return (
+      stack.metadata?.name?.toLowerCase().includes(q) ||
+      stack.id?.toLowerCase().includes(q) ||
+      stack.metadata?.description?.toLowerCase().includes(q)
+    )
+  })
+})
+
+function clearFilters() {
+  query.value = ''
+  statusFilter.value = 'all'
+}
 </script>
 
 <template>
   <div v-if="machine && snapshot && stacks.length" class="node-tab">
-    <div class="mv-sec-head mv-stacks-head">
-      <RouterLink :to="`/nodes/${machine.id}/deploy`" class="ghost small">
-        <Plus :size="12" />
-        {{ t('overview.newStack') }}
+    <section class="fleet-strip" :aria-label="t('overview.stacks')">
+      <article class="fleet-kpi">
+        <div class="fleet-kpi-head">
+          <span class="fleet-kpi-label"><Layers :size="12" /> {{ t('overview.stacks') }}</span>
+          <span class="fleet-kpi-chip">{{ stats.stackRatio }}%</span>
+        </div>
+        <div class="fleet-kpi-value">
+          <strong>{{ stats.runningStacks }}</strong>
+          <span class="muted">/ {{ stats.total }}</span>
+        </div>
+        <div class="fleet-kpi-bar" role="presentation">
+          <i class="is-ok" :style="{ width: `${stats.stackRatio}%` }" />
+        </div>
+      </article>
+
+      <article class="fleet-kpi">
+        <div class="fleet-kpi-head">
+          <span class="fleet-kpi-label"><Box :size="12" /> {{ t('nodes.containers') }}</span>
+          <span class="fleet-kpi-chip">{{ stats.containerRatio }}%</span>
+        </div>
+        <div class="fleet-kpi-value">
+          <strong>{{ stats.runningContainers }}</strong>
+          <span class="muted">/ {{ stats.totalContainers }}</span>
+        </div>
+        <div class="fleet-kpi-bar" role="presentation">
+          <i :style="{ width: `${stats.containerRatio}%` }" />
+        </div>
+      </article>
+
+      <RouterLink :to="`/nodes/${machine.id}/sharing`" class="fleet-kpi fleet-kpi-link">
+        <div class="fleet-kpi-head">
+          <span class="fleet-kpi-label"><Globe :size="12" /> {{ t('nodePage.tabSharing') }}</span>
+        </div>
+        <div class="fleet-kpi-value">
+          <strong>{{ stats.shared }}</strong>
+          <span class="muted">/ {{ stats.total }}</span>
+        </div>
+        <div class="fleet-kpi-bar" role="presentation">
+          <i :style="{ width: `${stats.total ? Math.round((stats.shared / stats.total) * 100) : 0}%` }" />
+        </div>
       </RouterLink>
+
+      <article :class="['fleet-kpi', { warn: stats.expiring > 0 }]">
+        <div class="fleet-kpi-head">
+          <span class="fleet-kpi-label"><Timer :size="12" /> {{ t('machine.expiring.title') }}</span>
+        </div>
+        <div class="fleet-kpi-value">
+          <strong>{{ stats.expiring }}</strong>
+          <span class="muted">/ {{ stats.total }}</span>
+        </div>
+        <div class="fleet-kpi-bar" role="presentation">
+          <i :style="{ width: `${stats.total ? Math.round((stats.expiring / stats.total) * 100) : 0}%` }" />
+        </div>
+      </article>
+    </section>
+
+    <div class="fleet-toolbar">
+      <div class="mv-seg mv-seg-mini" role="tablist" :aria-label="t('overview.stacks')">
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="statusFilter === 'all'"
+          :class="{ active: statusFilter === 'all' }"
+          @click="statusFilter = 'all'"
+        >
+          {{ t('volumes.filterAll') }} <span class="mv-seg-count">{{ stats.total }}</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="statusFilter === 'running'"
+          :class="{ active: statusFilter === 'running' }"
+          @click="statusFilter = 'running'"
+        >
+          {{ t('machine.status.running') }} <span class="mv-seg-count">{{ stats.runningStacks }}</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="statusFilter === 'stopped'"
+          :class="{ active: statusFilter === 'stopped' }"
+          @click="statusFilter = 'stopped'"
+        >
+          {{ t('machine.status.stopped') }} <span class="mv-seg-count">{{ stats.stoppedStacks }}</span>
+        </button>
+      </div>
+
+      <div class="stack-list-tools">
+        <label class="search fleet-search">
+          <Search :size="11" />
+          <input
+            v-model="query"
+            type="search"
+            :placeholder="t('overview.stacks')"
+            :aria-label="t('overview.stacks')"
+          />
+          <button
+            v-if="query"
+            type="button"
+            class="mv-search-clear"
+            :aria-label="t('app.close')"
+            @click="query = ''"
+          >
+            <X :size="10" />
+          </button>
+        </label>
+        <RouterLink :to="`/nodes/${machine.id}/deploy`" class="primary small">
+          <Plus :size="12" />
+          {{ t('overview.newStack') }}
+        </RouterLink>
+      </div>
     </div>
-    <NodeStacksGroup :machine="machine" :snapshot="snapshot" :now="state.now" />
+
+    <p v-if="error" class="banner error-banner">{{ error }}</p>
+    <p v-if="notice" class="banner notice-banner">{{ notice }}</p>
+
+    <div v-if="filteredStacks.length" class="mv-stack-grid">
+      <MachineStackCard
+        v-for="(stack, index) in filteredStacks"
+        :key="stack.id"
+        :machine-id="machine.id"
+        :stack="stack"
+        :ports="portsById[stack.id] || []"
+        :busy="busy"
+        :index="index"
+        :now="state.now"
+        @stack-action="stackAction"
+      />
+    </div>
+    <div v-else class="card empty-card">
+      <Search :size="18" />
+      <p class="muted">{{ t('machine.auto.54f6de51') }}</p>
+      <button type="button" class="ghost small" @click="clearFilters">
+        {{ t('machine.auto.41222671') }}
+      </button>
+    </div>
   </div>
 
   <div v-else-if="machine && snapshot" class="card empty-card">
@@ -37,7 +231,5 @@ const stacks = computed(() => snapshot.value?.stacks || [])
     </RouterLink>
   </div>
 
-  <p v-else class="empty-inline">
-    {{ t('containers.noLiveState') }}
-  </p>
+  <p v-else class="empty-inline">{{ t('containers.noLiveState') }}</p>
 </template>

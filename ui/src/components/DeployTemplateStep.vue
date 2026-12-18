@@ -1,14 +1,28 @@
 <script setup>
-import { useI18n } from 'vue-i18n'
+import { computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { ArrowRight, FileCode2 } from '@lucide/vue'
+import { useI18n } from 'vue-i18n'
 import TemplateCatalog from './TemplateCatalog.vue'
+import { state } from '../composables/useDashboard.js'
+
 const { t } = useI18n()
+const router = useRouter()
 
 const props = defineProps({
   machine: { type: Object, required: true },
 })
-const router = useRouter()
+
+const installedIds = computed(() => {
+  const snap = state.snapshots[props.machine.publicKey]
+  const set = new Set()
+  for (const stack of snap?.stacks || []) {
+    const id = String(stack?.id || '').toLowerCase()
+    const name = String(stack?.metadata?.name || '').toLowerCase()
+    if (id) set.add(id)
+    if (name) set.add(name)
+  }
+  return set
+})
 
 function startBlank() {
   router.push(`/nodes/${props.machine.id}/deploy/blank`)
@@ -17,24 +31,14 @@ function startBlank() {
 function chooseTemplate(template) {
   router.push(`/nodes/${props.machine.id}/deploy/${template.slug}`)
 }
-
 </script>
 
 <template>
-  <div class="deploy-step-body">
-    <section class="card deploy-choice">
-      <div class="deploy-choice-main">
-        <div class="tile"><FileCode2 :size="16" /></div>
-        <div>
-          <strong>{{ t('deploy.auto.7d19036b') }}</strong>
-          <p class="muted tiny"> {{ t('deploy.auto.080fb0c8') }} <code class="inline-code">x-yantr</code> block.
-          </p>
-        </div>
-      </div>
-      <button type="button" class="ghost small" @click="startBlank"> {{ t('deploy.auto.064c239c') }} <ArrowRight :size="12" />
-      </button>
-    </section>
-
-    <TemplateCatalog :action-label="t('templates.useTemplate')" @select="chooseTemplate" />
-  </div>
+  <TemplateCatalog
+    :action-label="t('templates.useTemplate')"
+    :installed-ids="installedIds"
+    show-custom
+    @select="chooseTemplate"
+    @custom="startBlank"
+  />
 </template>

@@ -21,6 +21,7 @@ import { templateIcon } from '../lib/templateIcons.js'
 const { t } = useI18n()
 
 const props = defineProps({
+  machineId: { type: String, required: true },
   stack: { type: Object, required: true },
   ports: { type: Array, default: () => [] },
   busy: { type: String, default: '' },
@@ -38,7 +39,7 @@ const stackIcon = computed(() =>
 
 function openStack(event) {
   if (event.target.closest?.('a, button')) return
-  router.push(stackPath(props.stack.id))
+  router.push(stackPath(props.machineId, props.stack.id))
 }
 
 function isOpenable(port) {
@@ -113,7 +114,7 @@ function expiry() {
         <div class="mv-stack-name-row">
           <RouterLink
             class="mv-stack-link"
-            :to="stackPath(stack.id)"
+            :to="stackPath(machineId, stack.id)"
             :title="t('machine.stack.openStackTitle', { name: stack.metadata.name })"
           >
             <strong>{{ stack.metadata.name }}</strong>
@@ -133,7 +134,7 @@ function expiry() {
       </div>
       <RouterLink
         class="icon-btn mv-stack-open"
-        :to="stackPath(stack.id)"
+        :to="stackPath(machineId, stack.id)"
         :title="t('machine.stack.openStackTitle', { name: stack.metadata.name })"
         :aria-label="t('machine.stack.openStackAria')"
       >

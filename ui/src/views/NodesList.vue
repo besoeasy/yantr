@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Plus, RadioTower, RefreshCw, Search, Server, Trash2 } from '@lucide/vue'
+import { ArrowUpRight, Plus, RadioTower, RefreshCw, Search, Server, Trash2 } from '@lucide/vue'
 import {
   fingerprint,
   isExpired,
@@ -17,10 +17,13 @@ import { timeAgo } from '../lib/time.js'
 import { diskPercent, formatPercent, memoryPercent } from '../lib/machineMetrics.js'
 import { relaySyncState } from '../lib/relaySync.js'
 import { imageStatus } from '../lib/buildInfo.js'
+import FleetSummaryStrip from '../components/FleetSummaryStrip.vue'
+import MachineSpark from '../components/MachineSpark.vue'
 
 const { t } = useI18n()
 const router = useRouter()
 const filter = ref('')
+const statusFilter = ref('all')
 const showHidden = ref(false)
 
 function openInstallPage() {
@@ -29,7 +32,6 @@ function openInstallPage() {
 
 const RETENTION_DAYS = Math.round(OFFLINE_RETENTION_MS / (24 * 60 * 60 * 1000))
 
-// A live snapshot wins; after a reload the persisted summary fills the card.
 function statFor(machine) {
   const snap = state.snapshots[machine.publicKey]
   if (snap) {
@@ -67,8 +69,6 @@ function lastSeen(machine) {
   return machine.lastSeen ? timeAgo(machine.lastSeen, state.now) : t('nodes.never')
 }
 
-// Same build-age check as the node overview, condensed to a badge so a whole
-// fleet with a broken auto-update is visible at a glance.
 const updateBadges = computed(() => {
   const badges = {}
   for (const machine of state.machines) {
@@ -97,7 +97,9 @@ function metaLine(machine) {
   const parts = []
   if (host.os) parts.push(host.os)
   if (host.arch) parts.push(host.arch)
-  if (host.podman_ok && host.podman_version) parts.push(t('nodes.podmanVersion', { version: host.podman_version }))
+  if (host.podman_ok && host.podman_version) {
+    parts.push(t('nodes.podmanVersion', { version: host.podman_version }))
+  }
   return parts.join(' · ') || host.hostname || t('nodes.unknownHost')
 }
 
@@ -110,12 +112,11 @@ function clampPercent(value) {
   return Math.max(0, Math.min(100, Number(value)))
 }
 
-// Live host load shown on each card while a snapshot is held in memory.
 function hostMeters(machine) {
   const snap = state.snapshots[machine.publicKey]
   const host = snap?.host
   if (!host) return []
-  const meters = [
+  return [
     { key: 'cpu', label: t('machine.vitals.cpu'), value: clampPercent(host.cpu_percent) },
     {
       key: 'memory',
@@ -127,8 +128,16 @@ function hostMeters(machine) {
       label: t('machine.vitals.disk'),
       value: Number(host.disk_total_bytes) > 0 ? clampPercent(diskPercent(snap)) : null,
     },
-  ]
-  return meters.filter((meter) => meter.value != null)
+  ].filter((meter) => meter.value != null)
+}
+
+function cpuSparkPoints(machine) {
+  const hist = state.history[machine.publicKey]
+  if (!Array.isArray(hist) || hist.length < 2) return []
+  return hist
+    .slice(-30)
+    .map((sample) => Number(sample?.cpu))
+    .filter((v) => Number.isFinite(v))
 }
 
 function meterTone(value) {
@@ -139,8 +148,6 @@ function meterTone(value) {
 
 const hiddenMachines = computed(() => state.machines.filter(isExpired))
 
-// Most recently seen first, so the node that just checked in sits on top and
-// stale installs sink to the bottom. Never-seen cards fall in by add time.
 const activeMachines = computed(() => {
   const list = showHidden.value ? state.machines : state.machines.filter((m) => !isExpired(m))
   return [...list].sort(
@@ -148,10 +155,36 @@ const activeMachines = computed(() => {
   )
 })
 
+const onlineCount = computed(() => activeMachines.value.filter(isOnline).length)
+const offlineCount = computed(() => Math.max(0, activeMachines.value.length - onlineCount.value))
+
+const fleetStats = computed(() => {
+  let stacks = 0
+  let containers = 0
+  let running = 0
+  const cpuValues = []
+  for (const m of activeMachines.value) {
+    const stat = statFor(m)
+    stacks += Number(stat?.stacks) || 0
+    containers += Number(stat?.containers) || 0
+    running += Number(stat?.running) || 0
+    if (isOnline(m)) {
+      const cpu = clampPercent(state.snapshots[m.publicKey]?.host?.cpu_percent)
+      if (cpu != null) cpuValues.push(cpu)
+    }
+  }
+  const avgCpu = cpuValues.length
+    ? cpuValues.reduce((sum, v) => sum + v, 0) / cpuValues.length
+    : null
+  return { stacks, containers, running, avgCpu }
+})
+
 const filteredMachines = computed(() => {
   const q = filter.value.trim().toLowerCase()
-  if (!q) return activeMachines.value
   return activeMachines.value.filter((m) => {
+    if (statusFilter.value === 'online' && !isOnline(m)) return false
+    if (statusFilter.value === 'offline' && isOnline(m)) return false
+    if (!q) return true
     const stat = statFor(m)
     return (
       m.name?.toLowerCase().includes(q) ||
@@ -190,13 +223,11 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="page">
+  <div class="page fleet-page">
     <div v-if="!state.machines.length" class="card empty-card">
       <div class="tile big"><Server :size="22" /></div>
       <h2>{{ t('nodes.emptyTitle') }}</h2>
-      <p class="muted">
-        {{ t('nodes.emptyCopy') }}
-      </p>
+      <p class="muted">{{ t('nodes.emptyCopy') }}</p>
       <button class="primary" @click="openInstallPage">
         <Plus :size="14" />
         {{ t('nodes.addNode') }}
@@ -204,13 +235,72 @@ onBeforeUnmount(() => {
     </div>
 
     <template v-else>
-      <div class="sec-head">
-        <div class="sec-title">
-          {{ t('nodes.yourNodes') }} <span class="count">{{ activeMachines.length }}</span>
+      <header class="page-head fleet-head">
+        <div>
+          <h2>{{ t('nodes.yourNodes') }}</h2>
+          <p class="page-sub">
+            {{ onlineCount }} / {{ activeMachines.length }} {{ t('nodes.online').toLowerCase() }}
+            <template v-if="fleetStats.containers">
+              · {{ fleetStats.running }}/{{ fleetStats.containers }} {{ t('nodes.containers').toLowerCase() }}
+            </template>
+          </p>
         </div>
-        <label class="search">
+        <button type="button" class="primary small" @click="openInstallPage">
+          <Plus :size="13" />
+          {{ t('nodes.addNode') }}
+        </button>
+      </header>
+
+      <FleetSummaryStrip
+        :total-nodes="activeMachines.length"
+        :online-nodes="onlineCount"
+        :total-stacks="fleetStats.stacks"
+        :total-containers="fleetStats.containers"
+        :running-containers="fleetStats.running"
+        :avg-cpu="fleetStats.avgCpu"
+        :relay-connected="state.relayConnected"
+        :relay-error="state.relayError"
+        :relay-latency-ms="state.relayLatencyMs"
+      />
+
+      <div class="fleet-toolbar">
+        <div class="mv-seg mv-seg-mini" role="tablist" :aria-label="t('nodes.yourNodes')">
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="statusFilter === 'all'"
+            :class="{ active: statusFilter === 'all' }"
+            @click="statusFilter = 'all'"
+          >
+            {{ t('volumes.filterAll') }} <span class="mv-seg-count">{{ activeMachines.length }}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="statusFilter === 'online'"
+            :class="{ active: statusFilter === 'online' }"
+            @click="statusFilter = 'online'"
+          >
+            {{ t('nodes.online') }} <span class="mv-seg-count">{{ onlineCount }}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="statusFilter === 'offline'"
+            :class="{ active: statusFilter === 'offline' }"
+            @click="statusFilter = 'offline'"
+          >
+            {{ t('nodes.offline') }} <span class="mv-seg-count">{{ offlineCount }}</span>
+          </button>
+        </div>
+
+        <label class="search fleet-search">
           <Search :size="11" />
-          <input v-model="filter" :placeholder="t('nodes.filterPlaceholder')" :aria-label="t('nodes.filterAria')" />
+          <input
+            v-model="filter"
+            :placeholder="t('nodes.filterPlaceholder')"
+            :aria-label="t('nodes.filterAria')"
+          />
         </label>
       </div>
 
@@ -255,8 +345,12 @@ onBeforeUnmount(() => {
               </button>
             </div>
           </div>
-          <div>
-            <h3>{{ machine.name }}</h3>
+
+          <div class="node-title-block">
+            <div class="node-name-row">
+              <h3>{{ machine.name }}</h3>
+              <ArrowUpRight :size="14" class="node-open-arrow" aria-hidden="true" />
+            </div>
             <div class="fp-row">
               <span class="fp" :title="machine.publicKey">{{ fingerprint(machine.publicKey) }}</span>
               <span
@@ -277,7 +371,19 @@ onBeforeUnmount(() => {
               </span>
             </div>
           </div>
+
           <div class="node-meta">{{ metaLine(machine) }}</div>
+
+          <div v-if="cpuSparkPoints(machine).length" class="node-spark">
+            <MachineSpark
+              :points="cpuSparkPoints(machine)"
+              :min="0"
+              :max="100"
+              :height="30"
+              :aria-label="t('machine.vitals.cpu')"
+            />
+          </div>
+
           <div
             v-if="hostMeters(machine).length"
             class="node-meters"
@@ -298,6 +404,7 @@ onBeforeUnmount(() => {
               </div>
             </div>
           </div>
+
           <div class="node-stats">
             <div>
               <div class="ns-k">{{ t('nodes.stacks') }}</div>
@@ -328,9 +435,7 @@ onBeforeUnmount(() => {
       <p v-else-if="activeMachines.length" class="muted empty-filter">{{ t('nodes.emptyFilter', { filter }) }}</p>
       <div v-else class="card empty-card">
         <h2>{{ t('nodes.noActive') }}</h2>
-        <p class="muted">
-          {{ t('nodes.allOffline', { days: RETENTION_DAYS }) }}
-        </p>
+        <p class="muted">{{ t('nodes.allOffline', { days: RETENTION_DAYS }) }}</p>
         <button class="ghost small" @click="showHidden = true">{{ t('nodes.showHidden') }}</button>
       </div>
     </template>

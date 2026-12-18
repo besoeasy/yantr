@@ -9,6 +9,7 @@ import { stackPath } from '../lib/stacks.js'
 const { t } = useI18n()
 
 const props = defineProps({
+  machineId: { type: String, required: true },
   snapshot: { type: Object, default: null },
   now: { type: Number, default: () => Date.now() },
   limit: { type: Number, default: 5 },
@@ -70,7 +71,7 @@ function moreLabel() {
         :data-tone="entry.info.tone"
       >
         <div class="mv-exp-main">
-          <RouterLink class="mv-exp-name" :to="stackPath(entry.stack.id)">
+          <RouterLink class="mv-exp-name" :to="stackPath(machineId, entry.stack.id)">
             <strong>{{ entry.stack.metadata?.name || entry.stack.id }}</strong>
           </RouterLink>
           <span class="mv-exp-meta">

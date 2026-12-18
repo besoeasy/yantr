@@ -1,27 +1,17 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { findMachineForStack, stackPath } from '../src/lib/stacks.js'
+import { stackFilesPath, stackPath } from '../src/lib/stacks.js'
 
-test('stackPath builds a top-level route and encodes the id', () => {
-  assert.equal(stackPath('dufs'), '/stacks/dufs')
-  assert.equal(stackPath('my stack'), '/stacks/my%20stack')
-  assert.equal(stackPath(''), '/nodes')
-  assert.equal(stackPath(null), '/nodes')
+test('stackPath builds a node-nested route and encodes both ids', () => {
+  assert.equal(stackPath('m1', 'dufs'), '/nodes/m1/stacks/dufs')
+  assert.equal(stackPath('node 1', 'my stack'), '/nodes/node%201/stacks/my%20stack')
+  assert.equal(stackPath('m1', ''), '/nodes/m1/stacks')
+  assert.equal(stackPath('', 'dufs'), '/nodes')
+  assert.equal(stackPath(null, null), '/nodes')
 })
 
-test('findMachineForStack resolves the node reporting the stack', () => {
-  const machines = [
-    { id: 'm1', publicKey: 'k1' },
-    { id: 'm2', publicKey: 'k2' },
-  ]
-  const snapshots = {
-    k1: { stacks: [{ id: 'nginx' }] },
-    k2: { stacks: [{ id: 'dufs' }, { id: 'nginx' }] },
-  }
-  assert.equal(findMachineForStack(machines, snapshots, 'dufs').id, 'm2')
-  // Duplicate slug: the currently selected node wins.
-  assert.equal(findMachineForStack(machines, snapshots, 'nginx', 'm1').id, 'm1')
-  assert.equal(findMachineForStack(machines, snapshots, 'nginx', 'm2').id, 'm2')
-  assert.equal(findMachineForStack(machines, snapshots, 'missing'), null)
-  assert.equal(findMachineForStack([], snapshots, 'dufs'), null)
+test('stackFilesPath appends /files to a valid stack route', () => {
+  assert.equal(stackFilesPath('m1', 'dufs'), '/nodes/m1/stacks/dufs/files')
+  assert.equal(stackFilesPath('m1', ''), '/nodes/m1/stacks')
+  assert.equal(stackFilesPath('', 'dufs'), '/nodes')
 })

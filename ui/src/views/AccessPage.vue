@@ -403,7 +403,7 @@ async function copyUrl(url) {
             <div class="stack-title">
               <RouterLink
                 class="stack-name-link"
-                :to="stackPath(row.stack.id)"
+                :to="stackPath(machine.id, row.stack.id)"
                 :title="t('access.openStack', { name: row.stack.metadata.name })"
               >
                 <strong>{{ row.stack.metadata.name }}</strong>

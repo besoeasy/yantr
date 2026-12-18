@@ -49,8 +49,13 @@ test('buildCommands adds node pages per machine', () => {
   const host = commands.find((c) => c.id === 'node-def67890-metric-host')
   assert.equal(host.to, '/nodes/def67890/metrics/host')
 
-  // 4 global + per-node: overview/storage/sharing/deploy + 10 metric pages.
-  assert.equal(commands.length, 4 + machines.length * 14)
+  const stacks = commands.find((c) => c.id === 'node-abc12345-stacks')
+  assert.equal(stacks.to, '/nodes/abc12345/stacks')
+  const containers = commands.find((c) => c.id === 'node-abc12345-containers')
+  assert.equal(containers.to, '/nodes/abc12345/containers')
+
+  // 4 global + per-node: overview/stacks/containers/storage/sharing/deploy + 10 metric pages.
+  assert.equal(commands.length, 4 + machines.length * 16)
 })
 
 test('filterCommands ranks label prefix matches before hints', () => {

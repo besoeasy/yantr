@@ -1,6 +1,5 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
-import { state } from './composables/useDashboard.js'
-import { METRIC_DOMAINS } from './lib/metricDomains.js'
+import { metricDomain } from './lib/metricDomains.js'
 import NodesList from './views/NodesList.vue'
 import NodePage from './views/NodePage.vue'
 
@@ -40,7 +39,7 @@ const router = createRouter({
       meta: { title: 'Install node', nav: 'nodes' },
     },
 
-    // One node, three views, in the order you reach for them.
+    // Every resource owned by a node lives under /nodes/:id inside NodePage.
     {
       path: '/nodes/:id',
       component: NodePage,
@@ -59,6 +58,18 @@ const router = createRouter({
           meta: { title: 'Stacks', nav: 'nodes', tab: 'stacks' },
         },
         {
+          path: 'stacks/:stackId',
+          name: 'stack',
+          component: loadStackPage,
+          meta: { title: 'Stack', nav: 'nodes', tab: 'stacks' },
+        },
+        {
+          path: 'stacks/:stackId/files',
+          name: 'stack-files',
+          component: loadStackFilesPage,
+          meta: { title: 'Stack files', nav: 'nodes', tab: 'stacks' },
+        },
+        {
           path: 'containers',
           name: 'node-containers',
           component: loadNodeContainers,
@@ -66,7 +77,6 @@ const router = createRouter({
         },
         {
           path: 'storage',
-          alias: 'volumes',
           name: 'node-storage',
           component: loadNodeVolumes,
           meta: { title: 'Container storage', nav: 'nodes', tab: 'storage' },
@@ -77,53 +87,31 @@ const router = createRouter({
           component: loadAccessPage,
           meta: { title: 'Sharing', nav: 'nodes', tab: 'sharing' },
         },
-        // One page per host metric domain; the widget grid links here.
-        ...METRIC_DOMAINS.map((domain) => ({
-          path: `metrics/${domain.id}`,
-          name: `node-metric-${domain.id}`,
+        {
+          path: 'deploy',
+          name: 'node-deploy',
+          component: loadDeployPage,
+          meta: { title: 'Deploy stack', nav: 'nodes', tab: 'deploy' },
+        },
+        {
+          path: 'deploy/:slug',
+          name: 'node-deploy-template',
+          component: loadDeployPage,
+          meta: { title: 'Deploy stack', nav: 'nodes', tab: 'deploy' },
+        },
+        {
+          path: 'metrics/:domain',
+          name: 'node-metric',
           component: loadNodeMetricPage,
-          meta: { title: domain.title, nav: 'nodes', tab: 'metrics', domain: domain.id },
-        })),
+          meta: { title: 'Metrics', nav: 'nodes', tab: 'metrics' },
+          beforeEnter(to) {
+            const domain = metricDomain(String(to.params.domain || ''))
+            if (!domain) return { name: 'node', params: { id: to.params.id } }
+            to.meta.title = domain.title
+            return true
+          },
+        },
       ],
-    },
-
-    {
-      path: '/nodes/:id/deploy',
-      name: 'node-deploy',
-      component: loadDeployPage,
-      meta: { title: 'Deploy stack', nav: 'nodes' },
-    },
-    {
-      path: '/nodes/:id/deploy/:slug',
-      name: 'node-deploy-template',
-      component: loadDeployPage,
-      meta: { title: 'Deploy stack', nav: 'nodes' },
-    },
-    {
-      path: '/containers',
-      redirect: () => {
-        const id = state.selectedId || state.machines[0]?.id
-        return id ? `/nodes/${id}/containers` : '/nodes'
-      },
-    },
-    {
-      path: '/sharing',
-      redirect: () => {
-        const id = state.selectedId || state.machines[0]?.id
-        return id ? `/nodes/${id}/sharing` : '/nodes'
-      },
-    },
-    {
-      path: '/stacks/:stackId',
-      name: 'stack',
-      component: loadStackPage,
-      meta: { title: 'Stack', nav: 'nodes' },
-    },
-    {
-      path: '/stacks/:stackId/files',
-      name: 'stack-files',
-      component: loadStackFilesPage,
-      meta: { title: 'Stack files', nav: 'nodes' },
     },
 
     {

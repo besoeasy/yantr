@@ -48,6 +48,8 @@ export function buildCommands({ machines = [], theme = 'light', t } = {}) {
   for (const machine of machines) {
     const base = `/nodes/${machine.id}`
     const name = machine.name || 'Node'
+    const stacksLabel = tr('overview.stacks', 'Stacks')
+    const containersLabel = tr('nodePage.tabContainers', 'Containers')
     const storageLabel = tr('nodePage.tabStorage', 'Storage')
     const sharingLabel = tr('nodePage.tabSharing', 'Sharing')
     const deployLabel = tr('nodePage.deployStack', 'Deploy stack')
@@ -59,6 +61,22 @@ export function buildCommands({ machines = [], theme = 'light', t } = {}) {
         group: nodesGroup,
         icon: 'nodes',
         to: base,
+      },
+      {
+        id: `node-${machine.id}-stacks`,
+        label: `${name} · ${stacksLabel}`,
+        hint: tr('overview.stacksHint', 'Compose stacks and ports'),
+        group: nodesGroup,
+        icon: 'stacks',
+        to: `${base}/stacks`,
+      },
+      {
+        id: `node-${machine.id}-containers`,
+        label: `${name} · ${containersLabel}`,
+        hint: tr('nodePage.tabContainers', 'Containers'),
+        group: nodesGroup,
+        icon: 'containers',
+        to: `${base}/containers`,
       },
       {
         id: `node-${machine.id}-storage`,

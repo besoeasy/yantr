@@ -473,8 +473,7 @@
   .fact { border-left: 0; border-top: 1px solid var(--border); }
   .fact:nth-child(even) { border-left: 1px solid var(--border); }
   .fact:nth-child(-n + 2) { border-top: 0; }
-  .grid.machines, .grid.templates, .settings-grid { grid-template-columns: 1fr; }
-  .settings-grid .span-2 { grid-column: auto; }
+  .grid.machines, .grid.templates { grid-template-columns: 1fr; }
   .c-image { display: none; }
   .c-name { flex: 1; width: auto; }
   .stack-row { align-items: flex-start; }

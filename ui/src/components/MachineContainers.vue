@@ -159,7 +159,7 @@ function setStatus(value) {
             <div class="mv-ct-meta">
               <RouterLink
                 v-if="stackIdFor(c)"
-                :to="stackPath(stackIdFor(c))"
+                :to="stackPath(machineId, stackIdFor(c))"
                 class="c-stack c-stack-link"
                 :title="t('machine.containers.openStack', { stack: c.stack })"
               >

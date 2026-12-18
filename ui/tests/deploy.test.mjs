@@ -102,7 +102,7 @@ test('env drafts round-trip through IndexedDB and expire after 7 days', async ()
 test('lands on the new stack page after a successful deploy', () => {
   assert.equal(
     deployDestination('machine-1', { id: 'nginx' }),
-    '/stacks/nginx?deployed=1',
+    '/nodes/machine-1/stacks/nginx?deployed=1',
   )
   assert.equal(deployDestination('machine-1', null), '/nodes/machine-1')
   assert.equal(deployDestination('', { id: 'nginx' }), '/nodes')
