@@ -65,6 +65,7 @@
     "webPortToShare": "共有するWebポート"
   },
   "app": {
+    "backToNodes": "ノードに戻る",
     "backupCopy": "このキーは、パネルを回復してノードを制御する唯一の方法です。安全でプライベートな場所に保管してください。これを持っている人なら誰でもノードを管理できます。",
     "backupFingerprint": "指紋: {fingerprint}",
     "backupGenerated": "生成: {time}",

@@ -65,6 +65,7 @@
     "webPortToShare": "Web port to share"
   },
   "app": {
+    "backToNodes": "Back to nodes",
     "backupCopy": "This key is the only way to recover your panel and control your nodes. Store it somewhere safe and private — anyone with it can manage your nodes.",
     "backupFingerprint": "fingerprint: {fingerprint}",
     "backupGenerated": "generated: {time}",

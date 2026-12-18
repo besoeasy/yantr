@@ -65,6 +65,7 @@
     "webPortToShare": "Puerto web para compartir"
   },
   "app": {
+    "backToNodes": "Volver a nodos",
     "backupCopy": "Esta clave es la única forma de recuperar su panel y controlar sus nodos. Guárdelo en un lugar seguro y privado; cualquiera que lo tenga puede administrar sus nodos.",
     "backupFingerprint": "huella digital: {fingerprint}",
     "backupGenerated": "generado: {time}",

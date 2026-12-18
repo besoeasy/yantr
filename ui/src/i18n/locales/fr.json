@@ -65,6 +65,7 @@
     "webPortToShare": "Port Web à partager"
   },
   "app": {
+    "backToNodes": "Retour aux nœuds",
     "backupCopy": "Cette clé est le seul moyen de récupérer votre panneau et de contrôler vos nœuds. Stockez-le dans un endroit sûr et privé : toute personne disposant de celui-ci peut gérer vos nœuds.",
     "backupFingerprint": "empreinte digitale : {fingerprint}",
     "backupGenerated": "généré : {time}",

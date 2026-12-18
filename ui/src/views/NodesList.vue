@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, ref } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { Plus, RefreshCw, Search, Server, Trash2 } from '@lucide/vue'
 import {
@@ -14,15 +14,19 @@ import {
   state,
   summaryFor,
 } from '../composables/useDashboard.js'
-import { openAddModal } from '../composables/useShell.js'
 import { timeAgo } from '../lib/time.js'
 import { formatLatency } from '../lib/latency.js'
 import { diskPercent, formatPercent, memoryPercent } from '../lib/machineMetrics.js'
 
 const { t } = useI18n()
+const router = useRouter()
 const filter = ref('')
 const refreshing = ref(false)
 const showHidden = ref(false)
+
+function openInstallPage() {
+  router.push({ name: 'node-add' })
+}
 
 const RETENTION_DAYS = Math.round(OFFLINE_RETENTION_MS / (24 * 60 * 60 * 1000))
 
@@ -205,7 +209,7 @@ async function refresh() {
           <RefreshCw :size="12" :class="{ spin: refreshing }" />
           {{ refreshing ? t('nodes.refreshing') : t('nodes.refresh') }}
         </button>
-        <button class="primary small" @click="openAddModal">
+        <button class="primary small" @click="openInstallPage">
           <Plus :size="13" />
           {{ t('nodes.addNode') }}
         </button>
@@ -238,7 +242,7 @@ async function refresh() {
       <p class="muted">
         {{ t('nodes.emptyCopy') }}
       </p>
-      <button class="primary" @click="openAddModal">
+      <button class="primary" @click="openInstallPage">
         <Plus :size="14" />
         {{ t('nodes.addNode') }}
       </button>
@@ -342,7 +346,7 @@ async function refresh() {
           </div>
         </RouterLink>
 
-        <button type="button" class="add-card" @click="openAddModal">
+        <button type="button" class="add-card" @click="openInstallPage">
           <span class="add-plus"><Plus :size="15" /></span>
           <span>
             <strong>{{ t('nodes.connectAnother') }}</strong>

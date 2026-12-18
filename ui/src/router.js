@@ -9,6 +9,7 @@ import DeployPage from './views/DeployPage.vue'
 import StackPage from './views/StackPage.vue'
 import StackFilesPage from './views/StackFilesPage.vue'
 import SettingsView from './views/SettingsView.vue'
+import AddNodePage from './views/AddNodePage.vue'
 
 const router = createRouter({
   history: createWebHashHistory(),
@@ -24,6 +25,12 @@ const router = createRouter({
       name: 'nodes',
       component: NodesList,
       meta: { title: 'Nodes', nav: 'nodes' },
+    },
+    {
+      path: '/nodes/add',
+      name: 'node-add',
+      component: AddNodePage,
+      meta: { title: 'Install node', nav: 'nodes' },
     },
 
     // One node, three views, in the order you reach for them.

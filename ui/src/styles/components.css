@@ -1064,6 +1064,16 @@
 .ignored-list li { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .ignored-list code { color: var(--muted); }
 
+/* Install node route */
+.install-node-card { max-width: 660px; }
+.install-node-card:hover {
+  border-color: var(--border);
+  box-shadow: var(--card-sheen), var(--shadow-card);
+  transform: none;
+}
+.install-node-card .cmd { padding: 8px 10px; }
+.install-node-card .ignored-nodes { margin-top: 2px; }
+
 
 /* ── Stack detail & port links ─────────────────────────────────────────── */
 a.primary {

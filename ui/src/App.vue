@@ -9,7 +9,6 @@ import {
   Download,
   KeyRound,
   Moon,
-  Plus,
   Search,
   Server,
   SlidersHorizontal,
@@ -19,19 +18,11 @@ import {
 import { copyText } from './lib/clipboard.js'
 import { encryptBackup } from './lib/keys.js'
 import { formatLatency, latencyTone } from './lib/latency.js'
-import { timeAgo } from './lib/time.js'
-import {
-  state,
-  fingerprint,
-  restoreMachine,
-  installCommand,
-  relayEmpty,
-} from './composables/useDashboard.js'
+import { state, fingerprint } from './composables/useDashboard.js'
 import {
   shell,
   openBackupModal,
   closeBackupModal,
-  closeAddModal,
 } from './composables/useShell.js'
 import { theme, toggleTheme } from './composables/useTheme.js'
 import IdentityGate from './components/IdentityGate.vue'
@@ -55,7 +46,6 @@ const relayStatusTitle = computed(() => {
     ? t('app.relayConnectedLatency', { latency: formatLatency(state.relayLatencyMs) })
     : t('app.relayMeasuringLatency')
 })
-const copied = ref(false)
 const paletteOpen = ref(false)
 const backupCopied = ref(false)
 const backupRevealed = ref(false)
@@ -152,13 +142,6 @@ async function downloadEncryptedBackup() {
   }
 }
 
-async function copyCommand() {
-  if (await copyText(installCommand())) {
-    copied.value = true
-    setTimeout(() => (copied.value = false), 1500)
-  }
-}
-
 function onKeydown(event) {
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
     event.preventDefault()
@@ -168,7 +151,6 @@ function onKeydown(event) {
   if (event.key !== 'Escape') return
   if (paletteOpen.value) paletteOpen.value = false
   else if (shell.showBackup) closeBackupModal()
-  else if (shell.showAdd) closeAddModal()
 }
 
 onMounted(() => window.addEventListener('keydown', onKeydown))
@@ -319,61 +301,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
     </main>
 
     <CommandPalette :open="paletteOpen" @close="paletteOpen = false" />
-
-    <div v-if="shell.showAdd" class="modal-backdrop" @click.self="closeAddModal">
-      <div class="modal">
-        <div class="modal-head">
-          <div class="modal-title">
-            <div class="tile"><Plus :size="17" /></div>
-            <div>
-              <h2>{{ t('app.installNode') }}</h2>
-              <p class="muted tiny">{{ t('app.installNodeSub') }}</p>
-            </div>
-          </div>
-          <button type="button" class="icon-btn" :aria-label="t('app.close')" @click="closeAddModal">
-            <X :size="14" />
-          </button>
-        </div>
-        <p class="muted modal-copy">{{ t('app.installCopy') }}</p>
-
-        <div class="cmd">
-          <code>{{ installCommand() }}</code>
-          <button type="button" class="ghost small" :disabled="relayEmpty" :title="relayEmpty ? t('app.setRelayFirst') : t('app.copyInstallCommand')" @click="copyCommand">
-            <Check v-if="copied" :size="12" />
-            <Copy v-else :size="12" />
-            {{ copied ? t('app.copied') : t('app.copy') }}
-          </button>
-        </div>
-        <p v-if="relayEmpty" class="banner error-banner">
-          {{ t('app.noRelayBanner') }}
-        </p>
-
-        <div class="modal-note">
-          <span class="muted">{{ t('app.panelFingerprint') }}</span>
-          <code>{{ fingerprint(state.identity.publicHex) }}</code>
-        </div>
-
-        <div v-if="state.ignored.length" class="ignored-nodes">
-          <h3>{{ t('app.hiddenNodes') }}</h3>
-          <ul class="ignored-list">
-            <li v-for="entry in state.ignored" :key="entry.key">
-              <div class="ignored-node">
-                <strong>{{ entry.name || fingerprint(entry.key) }}</strong>
-                <span class="muted tiny">
-                  <code :title="entry.key">{{ fingerprint(entry.key) }}</code>
-                  <template v-if="entry.lastSeen"> · {{ t('app.lastSeen', { time: timeAgo(entry.lastSeen, state.now) }) }}</template>
-                </span>
-              </div>
-              <button type="button" class="ghost small" @click="restoreMachine(entry.key)">{{ t('app.restore') }}</button>
-            </li>
-          </ul>
-        </div>
-
-        <div class="modal-actions">
-          <button type="button" class="ghost small" @click="closeAddModal">{{ t('app.close') }}</button>
-        </div>
-      </div>
-    </div>
 
     <div v-if="shell.showBackup" class="modal-backdrop" @click.self="closeBackupModal">
       <div class="modal">
