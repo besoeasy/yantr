@@ -865,24 +865,17 @@ a.mv-port-chip:hover { transform: translateY(-1px); background: rgba(16, 185, 12
 .mv-ct-actions .icon-btn { width: 26px; height: 26px; border-radius: var(--radius); }
 
 /* Host details */
-.mv-host {
-  padding: 0;
-  gap: 0;
-  overflow: hidden;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
+.mv-host-details { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.mv-host-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
 }
-.mv-host:hover { border-color: transparent; box-shadow: none; }
-.mv-host-head {
-  padding: 16px 18px;
-  display: flex;
-  align-items: center;
-  gap: 11px;
-}
-.mv-host-head .tile { width: 34px; height: 34px; border-radius: var(--radius); }
-.mv-host-summary { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
-.mv-host-summary .mv-title-row { gap: 7px; }
+.mv-host-card { gap: 12px; padding: 18px; min-width: 0; }
+.mv-host-card.is-wide { grid-column: 1 / -1; }
+.mv-host-card-title { display: inline-flex; align-items: center; gap: 6px; }
+.mv-host-card-title svg { color: var(--accent-strong); }
 .mv-tabs {
   display: flex;
   align-items: center;
@@ -915,10 +908,6 @@ a.mv-port-chip:hover { transform: translateY(-1px); background: rgba(16, 185, 12
   border-color: var(--accent-border);
   box-shadow: none;
 }
-.mv-host-panel { padding: 15px 16px 16px; display: flex; flex-direction: column; gap: 12px; min-height: 90px; }
-.mv-tab-enter-active, .mv-tab-leave-active { transition: opacity 0.18s ease, transform 0.18s ease; }
-.mv-tab-enter-from { opacity: 0; transform: translateY(5px); }
-.mv-tab-leave-to { opacity: 0; transform: translateY(-4px); }
 
 .mv-timeline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .mv-time-item {
@@ -1073,6 +1062,8 @@ a.mv-port-chip:hover { transform: translateY(-1px); background: rgba(16, 185, 12
   .mv-vitals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mv-main-grid { grid-template-columns: 1fr; }
   .mv-relay-row { grid-template-columns: 1fr; }
+  .mv-host-grid { grid-template-columns: 1fr; }
+  .mv-host-card.is-wide { grid-column: auto; }
   .mv-stack-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 780px) {
@@ -1113,8 +1104,6 @@ a.mv-port-chip:hover { transform: translateY(-1px); background: rgba(16, 185, 12
   .mv-kv { grid-template-columns: 1fr; }
   .mv-net-rates { grid-template-columns: 1fr; }
   .mv-attn { padding: 11px 12px; }
-  .mv-host-head { padding: 12px; gap: 9px; }
-  .mv-host-panel { padding: 13px 12px 14px; }
   .mv-tabs { padding: 9px 10px; }
   .node-tabs { padding: 0; gap: 14px; }
   .node-tabs .mv-tab-btn { padding: 9px 1px 10px; }
