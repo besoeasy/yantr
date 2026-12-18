@@ -17,7 +17,6 @@ jobs:
   meta:
     runs-on: ubuntu-latest
     outputs:
-      short: ${{ steps.tag.outputs.short }}
       version: ${{ steps.tag.outputs.version }}
       timestamp: ${{ steps.tag.outputs.timestamp }}
     steps:
@@ -38,7 +37,6 @@ jobs:
           # distance from the last tag (for example 2026.12.17-25-g271d09c).
           version="$(git describe --tags --always --dirty 2>/dev/null || echo "$short")"
           timestamp="$(date -u +%Y%m%d%H%M%S)"
-          echo "short=$short" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "timestamp=$timestamp" >> "$GITHUB_OUTPUT"
 
