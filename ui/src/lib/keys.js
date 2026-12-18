@@ -1,5 +1,6 @@
 // Ed25519 identity for the panel, stored locally in the browser.
 // The public key is what nodes trust as their admin; the private key never leaves this origin.
+import { argon2idAsync } from '@noble/hashes/argon2.js'
 
 const STORAGE_KEY = 'yantr-identity'
 
@@ -103,11 +104,27 @@ export function clearIdentity() {
 }
 
 // ── Password-protected backup export ───────────────────────────────────────
-const ENCRYPTED_HEADER = 'yantr encrypted backup v1'
-const KDF_ITERATIONS = 250000
+const ENCRYPTED_HEADER = 'yantr encrypted backup v2'
+const ARGON2_M_KIB = 19456 // 19 MiB (OWASP-recommended Argon2id baseline)
+const ARGON2_T = 2
+const ARGON2_P = 1
+const ARGON2_MIN_M = 8192
+const ARGON2_MAX_M = 65536
+const ARGON2_MIN_T = 1
+const ARGON2_MAX_T = 10
+const ARGON2_MIN_P = 1
+const ARGON2_MAX_P = 4
 
 export function isEncryptedBackup(input) {
   return String(input || '').trim().toLowerCase().startsWith(ENCRYPTED_HEADER)
+}
+
+function boundedInt(raw, min, max, label) {
+  const value = Number(raw)
+  if (!Number.isInteger(value) || value < min || value > max) {
+    throw new Error(`Invalid backup parameter: ${label} must be between ${min} and ${max}.`)
+  }
+  return value
 }
 
 function parseEncryptedBackup(input) {
@@ -117,36 +134,32 @@ function parseEncryptedBackup(input) {
     const match = raw.match(new RegExp(`^${name}:\\s*(.+)$`, 'im'))
     return match?.[1]?.trim() || ''
   }
+  const kdf = field('kdf').toLowerCase()
+  if (kdf !== 'argon2id') throw new Error('Unsupported backup KDF.')
+  const m = boundedInt(field('m'), ARGON2_MIN_M, ARGON2_MAX_M, 'm')
+  const t = boundedInt(field('t'), ARGON2_MIN_T, ARGON2_MAX_T, 't')
+  const p = boundedInt(field('p'), ARGON2_MIN_P, ARGON2_MAX_P, 'p')
   const salt = field('salt')
   const iv = field('iv')
   const ciphertext = field('ciphertext')
-  const iterations = Number(field('iterations')) || KDF_ITERATIONS
   if (!salt || !iv || !ciphertext) {
     throw new Error('This encrypted backup file is incomplete.')
   }
-  return { salt, iv, ciphertext, iterations }
+  return { m, t, p, salt, iv, ciphertext }
 }
 
-async function deriveBackupKey(password, salt, iterations) {
-  const material = await crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(password),
-    'PBKDF2',
-    false,
-    ['deriveKey'],
-  )
-  return crypto.subtle.deriveKey(
-    {
-      name: 'PBKDF2',
-      salt,
-      iterations,
-      hash: 'SHA-256',
-    },
-    material,
-    { name: 'AES-GCM', length: 256 },
-    false,
-    ['encrypt', 'decrypt'],
-  )
+async function deriveBackupKey(password, salt, { m, t, p }) {
+  const rawKey = await argon2idAsync(new TextEncoder().encode(password), salt, {
+    m,
+    t,
+    p,
+    dkLen: 32,
+    maxmem: ARGON2_MAX_M * 1024,
+  })
+  return crypto.subtle.importKey('raw', rawKey, { name: 'AES-GCM', length: 256 }, false, [
+    'encrypt',
+    'decrypt',
+  ])
 }
 
 export async function encryptBackup(privateB64, password, publicHex = '') {
@@ -155,7 +168,7 @@ export async function encryptBackup(privateB64, password, publicHex = '') {
   if (!String(privateB64 || '').trim()) throw new Error('No private key to back up.')
   const salt = crypto.getRandomValues(new Uint8Array(16))
   const iv = crypto.getRandomValues(new Uint8Array(12))
-  const key = await deriveBackupKey(pass, salt, KDF_ITERATIONS)
+  const key = await deriveBackupKey(pass, salt, { m: ARGON2_M_KIB, t: ARGON2_T, p: ARGON2_P })
   const ciphertext = await crypto.subtle.encrypt(
     { name: 'AES-GCM', iv },
     key,
@@ -169,8 +182,10 @@ export async function encryptBackup(privateB64, password, publicHex = '') {
     lines.push(`public key: ${publicHex}`, `fingerprint: ${fingerprint(publicHex)}`)
   }
   lines.push(
-    'kdf: PBKDF2-SHA256',
-    `iterations: ${KDF_ITERATIONS}`,
+    'kdf: argon2id',
+    `m: ${ARGON2_M_KIB}`,
+    `t: ${ARGON2_T}`,
+    `p: ${ARGON2_P}`,
     `salt: ${b64(salt)}`,
     `iv: ${b64(iv)}`,
     `ciphertext: ${b64(new Uint8Array(ciphertext))}`,
@@ -186,10 +201,15 @@ export async function decryptBackup(input, password = '') {
   const pass = String(password || '')
   if (!pass) throw new Error('This backup is encrypted. Enter its password to restore.')
   const parsed = parseEncryptedBackup(input)
+  const saltBytes = unb64(parsed.salt)
+  const ivBytes = unb64(parsed.iv)
+  if (saltBytes.length < 16 || ivBytes.length !== 12) {
+    throw new Error('This encrypted backup file is invalid.')
+  }
   try {
-    const key = await deriveBackupKey(pass, unb64(parsed.salt), parsed.iterations)
+    const key = await deriveBackupKey(pass, saltBytes, parsed)
     const plain = await crypto.subtle.decrypt(
-      { name: 'AES-GCM', iv: unb64(parsed.iv) },
+      { name: 'AES-GCM', iv: ivBytes },
       key,
       unb64(parsed.ciphertext),
     )
