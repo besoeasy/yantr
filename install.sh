@@ -79,20 +79,45 @@ fi
 USER_NAME="$(id -un)"
 if have sudo; then SUDO="sudo"; else SUDO=""; fi
 
-if have dnf; then
+DISTRO_ID=""
+DISTRO_NAME=""
+DISTRO_LIKE=""
+if [ -r /etc/os-release ]; then
+  DISTRO_ID="$(. /etc/os-release 2>/dev/null; printf '%s' "${ID:-}")"
+  DISTRO_NAME="$(. /etc/os-release 2>/dev/null; printf '%s' "${PRETTY_NAME:-${NAME:-${ID:-}}}")"
+  DISTRO_LIKE="$(. /etc/os-release 2>/dev/null; printf '%s' "${ID_LIKE:-}")"
+fi
+
+PKG_MANAGER=""
+if have apt-get; then
+  PKG_MANAGER="apt-get"
+elif have dnf; then
   PKG_MANAGER="dnf"
 elif have pacman; then
   PKG_MANAGER="pacman"
-elif have apt-get; then
-  PKG_MANAGER="apt-get"
-else
-  die "Unsupported Linux distribution: yantr supports Debian/Ubuntu (apt-get), Fedora (dnf) and Arch Linux (pacman)."
 fi
+
+if [ -z "$PKG_MANAGER" ]; then
+  EXPECTED_PKG=""
+  case " ${DISTRO_ID} ${DISTRO_LIKE} " in
+    *" debian "*|*" ubuntu "*) EXPECTED_PKG="apt-get" ;;
+    *" fedora "*|*" rhel "*|*" centos "*) EXPECTED_PKG="dnf" ;;
+    *" arch "*) EXPECTED_PKG="pacman" ;;
+  esac
+  HINT=""
+  if [ -n "$EXPECTED_PKG" ]; then
+    HINT=" ${DISTRO_NAME:-$DISTRO_ID} usually uses ${EXPECTED_PKG}; make sure it is installed and on PATH."
+  fi
+  die "Unsupported Linux distribution${DISTRO_NAME:+: $DISTRO_NAME}.${HINT} yantr supports Debian/Ubuntu (apt-get), Fedora (dnf) and Arch Linux (pacman)."
+fi
+
 case "$PKG_MANAGER" in
-  dnf) ROOTLESS_DEPS=(podman uidmap) ;;
-  pacman) ROOTLESS_DEPS=(podman shadow) ;; # shadow provides newuidmap/newgidmap
-  *) ROOTLESS_DEPS=(podman uidmap) ;;
+  dnf) ROOTLESS_DEPS=(podman uidmap); ROOTLESS_HELPER_PKG="uidmap" ;;
+  pacman) ROOTLESS_DEPS=(podman shadow); ROOTLESS_HELPER_PKG="shadow" ;; # shadow provides newuidmap/newgidmap
+  *) ROOTLESS_DEPS=(podman uidmap); ROOTLESS_HELPER_PKG="uidmap" ;;
 esac
+
+log "Detected ${DISTRO_NAME:-Linux distribution}${DISTRO_ID:+ ($DISTRO_ID)}; using ${PKG_MANAGER}."
 APT_UPDATED=0
 apt_update_once() {
   if [ "$APT_UPDATED" -eq 0 ]; then
@@ -196,10 +221,7 @@ else
 fi
 
 if ! have newuidmap || ! have newgidmap; then
-  case "$PKG_MANAGER" in
-    pacman) warn "newuidmap/newgidmap not found; install the shadow package for rootless Podman." ;;
-    *) warn "newuidmap/newgidmap not found; install the uidmap package for rootless Podman." ;;
-  esac
+  warn "newuidmap/newgidmap not found on ${DISTRO_NAME:-this system}; install the ${ROOTLESS_HELPER_PKG} package for rootless Podman."
 fi
 
 if ! grep -q "^${USER_NAME}:" /etc/subuid 2>/dev/null || ! grep -q "^${USER_NAME}:" /etc/subgid 2>/dev/null; then
