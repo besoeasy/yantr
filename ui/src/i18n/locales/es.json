@@ -1339,5 +1339,12 @@
     "warningPurgeVolumes": "Esto elimina permanentemente los datos del volumen. Se conservan los volúmenes utilizados por un contenedor o un navegador activo.",
     "warningRemoveImage": "Ningún contenedor hace referencia a esta imagen. Quitarlo no se puede deshacer.",
     "warningRemoveVolume": "Esto elimina permanentemente el volumen y todos los datos que contiene. Un volumen montado por un contenedor o un navegador activo nunca se elimina."
+  },
+  "shortcuts": {
+    "containersSub": "Contenedores en este nodo",
+    "deploySub": "Desde una plantilla o archivo compose",
+    "deployTitle": "Implementar una pila",
+    "sharingSub": "Enlaces públicos en este nodo",
+    "stacksSub": "Implementadas en este nodo"
   }
 }

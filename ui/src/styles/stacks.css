@@ -1,4 +1,4 @@
-/* ── View-all cards on the node overview ──────────────────────────────── */
+/* ── Shortcut cards on the node overview ──────────────────────────────── */
 .mv-viewall-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -7,51 +7,55 @@
 }
 .mv-viewall-card {
   display: flex;
-  align-items: center;
-  gap: 11px;
-  padding: 14px var(--mv-pad, 18px);
+  flex-direction: column;
+  gap: 4px;
+  padding: 15px var(--mv-pad, 18px) 14px;
+  border: 1px solid var(--border);
   border-radius: var(--mv-radius, 14px);
-  background: var(--panel);
+  background: var(--bg);
+  box-shadow: var(--card-sheen), var(--shadow-card);
   color: inherit;
   text-decoration: none;
   min-width: 0;
-  transition: background 0.18s ease, transform 0.2s ease;
+  transition: border-color 0.18s ease, box-shadow 0.2s ease, transform 0.2s ease;
 }
 .mv-viewall-card:hover {
-  background: var(--panel-2);
+  border-color: var(--accent-border);
+  box-shadow: var(--card-sheen), var(--shadow-card-hover);
   transform: translateY(-2px);
 }
-.mv-viewall-card-primary {
-  box-shadow: inset 0 0 0 1px var(--accent-border);
-  background: color-mix(in srgb, var(--accent-soft) 55%, var(--panel));
-}
-.mv-viewall-card-primary:hover {
-  background: var(--accent-soft);
-  box-shadow: inset 0 0 0 1px var(--accent);
-}
-.mv-viewall-card-primary .mv-viewall-tile {
-  background: var(--bg);
-  border: 1px solid var(--accent-border);
+.mv-viewall-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
 }
 .mv-viewall-tile {
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   border-radius: var(--radius);
   border: 0;
   background: var(--accent-soft);
   color: var(--accent-strong);
 }
-.mv-viewall-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  flex: 1;
-}
-.mv-viewall-copy strong {
-  font-size: 0.8125rem;
+.mv-viewall-label {
+  font-family: var(--font-ui);
+  font-size: max(10.5px, 0.5625rem);
   font-weight: 600;
-  letter-spacing: -0.02em;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mv-viewall-value {
+  font-family: var(--font-ui);
+  font-size: 1.625rem;
+  font-weight: 600;
+  letter-spacing: -0.05em;
+  line-height: 1.05;
   color: var(--text);
 }
 .mv-viewall-sub {
@@ -61,29 +65,65 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-.mv-viewall-count {
-  display: inline-grid;
-  place-items: center;
-  min-width: 26px;
-  height: 24px;
-  padding: 0 8px;
-  border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent-strong);
-  font-family: var(--font-ui);
-  font-size: 0.625rem;
-  font-weight: 650;
-  flex: none;
+  margin-top: 2px;
 }
 .mv-viewall-arrow {
   flex: none;
-  color: var(--muted);
+  color: var(--subtle);
   transition: transform 0.18s ease, color 0.18s ease;
 }
 .mv-viewall-card:hover .mv-viewall-arrow {
-  color: var(--text);
+  color: var(--accent-strong);
   transform: translateX(3px);
+}
+.mv-viewall-deploy {
+  grid-column: span 2;
+  border-color: var(--accent-border);
+  background:
+    radial-gradient(120% 140% at 100% 0%, var(--accent-soft), transparent 55%),
+    var(--bg);
+}
+.mv-viewall-deploy:hover {
+  border-color: var(--accent);
+}
+.mv-viewall-deploy .mv-viewall-tile {
+  width: 38px;
+  height: 38px;
+  background: var(--bg);
+  border: 1px solid var(--accent-border);
+}
+.mv-viewall-go {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: 1px solid var(--accent-border);
+  background: var(--bg);
+  color: var(--accent-strong);
+  transition: transform 0.18s ease, background 0.18s ease;
+}
+.mv-viewall-deploy:hover .mv-viewall-go {
+  transform: translateX(3px);
+  background: var(--accent-soft);
+}
+.mv-viewall-deploy-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: auto;
+  min-width: 0;
+}
+.mv-viewall-deploy-copy strong {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+.mv-viewall-deploy .mv-viewall-sub {
+  white-space: normal;
+  margin-top: 0;
+  font-size: 0.75rem;
 }
 
 /* ── All deployed stacks and containers routes ────────────────────────── */
@@ -226,6 +266,7 @@
 }
 @media (max-width: 560px) {
   .mv-viewall-grid { grid-template-columns: 1fr; }
+  .mv-viewall-deploy { grid-column: auto; }
   .mv-viewall-sub { white-space: normal; }
   .allnodes-open-node { width: 100%; justify-content: center; }
 }

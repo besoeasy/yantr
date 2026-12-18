@@ -27,8 +27,13 @@ const totals = computed(() => {
     nodes,
     used: formatBytes(used),
     total: formatBytes(total),
+    percent: total ? Math.round((used / total) * 100) : 0,
   }
 })
+
+const value = computed(() =>
+  totals.value.nodes ? `${totals.value.percent}%` : '—',
+)
 
 const subtitle = computed(() =>
   totals.value.nodes
@@ -39,12 +44,12 @@ const subtitle = computed(() =>
 
 <template>
   <RouterLink to="/storage" class="mv-viewall-card">
-    <span class="tile mv-viewall-tile" aria-hidden="true"><HardDrive :size="16" /></span>
-    <span class="mv-viewall-copy">
-      <strong>{{ t('allStorage.viewAll') }}</strong>
-      <span class="mv-viewall-sub">{{ subtitle }}</span>
+    <span class="mv-viewall-top">
+      <span class="tile mv-viewall-tile" aria-hidden="true"><HardDrive :size="16" /></span>
+      <ArrowRight :size="14" class="mv-viewall-arrow" aria-hidden="true" />
     </span>
-    <span class="mv-viewall-count mv-num">{{ totals.nodes }}</span>
-    <ArrowRight :size="14" class="mv-viewall-arrow" aria-hidden="true" />
+    <span class="mv-viewall-label">{{ t('allStorage.title') }}</span>
+    <span class="mv-viewall-value mv-num">{{ value }}</span>
+    <span class="mv-viewall-sub">{{ subtitle }}</span>
   </RouterLink>
 </template>

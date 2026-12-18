@@ -1339,5 +1339,12 @@
     "warningPurgeVolumes": "This permanently deletes the volume data. Volumes used by a container or an active browser are kept.",
     "warningRemoveImage": "This image is not referenced by any container. Removing it cannot be undone.",
     "warningRemoveVolume": "This permanently deletes the volume and all data in it. A volume mounted by a container or an active browser is never removed."
+  },
+  "shortcuts": {
+    "containersSub": "Containers on this node",
+    "deploySub": "From a template or compose file",
+    "deployTitle": "Deploy a stack",
+    "sharingSub": "Public links on this node",
+    "stacksSub": "Deployed on this node"
   }
 }

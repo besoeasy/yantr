@@ -1339,5 +1339,12 @@
     "warningPurgeVolumes": "这将永久删除卷数据。容器或活动浏览器使用的卷将被保留。",
     "warningRemoveImage": "该图像未被任何容器引用。删除它是无法撤消的。",
     "warningRemoveVolume": "这将永久删除该卷及其中的所有数据。由容器或活动浏览器安装的卷永远不会被删除。"
+  },
+  "shortcuts": {
+    "containersSub": "此节点上的容器",
+    "deploySub": "从模板或 Compose 文件开始",
+    "deployTitle": "部署堆栈",
+    "sharingSub": "此节点上的公开链接",
+    "stacksSub": "已部署到此节点"
   }
 }

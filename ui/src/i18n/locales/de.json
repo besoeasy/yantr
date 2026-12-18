@@ -1339,5 +1339,12 @@
     "warningPurgeVolumes": "Dadurch werden die Volumendaten dauerhaft gelöscht. Von einem Container oder einem aktiven Browser verwendete Volumes bleiben erhalten.",
     "warningRemoveImage": "Auf dieses Bild wird von keinem Container verwiesen. Das Entfernen kann nicht rückgängig gemacht werden.",
     "warningRemoveVolume": "Dadurch werden das Volume und alle darin enthaltenen Daten dauerhaft gelöscht. Ein von einem Container oder einem aktiven Browser gemountetes Volume wird niemals entfernt."
+  },
+  "shortcuts": {
+    "containersSub": "Container auf diesem Knoten",
+    "deploySub": "Aus einer Vorlage oder Compose-Datei",
+    "deployTitle": "Stack bereitstellen",
+    "sharingSub": "Öffentliche Links auf diesem Knoten",
+    "stacksSub": "Auf diesem Knoten bereitgestellt"
   }
 }

@@ -41,22 +41,20 @@ const target = computed(() =>
 )
 
 const subtitle = computed(() => {
+  if (props.machineId) return t('shortcuts.containersSub')
   if (!totals.value.containers) return t('allContainers.emptyHint')
-  if (props.machineId) {
-    return t('allContainers.containerCount', { count: totals.value.containers }, totals.value.containers)
-  }
   return t('allContainers.summary', totals.value, totals.value.containers)
 })
 </script>
 
 <template>
   <RouterLink :to="target" class="mv-viewall-card">
-    <span class="tile mv-viewall-tile" aria-hidden="true"><Boxes :size="16" /></span>
-    <span class="mv-viewall-copy">
-      <strong>{{ t('allContainers.viewAll') }}</strong>
-      <span class="mv-viewall-sub">{{ subtitle }}</span>
+    <span class="mv-viewall-top">
+      <span class="tile mv-viewall-tile" aria-hidden="true"><Boxes :size="16" /></span>
+      <ArrowRight :size="14" class="mv-viewall-arrow" aria-hidden="true" />
     </span>
-    <span class="mv-viewall-count mv-num">{{ totals.containers }}</span>
-    <ArrowRight :size="14" class="mv-viewall-arrow" aria-hidden="true" />
+    <span class="mv-viewall-label">{{ t('allContainers.title') }}</span>
+    <span class="mv-viewall-value mv-num">{{ totals.containers }}</span>
+    <span class="mv-viewall-sub">{{ subtitle }}</span>
   </RouterLink>
 </template>

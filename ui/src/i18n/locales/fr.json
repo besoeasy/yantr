@@ -1339,5 +1339,12 @@
     "warningPurgeVolumes": "Cela supprime définitivement les données du volume. Les volumes utilisés par un conteneur ou un navigateur actif sont conservés.",
     "warningRemoveImage": "Cette image n’est référencée par aucun conteneur. Sa suppression est irréversible.",
     "warningRemoveVolume": "Cela supprime définitivement le volume et toutes les données qu'il contient. Un volume monté par un conteneur ou un navigateur actif n'est jamais supprimé."
+  },
+  "shortcuts": {
+    "containersSub": "Conteneurs sur ce nœud",
+    "deploySub": "Depuis un modèle ou un fichier compose",
+    "deployTitle": "Déployer une pile",
+    "sharingSub": "Liens publics sur ce nœud",
+    "stacksSub": "Déployées sur ce nœud"
   }
 }

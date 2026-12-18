@@ -41,22 +41,20 @@ const target = computed(() =>
 )
 
 const subtitle = computed(() => {
+  if (props.machineId) return t('shortcuts.sharingSub')
   if (!totals.value.links) return t('allSharing.emptyHint')
-  if (props.machineId) {
-    return t('allSharing.linkCount', { count: totals.value.links }, totals.value.links)
-  }
   return t('allSharing.summary', totals.value, totals.value.links)
 })
 </script>
 
 <template>
   <RouterLink :to="target" class="mv-viewall-card">
-    <span class="tile mv-viewall-tile" aria-hidden="true"><Share2 :size="16" /></span>
-    <span class="mv-viewall-copy">
-      <strong>{{ t('allSharing.viewAll') }}</strong>
-      <span class="mv-viewall-sub">{{ subtitle }}</span>
+    <span class="mv-viewall-top">
+      <span class="tile mv-viewall-tile" aria-hidden="true"><Share2 :size="16" /></span>
+      <ArrowRight :size="14" class="mv-viewall-arrow" aria-hidden="true" />
     </span>
-    <span class="mv-viewall-count mv-num">{{ totals.links }}</span>
-    <ArrowRight :size="14" class="mv-viewall-arrow" aria-hidden="true" />
+    <span class="mv-viewall-label">{{ t('allSharing.title') }}</span>
+    <span class="mv-viewall-value mv-num">{{ totals.links }}</span>
+    <span class="mv-viewall-sub">{{ subtitle }}</span>
   </RouterLink>
 </template>

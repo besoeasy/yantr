@@ -16,12 +16,14 @@ const target = computed(() =>
 </script>
 
 <template>
-  <RouterLink :to="target" class="mv-viewall-card mv-viewall-card-primary">
-    <span class="tile mv-viewall-tile" aria-hidden="true"><Plus :size="16" /></span>
-    <span class="mv-viewall-copy">
-      <strong>{{ t('nodePage.deployStack') }}</strong>
-      <span class="mv-viewall-sub">{{ t('nodePage.deployTitle') }}</span>
+  <RouterLink :to="target" class="mv-viewall-card mv-viewall-deploy">
+    <span class="mv-viewall-top">
+      <span class="tile mv-viewall-tile" aria-hidden="true"><Plus :size="18" /></span>
+      <span class="mv-viewall-go" aria-hidden="true"><ArrowRight :size="15" /></span>
     </span>
-    <ArrowRight :size="14" class="mv-viewall-arrow" aria-hidden="true" />
+    <span class="mv-viewall-deploy-copy">
+      <strong>{{ t('shortcuts.deployTitle') }}</strong>
+      <span class="mv-viewall-sub">{{ t('shortcuts.deploySub') }}</span>
+    </span>
   </RouterLink>
 </template>

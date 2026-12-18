@@ -146,11 +146,11 @@ onBeforeUnmount(() => {
         :label="t('app.backToNode')"
       />
       <div v-if="route.meta?.tab === 'overview'" class="mv-viewall-grid">
+        <DeployStackCard :machine-id="machine.id" />
         <AllStacksCard :machine-id="machine.id" />
         <AllContainersCard :machine-id="machine.id" />
         <AllSharingCard :machine-id="machine.id" />
         <AllStorageCard />
-        <DeployStackCard :machine-id="machine.id" />
       </div>
 
       <RouterView />
