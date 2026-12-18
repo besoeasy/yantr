@@ -215,22 +215,16 @@
 }
 .mv-vital {
   position: relative;
-  border: 1px solid var(--border);
   border-radius: var(--mv-radius);
-  background: linear-gradient(180deg, var(--panel) 0%, var(--bg) 45%);
   padding: 16px 18px 14px;
   display: flex;
   flex-direction: column;
   gap: 6px;
   min-width: 0;
   overflow: hidden;
-  box-shadow: var(--card-sheen), var(--shadow-card);
-  transition: border-color 0.18s ease, box-shadow 0.2s ease, transform 0.2s ease;
+  transition: transform 0.2s ease;
 }
-.mv-vital + .mv-vital { border-left: 1px solid var(--border); }
 .mv-vital:hover {
-  border-color: var(--accent-border);
-  box-shadow: var(--card-sheen), var(--shadow-card-hover);
   transform: translateY(-2px);
 }
 .mv-vital-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
