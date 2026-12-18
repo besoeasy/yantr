@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -651,12 +652,29 @@ func TestDeployPingWatermarkAndState(t *testing.T) {
 		t.Fatalf("state events = %d", len(stateEvents))
 	}
 	for _, ev := range e.relay.events {
-		if ev.Collection != ResultCollection && ev.Collection != StateCollection {
-			continue
+		switch ev.Collection {
+		case StateCollection:
+			want := int64(DefaultStateTTL.Seconds())
+			if got := ev.ExpiresAt - ev.CreatedAt; got != want {
+				t.Errorf("%s event TTL = %ds, want %ds", ev.Collection, got, want)
+			}
+		case ResultCollection:
+			want := int64(ResultTTL.Seconds())
+			for _, label := range ev.Labels {
+				if label == "cmd:cmd-deploy" {
+					want = int64(StackResultTTL.Seconds())
+				}
+			}
+			if got := ev.ExpiresAt - ev.CreatedAt; got != want {
+				t.Errorf("%s event (%v) TTL = %ds, want %ds", ev.Collection, ev.Labels, got, want)
+			}
 		}
-		if got := ev.ExpiresAt - ev.CreatedAt; got != int64(EventTTL.Seconds()) {
-			t.Errorf("%s event TTL = %ds, want %ds", ev.Collection, got, int64(EventTTL.Seconds()))
-		}
+	}
+	if got := resultTTL("stack.deploy"); got != StackResultTTL {
+		t.Errorf("resultTTL(stack.deploy) = %v, want %v", got, StackResultTTL)
+	}
+	if got := resultTTL("container.stats"); got != ResultTTL {
+		t.Errorf("resultTTL(container.stats) = %v, want %v", got, ResultTTL)
 	}
 	if err := rabta.Verify(stateEvents[0], e.agent.ID.PubHex); err != nil {
 		t.Fatalf("state signature: %v", err)
@@ -1029,5 +1047,68 @@ func TestCleanComposeLine(t *testing.T) {
 		if got := cleanComposeLine(c.in); got != c.want {
 			t.Errorf("cleanComposeLine(%q) = %q, want %q", c.in, got, c.want)
 		}
+	}
+}
+
+func TestReadOnlyCommandsDoNotKickState(t *testing.T) {
+	e := newTestEnv(t)
+	ctx := context.Background()
+
+	select {
+	case <-e.agent.stateKick:
+	default:
+	}
+
+	e.sendCommand(200, "cmd-ro-ping", "ping", nil)
+	e.sendCommand(201, "cmd-ro-state", "state.get", nil)
+	if err := e.agent.PollOnce(ctx); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-e.agent.stateKick:
+		t.Fatal("read-only commands kicked state publication")
+	default:
+	}
+
+	e.sendCommand(202, "cmd-mut-start", "container.start", map[string]any{"id": "abc123"})
+	if err := e.agent.PollOnce(ctx); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-e.agent.stateKick:
+	case <-time.After(time.Second):
+		t.Fatal("mutating command did not kick state publication")
+	}
+}
+
+func TestPollOnceUsesSinceCursorWithOverlap(t *testing.T) {
+	e := newTestEnv(t)
+	ctx := context.Background()
+
+	var seenSince []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		seenSince = append(seenSince, r.URL.Query().Get("since"))
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{"events": []rabta.Event{}, "next_cursor": nil})
+	}))
+	defer srv.Close()
+
+	// Record a real verified command first to advance lastCmdCreatedAt.
+	ev := e.commandEvent(300, "cmd-since-1", "ping", nil)
+	e.relay.add(ev)
+	if err := e.agent.PollOnce(ctx); err != nil {
+		t.Fatal(err)
+	}
+	wantSince := ev.CreatedAt - cmdSinceOverlapSec
+	if wantSince < 1 {
+		wantSince = 1
+	}
+
+	e.agent.Relays = rabta.NewPool([]string{srv.URL})
+	if err := e.agent.PollOnce(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if len(seenSince) != 1 || seenSince[0] != strconv.FormatInt(wantSince, 10) {
+		t.Fatalf("since query = %v, want [%d]", seenSince, wantSince)
 	}
 }

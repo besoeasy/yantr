@@ -37,12 +37,17 @@ const (
 	// The in-memory vitals ring covers one hour, the same window as the
 	// panel's history chart.
 	historyWindow = time.Hour
-	// Keep published events for six hours so recent state history can be
-	// queried for charts and diagnostics.
-	EventTTL        = 6 * time.Hour
-	DefaultStateTTL = EventTTL
-	ResultTTL       = EventTTL
-	maxSeenIDs      = 500
+	// Keep published events short-lived so Rabta pressure eviction
+	// (reclaimable_bytes * remaining_hours) does not target them first, while
+	// staying safely above the relay's >60s minimum TTL. The node keeps its own
+	// one-hour vitals ring in memory for history.get.
+	DefaultStateTTL = 30 * time.Minute
+	ResultTTL       = 5 * time.Minute
+	StackResultTTL  = 15 * time.Minute
+	// Overlap when querying yantr/cmd with since so minor clock skew or
+	// same-second publishes are never missed.
+	cmdSinceOverlapSec = 60
+	maxSeenIDs         = 500
 )
 
 // Config configures an Agent.
@@ -99,8 +104,9 @@ type Agent struct {
 	metrics   *hostMetricsCollector
 	stats     *statsCache
 
-	mu  sync.Mutex
-	seq int64
+	mu               sync.Mutex
+	seq              int64
+	lastCmdCreatedAt int64
 
 	opMu        sync.Mutex
 	op          *StackOp
@@ -137,8 +143,9 @@ type Agent struct {
 }
 
 type persistedState struct {
-	Seq     int64    `json:"seq"`
-	SeenIDs []string `json:"seen_ids,omitempty"`
+	Seq              int64    `json:"seq"`
+	LastCmdCreatedAt int64    `json:"last_cmd_created_at,omitempty"`
+	SeenIDs          []string `json:"seen_ids,omitempty"`
 }
 
 // New loads or creates the node identity and prepares the agent.
@@ -313,6 +320,7 @@ func (a *Agent) loadWatermark() {
 		return
 	}
 	a.seq = ps.Seq
+	a.lastCmdCreatedAt = ps.LastCmdCreatedAt
 	for _, id := range ps.SeenIDs {
 		if id != "" && !a.seen[id] {
 			a.seen[id] = true
@@ -335,7 +343,11 @@ func (a *Agent) markProcessed(cmd Command) {
 			delete(a.seen, drop)
 		}
 	}
-	ps := persistedState{Seq: a.seq, SeenIDs: append([]string(nil), a.seenOrder...)}
+	ps := persistedState{
+		Seq:              a.seq,
+		LastCmdCreatedAt: a.lastCmdCreatedAt,
+		SeenIDs:          append([]string(nil), a.seenOrder...),
+	}
 	a.mu.Unlock()
 	if err := writeJSONAtomic(a.statePath(), ps); err != nil {
 		a.logf("yantr: could not persist command watermark: %v", err)
@@ -567,9 +579,6 @@ func (a *Agent) pollLoop(ctx context.Context) {
 			a.logf("yantr: poll: %v", err)
 		}
 		active := commands > 0 || a.mutationsBusy()
-		if commands > 0 {
-			a.kickState()
-		}
 		delay := jitterDelay(a.adaptive.nextPoll(active, err), 0.2)
 		timer := time.NewTimer(delay)
 		select {
@@ -621,7 +630,11 @@ func (a *Agent) Snapshot(ctx context.Context) *State {
 		if b, ok := bindings[stacks[i].ID]; ok {
 			ti := a.tunnelInfoFor(stacks[i].ID, b)
 			stacks[i].Proxy = ti
-			tunnels = append(tunnels, *ti)
+			// Keep cloudflared log lines only on stacks[].proxy so State does
+			// not serialize the same up-to-20KB buffer twice per tunnel.
+			summary := *ti
+			summary.Lines = nil
+			tunnels = append(tunnels, summary)
 		}
 	}
 	relayRev := a.relayRevValue()
@@ -845,20 +858,35 @@ func (a *Agent) pollOnce(ctx context.Context) (int, error) {
 	if !a.relayReady() {
 		return 0, nil
 	}
+	a.mu.Lock()
+	lastCreatedAt := a.lastCmdCreatedAt
+	a.mu.Unlock()
+	var since int64
+	if lastCreatedAt > 0 {
+		since = lastCreatedAt - cmdSinceOverlapSec
+		if since < 1 {
+			since = 1
+		}
+	}
 	events, err := a.Relays.Query(ctx, rabta.Filter{
 		Collection: CmdCollection,
 		Owner:      "ed25519:" + a.Admin,
 		Labels:     []string{protocolVersion, "to:" + a.ID.PubHex},
+		Since:      since,
 		Limit:      100,
 	})
 	if err != nil {
 		return 0, err
 	}
 	var commands []Command
+	maxCreatedAt := lastCreatedAt
 	for _, ev := range events {
 		if err := rabta.Verify(ev, a.Admin); err != nil {
 			a.logf("yantr: ignoring command event %s: %v", short(ev.ID), err)
 			continue
+		}
+		if ev.CreatedAt > maxCreatedAt {
+			maxCreatedAt = ev.CreatedAt
 		}
 		payload, err := envelope.PayloadFromData(ev.Data)
 		if err != nil {
@@ -886,6 +914,13 @@ func (a *Agent) pollOnce(ctx context.Context) (int, error) {
 			continue
 		}
 		commands = append(commands, cmd)
+	}
+	if maxCreatedAt > lastCreatedAt {
+		a.mu.Lock()
+		if maxCreatedAt > a.lastCmdCreatedAt {
+			a.lastCmdCreatedAt = maxCreatedAt
+		}
+		a.mu.Unlock()
 	}
 	if len(commands) == 0 {
 		return 0, nil
@@ -949,6 +984,7 @@ func (a *Agent) drainMutations() {
 		a.mutQueue = a.mutQueue[1:]
 		a.mutMu.Unlock()
 		a.executeAndPublish(a.baseCtx, cmd)
+		a.kickState()
 	}
 }
 
@@ -970,6 +1006,13 @@ func staleCommand(cmd Command) bool {
 		return false
 	}
 	return time.Since(time.Unix(cmd.Ts, 0)) > panelWait(cmd.Cmd)
+}
+
+func resultTTL(cmd string) time.Duration {
+	if strings.HasPrefix(cmd, "stack.") {
+		return StackResultTTL
+	}
+	return ResultTTL
 }
 
 func commandTimeout(cmd string) time.Duration {
@@ -1001,10 +1044,16 @@ func (a *Agent) executeAndPublish(ctx context.Context, cmd Command) {
 	if validLabel("cmd:" + cmd.ID) {
 		labels = append(labels, "cmd:"+cmd.ID)
 	}
-	ev, err := a.buildEncryptedEvent(a.ID.PrivateKey, ResultCollection, labels, ResultTTL, result)
+	ev, err := a.buildEncryptedEvent(a.ID.PrivateKey, ResultCollection, labels, resultTTL(cmd.Cmd), result)
 	if err != nil {
 		a.logf("yantr: build result for %s: %v", short(cmd.ID), err)
 		return
+	}
+	if cmd.Cmd == "container.logs" && result.OK {
+		if ev, err = a.fitLogsResultEvent(labels, resultTTL(cmd.Cmd), result, ev); err != nil {
+			a.logf("yantr: fit logs result for %s: %v", short(cmd.ID), err)
+			return
+		}
 	}
 	pubCtx, pubCancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer pubCancel()

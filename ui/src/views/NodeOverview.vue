@@ -9,7 +9,7 @@ import MachineRelay from '../components/MachineRelay.vue'
 import MachineNetwork from '../components/MachineNetwork.vue'
 import MachineExpiring from '../components/MachineExpiring.vue'
 import NodeMetricsGrid from '../components/NodeMetricsGrid.vue'
-import { isOnline, state, loadHistory, loadNodeHistory } from '../composables/useDashboard.js'
+import { isOnline, state, ensureNodeHistory } from '../composables/useDashboard.js'
 
 const route = useRoute()
 const { t } = useI18n()
@@ -119,10 +119,7 @@ function translateAttention(item) {
 
 function loadOverviewHistory() {
   if (!state.identity || !machine.value) return
-  loadHistory(machine.value)
-  // The node keeps its own hour of vitals, so the metric cards have complete
-  // rates and history even when few state events are retained.
-  loadNodeHistory(machine.value).catch(() => {})
+  ensureNodeHistory(machine.value).catch(() => {})
 }
 
 watch(() => route.params.id, loadOverviewHistory)

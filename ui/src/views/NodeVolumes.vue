@@ -210,7 +210,7 @@ const {
   notice: opNotice,
   act,
   refresh,
-} = useMachineOps(() => machine.value, { autoRefresh: !props.machineId })
+} = useMachineOps(() => machine.value, { autoRefresh: false })
 
 const authCheck = computed(() => validateBrowserAuth(username.value, password.value))
 const canSubmit = computed(

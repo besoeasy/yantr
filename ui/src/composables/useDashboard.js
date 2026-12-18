@@ -8,10 +8,11 @@ import {
   fingerprint,
 } from '../lib/keys.js'
 import {
+  commandTTLSeconds,
   decryptEnvelope,
   deriveSeed,
   encryptEnvelope,
-  EVENT_TTL_SECONDS,
+  isReadOnlyCommand,
   normalizeHex,
   ownerHex,
   parseRelays,
@@ -20,6 +21,7 @@ import {
   queryEvents,
   sharedSecret,
   signEvent,
+  STATE_TTL_SECONDS,
   verifyEvent,
 } from '../lib/rabta.js'
 import { compactSample, mergeHistory } from '../lib/machineMetrics.js'
@@ -316,6 +318,8 @@ export function forgetIdentity() {
   state.historyLoading = {}
   state.historyError = {}
   historySeen.clear()
+  historyEtags.clear()
+  lastStateCreatedAt = 0
   resetRelayLatency()
   clearIdentity()
 }
@@ -402,14 +406,18 @@ let polling = false
 let pollGeneration = 0
 let pollingKey = ''
 const stateEtags = new Map()
+const historyEtags = new Map()
 const relaySyncBookkeeping = new Map()
 const POLL_BASE_MS = 2000
+const STATE_SINCE_OVERLAP_SEC = 120
+const HISTORY_REFRESH_COOLDOWN_MS = 60_000
 const RELAY_SYNC_BASE_MS = 5000
 const RELAY_SYNC_MAX_MS = 5 * 60 * 1000
 const RELAY_SYNC_TIMEOUT_MS = 15000
 const seenStateEvents = new Set()
 const historySeen = new Set()
 const historyLoadingKeys = new Set()
+let lastStateCreatedAt = 0
 let latencySamples = []
 const latencySamplesByRelay = new Map()
 
@@ -456,6 +464,7 @@ function stopRelay() {
   pollGeneration++
   pollingKey = ''
   stateEtags.clear()
+  lastStateCreatedAt = 0
 }
 
 function restartRelay() {
@@ -619,15 +628,24 @@ export async function pollStates() {
   polling = true
   try {
     const seed = deriveSeed(identity)
-    const events = await queryEvents(
-      relays,
-      {
-        collection: 'yantr/state',
-        labels: ['v1', `admin:${admin}`],
-        limit: 100,
-      },
-      { onLatency: recordRelayLatency, etagCache: stateEtags },
-    )
+    const since =
+      lastStateCreatedAt > 0 ? Math.max(1, lastStateCreatedAt - STATE_SINCE_OVERLAP_SEC) : undefined
+    const filter = {
+      collection: 'yantr/state',
+      labels: ['v1', `admin:${admin}`],
+      limit: since ? 50 : 100,
+    }
+    if (since) filter.since = since
+    // Keep only ETag entries for the current since window so advancing since
+    // does not grow stateEtags without bound.
+    for (const url of stateEtags.keys()) {
+      const hasSameSince = since ? url.includes(`since=${since}`) : !url.includes('since=')
+      if (!hasSameSince) stateEtags.delete(url)
+    }
+    const events = await queryEvents(relays, filter, {
+      onLatency: recordRelayLatency,
+      etagCache: stateEtags,
+    })
     // Relay pages arrive newest first, so process oldest first to make the
     // newest snapshot win and keep the compact history ordered.
     const ordered = [...events].sort((a, b) => {
@@ -658,13 +676,15 @@ export async function pollStates() {
         for (const id of keep) seenStateEvents.add(id)
       }
       if (!verifyEvent(ev)) continue
+      const evCreatedAt = Number(ev.created_at) || 0
+      if (evCreatedAt > lastStateCreatedAt) lastStateCreatedAt = evCreatedAt
       try {
         let shared = sharedByNode.get(nodeKey)
         if (!shared) {
           shared = sharedSecret(seed, nodeKey)
           sharedByNode.set(nodeKey, shared)
         }
-        const plain = decryptEnvelope(shared, ev.data)
+        const plain = await decryptEnvelope(shared, ev.data)
         const snapshot = JSON.parse(token.decode(plain))
         if (normalizeHex(snapshot.node_id) !== nodeKey) continue
         const { machine } = recordMachine({
@@ -709,23 +729,30 @@ async function nextSeq(admin) {
   return seq
 }
 
-async function waitForResult(relays, identity, machineKey, shared, cmdId, timeoutMs) {
+async function waitForResult(relays, identity, machineKey, shared, cmdId, timeoutMs, cmd = '') {
   const admin = normalizeHex(identity.publicHex)
   const deadline = Date.now() + timeoutMs
+  const etagCache = new Map()
+  const maxDelayMs = String(cmd || '').startsWith('stack.') ? 3500 : 2500
+  let delayMs = 700
   let lastError = ''
   while (Date.now() < deadline) {
     try {
-      const events = await queryEvents(relays, {
-        collection: 'yantr/result',
-        owner: machineKey,
-        labels: ['v1', `admin:${admin}`, `cmd:${cmdId}`],
-        limit: 20,
-      })
+      const events = await queryEvents(
+        relays,
+        {
+          collection: 'yantr/result',
+          owner: machineKey,
+          labels: ['v1', `admin:${admin}`, `cmd:${cmdId}`],
+          limit: 1,
+        },
+        { etagCache },
+      )
       lastError = ''
       for (const ev of events) {
         if (!verifyEvent(ev, machineKey)) continue
         try {
-          const plain = decryptEnvelope(shared, ev.data)
+          const plain = await decryptEnvelope(shared, ev.data)
           const result = JSON.parse(new TextDecoder().decode(plain))
           if (result.id === cmdId) return result
         } catch {
@@ -737,7 +764,11 @@ async function waitForResult(relays, identity, machineKey, shared, cmdId, timeou
       // relay errors instead of making the user run the action twice.
       lastError = err?.message || String(err)
     }
-    await new Promise((r) => setTimeout(r, jitterDelay(700, 0.3)))
+    const remaining = deadline - Date.now()
+    if (remaining <= 0) break
+    const waitMs = Math.min(remaining, jitterDelay(delayMs, 0.25))
+    await new Promise((r) => setTimeout(r, waitMs))
+    delayMs = Math.min(maxDelayMs, Math.round(delayMs * 1.4))
   }
   throw new Error(
     `Timed out waiting for the node to finish ${cmdId}${lastError ? ` (${lastError})` : ''}`,
@@ -767,11 +798,11 @@ export async function sendCommand(machine, cmd, args = undefined, options = {}) 
     ts: now,
   }
   if (args !== undefined) payloadCmd.args = args
-  const data = encryptEnvelope(shared, JSON.stringify(payloadCmd))
+  const data = await encryptEnvelope(shared, JSON.stringify(payloadCmd))
   const ev = signEvent(seed, {
     collection: 'yantr/cmd',
     created_at: now,
-    expires_at: now + EVENT_TTL_SECONDS,
+    expires_at: now + commandTTLSeconds(cmd),
     owner: `ed25519:${admin}`,
     labels: ['v1', `to:${machineKey}`],
     blobs: [],
@@ -784,8 +815,8 @@ export async function sendCommand(machine, cmd, args = undefined, options = {}) 
   }
   const timeoutMs =
     options.timeoutMs ?? (cmd.startsWith('stack.') ? 10 * 60 * 1000 : 45 * 1000)
-  const result = await waitForResult(relays, identity, machineKey, shared, cmdId, timeoutMs)
-  pollStates()
+  const result = await waitForResult(relays, identity, machineKey, shared, cmdId, timeoutMs, cmd)
+  if (!isReadOnlyCommand(cmd)) pollStates()
   return result
 }
 
@@ -820,12 +851,16 @@ export async function loadHistory(machine, options = {}) {
   const relays = pollRelays(state.relay, state.discoveryRelays)
   const identity = state.identity
   const admin = normalizeHex(identity.publicHex)
-  const windowStartMs = Date.now() - EVENT_TTL_SECONDS * 1000
-  const since = Math.floor(windowStartMs / 1000)
+  const existing = state.history[nodeKey] || []
+  const newestSampleMs = existing.length ? Number(existing[existing.length - 1]?.t) || 0 : 0
+  const floorMs = Date.now() - STATE_TTL_SECONDS * 1000
+  const sinceMs = newestSampleMs > floorMs ? newestSampleMs - STATE_SINCE_OVERLAP_SEC * 1000 : floorMs
+  const since = Math.floor(sinceMs / 1000)
   historyLoadingKeys.add(nodeKey)
   state.historyLoading[nodeKey] = true
   state.historyError[nodeKey] = ''
   try {
+    if (historyEtags.size > 32) historyEtags.clear()
     const events = await queryAllEvents(
       relays,
       {
@@ -835,7 +870,7 @@ export async function loadHistory(machine, options = {}) {
         since,
         limit: 100,
       },
-      { maxPages: 16 },
+      { maxPages: 6, etagCache: historyEtags },
     )
     const seed = deriveSeed(identity)
     const shared = sharedSecret(seed, nodeKey)
@@ -845,7 +880,7 @@ export async function loadHistory(machine, options = {}) {
       if (!ev?.id || historySeen.has(ev.id)) continue
       if (!verifyEvent(ev, nodeKey)) continue
       try {
-        const plain = decryptEnvelope(shared, ev.data)
+        const plain = await decryptEnvelope(shared, ev.data)
         const snapshot = JSON.parse(token.decode(plain))
         if (normalizeHex(snapshot.node_id) !== nodeKey) continue
         const sample = compactSample(
@@ -866,7 +901,7 @@ export async function loadHistory(machine, options = {}) {
     const now = Date.now()
     state.history[nodeKey] = mergeHistory(state.history[nodeKey] || [], samples, {
       now,
-      windowMs: EVENT_TTL_SECONDS * 1000,
+      windowMs: STATE_TTL_SECONDS * 1000,
     })
     state.historyAt[nodeKey] = now
     return state.history[nodeKey]
@@ -901,6 +936,50 @@ export async function loadNodeHistory(machine, options = {}) {
     state.historyError[nodeKey] = err?.message || 'Could not load node history'
     return state.history[nodeKey] || []
   }
+}
+
+// Loads history from the node's own in-memory ring first (with a cooldown so
+// switching between overview and metric pages does not re-fetch every time).
+// Falls back to the relay's retained state events only when history.get fails
+// or returns no samples.
+export async function ensureNodeHistory(machine, options = {}) {
+  if (!state.identity || !machine?.publicKey) return []
+  const nodeKey = normalizeHex(machine.publicKey)
+  const existing = state.history[nodeKey] || []
+  const lastAt = Number(state.historyAt[nodeKey]) || 0
+  if (
+    !options.force &&
+    existing.length > 0 &&
+    lastAt > 0 &&
+    Date.now() - lastAt < HISTORY_REFRESH_COOLDOWN_MS
+  ) {
+    return existing
+  }
+  if (historyLoadingKeys.has(nodeKey) && !options.force) return existing
+  historyLoadingKeys.add(nodeKey)
+  state.historyLoading[nodeKey] = true
+  state.historyError[nodeKey] = ''
+  try {
+    const result = await runCommand(
+      machine,
+      'history.get',
+      { minutes: options.minutes ?? 60 },
+      { timeoutMs: 15000 },
+    )
+    const samples = Array.isArray(result) ? result : []
+    if (samples.length > 0) {
+      const now = Date.now()
+      state.history[nodeKey] = mergeHistory(state.history[nodeKey] || [], samples, { now })
+      state.historyAt[nodeKey] = now
+      return state.history[nodeKey]
+    }
+  } catch {
+    // Fall back to relay-retained state events below.
+  } finally {
+    historyLoadingKeys.delete(nodeKey)
+    state.historyLoading[nodeKey] = false
+  }
+  return loadHistory(machine, { force: true })
 }
 
 if (typeof document !== 'undefined') {

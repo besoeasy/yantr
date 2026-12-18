@@ -7,6 +7,8 @@ import { refreshSnapshot, runCommand, snapshotFor } from './useDashboard.js'
 const AUTO_REFRESH_MS = 15000
 const AUTO_REFRESH_TIMEOUT_MS = 10000
 
+const autoInFlightKeys = new Set()
+
 // Shared command, modal and feedback state for machine and stack pages.
 export function useMachineOps(getMachine, options = {}) {
   const autoRefresh = options.autoRefresh !== false
@@ -45,22 +47,22 @@ export function useMachineOps(getMachine, options = {}) {
   // indicator, no error banner, no overlapping requests, nothing while the tab
   // is hidden.
   let autoTimer = null
-  let autoInFlight = false
 
   async function autoRefreshTick() {
-    if (autoInFlight || busy.value) return
+    if (busy.value) return
     if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return
     const machine = getMachine()
-    if (!machine) return
+    if (!machine?.publicKey) return
+    if (autoInFlightKeys.has(machine.publicKey)) return
     const snap = snapshotFor(machine)
     if (snap?.receivedAt && Date.now() - snap.receivedAt < AUTO_REFRESH_MS) return
-    autoInFlight = true
+    autoInFlightKeys.add(machine.publicKey)
     try {
       await refreshSnapshot(machine, { timeoutMs: AUTO_REFRESH_TIMEOUT_MS })
     } catch {
       // A missed refresh is not something the user needs to see.
     } finally {
-      autoInFlight = false
+      autoInFlightKeys.delete(machine.publicKey)
     }
   }
 

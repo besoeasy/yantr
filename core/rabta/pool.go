@@ -17,6 +17,10 @@ import (
 )
 
 const (
+	// MaxEventBytes matches Rabta's compiled-in 100,000-byte event envelope limit.
+	MaxEventBytes  = 100_000
+	maxETagEntries = 64
+
 	maxQueryPages = 5
 	relayTimeout  = 10 * time.Second
 
@@ -134,6 +138,9 @@ func (p *Pool) setETag(url, etag string) {
 		delete(p.etags, url)
 		return
 	}
+	if _, exists := p.etags[url]; !exists && len(p.etags) >= maxETagEntries {
+		clear(p.etags)
+	}
 	p.etags[url] = etag
 }
 
@@ -197,11 +204,15 @@ type listResponse struct {
 }
 
 // Publish sends one signed event to the active relay, failing over when the
-// circuit breaker opens on that relay.
+// circuit breaker opens on that relay. Events exceeding MaxEventBytes fail
+// immediately without tripping relay breakers.
 func (p *Pool) Publish(ctx context.Context, ev Event) error {
 	body, err := json.Marshal(ev)
 	if err != nil {
 		return err
+	}
+	if len(body) > MaxEventBytes {
+		return fmt.Errorf("event envelope %d bytes exceeds Rabta %d-byte limit", len(body), MaxEventBytes)
 	}
 	return p.withRelay(ctx, func(relay string) error {
 		return p.publishOne(ctx, relay, body)

@@ -83,7 +83,7 @@ Most "remote" panels terminate TLS at a server and hold your secrets there. Yant
 
 - **Your identity is Ed25519, generated in your browser.** The private key is stored only on your origin and never leaves it. Nodes are configured to trust exactly one admin key: yours.
 - **Every command is sealed before it is sent.** Ed25519 keys are converted to X25519, an ECDH shared secret is derived, hashed with SHA-256, and the payload is encrypted with AES-256-GCM and a random nonce.
-- **The relay is a dumb pipe.** It stores signed, encrypted events with a six-hour TTL. It cannot read them, forge them, or replay them as someone else.
+- **The relay is a dumb pipe.** It stores signed, encrypted events with short TTLs (2–30 minutes depending on type). It cannot read them, forge them, or replay them as someone else.
 - **The node verifies, decrypts, executes, and encrypts the reply.** Same scheme in reverse. Snapshots, logs and command output come back sealed as well.
 - **Payloads are padded** into fixed size buckets, so the relay learns even less from message sizes.
 

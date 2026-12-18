@@ -9,8 +9,43 @@ import { fetchJson, fetchJsonConditional } from './http.js'
 const encoder = new TextEncoder()
 const decoder = new TextDecoder()
 const PAD_BUCKET = 512
+const ENVELOPE_VERSION = 2
+const MAX_DECOMPRESS_BYTES = 4 * 1024 * 1024
+export const MAX_EVENT_BYTES = 100_000
 
-export const EVENT_TTL_SECONDS = 6 * 60 * 60
+// Short per-purpose TTLs keep Rabta's pressure-eviction score
+// (reclaimable_bytes * remaining_hours) low while staying safely above the
+// relay's >60s minimum TTL.
+export const STATE_TTL_SECONDS = 30 * 60
+export const CMD_TTL_SECONDS = 2 * 60
+export const STACK_CMD_TTL_SECONDS = 12 * 60
+
+export function commandTTLSeconds(cmd) {
+  return String(cmd || '').startsWith('stack.') ? STACK_CMD_TTL_SECONDS : CMD_TTL_SECONDS
+}
+
+const READ_ONLY_COMMANDS = new Set([
+  'ping',
+  'state.get',
+  'history.get',
+  'containers.list',
+  'container.logs',
+  'container.stats',
+  'container.inspect',
+  'stack.list',
+  'stack.validate',
+  'stack.get',
+  'volumes.list',
+  'images.list',
+  'volume.backup.list',
+  'system.info',
+  'ports.suggest',
+  'ports.used',
+])
+
+export function isReadOnlyCommand(cmd) {
+  return READ_ONLY_COMMANDS.has(String(cmd || ''))
+}
 
 export function normalizeHex(hex) {
   const clean = String(hex || '')
@@ -83,28 +118,75 @@ export function sharedSecret(seed, peerPub) {
   return sha256(x25519.getSharedSecret(edPrivToX(seed), edPubToX(peer)))
 }
 
-function padPlaintext(bytes) {
-  let size = bytes.length + 1
-  if (size < PAD_BUCKET) size = PAD_BUCKET
-  else size = Math.ceil(size / PAD_BUCKET) * PAD_BUCKET
+function padFramed(compressed) {
+  const total = 4 + compressed.length
+  let size = total < PAD_BUCKET ? PAD_BUCKET : Math.ceil(total / PAD_BUCKET) * PAD_BUCKET
   const out = new Uint8Array(size)
-  out.set(bytes)
-  out.fill(0x20, bytes.length)
+  const view = new DataView(out.buffer, out.byteOffset, out.byteLength)
+  view.setUint32(0, compressed.length, false)
+  out.set(compressed, 4)
   return out
 }
 
-export function encryptEnvelope(shared, plaintext) {
-  const bytes = plaintext instanceof Uint8Array ? plaintext : encoder.encode(String(plaintext))
-  const nonce = crypto.getRandomValues(new Uint8Array(12))
-  const ciphertext = gcm(shared, nonce).encrypt(padPlaintext(bytes))
-  return { v: 1, nonce: toBase64(nonce), ciphertext: toBase64(ciphertext) }
+async function runStream(bytes, stream, maxBytes = Infinity) {
+  const writer = stream.writable.getWriter()
+  const writePromise = writer.write(bytes).then(() => writer.close())
+  const reader = stream.readable.getReader()
+  const chunks = []
+  let total = 0
+  try {
+    for (;;) {
+      const { value, done } = await reader.read()
+      if (done) break
+      total += value.byteLength
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => {})
+        throw new Error('Decompressed payload exceeds limit')
+      }
+      chunks.push(value)
+    }
+    await writePromise
+  } catch (err) {
+    await writePromise.catch(() => {})
+    throw err
+  }
+  const out = new Uint8Array(total)
+  let offset = 0
+  for (const chunk of chunks) {
+    out.set(chunk, offset)
+    offset += chunk.byteLength
+  }
+  return out
 }
 
-export function decryptEnvelope(shared, payload) {
-  if (!payload || payload.v !== 1) throw new Error('Unsupported ciphertext version')
+async function compressRaw(bytes) {
+  return runStream(bytes, new CompressionStream('deflate-raw'))
+}
+
+async function decompressRaw(bytes) {
+  return runStream(bytes, new DecompressionStream('deflate-raw'), MAX_DECOMPRESS_BYTES)
+}
+
+export async function encryptEnvelope(shared, plaintext) {
+  const bytes = plaintext instanceof Uint8Array ? plaintext : encoder.encode(String(plaintext))
+  const compressed = await compressRaw(bytes)
+  const nonce = crypto.getRandomValues(new Uint8Array(12))
+  const ciphertext = gcm(shared, nonce).encrypt(padFramed(compressed))
+  return { v: ENVELOPE_VERSION, nonce: toBase64(nonce), ciphertext: toBase64(ciphertext) }
+}
+
+export async function decryptEnvelope(shared, payload) {
+  if (!payload || payload.v !== ENVELOPE_VERSION) {
+    throw new Error('Unsupported ciphertext version')
+  }
   const nonce = fromBase64(payload.nonce)
   const ciphertext = fromBase64(payload.ciphertext)
-  return gcm(shared, nonce).decrypt(ciphertext)
+  const framed = gcm(shared, nonce).decrypt(ciphertext)
+  if (framed.length < 4) throw new Error('Invalid payload frame')
+  const view = new DataView(framed.buffer, framed.byteOffset, framed.byteLength)
+  const len = view.getUint32(0, false)
+  if (4 + len > framed.length) throw new Error('Invalid payload frame length')
+  return decompressRaw(framed.subarray(4, 4 + len))
 }
 
 export function canonicalJSON(value) {
@@ -177,6 +259,9 @@ export async function publishEvent(relays, ev) {
   const list = parseRelays(relays)
   if (!list.length) throw new Error('No relay configured')
   const body = JSON.stringify(ev)
+  if (encoder.encode(body).byteLength > MAX_EVENT_BYTES) {
+    throw new Error(`Event envelope exceeds Rabta ${MAX_EVENT_BYTES}-byte limit`)
+  }
   const errors = []
   let delivered = 0
   // Fan out so a node that failed over or still follows an older relay list
@@ -279,6 +364,7 @@ export async function queryAllEvents(relays, filter = {}, options = {}) {
   const list = parseRelays(relays)
   if (!list.length) return []
   const maxPages = Math.max(1, Math.min(25, Number(options.maxPages) || 12))
+  const etagCache = options.etagCache instanceof Map ? options.etagCache : null
   const seen = new Set()
   const merged = []
   const errors = []
@@ -290,7 +376,21 @@ export async function queryAllEvents(relays, filter = {}, options = {}) {
       const local = []
       for (let page = 0; page < maxPages; page++) {
         const params = eventParams(filter, cursor)
-        const data = await fetchJson(`${relay}/api/v1/events?${params}`)
+        const url = `${relay}/api/v1/events?${params}`
+        const headers = {}
+        const cachedEtag = etagCache?.get(url)
+        if (cachedEtag) headers['if-none-match'] = cachedEtag
+        const response = await fetchJsonConditional(
+          url,
+          Object.keys(headers).length ? { headers } : {},
+        )
+        if (etagCache) {
+          const etag = response.etag || cachedEtag || ''
+          if (etag) etagCache.set(url, etag)
+          else etagCache.delete(url)
+        }
+        if (response.notModified) break
+        const data = response.data
         const events = Array.isArray(data?.events) ? data.events : []
         for (const ev of events) local.push(ev)
         const next = data?.next_cursor ? String(data.next_cursor) : ''

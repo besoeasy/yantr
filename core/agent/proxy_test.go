@@ -266,6 +266,9 @@ func TestProxySetExpireAndRemove(t *testing.T) {
 	if len(snap.Tunnels) != 1 || snap.Tunnels[0].StackID != "demo" {
 		t.Fatalf("snapshot tunnels = %+v", snap.Tunnels)
 	}
+	if len(snap.Tunnels[0].Lines) != 0 {
+		t.Fatalf("snapshot tunnels duplicated log lines: %+v", snap.Tunnels[0].Lines)
+	}
 
 	// Expiry is enforced by the reconciler: process stopped, URL dropped.
 	b.ExpiresAt = time.Now().Unix() - 1

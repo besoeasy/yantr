@@ -54,7 +54,7 @@ func TestDecryptNoblePayload(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	raw := `{"v":1,"nonce":"CgsMDQ4PEBESExQV","ciphertext":"6xX15J2EHPE2sKQpZrEVAvTBNVTnb7F/193WRzW1ITYUUOYM+7Q4O9/8ZYHze7MGAqsGWMGs4zIgC1StYWt8x1vMOwlL3QsRn8RVhHhbq/hpQqOoCZhfZBHmj/ebimGJTcpc8iqjYwsF+QpFO9hNoljA2+oRRiXyx08x3Afz+RYgKPvfzvrbURXWH/lXDa7eyRIDpSVzFb9LBWX3t9E4JlJLE1e1Vut+oDV03z+EpFrHLFq/XRdEF1Zw/5sGOvpdyqpa5SwRgk/3MibjtUDCo80P7ccU5wcH1MZvJtCwQaaVpNfXJL9pxxvE6GBu+wuoSiqiCbY7l4RFUCR6uuI+V5nKj7rivjUo5CI3Q84RlcyaswAY6BfUatvK7tl0dGjPdnbyOdi0b12rxevHvab/WVjbAUBb5UsFhaIPZyjGXRgqWFl0rrFK87XtqGjU5OCdWpi8pNMkrsDyB1KGrkYjTOpSuDFHzSTQxw+8oa8dIj2XpjOzjSASr/OYFdIqfcjSkSUepn0lS8uTz1nSZ6BZt2lVfi5H/PdD78DqnPxk26fyUW3DQwZJzj9f6T5fgpbYZC4FZo5VxOgZyWU2CA6CZYMxkjuua4RvrzRn2pe1laq0SK4X0W0Zrly0qLAA2Z4QERvKDvBZlx4W1ELjYMaYVRCmkhUnU2PZR6LvVgXCNNOwzp8pEd/RrJcOOiYd6zQ/9W6iiHmG9xb3iwc3SrTP3+i1AAao+kcztzbRLQ5aLdhrngX0G8Os5ahpIIP50VfrGxk4W65CUrXe3cnKcqKjWbdQ0GpLYRdR75RB42n/syUuODJOmxhhwH3wtlc1YdcbMj4katxIBaHddwuFH7w8rUMQFmHvo217fNLesdyUR7LxvBokNxi5zKZLqZ5lLxAHrkK19j2EHNqTiHBgaHolS43L9TInbdfTFheIBKQHQQTGyWEOn1byoFXW4PWS1uBgPvHGH1OHl7kuSOqsQnyiMwxcYhuJMwxdB9EqersuBYafuFPDMw02eU2fz8dy+gy5/fB91b+wXII1wO8/9grAO4dDsk91kAqPdNt8+t9GzDTRbSGTYCXHsyaeXowjX+hLNxaoHLZ7XjgjMe56wPEGQuBVA7CGlFd9r/Zl7C0UB6g1TRssAQu+6+tCeNcj6HaTpBHWVx2Wd1zNFr4YWJKv8WXg0/B9OnF4hIEW5z97bFr9e30u2HFKGEgxMChmGE6ga9mEFX6dIhEi5wNlUftbW1XK+YyXm4MU8WoTPCoHJXndBP0VN33WkGGSCzPX7GchS7N7FeF+1h6Qr6mYmfR/Vzs7Ik1VsOoEvbFxETWyu5dFMKjPcraNmTJjOTV8GclsW59W8MOK3OjaUpXZ4kQhz3iVNHqXpaNefj5MaxpGF94="}`
+	raw := `{"v":2,"nonce":"5/LQ7tXB2xy6lOIM","ciphertext":"GUK/UVEvwWrUExE4fyxXJHxXIwdKq93PkptsHzEXI/bxtlc1irFsxPqDnNVnGC66FPdUq6E0e7jtuGrKV1r4LhYhakZYU6Q8cxFKMhXN3vmKxepWODJrNiyYFqpOy6LIIs3eu237hzHdedy770oLJF2YLpbbol7IT5j0ZINK82OUAQjaS6pLk7zekePA9nf1vldsAxnbdpH8TUng7Xs9nzHiCOZopGX4+dgA1UJSSJ9k8aWgc0gIDqeEz+62NQfVQqhnZyuP2++dGruJNp7sS7fMJh3xsKeoNXeoUmNYRpAf4hTpMQSQrwZf3R2RbkgLJpnRGub18+l1TWhkjn+EEBh2jx6cU2PQ69povEulWuFj8pyNbMroYupcjmwP1kWJX4nbgOrrYkQMkGM98AoOmBR8RWypyB/qFeWeq+0sS8a082v9c69HyHUicqt771K+7PXaY4ERuYhipo4W0iAbum4f3qty1SlC82gYIW8BFdrHlxcaUum/FPDw1pfyirwqhQCW/CbEWn9jZV4OHERC9q7YZB8JcOp6/7bj/tD/1274Gz+qTjW2c4cWGkCNbK3Vh2tXT82v1I5NM5UzPWe8cJQhQ4E0Zqhhyh+qtFhUgBCmxceJQSLLfMezTaADEs+zCBkh9CvIDiUyF/7hgQOPabcuyC72lWKQYUBY1fobh9pT+a46kGwwBfyOc9RSpOHa"}`
 	var p Payload
 	if err := json.Unmarshal([]byte(raw), &p); err != nil {
 		t.Fatal(err)
@@ -67,17 +67,17 @@ func TestDecryptNoblePayload(t *testing.T) {
 	if err := json.Unmarshal(plain, &got); err != nil {
 		t.Fatalf("plaintext is not JSON: %q: %v", plain, err)
 	}
-	if got["hello"] != "yantr" {
-		t.Errorf("hello = %q", got["hello"])
+	if got["hello"] != "yantr" || len(got["repeated"]) != 2000 {
+		t.Errorf("got = hello:%q len(repeated):%d", got["hello"], len(got["repeated"]))
 	}
 }
 
-func TestRoundTripAndPadding(t *testing.T) {
+func TestRoundTripCompressionAndPadding(t *testing.T) {
 	shared, err := SharedSecret(seedA(), pubOf(seedB()))
 	if err != nil {
 		t.Fatal(err)
 	}
-	big := make([]byte, 700)
+	big := make([]byte, 4000)
 	for i := range big {
 		big[i] = 'a'
 	}
@@ -86,13 +86,16 @@ func TestRoundTripAndPadding(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if p.V != 2 {
+		t.Fatalf("payload version = %d, want 2", p.V)
+	}
 	ct, err := base64.StdEncoding.DecodeString(p.Ciphertext)
 	if err != nil {
 		t.Fatal(err)
 	}
-	// plaintext padded to 1024, plus 16-byte GCM tag.
-	if len(ct) != 1024+16 {
-		t.Errorf("ciphertext length = %d, want %d", len(ct), 1024+16)
+	// Highly compressible payload fits inside the first 512-byte bucket + 16-byte GCM tag.
+	if len(ct) != 512+16 {
+		t.Errorf("ciphertext length = %d, want %d", len(ct), 512+16)
 	}
 	plain, err := Decrypt(shared, p)
 	if err != nil {
@@ -100,9 +103,14 @@ func TestRoundTripAndPadding(t *testing.T) {
 	}
 	var out map[string]string
 	if err := json.Unmarshal(plain, &out); err != nil {
-		t.Fatalf("unmarshal padded plaintext: %v", err)
+		t.Fatalf("unmarshal compressed plaintext: %v", err)
 	}
 	if out["blob"] != string(big) {
 		t.Errorf("roundtrip value mismatch")
+	}
+	v1 := p
+	v1.V = 1
+	if _, err := Decrypt(shared, v1); err == nil {
+		t.Errorf("expected v1 payload to be rejected")
 	}
 }

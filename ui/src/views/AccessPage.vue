@@ -92,7 +92,9 @@ watch(email, (value) => {
   if (!suppressEmailSave && machine.value) void saveAccessEmail(machine.value.id, value)
 })
 
-const { busy, error, notice, resetTransient, act } = useMachineOps(() => machine.value)
+const { busy, error, notice, resetTransient, act } = useMachineOps(() => machine.value, {
+  autoRefresh: false,
+})
 
 watch(
   () => route.params.id,

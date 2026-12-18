@@ -26,7 +26,7 @@ import MachineThermalCard from '../components/MachineThermalCard.vue'
 import MachineVmCard from '../components/MachineVmCard.vue'
 import MetricCard from '../components/MetricCard.vue'
 import MetricFactsCard from '../components/MetricFactsCard.vue'
-import { isOnline, state, loadHistory, loadNodeHistory } from '../composables/useDashboard.js'
+import { isOnline, state, ensureNodeHistory } from '../composables/useDashboard.js'
 import { metricFacts } from '../lib/metricFacts.js'
 
 const route = useRoute()
@@ -187,8 +187,7 @@ const sections = computed(() => {
 
 function loadMetricsHistory() {
   if (!state.identity || !machine.value) return
-  loadHistory(machine.value)
-  loadNodeHistory(machine.value).catch(() => {})
+  ensureNodeHistory(machine.value).catch(() => {})
 }
 
 watch(() => route.params.id, loadMetricsHistory)

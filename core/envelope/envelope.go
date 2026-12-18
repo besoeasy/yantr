@@ -4,6 +4,8 @@
 package envelope
 
 import (
+	"bytes"
+	"compress/flate"
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/ecdh"
@@ -11,15 +13,20 @@ import (
 	"crypto/sha256"
 	"crypto/sha512"
 	"encoding/base64"
+	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"math/big"
 	"strings"
 )
 
-const version = 1
+const (
+	version           = 2
+	maxDecompressSize = 4 * 1024 * 1024
+)
 
 // Payload is the encrypted envelope stored in a Rabta event's data object.
 type Payload struct {
@@ -117,28 +124,61 @@ func bigToLittleEndian(n *big.Int) []byte {
 	return out
 }
 
-// Branch size used to pad plaintexts so event size does not reveal inventory size.
+// Branch size used to pad framed plaintexts so event size does not reveal exact payload size.
 const padBucket = 512
 
-// Pad appends spaces to the next padBucket multiple (minimum one bucket).
-func Pad(plaintext []byte) []byte {
-	size := len(plaintext) + 1
+// Pad frames compressed bytes with a 4-byte big-endian length prefix and
+// zero-pads to the next padBucket multiple (minimum one bucket).
+func Pad(data []byte) []byte {
+	total := 4 + len(data)
+	size := total
 	if size < padBucket {
 		size = padBucket
 	} else {
 		size = ((size + padBucket - 1) / padBucket) * padBucket
 	}
 	out := make([]byte, size)
-	copy(out, plaintext)
-	for i := len(plaintext); i < size; i++ {
-		out[i] = ' '
-	}
+	binary.BigEndian.PutUint32(out[:4], uint32(len(data)))
+	copy(out[4:], data)
 	return out
 }
 
-// Encrypt seals plaintext with the shared key and returns the Payload that
-// goes in an event's data field.
+func compressRaw(plaintext []byte) ([]byte, error) {
+	var buf bytes.Buffer
+	w, err := flate.NewWriter(&buf, flate.DefaultCompression)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := w.Write(plaintext); err != nil {
+		_ = w.Close()
+		return nil, err
+	}
+	if err := w.Close(); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
+}
+
+func decompressRaw(compressed []byte) ([]byte, error) {
+	r := flate.NewReader(bytes.NewReader(compressed))
+	defer r.Close()
+	out, err := io.ReadAll(io.LimitReader(r, maxDecompressSize+1))
+	if err != nil {
+		return nil, fmt.Errorf("decompress failed: %w", err)
+	}
+	if len(out) > maxDecompressSize {
+		return nil, errors.New("decompressed payload exceeds limit")
+	}
+	return out, nil
+}
+
+// Encrypt compresses, pads and seals plaintext with the shared key and returns
+// the Payload that goes in an event's data field.
 func Encrypt(shared, plaintext []byte) (Payload, error) {
+	compressed, err := compressRaw(plaintext)
+	if err != nil {
+		return Payload{}, err
+	}
 	block, err := aes.NewCipher(shared)
 	if err != nil {
 		return Payload{}, err
@@ -151,7 +191,7 @@ func Encrypt(shared, plaintext []byte) (Payload, error) {
 	if _, err := rand.Read(nonce); err != nil {
 		return Payload{}, err
 	}
-	ciphertext := gcm.Seal(nil, nonce, Pad(plaintext), nil)
+	ciphertext := gcm.Seal(nil, nonce, Pad(compressed), nil)
 	return Payload{
 		V:          version,
 		Nonce:      base64.StdEncoding.EncodeToString(nonce),
@@ -159,8 +199,7 @@ func Encrypt(shared, plaintext []byte) (Payload, error) {
 	}, nil
 }
 
-// Decrypt opens a Payload. Trailing padding spaces are left in place for the
-// JSON decoder, which ignores trailing whitespace.
+// Decrypt opens a Payload, removes bucket padding and decompresses plaintext.
 func Decrypt(shared []byte, p Payload) ([]byte, error) {
 	if p.V != version {
 		return nil, fmt.Errorf("unknown ciphertext version: %d", p.V)
@@ -181,11 +220,18 @@ func Decrypt(shared []byte, p Payload) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	plain, err := gcm.Open(nil, nonce, ciphertext, nil)
+	framed, err := gcm.Open(nil, nonce, ciphertext, nil)
 	if err != nil {
 		return nil, errors.New("decryption failed")
 	}
-	return plain, nil
+	if len(framed) < 4 {
+		return nil, errors.New("invalid payload frame")
+	}
+	n := binary.BigEndian.Uint32(framed[:4])
+	if uint64(4)+uint64(n) > uint64(len(framed)) {
+		return nil, errors.New("invalid payload frame length")
+	}
+	return decompressRaw(framed[4 : 4+n])
 }
 
 // PayloadFromData reads the encrypted envelope out of a Rabta event data map.

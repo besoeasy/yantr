@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -562,5 +563,37 @@ func TestPoolFailedHealthProbeKeepsBreakerOpenAndRejectsPublish(t *testing.T) {
 	}
 	if primary.posts.Load() != 0 || primary.attempts.Load() != 3 {
 		t.Errorf("primary event posts/requests = %d/%d, want 0/3", primary.posts.Load(), primary.attempts.Load())
+	}
+}
+
+func TestPoolPublishRejectsOversizedEventWithoutHittingRelay(t *testing.T) {
+	var st testRelayState
+	srv := newTestRelay("r0", &st)
+	defer srv.Close()
+
+	pool := NewPool([]string{srv.URL})
+	big := strings.Repeat("x", MaxEventBytes)
+	err := pool.Publish(context.Background(), Event{
+		ID:   "big",
+		Data: map[string]any{"ciphertext": big},
+	})
+	if err == nil {
+		t.Fatal("expected oversized event publish to fail")
+	}
+	if st.posts.Load() != 0 || st.attempts.Load() != 0 {
+		t.Fatalf("oversized publish hit relay: posts=%d attempts=%d", st.posts.Load(), st.attempts.Load())
+	}
+}
+
+func TestPoolETagCacheIsBounded(t *testing.T) {
+	pool := NewPool([]string{"https://relay.test"})
+	for i := 0; i < maxETagEntries+25; i++ {
+		pool.setETag("https://relay.test/api/v1/events?since="+string(rune('0'+i%10))+string(rune('a'+i%26))+string(rune('A'+i/26)), `"v1"`)
+	}
+	pool.etagMu.Lock()
+	got := len(pool.etags)
+	pool.etagMu.Unlock()
+	if got > maxETagEntries {
+		t.Fatalf("etags cache size = %d, exceeds max %d", got, maxETagEntries)
 	}
 }
