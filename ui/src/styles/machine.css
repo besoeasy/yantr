@@ -909,6 +909,24 @@ a.mv-port-chip:hover { transform: translateY(-1px); background: rgba(16, 185, 12
   box-shadow: none;
 }
 
+.mv-activity { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.mv-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 2px;
+}
+.mv-pager .icon-btn { width: 26px; height: 26px; }
+.mv-pager-label {
+  font-family: var(--font-ui);
+  font-size: max(10px, 0.5625rem);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+}
 .mv-timeline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .mv-time-item {
   display: flex;

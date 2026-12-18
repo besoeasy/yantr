@@ -525,6 +525,9 @@
     },
     "host": {
       "activity": "نشاط",
+      "activityNext": "صفحة النشاط التالية",
+      "activityPage": "الصفحة {page} من {pages}",
+      "activityPrev": "صفحة النشاط السابقة",
       "apiVersion": "نسخة API",
       "arch": "بنيان",
       "bios": "BIOS",

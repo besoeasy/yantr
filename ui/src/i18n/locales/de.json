@@ -525,6 +525,9 @@
     },
     "host": {
       "activity": "Aktivität",
+      "activityNext": "Nächste Aktivitätsseite",
+      "activityPage": "Seite {page} von {pages}",
+      "activityPrev": "Vorherige Aktivitätsseite",
       "apiVersion": "API-Version",
       "arch": "Architektur",
       "bios": "BIOS",

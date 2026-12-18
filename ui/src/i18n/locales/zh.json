@@ -525,6 +525,9 @@
     },
     "host": {
       "activity": "活动",
+      "activityNext": "下一页活动",
+      "activityPage": "第 {page} 页，共 {pages} 页",
+      "activityPrev": "上一页活动",
       "apiVersion": "API版本",
       "arch": "建筑学",
       "bios": "BIOS",

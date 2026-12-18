@@ -525,6 +525,9 @@
     },
     "host": {
       "activity": "Активность",
+      "activityNext": "Следующая страница активности",
+      "activityPage": "Страница {page} из {pages}",
+      "activityPrev": "Предыдущая страница активности",
       "apiVersion": "версия API",
       "arch": "Архитектура",
       "bios": "БИОС",

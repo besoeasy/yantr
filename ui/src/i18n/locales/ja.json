@@ -525,6 +525,9 @@
     },
     "host": {
       "activity": "活動",
+      "activityNext": "次のアクティビティページ",
+      "activityPage": "{pages} ページ中 {page} ページ",
+      "activityPrev": "前のアクティビティページ",
       "apiVersion": "APIバージョン",
       "arch": "建築",
       "bios": "BIOS",
