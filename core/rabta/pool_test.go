@@ -455,3 +455,112 @@ func TestQueryRecoversAfterTimedOutConnection(t *testing.T) {
 		t.Fatalf("events = %+v, want [ok]", events)
 	}
 }
+
+func TestPoolQueryFailsOverAfterBreakerOpens(t *testing.T) {
+	var st0, st1 testRelayState
+	s0 := newTestRelay("relay0", &st0)
+	defer s0.Close()
+	s1 := newTestRelay("relay1", &st1)
+	defer s1.Close()
+
+	var nowMu sync.Mutex
+	now := time.Unix(2000, 0)
+	pool := newPool([]string{s0.URL, s1.URL}, time.Second)
+	pool.now = func() time.Time {
+		nowMu.Lock()
+		defer nowMu.Unlock()
+		return now
+	}
+	pool.jitterFn = func(d time.Duration) time.Duration { return d }
+	pool.SetNodeKey("node-key")
+	order := deterministicRelayOrder("node-key", []string{s0.URL, s1.URL})
+	primary, secondary := &st0, &st1
+	primaryID, secondaryID := "relay0", "relay1"
+	if order[0] == s1.URL {
+		primary, secondary = &st1, &st0
+		primaryID, secondaryID = "relay1", "relay0"
+	}
+	primary.fail.Store(true)
+
+	ctx := context.Background()
+	for i := 0; i < 2; i++ {
+		if _, err := pool.Query(ctx, Filter{}); err == nil {
+			t.Fatalf("query %d = nil error, want failure before breaker opens", i+1)
+		}
+	}
+	events, err := pool.Query(ctx, Filter{})
+	if err != nil {
+		t.Fatalf("third query = %v, want failover to healthy relay", err)
+	}
+	if len(events) != 1 || events[0].ID != secondaryID {
+		t.Fatalf("events = %+v, want event from healthy relay %q", events, secondaryID)
+	}
+	if pool.ActiveRelay() != order[1] {
+		t.Fatalf("active = %q, want %q", pool.ActiveRelay(), order[1])
+	}
+	if events[0].ID == primaryID {
+		t.Fatalf("query used failed primary %q", primaryID)
+	}
+	if secondary.queries.Load() != 1 {
+		t.Errorf("secondary queries = %d, want 1; events=%+v", secondary.queries.Load(), events)
+	}
+}
+
+func TestPoolFailedHealthProbeKeepsBreakerOpenAndRejectsPublish(t *testing.T) {
+	var st0, st1 testRelayState
+	s0 := newTestRelay("relay0", &st0)
+	defer s0.Close()
+	s1 := newTestRelay("relay1", &st1)
+	defer s1.Close()
+
+	var nowMu sync.Mutex
+	now := time.Unix(3000, 0)
+	pool := newPool([]string{s0.URL, s1.URL}, time.Second)
+	pool.now = func() time.Time {
+		nowMu.Lock()
+		defer nowMu.Unlock()
+		return now
+	}
+	pool.jitterFn = func(d time.Duration) time.Duration { return d }
+	pool.SetNodeKey("node-key")
+	order := deterministicRelayOrder("node-key", []string{s0.URL, s1.URL})
+	primary, secondary := &st0, &st1
+	if order[0] == s1.URL {
+		primary, secondary = &st1, &st0
+	}
+	primary.fail.Store(true)
+
+	ctx := context.Background()
+	for i := 0; i < 2; i++ {
+		if err := pool.Publish(ctx, Event{ID: "e"}); err == nil {
+			t.Fatalf("attempt %d = nil error, want failure before breaker opens", i+1)
+		}
+	}
+	if err := pool.Publish(ctx, Event{ID: "e"}); err != nil {
+		t.Fatalf("publish opening breaker = %v", err)
+	}
+	if pool.ActiveRelay() != order[1] {
+		t.Fatalf("active = %q, want secondary %q", pool.ActiveRelay(), order[1])
+	}
+
+	// Advance past primary's open window, mark it recovered at the HTTP layer
+	// but failing its health probe, then break the secondary.
+	nowMu.Lock()
+	now = now.Add(24 * time.Hour)
+	nowMu.Unlock()
+	primary.fail.Store(false)
+	primary.healthCode.Store(http.StatusServiceUnavailable)
+	secondary.fail.Store(true)
+
+	for i := 0; i < 3; i++ {
+		if err := pool.Publish(ctx, Event{ID: "e2"}); err == nil {
+			t.Fatalf("attempt %d = nil error, want failed probe/failover rejection", i+1)
+		}
+	}
+	if primary.healthHits.Load() != 1 {
+		t.Errorf("primary health probes = %d, want 1", primary.healthHits.Load())
+	}
+	if primary.posts.Load() != 0 || primary.attempts.Load() != 3 {
+		t.Errorf("primary event posts/requests = %d/%d, want 0/3", primary.posts.Load(), primary.attempts.Load())
+	}
+}

@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Plus, RefreshCw, Search, Server, Trash2 } from '@lucide/vue'
+import { Plus, RadioTower, RefreshCw, Search, Server, Trash2 } from '@lucide/vue'
 import {
   fingerprint,
   isExpired,
@@ -17,6 +17,7 @@ import {
 import { timeAgo } from '../lib/time.js'
 import { formatLatency } from '../lib/latency.js'
 import { diskPercent, formatPercent, memoryPercent } from '../lib/machineMetrics.js'
+import { relaySyncState } from '../lib/relaySync.js'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -48,6 +49,25 @@ function statFor(machine) {
 function relayLabel() {
   const first = (state.relay || '').split(',')[0]?.trim() || t('nodes.relayFallback')
   return first.replace(/^https?:\/\//, '')
+}
+
+function relayBadge(machine) {
+  const snap = state.snapshots[machine.publicKey]
+  if (!snap) return null
+  const status = relaySyncState(snap, state.relayRev, state.relay)
+  const active = String(snap.active_relay || '')
+  const label = active.replace(/^https?:\/\//, '') || t('nodePage.relayUnknown')
+  const statusLabel =
+    status === 'synced'
+      ? t('nodePage.relaySynced')
+      : status === 'pending'
+        ? t('nodePage.relayPending')
+        : t('nodePage.relayUnknown')
+  return {
+    status,
+    label,
+    title: `${t('nodePage.relayActive')}: ${active || '—'} · ${statusLabel}`,
+  }
 }
 
 function relayTitle() {
@@ -304,6 +324,14 @@ async function refresh() {
             <h3>{{ machine.name }}</h3>
             <div class="fp-row">
               <span class="fp" :title="machine.publicKey">{{ fingerprint(machine.publicKey) }}</span>
+              <span
+                v-if="relayBadge(machine)"
+                :class="['node-relay-badge', relayBadge(machine).status]"
+                :title="relayBadge(machine).title"
+              >
+                <RadioTower :size="10" />
+                {{ relayBadge(machine).label }}
+              </span>
             </div>
           </div>
           <div class="node-meta">{{ metaLine(machine) }}</div>

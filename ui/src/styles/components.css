@@ -225,7 +225,28 @@
   color: var(--muted);
 }
 .node-card h3 { font-family: inherit; font-size: 1.375rem; font-weight: 600; letter-spacing: -0.045em; text-transform: none; color: var(--text); }
-.fp-row { margin-top: 6px; }
+.fp-row { margin-top: 6px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.node-relay-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 150px;
+  padding: 2px 7px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: max(9.5px, 0.5625rem);
+  font-weight: 600;
+  line-height: 1.3;
+  transition: border-color 0.18s ease, color 0.18s ease, background-color 0.18s ease;
+}
+.node-relay-badge span, .node-relay-badge { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.node-relay-badge svg { flex: none; }
+.node-relay-badge.synced { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 42%, var(--border)); }
+.node-relay-badge.pending { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, var(--border)); }
+.node-relay-badge.unknown { color: var(--muted); }
+.node-card:hover .node-relay-badge { border-color: var(--accent-border); }
 .node-meta { font-size: 0.6875rem; color: var(--muted); line-height: 1.45; }
 .node-card .status {
   padding: 2px 8px;

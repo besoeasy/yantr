@@ -72,3 +72,52 @@ func TestRelaySetCommandUpdatesStateAndPersists(t *testing.T) {
 		t.Errorf("stale relay.set changed relays: %v", got)
 	}
 }
+
+func TestRelaySetSameRevisionUpdatesListAndRejectsInvalid(t *testing.T) {
+	e := newTestEnv(t)
+	ctx := context.Background()
+	rev := time.Now().Unix() * 1_000_000
+
+	e.sendCommand(200, "cmd-relay-one", "relay.set", map[string]any{
+		"rev":    rev,
+		"relays": []string{e.rt.URL},
+	})
+	if err := e.agent.PollOnce(ctx); err != nil {
+		t.Fatal(err)
+	}
+	results := e.results()
+	if len(results) != 1 || !results[0].OK {
+		t.Fatalf("initial relay.set results = %+v", results)
+	}
+
+	// Same revision with a changed list is accepted: the panel may edit the
+	// list without bumping more than once per committed change.
+	e.sendCommand(201, "cmd-relay-invalid", "relay.set", map[string]any{
+		"rev":    rev + 1,
+		"relays": []string{"not-a-url"},
+	})
+	e.sendCommand(202, "cmd-relay-two", "relay.set", map[string]any{
+		"rev":    rev + 1,
+		"relays": []string{e.rt.URL + "/", "https://second.example/"},
+	})
+	if err := e.agent.PollOnce(ctx); err != nil {
+		t.Fatal(err)
+	}
+	byID := map[string]CommandResult{}
+	for _, r := range e.results() {
+		if r.ID == "cmd-relay-one" {
+			continue
+		}
+		byID[r.ID] = r
+	}
+	if byID["cmd-relay-invalid"].OK {
+		t.Fatal("invalid relay list was accepted")
+	}
+	if !byID["cmd-relay-two"].OK {
+		t.Fatalf("valid relay.set failed: %+v", byID["cmd-relay-two"])
+	}
+	snap := e.agent.Snapshot(ctx)
+	if snap.RelayRev != rev+1 || !reflect.DeepEqual(snap.Relays, []string{e.rt.URL, "https://second.example"}) {
+		t.Fatalf("snapshot relay fields = rev:%d relays:%v", snap.RelayRev, snap.Relays)
+	}
+}
