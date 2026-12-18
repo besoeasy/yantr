@@ -10,6 +10,7 @@ import MachineConsumers from '../components/MachineConsumers.vue'
 import MachineHostDetails from '../components/MachineHostDetails.vue'
 import MachineTelemetry from '../components/MachineTelemetry.vue'
 import MachineRelay from '../components/MachineRelay.vue'
+import MachineNetwork from '../components/MachineNetwork.vue'
 import MachineExpiring from '../components/MachineExpiring.vue'
 import { isOnline, state, loadHistory, loadNodeHistory } from '../composables/useDashboard.js'
 
@@ -236,6 +237,7 @@ onMounted(loadOverviewHistory)
     <MachineTelemetry :snapshot="snapshot" :samples="historySamples" :now="state.now" />
 
     <div class="mv-relay-row">
+      <MachineNetwork :snapshot="snapshot" :machine="machine" />
       <MachineRelay :snapshot="snapshot" />
     </div>
 

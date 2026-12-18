@@ -18,11 +18,12 @@ import {
   TTL_OPTIONS,
   clampTTL,
   effectiveTunnelStatus,
-  emailStorageKey,
   isValidEmail,
+  loadAccessEmail,
   portKey,
   remainingMs,
   retryLabel,
+  saveAccessEmail,
   shareablePorts,
 } from '../lib/access.js'
 import { state } from '../composables/useDashboard.js'
@@ -56,14 +57,14 @@ watch(
   (id) => {
     if (id) {
       state.selectedId = id
-      email.value = localStorage.getItem(emailStorageKey(id)) || ''
+      email.value = loadAccessEmail(localStorage, id)
     }
   },
   { immediate: true },
 )
 
 watch(email, (value) => {
-  if (machine.value) localStorage.setItem(emailStorageKey(machine.value.id), value)
+  if (machine.value) saveAccessEmail(localStorage, machine.value.id, value)
 })
 
 const { busy, error, notice, resetTransient, act } = useMachineOps(() => machine.value)

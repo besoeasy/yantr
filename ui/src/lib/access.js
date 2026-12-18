@@ -2,6 +2,7 @@
 // The agent enforces a hard maximum TTL; the panel mirrors that cap here.
 import { translate } from '../i18n/translate.js'
 import { compactUnit } from './time.js'
+import { readTimedValue, writeTimedValue } from './persistence.js'
 
 export const MAX_TTL_HOURS = 6
 export const TTL_OPTIONS = [1, 3, 6]
@@ -12,6 +13,14 @@ export function isValidEmail(value) {
 
 export function emailStorageKey(machineId) {
   return `yantr-access-email:${machineId}`
+}
+
+export function loadAccessEmail(storage, machineId, now = Date.now()) {
+  return readTimedValue(storage, emailStorageKey(machineId), now)
+}
+
+export function saveAccessEmail(storage, machineId, email, now = Date.now()) {
+  writeTimedValue(storage, emailStorageKey(machineId), String(email || '').trim(), now)
 }
 
 // The stored status can lag behind the clock (the agent stops the tunnel at

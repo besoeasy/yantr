@@ -30,6 +30,9 @@ func Links(state *State, hostname string) []Link {
 	if state == nil {
 		return []Link{}
 	}
+	if state.Host.HostnameOverride != "" {
+		hostname = state.Host.HostnameOverride
+	}
 	type key struct {
 		service string
 		port    uint16

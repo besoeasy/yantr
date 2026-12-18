@@ -32,13 +32,88 @@ export function containersForStack(snapshot, stack) {
   )
 }
 
-export function hostFor(snapshot) {
-  const fallback =
-    typeof window !== 'undefined' && window.location ? window.location.hostname : ''
-  let host = String(snapshot?.host?.hostname || fallback || 'localhost').trim()
-  if (!host) host = 'localhost'
+function currentPanelHost() {
+  return typeof window !== 'undefined' && window.location ? window.location.hostname : ''
+}
+
+function stripBrackets(host) {
+  const value = String(host ?? '').trim()
+  if (value.startsWith('[') && value.endsWith(']')) return value.slice(1, -1)
+  return value
+}
+
+// Host to put in URLs: bracket raw IPv6 addresses and trim whitespace.
+export function normalizeHost(raw) {
+  let host = String(raw ?? '').trim()
+  if (!host) return ''
+  if (host.startsWith('[') && host.endsWith(']')) return host
   if (host.includes(':') && !host.startsWith('[')) host = `[${host}]`
   return host
+}
+
+// Whether the panel is being viewed from localhost or a private/LAN address.
+export function isPrivateOriginHost(raw) {
+  const host = stripBrackets(String(raw ?? '').trim().toLowerCase())
+  if (!host || host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local')) {
+    return true
+  }
+  if (host === '::1' || host === '0:0:0:0:0:0:0:1') return true
+  if (host.startsWith('fe80:') || host.startsWith('fc') || host.startsWith('fd')) return true
+  const match = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/)
+  if (!match) return false
+  const a = Number(match[1])
+  const b = Number(match[2])
+  return (
+    a === 10 ||
+    a === 127 ||
+    (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && b === 168) ||
+    (a === 169 && b === 254) ||
+    (a === 100 && b >= 64 && b <= 127)
+  )
+}
+
+// nodeNetworkHosts resolves the preferred address for a node from its
+// admin-set network identity. The panel origin decides whether the LAN or
+// internet address is reachable; hostname is the fallback.
+export function nodeNetworkHosts(snapshot, originHost = currentPanelHost()) {
+  const h = snapshot?.host || {}
+  const hostname = normalizeHost(h.hostname)
+  const lan = normalizeHost(h.lan_ip)
+  const internet = normalizeHost(h.internet_ip)
+  const windowHost = normalizeHost(originHost)
+  const local = isPrivateOriginHost(originHost)
+  let host = ''
+  let source = ''
+  if (local && lan) {
+    host = lan
+    source = 'lan'
+  } else if (!local && internet) {
+    host = internet
+    source = 'internet'
+  } else if (hostname) {
+    host = hostname
+    source = 'hostname'
+  } else if (windowHost) {
+    host = windowHost
+    source = 'window'
+  } else {
+    host = 'localhost'
+    source = 'localhost'
+  }
+  return {
+    host,
+    source,
+    local,
+    hostname,
+    lan,
+    internet,
+    detected: String(h.detected_hostname || '').trim(),
+  }
+}
+
+export function hostFor(snapshot, originHost) {
+  return nodeNetworkHosts(snapshot, originHost).host
 }
 
 export function appUrl(host, port, protocol = 'http') {

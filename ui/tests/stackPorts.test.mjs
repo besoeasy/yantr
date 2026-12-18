@@ -200,3 +200,30 @@ test('formats IPv6 hostnames and matches stack containers', () => {
   const other = resolveStackPorts(snapshot, { ...stack, id: 'other' })
   assert.ok(other.every((p) => p.source === 'metadata' && !p.openable))
 })
+
+test('resolves node network identity by panel origin', async () => {
+  const { hostFor, nodeNetworkHosts } = await import('../src/lib/stackPorts.js')
+  const snapshot = {
+    host: {
+      hostname: 'node.example.com',
+      lan_ip: '192.168.1.50',
+      internet_ip: '203.0.113.10',
+    },
+  }
+  // Local panel prefers the LAN address.
+  assert.equal(hostFor(snapshot, '192.168.1.10'), '192.168.1.50')
+  assert.equal(hostFor(snapshot, 'localhost'), '192.168.1.50')
+  // Remote panel prefers the internet address.
+  assert.equal(hostFor(snapshot, 'panel.example.com'), '203.0.113.10')
+  // Missing LAN/internet fall back to the hostname.
+  assert.equal(hostFor({ host: { hostname: 'node.example.com' } }, '192.168.1.10'), 'node.example.com')
+  assert.equal(hostFor({ host: { hostname: 'node.example.com' } }, 'panel.example.com'), 'node.example.com')
+  // DDNS names and IPv6 addresses work.
+  assert.equal(
+    hostFor({ host: { internet_ip: 'node.duckdns.org' } }, 'panel.example.com'),
+    'node.duckdns.org',
+  )
+  assert.equal(hostFor({ host: { lan_ip: 'fd00::1' } }, '192.168.1.10'), '[fd00::1]')
+  assert.equal(nodeNetworkHosts(snapshot, '192.168.1.10').source, 'lan')
+  assert.equal(nodeNetworkHosts(snapshot, 'panel.example.com').source, 'internet')
+})

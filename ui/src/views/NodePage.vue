@@ -18,6 +18,7 @@ import AllContainersCard from '../components/AllContainersCard.vue'
 import AllSharingCard from '../components/AllSharingCard.vue'
 import AllStorageCard from '../components/AllStorageCard.vue'
 import PageBack from '../components/PageBack.vue'
+import { hostFor } from '../lib/stackPorts.js'
 import { installCommand, isOnline, relayEmpty, state } from '../composables/useDashboard.js'
 import { useMachineOps } from '../composables/useMachineOps.js'
 import { timeAgo } from '../lib/time.js'
@@ -43,7 +44,8 @@ const rememberedHost = computed(
   () => snapshot.value?.host || machine.value?.summary?.host || null,
 )
 const nodePageUrl = computed(() => {
-  const host = rememberedHost.value?.hostname
+  if (!snapshot.value && !rememberedHost.value) return ''
+  const host = hostFor(snapshot.value || { host: rememberedHost.value })
   return host ? `http://${host}:2468/` : ''
 })
 

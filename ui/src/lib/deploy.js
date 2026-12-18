@@ -1,4 +1,5 @@
 import { stackPath } from './stacks.js'
+import { readTimedValue, writeTimedValue } from './persistence.js'
 
 // Helpers shared by the step-based deploy flow.
 
@@ -108,21 +109,12 @@ export function envDraftKey(machineId, slug) {
   return `yantr.env.${machineId || 'local'}.${slug || 'blank'}`
 }
 
-export function loadEnvDraft(storage, key) {
-  try {
-    return storage?.getItem(key) || ''
-  } catch {
-    return ''
-  }
+export function loadEnvDraft(storage, key, now = Date.now()) {
+  return readTimedValue(storage, key, now)
 }
 
-export function saveEnvDraft(storage, key, text) {
-  try {
-    if (String(text ?? '').trim()) storage?.setItem(key, String(text))
-    else storage?.removeItem(key)
-  } catch {
-    // Storage can be unavailable (private mode, quota); drafts are optional.
-  }
+export function saveEnvDraft(storage, key, text, now = Date.now()) {
+  writeTimedValue(storage, key, String(text ?? '').trim() ? String(text) : '', now)
 }
 
 const ENV_KEY_RE = /^[A-Za-z_][A-Za-z0-9_]*$/

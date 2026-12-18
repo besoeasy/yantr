@@ -8,6 +8,8 @@ import {
   portKey,
   remainingLabel,
   retryLabel,
+  loadAccessEmail,
+  saveAccessEmail,
   shareablePorts,
 } from '../src/lib/access.js'
 
@@ -91,4 +93,18 @@ test('formats the next tunnel retry', () => {
   assert.equal(retryLabel(proxy({ retry_at: Math.floor(NOW / 1000) - 10 }), NOW), '0s')
   assert.equal(retryLabel(proxy(), NOW), '')
   assert.equal(retryLabel(null, NOW), '')
+})
+
+test('remembered tunnel emails expire after 7 days', () => {
+  const store = new Map()
+  const storage = {
+    getItem: (key) => store.get(key) ?? null,
+    setItem: (key, value) => store.set(key, value),
+    removeItem: (key) => store.delete(key),
+  }
+  const day = 24 * 60 * 60 * 1000
+  saveAccessEmail(storage, 'm1', 'user@example.com', NOW)
+  assert.equal(loadAccessEmail(storage, 'm1', NOW + 6 * day), 'user@example.com')
+  assert.equal(loadAccessEmail(storage, 'm1', NOW + 7 * day + 1), '')
+  assert.equal(store.size, 0)
 })

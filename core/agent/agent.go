@@ -80,6 +80,9 @@ type Agent struct {
 	relayConfigPath string
 	bootstrapRelays []string
 
+	networkMu sync.RWMutex
+	network   NetworkSettings
+
 	Podman        Podman
 	Compose       ComposeRunner
 	VolumeBackups VolumeBackupRunner
@@ -171,6 +174,7 @@ func New(cfg Config) (*Agent, error) {
 	if a.logf == nil {
 		a.logf = log.Printf
 	}
+	a.loadNetworkSettings()
 	a.relayRev = cfg.RelayRev
 	a.relayConfigPath = cfg.RelayConfigPath
 	if a.relayConfigPath == "" {
@@ -708,12 +712,21 @@ func hostHostname() string {
 }
 
 func (a *Agent) hostInfo(ctx context.Context) HostInfo {
+	detected := hostHostname()
 	host := a.Name
 	if host == "" {
-		host = hostHostname()
+		host = detected
+	}
+	net := a.networkSnapshot()
+	if net.Hostname != "" {
+		host = net.Hostname
 	}
 	h := HostInfo{
 		Hostname:         host,
+		DetectedHostname: detected,
+		HostnameOverride: net.Hostname,
+		LANIP:            net.LANIP,
+		InternetIP:       net.InternetIP,
 		OS:               runtime.GOOS,
 		Arch:             runtime.GOARCH,
 		CPUs:             runtime.NumCPU(),
@@ -1684,6 +1697,13 @@ func (a *Agent) handleCommand(ctx context.Context, cmd Command) (any, error) {
 			return nil, err
 		}
 		return a.handleRelaySet(args)
+
+	case "network.set":
+		var args NetworkSettings
+		if err := decodeArgs(cmd.Args, &args); err != nil {
+			return nil, err
+		}
+		return a.handleNetworkSet(args)
 
 	default:
 		return nil, fmt.Errorf("unknown command %q", cmd.Cmd)

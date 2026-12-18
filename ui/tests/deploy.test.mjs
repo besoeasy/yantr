@@ -88,6 +88,7 @@ test('env drafts round-trip through storage and clear when empty', () => {
     setItem: (key, value) => store.set(key, value),
     removeItem: (key) => store.delete(key),
   }
+  const now = 1_800_000_000_000
   const key = envDraftKey('machine-1', 'grafana')
   assert.equal(key, 'yantr.env.machine-1.grafana')
   assert.equal(loadEnvDraft(storage, key), '')
@@ -95,6 +96,12 @@ test('env drafts round-trip through storage and clear when empty', () => {
   assert.equal(loadEnvDraft(storage, key), 'GF_SECURITY_ADMIN_PASSWORD=secret')
   saveEnvDraft(storage, key, '')
   assert.equal(loadEnvDraft(storage, key), '')
+  // Drafts expire after 7 days.
+  const day = 24 * 60 * 60 * 1000
+  saveEnvDraft(storage, key, 'X=1', now)
+  assert.equal(loadEnvDraft(storage, key, now + 7 * day), 'X=1')
+  assert.equal(loadEnvDraft(storage, key, now + 7 * day + 1), '')
+  assert.equal(storage.getItem(key), null)
   // A storage that throws (private mode) degrades to no draft.
   const broken = {
     getItem: () => {

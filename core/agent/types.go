@@ -34,6 +34,10 @@ type CommandResult struct {
 
 type HostInfo struct {
 	Hostname         string          `json:"hostname"`
+	DetectedHostname string          `json:"detected_hostname,omitempty"`
+	HostnameOverride string          `json:"hostname_override,omitempty"`
+	LANIP            string          `json:"lan_ip,omitempty"`
+	InternetIP       string          `json:"internet_ip,omitempty"`
 	OS               string          `json:"os"`
 	OSName           string          `json:"os_name,omitempty"`
 	Arch             string          `json:"arch"`

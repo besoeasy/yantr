@@ -40,7 +40,13 @@ import {
   sameRelayList,
 } from '../lib/relaySync.js'
 import { appendLatencySample, averageLatency } from '../lib/latency.js'
-import { isExpired as isExpiredAt, OFFLINE_RETENTION_MS } from '../lib/machineRetention.js'
+import {
+  isExpired as isExpiredAt,
+  OFFLINE_RETENTION_MS,
+  pruneIgnoredEntries,
+} from '../lib/machineRetention.js'
+import { emailStorageKey } from '../lib/access.js'
+import { pruneTimedStorage } from '../lib/persistence.js'
 
 const MACHINES_KEY = 'yantr-machines'
 const SELECTED_KEY = 'yantr-selected-machine'
@@ -63,7 +69,13 @@ function loadMachines() {
   try {
     const raw = localStorage.getItem(MACHINES_KEY)
     const parsed = raw ? JSON.parse(raw) : []
-    return Array.isArray(parsed) ? parsed : []
+    if (!Array.isArray(parsed)) return []
+    const now = Date.now()
+    const kept = parsed.filter((machine) => !isExpiredAt(machine, now))
+    if (kept.length !== parsed.length) {
+      localStorage.setItem(MACHINES_KEY, JSON.stringify(kept))
+    }
+    return kept
   } catch {
     return []
   }
@@ -89,15 +101,23 @@ function loadIgnored() {
     const parsed = JSON.parse(localStorage.getItem(IGNORED_KEY) || '[]')
     if (!Array.isArray(parsed)) return []
     // Hidden nodes remember who they were, so Settings can name them instead of
-    // showing a bare key.
-    return parsed
-      .filter((entry) => /^[0-9a-f]{64}$/.test(entry?.key || ''))
-      .map((entry) => ({
-        key: entry.key,
-        name: entry.name || '',
-        lastSeen: entry.lastSeen || 0,
-        removedAt: entry.removedAt || 0,
-      }))
+    // showing a bare key. Entries expire after the same 7-day cap as nodes.
+    const now = Date.now()
+    const kept = pruneIgnoredEntries(
+      parsed
+        .filter((entry) => /^[0-9a-f]{64}$/.test(entry?.key || ''))
+        .map((entry) => ({
+          key: entry.key,
+          name: entry.name || '',
+          lastSeen: entry.lastSeen || 0,
+          removedAt: entry.removedAt || 0,
+        })),
+      now,
+    )
+    if (kept.length !== parsed.length) {
+      localStorage.setItem(IGNORED_KEY, JSON.stringify(kept))
+    }
+    return kept
   } catch {
     return []
   }
@@ -231,12 +251,39 @@ export function summaryFor(machine) {
 }
 
 // Cards for nodes quiet past the retention window leave the list on their own.
-// state.now keeps the check reactive; nothing is deleted, so a late check-in
-// brings the card back.
+// state.now keeps the check reactive; expired records are pruned so the stored
+// node list and per-node browser data cannot grow without bound.
 export { OFFLINE_RETENTION_MS }
 
 export function isExpired(machine) {
   return isExpiredAt(machine, state.now)
+}
+
+export function pruneExpiredBrowserState(now = Date.now()) {
+  const expired = state.machines.filter((machine) => isExpiredAt(machine, now))
+  if (expired.length) {
+    const expiredKeys = new Set(expired.map((machine) => machine.publicKey))
+    const expiredIds = new Set(expired.map((machine) => machine.id))
+    for (const machine of expired) {
+      delete state.snapshots[machine.publicKey]
+      delete state.history[machine.publicKey]
+      delete state.historyAt[machine.publicKey]
+      delete state.historyLoading[machine.publicKey]
+      delete state.historyError[machine.publicKey]
+      try {
+        localStorage.removeItem(emailStorageKey(machine.id))
+      } catch {}
+    }
+    state.machines = state.machines.filter((machine) => !expiredKeys.has(machine.publicKey))
+    if (expiredIds.has(state.selectedId)) {
+      state.selectedId = state.machines[0]?.id || ''
+    }
+  }
+  const nextIgnored = pruneIgnoredEntries(state.ignored, now)
+  if (nextIgnored.length !== state.ignored.length) {
+    state.ignored = nextIgnored
+  }
+  pruneTimedStorage(localStorage, 'yantr-access-email:', now)
 }
 
 export async function createIdentity() {
@@ -318,6 +365,9 @@ export function removeMachine(id) {
         removedAt: Date.now(),
       })
     }
+    try {
+      localStorage.removeItem(emailStorageKey(target.id))
+    } catch {}
   }
   state.machines = state.machines.filter((m) => m.id !== id)
   if (state.selectedId === id) {
@@ -653,6 +703,7 @@ export async function pollStates() {
     polling = false
     const now = Date.now()
     if (now - state.now >= CLOCK_TICK_MS) state.now = now
+    pruneExpiredBrowserState(now)
   }
 }
 
@@ -867,6 +918,7 @@ if (typeof document !== 'undefined') {
 }
 
 async function boot() {
+  pruneExpiredBrowserState()
   if (state.identity) {
     try {
       deriveSeed(state.identity)
