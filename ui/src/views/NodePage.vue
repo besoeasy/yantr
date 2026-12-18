@@ -8,23 +8,21 @@ import {
   ExternalLink,
   RefreshCw,
   Server,
-  Terminal,
 } from '@lucide/vue'
 import { fingerprint } from '../lib/keys.js'
 import { copyText } from '../lib/clipboard.js'
-import CommandText from '../components/CommandText.vue'
 import AllStacksCard from '../components/AllStacksCard.vue'
 import AllContainersCard from '../components/AllContainersCard.vue'
 import AllSharingCard from '../components/AllSharingCard.vue'
 import AllStorageCard from '../components/AllStorageCard.vue'
 import PageBack from '../components/PageBack.vue'
 import { hostFor } from '../lib/stackPorts.js'
-import { installCommand, isOnline, relayEmpty, state } from '../composables/useDashboard.js'
+import { isOnline, state } from '../composables/useDashboard.js'
 import { useMachineOps } from '../composables/useMachineOps.js'
 import { timeAgo } from '../lib/time.js'
 
 const route = useRoute()
-const { t, locale } = useI18n()
+const { t } = useI18n()
 
 const machine = computed(() => state.machines.find((m) => m.id === route.params.id) || null)
 const snapshot = computed(() =>
@@ -32,11 +30,6 @@ const snapshot = computed(() =>
 )
 const online = computed(() => (machine.value ? isOnline(machine.value) : false))
 
-const lastSeen = computed(() =>
-  machine.value?.lastSeen
-    ? new Date(machine.value.lastSeen).toLocaleString(locale.value)
-    : t('nodePage.never'),
-)
 const lastSeenShort = computed(() =>
   machine.value?.lastSeen ? timeAgo(machine.value.lastSeen, state.now) : t('nodePage.never'),
 )
@@ -49,10 +42,7 @@ const nodePageUrl = computed(() => {
   return host ? `http://${host}:2468/` : ''
 })
 
-const command = computed(() => installCommand())
-const copied = ref(false)
 const keyCopied = ref(false)
-const copyTimer = ref(null)
 const keyCopyTimer = ref(null)
 
 const { busy, error, notice, refresh } = useMachineOps(() => machine.value)
@@ -73,14 +63,6 @@ watch(
   { immediate: true },
 )
 
-async function copy() {
-  if (await copyText(command.value)) {
-    copied.value = true
-    clearTimeout(copyTimer.value)
-    copyTimer.value = setTimeout(() => (copied.value = false), 1500)
-  }
-}
-
 async function copyKey() {
   if (!machine.value) return
   if (await copyText(machine.value.publicKey)) {
@@ -91,7 +73,6 @@ async function copyKey() {
 }
 
 onBeforeUnmount(() => {
-  clearTimeout(copyTimer.value)
   clearTimeout(keyCopyTimer.value)
 })
 </script>
@@ -158,52 +139,19 @@ onBeforeUnmount(() => {
         <p v-if="notice" class="banner notice-banner">{{ notice }}</p>
       </div>
 
-      <section v-if="!snapshot" class="mv-card mv-connect">
-        <div class="modal-title">
-          <div class="tile"><Terminal :size="17" /></div>
-          <div>
-            <h3>{{ t('nodePage.connectTitle') }}</h3>
-            <p class="muted tiny">
-              {{ t('nodePage.connectSub') }}
-            </p>
-          </div>
-        </div>
-        <p class="muted">
-          {{ t('nodePage.connectCopy') }}
-        </p>
-        <div class="cmd">
-          <code><CommandText :command="command" /></code>
-          <button type="button" class="ghost small" :disabled="relayEmpty" :title="relayEmpty ? t('nodePage.setRelayFirst') : t('nodePage.copyInstall')" @click="copy">
-            <Check v-if="copied" :size="12" />
-            <Copy v-else :size="12" />
-            {{ copied ? t('nodePage.copied') : t('nodePage.copy') }}
-          </button>
-        </div>
-        <p v-if="relayEmpty" class="banner error-banner">
-          {{ t('nodePage.noRelay') }}
-        </p>
-        <pre class="key-block">{{ machine.publicKey }}</pre>
-        <p class="muted tiny">
-          {{ t('nodePage.lastSeenLabel', { time: lastSeen }) }}
-          <template v-if="state.relayError"> · {{ t('nodePage.relayInline', { error: state.relayError }) }}</template>
-        </p>
-      </section>
+      <PageBack
+        v-if="route.meta?.tab && route.meta.tab !== 'overview'"
+        :to="`/nodes/${machine.id}`"
+        :label="t('app.backToNode')"
+      />
+      <div v-if="route.meta?.tab === 'overview'" class="mv-viewall-grid">
+        <AllStacksCard :machine-id="machine.id" />
+        <AllContainersCard :machine-id="machine.id" />
+        <AllSharingCard :machine-id="machine.id" />
+        <AllStorageCard />
+      </div>
 
-      <template v-else>
-        <PageBack
-          v-if="route.meta?.tab && route.meta.tab !== 'overview'"
-          :to="`/nodes/${machine.id}`"
-          :label="t('app.backToNode')"
-        />
-        <div v-if="route.meta?.tab === 'overview'" class="mv-viewall-grid">
-          <AllStacksCard :machine-id="machine.id" />
-          <AllContainersCard :machine-id="machine.id" />
-          <AllSharingCard :machine-id="machine.id" />
-          <AllStorageCard />
-        </div>
-
-        <RouterView />
-      </template>
+      <RouterView />
     </div>
   </div>
 

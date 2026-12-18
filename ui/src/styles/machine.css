@@ -734,10 +734,6 @@ a.mv-port-chip:hover { transform: translateY(-1px); background: rgba(16, 185, 12
 .mv-empty strong { font-size: 0.75rem; font-weight: 600; }
 
 /* Connect card */
-.mv-connect { padding: var(--mv-pad); gap: 12px; }
-.mv-connect .modal-title { align-items: flex-start; }
-.mv-connect .modal-title .tile { width: 36px; height: 36px; }
-.mv-connect p { font-size: 0.75rem; line-height: 1.55; }
 
 /* Attention banner */
 .mv-attn {
