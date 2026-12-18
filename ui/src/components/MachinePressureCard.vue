@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import { Cpu, Gauge, HardDrive, MemoryStick } from '@lucide/vue'
 import {
   HISTORY_WINDOW_MS,
+  pressureSeverity,
   seriesForMetric,
   seriesSummary,
 } from '../lib/machineMetrics.js'
@@ -36,10 +37,13 @@ const summary = computed(() => seriesSummary(history.value))
 
 const state = computed(() => {
   if (!ready.value) return { key: 'none', label: t('machine.pressure.unavailable'), tone: 'muted' }
-  const hasFull = rows.value.some((r) => r.entry.ready && Number(r.entry.full_avg10) > 0)
-  const hasSome = rows.value.some((r) => r.entry.ready && Number(r.entry.some_avg10) > 0)
-  if (hasFull) return { key: 'full', label: t('machine.pressure.fullStalls'), tone: 'error' }
-  if (hasSome) return { key: 'some', label: t('machine.pressure.someStalls'), tone: 'warn' }
+  const severity = pressureSeverity(rows.value.map((row) => row.entry))
+  if (severity.key === 'full') {
+    return { key: 'full', label: t('machine.pressure.fullStalls'), tone: severity.tone }
+  }
+  if (severity.key === 'some') {
+    return { key: 'some', label: t('machine.pressure.someStalls'), tone: 'warn' }
+  }
   return { key: 'ok', label: t('machine.pressure.noStalls'), tone: 'ok' }
 })
 

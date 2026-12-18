@@ -490,6 +490,24 @@ export function deriveActivity(samples, limit = 40) {
   return deduped.sort((a, b) => b.t - a.t)
 }
 
+// PSI percentages are usually tiny; a fraction of a percent of "full" time is
+// measurement noise, not a stall worth an alert. These thresholds are shared
+// by the attention list and the pressure card so both agree.
+export const PRESSURE_FULL_PCT = 5
+export const PRESSURE_FULL_CRITICAL_PCT = 20
+export const PRESSURE_SOME_PCT = 50
+
+export function pressureSeverity(entries) {
+  const list = (Array.isArray(entries) ? entries : []).filter((entry) => entry?.ready)
+  const peak = (key) => list.reduce((max, entry) => Math.max(max, Number(entry?.[key]) || 0), 0)
+  const full = peak('full_avg10')
+  const some = peak('some_avg10')
+  if (full >= PRESSURE_FULL_CRITICAL_PCT) return { key: 'full', tone: 'error', full, some }
+  if (full >= PRESSURE_FULL_PCT) return { key: 'full', tone: 'warn', full, some }
+  if (some >= PRESSURE_SOME_PCT) return { key: 'some', tone: 'warn', full, some }
+  return { key: 'ok', tone: 'ok', full, some }
+}
+
 export function attentionItems(snapshot, online = true) {
   const items = []
   if (!snapshot) return items
@@ -556,14 +574,17 @@ export function attentionItems(snapshot, online = true) {
   }
   const pressure = host.pressure?.ready ? host.pressure : null
   if (pressure) {
-    const stalled = [
+    const rows = [
       ['CPU', pressure.cpu],
       ['memory', pressure.mem],
       ['I/O', pressure.io],
-    ].filter(([, entry]) => entry?.ready && Number(entry.full_avg10) > 0)
+    ]
+    const stalled = rows.filter(
+      ([, entry]) => entry?.ready && Number(entry.full_avg10) >= PRESSURE_FULL_PCT,
+    )
     if (stalled.length) {
       items.push({
-        tone: 'error',
+        tone: pressureSeverity(rows.map(([, entry]) => entry)).tone,
         title: 'Full pressure stalls',
         detail: stalled
           .map(([label, entry]) => `${label} ${Number(entry.full_avg10).toFixed(2)}%`)

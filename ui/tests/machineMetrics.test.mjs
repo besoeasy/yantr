@@ -21,6 +21,7 @@ import {
   mapSeriesPoints,
   memoryPercent,
   memoryUsedKb,
+  pressureSeverity,
   mergeHistory,
   networkRateSeries,
   podmanSecurityChips,
@@ -289,7 +290,7 @@ test('attentionItems surfaces full PSI stalls, mount fill and swap traffic', () 
       ],
       pressure: {
         ready: true,
-        cpu: { ready: true, full_avg10: 0.4 },
+        cpu: { ready: true, full_avg10: 6.2 },
         mem: { ready: true, full_avg10: 0 },
         io: { ready: false, full_avg10: 9 },
       },
@@ -304,7 +305,27 @@ test('attentionItems surfaces full PSI stalls, mount fill and swap traffic', () 
     'Full pressure stalls',
     'Host is swapping',
   ])
-  assert.ok(attentionItems(snap, true)[2].detail.startsWith('CPU 0.40%'))
+  assert.ok(attentionItems(snap, true)[2].detail.startsWith('CPU 6.20%'))
+})
+
+test('pressure severity ignores noise and escalates real full stalls', () => {
+  const io = { ready: true, some_avg10: 12, full_avg10: 0.34 }
+  assert.deepEqual(pressureSeverity([io]), { key: 'ok', tone: 'ok', full: 0.34, some: 12 })
+  assert.equal(pressureSeverity([{ ready: true, full_avg10: 5 }]).tone, 'warn')
+  assert.equal(pressureSeverity([{ ready: true, full_avg10: 20 }]).tone, 'error')
+  assert.equal(pressureSeverity([{ ready: true, some_avg10: 50 }]).key, 'some')
+  // Entries the kernel did not expose are ignored.
+  assert.equal(pressureSeverity([{ ready: false, full_avg10: 99 }]).key, 'ok')
+  assert.equal(pressureSeverity([]).key, 'ok')
+
+  const snap = snapshotAt(now, {
+    host: { podman_ok: true, pressure: { ready: true, io } },
+    stacks: [],
+  })
+  assert.equal(
+    attentionItems(snap, true).some((item) => item.title === 'Full pressure stalls'),
+    false,
+  )
 })
 
 test('container filtering, counts and top consumers', () => {
