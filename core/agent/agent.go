@@ -50,6 +50,7 @@ type Config struct {
 	DataDir         string
 	Name            string
 	Version         string
+	BuildTime       int64
 	AdminPubHex     string
 	Relays          *rabta.Pool
 	RelayRev        int64
@@ -66,13 +67,14 @@ type Config struct {
 
 // Agent is the node worker: it polls encrypted commands and publishes state.
 type Agent struct {
-	ID      *identity.Identity
-	Admin   string
-	Shared  []byte
-	Name    string
-	Version string
-	DataDir string
-	Relays  *rabta.Pool
+	ID        *identity.Identity
+	Admin     string
+	Shared    []byte
+	Name      string
+	Version   string
+	BuildTime int64
+	DataDir   string
+	Relays    *rabta.Pool
 
 	relayMu         sync.RWMutex
 	relayPersistMu  sync.Mutex
@@ -155,6 +157,7 @@ func New(cfg Config) (*Agent, error) {
 		ID:            id,
 		Name:          cfg.Name,
 		Version:       cfg.Version,
+		BuildTime:     cfg.BuildTime,
 		DataDir:       cfg.DataDir,
 		Relays:        cfg.Relays,
 		Podman:        cfg.Podman,
@@ -638,6 +641,7 @@ func (a *Agent) Snapshot(ctx context.Context) *State {
 		NodeName:        a.Name,
 		Fingerprint:     a.ID.Fingerprint(),
 		Version:         a.Version,
+		BuildTime:       a.BuildTime,
 		UpdatedAt:       nowUnix(),
 		Host:            host,
 		Containers:      containers,

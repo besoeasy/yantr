@@ -760,7 +760,11 @@
     "networkHint": "Wird auf dem Knoten gespeichert; Links passen sich an, je nachdem ob das Panel lokal oder remote geöffnet ist.",
     "networkErrHostname": "Use a hostname like node.example.com — no scheme, port or path.",
     "networkErrLan": "Enter a valid IPv4 or IPv6 address.",
-    "networkErrInternet": "Enter a valid IP address or DDNS hostname."
+    "networkErrInternet": "Enter a valid IP address or DDNS hostname.",
+    "updateStaleTitle": "Node-Image ist {days} Tage alt",
+    "updateStaleDetail": "Die automatische Aktualisierung läuft nicht. Prüfen Sie diesen Server und führen Sie dann podman auto-update auf dem Knoten aus oder starten Sie das Installationsskript erneut.",
+    "updateOutdatedTitle": "Eine neuere yantr-Version ist verfügbar",
+    "updateOutdatedDetail": "Der Knoten aktualisiert sich automatisch. Bleibt er auf diesem Image, führen Sie podman auto-update auf dem Knoten aus."
   },
   "nodes": {
     "acrossNodes": "Über alle Knoten hinweg",
@@ -808,7 +812,11 @@
     "unknownHost": "Unbekannter Host",
     "up": "{n} oben",
     "waitingCheckin": "Warten auf den nächsten Check-in",
-    "yourNodes": "Ihre Knoten"
+    "yourNodes": "Ihre Knoten",
+    "updateStaleBadge": "Veraltetes Image",
+    "updateStaleBadgeTitle": "Node-Image ist {days} Tage alt - Auto-Update könnte fehlschlagen",
+    "updateBadge": "Update ausstehend",
+    "updateBadgeTitle": "Eine neuere yantr-Version ist verfügbar"
   },
   "op": {
     "auto": {

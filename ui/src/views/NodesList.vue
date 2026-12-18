@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Plus, RadioTower, Search, Server, Trash2 } from '@lucide/vue'
+import { Plus, RadioTower, RefreshCw, Search, Server, Trash2 } from '@lucide/vue'
 import {
   fingerprint,
   isExpired,
@@ -16,6 +16,7 @@ import {
 import { timeAgo } from '../lib/time.js'
 import { diskPercent, formatPercent, memoryPercent } from '../lib/machineMetrics.js'
 import { relaySyncState } from '../lib/relaySync.js'
+import { imageStatus } from '../lib/buildInfo.js'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -65,6 +66,27 @@ function relayBadge(machine) {
 function lastSeen(machine) {
   return machine.lastSeen ? timeAgo(machine.lastSeen, state.now) : t('nodes.never')
 }
+
+// Same build-age check as the node overview, condensed to a badge so a whole
+// fleet with a broken auto-update is visible at a glance.
+const updateBadges = computed(() => {
+  const badges = {}
+  for (const machine of state.machines) {
+    const snap = state.snapshots[machine.publicKey]
+    const buildTime = snap?.build_time || summaryFor(machine)?.buildTime
+    const status = imageStatus(buildTime, state.now)
+    if (status.level !== 'stale' && status.level !== 'outdated') continue
+    badges[machine.id] = {
+      tone: status.level,
+      label: t(status.level === 'stale' ? 'nodes.updateStaleBadge' : 'nodes.updateBadge'),
+      title: t(
+        status.level === 'stale' ? 'nodes.updateStaleBadgeTitle' : 'nodes.updateBadgeTitle',
+        { days: Math.max(status.days, 1) },
+      ),
+    }
+  }
+  return badges
+})
 
 function metaLine(machine) {
   const stat = statFor(machine)
@@ -244,6 +266,14 @@ onBeforeUnmount(() => {
               >
                 <RadioTower :size="10" />
                 {{ relayBadge(machine).label }}
+              </span>
+              <span
+                v-if="updateBadges[machine.id]"
+                :class="['node-update-badge', updateBadges[machine.id].tone]"
+                :title="updateBadges[machine.id].title"
+              >
+                <RefreshCw :size="10" />
+                {{ updateBadges[machine.id].label }}
               </span>
             </div>
           </div>

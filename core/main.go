@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -19,9 +20,41 @@ import (
 	"github.com/besoeasy/yantr/core/rabta"
 )
 
-var version = "0.1.0"
+var (
+	version = "0.1.0"
+	// buildTimestamp is stamped at image build time with
+	// -ldflags "-X main.buildTimestamp=<release timestamp>". It is the UTC
+	// release timestamp (YYYYMMDDHHMMSS, Unix seconds or RFC3339), so the
+	// panel can tell how old a node image is and whether it is still
+	// updating.
+	buildTimestamp = ""
+)
 
 const nodePort = "2468"
+
+// buildTimeUnix normalizes the stamped release timestamp to Unix seconds.
+// Zero means an unstamped development build.
+func buildTimeUnix() int64 {
+	raw := strings.TrimSpace(buildTimestamp)
+	if raw == "" {
+		return 0
+	}
+	if len(raw) == 14 {
+		if ts, err := time.Parse("20060102150405", raw); err == nil {
+			return ts.UTC().Unix()
+		}
+	}
+	if n, err := strconv.ParseInt(raw, 10, 64); err == nil {
+		if n > 1e12 {
+			return n / 1000
+		}
+		return n
+	}
+	if ts, err := time.Parse(time.RFC3339, raw); err == nil {
+		return ts.UTC().Unix()
+	}
+	return 0
+}
 
 func main() {
 	dataDir := "/data"
@@ -56,6 +89,7 @@ func main() {
 		DataDir:         dataDir,
 		Name:            name,
 		Version:         version,
+		BuildTime:       buildTimeUnix(),
 		AdminPubHex:     adminKey,
 		Relays:          relays,
 		RelayRev:        cfg.RelayRev,

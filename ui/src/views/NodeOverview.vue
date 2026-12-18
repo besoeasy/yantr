@@ -2,8 +2,9 @@
 import { computed, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Server, TriangleAlert } from '@lucide/vue'
+import { Server, RefreshCw, TriangleAlert } from '@lucide/vue'
 import { attentionItems, formatLoad, formatUptime } from '../lib/machineMetrics.js'
+import { imageStatus } from '../lib/buildInfo.js'
 import MachineVitals from '../components/MachineVitals.vue'
 import MachineChart from '../components/MachineChart.vue'
 import MachineConsumers from '../components/MachineConsumers.vue'
@@ -36,6 +37,30 @@ const historyError = computed(() =>
 const attention = computed(() =>
   attentionItems(snapshot.value, online.value).map(translateAttention),
 )
+
+// The node stamps its image build time; the panel knows its own. A recent
+// image with a newer panel build is just a pending auto-update, but an image
+// older than two days means the auto-update timer is not doing its job.
+const updateNotice = computed(() => {
+  const status = imageStatus(snapshot.value?.build_time, state.now)
+  if (status.level === 'stale') {
+    return {
+      tone: 'warn',
+      title: t('nodePage.updateStaleTitle', { days: Math.max(status.days, 2) }),
+      detail: t('nodePage.updateStaleDetail'),
+      command: 'podman auto-update',
+    }
+  }
+  if (status.level === 'outdated') {
+    return {
+      tone: 'info',
+      title: t('nodePage.updateOutdatedTitle'),
+      detail: t('nodePage.updateOutdatedDetail'),
+      command: 'podman auto-update',
+    }
+  }
+  return null
+})
 
 function translateAttention(item) {
   let title = item.title
@@ -219,6 +244,19 @@ onMounted(loadOverviewHistory)
             </span>
           </li>
         </ul>
+      </div>
+    </section>
+
+    <section
+      v-if="updateNotice"
+      :class="['mv-attn', 'mv-update', `tone-${updateNotice.tone}`]"
+      role="status"
+    >
+      <div class="mv-attn-icon"><RefreshCw :size="17" /></div>
+      <div class="mv-attn-body">
+        <strong>{{ updateNotice.title }}</strong>
+        <p class="mv-update-detail">{{ updateNotice.detail }}</p>
+        <code class="mv-update-cmd">{{ updateNotice.command }}</code>
       </div>
     </section>
 

@@ -760,7 +760,11 @@
     "networkHint": "Stored on the node; links adapt to whether this panel is opened locally or remotely.",
     "networkErrHostname": "Use a hostname like node.example.com — no scheme, port or path.",
     "networkErrLan": "Enter a valid IPv4 or IPv6 address.",
-    "networkErrInternet": "Enter a valid IP address or DDNS hostname."
+    "networkErrInternet": "Enter a valid IP address or DDNS hostname.",
+    "updateStaleTitle": "Node image is {days} days old",
+    "updateStaleDetail": "Auto-update is not running. Check this server, then run podman auto-update on the node or re-run the installation script.",
+    "updateOutdatedTitle": "A newer yantr release is available",
+    "updateOutdatedDetail": "The node updates itself automatically. If it stays on this image, run podman auto-update on the node."
   },
   "nodes": {
     "acrossNodes": "Across all nodes",
@@ -808,7 +812,11 @@
     "unknownHost": "Unknown host",
     "up": "{n} up",
     "waitingCheckin": "Waiting for next check-in",
-    "yourNodes": "Your nodes"
+    "yourNodes": "Your nodes",
+    "updateStaleBadge": "Stale image",
+    "updateStaleBadgeTitle": "Node image is {days} days old - auto-update may be failing",
+    "updateBadge": "Update pending",
+    "updateBadgeTitle": "A newer yantr release is available"
   },
   "op": {
     "auto": {

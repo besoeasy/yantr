@@ -88,6 +88,7 @@ jobs:
           context: .
           build-args: |
             VERSION=${{ needs.meta.outputs.version }}
+            BUILD_TIMESTAMP=${{ needs.meta.outputs.timestamp }}
           platforms: ${{ matrix.platform }}
           outputs: type=image,name=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }},push-by-digest=true,name-canonical=true,push=true
           cache-from: type=gha,scope=${{ matrix.arch }}
@@ -153,6 +154,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   pages:
+    needs: meta
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -186,6 +188,8 @@ jobs:
 
       - name: Build panel for GitHub Pages
         working-directory: ui
+        env:
+          BUILD_TIMESTAMP: ${{ needs.meta.outputs.timestamp }}
         run: npm run build -- --base="${{ steps.pages.outputs.base_path }}/"
 
       - name: Upload Pages artifact

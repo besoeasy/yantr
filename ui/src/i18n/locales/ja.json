@@ -760,7 +760,11 @@
     "networkHint": "ノードに保存されます。パネルをローカルまたはリモートで開いたかに応じてリンクが切り替わります。",
     "networkErrHostname": "Use a hostname like node.example.com — no scheme, port or path.",
     "networkErrLan": "Enter a valid IPv4 or IPv6 address.",
-    "networkErrInternet": "Enter a valid IP address or DDNS hostname."
+    "networkErrInternet": "Enter a valid IP address or DDNS hostname.",
+    "updateStaleTitle": "ノードイメージは {days} 日前のものです",
+    "updateStaleDetail": "自動更新が動作していません。このサーバーを確認し、ノードで podman auto-update を実行するか、インストールスクリプトを再実行してください。",
+    "updateOutdatedTitle": "新しい yantr リリースがあります",
+    "updateOutdatedDetail": "ノードは自動で更新されます。このイメージのままなら、ノードで podman auto-update を実行してください。"
   },
   "nodes": {
     "acrossNodes": "すべてのノードにわたって",
@@ -808,7 +812,11 @@
     "unknownHost": "不明なホスト",
     "up": "{n} アップ",
     "waitingCheckin": "次のチェックインを待っています",
-    "yourNodes": "あなたのノード"
+    "yourNodes": "あなたのノード",
+    "updateStaleBadge": "古いイメージ",
+    "updateStaleBadgeTitle": "ノードイメージは {days} 日前のものです - 自動更新が失敗している可能性があります",
+    "updateBadge": "更新待ち",
+    "updateBadgeTitle": "新しい yantr リリースがあります"
   },
   "op": {
     "auto": {

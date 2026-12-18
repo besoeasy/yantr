@@ -760,7 +760,11 @@
     "networkHint": "保存在节点上；链接会根据面板是本地还是远程访问自动切换。",
     "networkErrHostname": "Use a hostname like node.example.com — no scheme, port or path.",
     "networkErrLan": "Enter a valid IPv4 or IPv6 address.",
-    "networkErrInternet": "Enter a valid IP address or DDNS hostname."
+    "networkErrInternet": "Enter a valid IP address or DDNS hostname.",
+    "updateStaleTitle": "节点镜像已 {days} 天未更新",
+    "updateStaleDetail": "自动更新未运行。请检查此服务器，然后在节点上执行 podman auto-update 或重新运行安装脚本。",
+    "updateOutdatedTitle": "有新的 yantr 版本可用",
+    "updateOutdatedDetail": "节点会自动更新。如果仍停留在当前镜像，请在节点上执行 podman auto-update。"
   },
   "nodes": {
     "acrossNodes": "跨所有节点",
@@ -808,7 +812,11 @@
     "unknownHost": "未知主机",
     "up": "{n} 起来",
     "waitingCheckin": "等待下次入住",
-    "yourNodes": "你的节点"
+    "yourNodes": "你的节点",
+    "updateStaleBadge": "镜像过旧",
+    "updateStaleBadgeTitle": "节点镜像已 {days} 天未更新，自动更新可能失败",
+    "updateBadge": "更新待处理",
+    "updateBadgeTitle": "有新的 yantr 版本可用"
   },
   "op": {
     "auto": {

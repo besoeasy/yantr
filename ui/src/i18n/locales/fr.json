@@ -760,7 +760,11 @@
     "networkHint": "Stocké sur le nœud ; les liens s'adaptent selon que le panneau est ouvert en local ou à distance.",
     "networkErrHostname": "Use a hostname like node.example.com — no scheme, port or path.",
     "networkErrLan": "Enter a valid IPv4 or IPv6 address.",
-    "networkErrInternet": "Enter a valid IP address or DDNS hostname."
+    "networkErrInternet": "Enter a valid IP address or DDNS hostname.",
+    "updateStaleTitle": "L'image du nœud a {days} jours",
+    "updateStaleDetail": "La mise à jour automatique ne fonctionne pas. Vérifiez ce serveur, puis lancez podman auto-update sur le nœud ou relancez le script d'installation.",
+    "updateOutdatedTitle": "Une nouvelle version de yantr est disponible",
+    "updateOutdatedDetail": "Le nœud se met à jour automatiquement. S’il reste sur cette image, lancez podman auto-update sur le nœud."
   },
   "nodes": {
     "acrossNodes": "Sur tous les nœuds",
@@ -808,7 +812,11 @@
     "unknownHost": "Hôte inconnu",
     "up": "{n} en haut",
     "waitingCheckin": "En attente du prochain enregistrement",
-    "yourNodes": "Vos nœuds"
+    "yourNodes": "Vos nœuds",
+    "updateStaleBadge": "Image obsolète",
+    "updateStaleBadgeTitle": "L'image du nœud a {days} jours - la mise à jour automatique peut échouer",
+    "updateBadge": "Mise à jour en attente",
+    "updateBadgeTitle": "Une nouvelle version de yantr est disponible"
   },
   "op": {
     "auto": {

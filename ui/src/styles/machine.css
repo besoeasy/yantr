@@ -775,6 +775,31 @@ a.mv-port-chip:hover { transform: translateY(-1px); background: rgba(16, 185, 12
 .mv-attn-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--warn); margin-top: 5px; flex: none; }
 .mv-attn-list li.tone-error .mv-attn-dot { background: var(--danger); }
 .mv-attn-list li.tone-error strong { color: var(--danger); }
+.mv-update.tone-info {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+}
+.mv-update.tone-info .mv-attn-icon {
+  border-color: var(--accent-border);
+  color: var(--accent-strong);
+}
+.mv-update-detail {
+  margin: 2px 0 0;
+  font-size: 0.65625rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.mv-update-cmd {
+  align-self: flex-start;
+  margin-top: 7px;
+  padding: 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.65625rem;
+}
 
 /* Containers */
 .mv-containers { gap: 14px; padding: var(--mv-pad); }

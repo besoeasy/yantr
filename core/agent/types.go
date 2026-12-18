@@ -427,6 +427,7 @@ type State struct {
 	NodeName        string                 `json:"node_name"`
 	Fingerprint     string                 `json:"fingerprint"`
 	Version         string                 `json:"version"`
+	BuildTime       int64                  `json:"build_time,omitempty"`
 	UpdatedAt       int64                  `json:"updated_at"`
 	Host            HostInfo               `json:"host"`
 	Containers      []ContainerInfo        `json:"containers"`

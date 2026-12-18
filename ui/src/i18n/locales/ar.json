@@ -760,7 +760,11 @@
     "networkHint": "يُحفظ على العقدة؛ تتكيف الروابط حسب فتح اللوحة محليًا أو عن بُعد.",
     "networkErrHostname": "Use a hostname like node.example.com — no scheme, port or path.",
     "networkErrLan": "Enter a valid IPv4 or IPv6 address.",
-    "networkErrInternet": "Enter a valid IP address or DDNS hostname."
+    "networkErrInternet": "Enter a valid IP address or DDNS hostname.",
+    "updateStaleTitle": "عمر صورة العقدة {days} يوم",
+    "updateStaleDetail": "التحديث التلقائي لا يعمل. تحقق من هذا الخادم ثم شغّل podman auto-update على العقدة أو أعد تشغيل سكربت التثبيت.",
+    "updateOutdatedTitle": "يتوفر إصدار أحدث من yantr",
+    "updateOutdatedDetail": "تحدّث العقدة نفسها تلقائيًا. إذا بقيت على هذه الصورة فشغّل podman auto-update على العقدة."
   },
   "nodes": {
     "acrossNodes": "عبر جميع العقد",
@@ -808,7 +812,11 @@
     "unknownHost": "مضيف غير معروف",
     "up": "{n} يصل",
     "waitingCheckin": "في انتظار تسجيل الوصول التالي",
-    "yourNodes": "العقد الخاصة بك"
+    "yourNodes": "العقد الخاصة بك",
+    "updateStaleBadge": "صورة قديمة",
+    "updateStaleBadgeTitle": "عمر صورة العقدة {days} يوم - قد يفشل التحديث التلقائي",
+    "updateBadge": "تحديث معلّق",
+    "updateBadgeTitle": "يتوفر إصدار أحدث من yantr"
   },
   "op": {
     "auto": {

@@ -760,7 +760,11 @@
     "networkHint": "Хранится на узле; ссылки подстраиваются под локальное или удалённое открытие панели.",
     "networkErrHostname": "Use a hostname like node.example.com — no scheme, port or path.",
     "networkErrLan": "Enter a valid IPv4 or IPv6 address.",
-    "networkErrInternet": "Enter a valid IP address or DDNS hostname."
+    "networkErrInternet": "Enter a valid IP address or DDNS hostname.",
+    "updateStaleTitle": "Образ узла старше {days} дней",
+    "updateStaleDetail": "Автообновление не работает. Проверьте этот сервер, затем выполните podman auto-update на узле или перезапустите установочный скрипт.",
+    "updateOutdatedTitle": "Доступна более новая версия yantr",
+    "updateOutdatedDetail": "Узел обновляется автоматически. Если образ не меняется, выполните podman auto-update на узле."
   },
   "nodes": {
     "acrossNodes": "По всем узлам",
@@ -808,7 +812,11 @@
     "unknownHost": "Неизвестный хост",
     "up": "{n} вверх",
     "waitingCheckin": "Ожидание следующего заезда",
-    "yourNodes": "Ваши узлы"
+    "yourNodes": "Ваши узлы",
+    "updateStaleBadge": "Устаревший образ",
+    "updateStaleBadgeTitle": "Образ узла старше {days} дней - автообновление может не работать",
+    "updateBadge": "Ожидается обновление",
+    "updateBadgeTitle": "Доступна более новая версия yantr"
   },
   "op": {
     "auto": {

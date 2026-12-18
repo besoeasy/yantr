@@ -7,11 +7,12 @@ COPY core/go.mod core/go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod go mod download
 COPY core/ ./
 ARG VERSION=dev
+ARG BUILD_TIMESTAMP=""
 ARG TARGETARCH
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
     CGO_ENABLED=0 GOOS=linux GOARCH=${TARGETARCH} \
-    go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" -o /yantr .
+    go build -trimpath -ldflags="-s -w -X main.version=${VERSION} -X main.buildTimestamp=${BUILD_TIMESTAMP}" -o /yantr .
 
 # Runtime: the agent talks to the host's Podman daemon over a mounted socket,
 # so it only needs the CLI (plus a compose provider) - Alpine keeps this thin.
