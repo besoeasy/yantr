@@ -64,6 +64,17 @@
     "waitingForNodeState": "Waiting for the node to publish its state…",
     "webPortToShare": "Web port to share"
   },
+  "allStacks": {
+    "empty": "No deployed stacks",
+    "emptyHint": "Deploy a stack on any node and it will appear here.",
+    "goNodes": "Go to nodes",
+    "openNode": "Open node",
+    "pageSub": "Every deployed stack across your nodes.",
+    "stackCount": "{count} stack | {count} stacks",
+    "summary": "{stacks} stack across {nodes} node | {stacks} stacks across {nodes} nodes",
+    "title": "Deployed stacks",
+    "viewAll": "View all deployed stacks"
+  },
   "app": {
     "backToNodes": "Back to nodes",
     "installCommandLabel": "Install command",

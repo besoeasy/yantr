@@ -64,6 +64,17 @@
     "waitingForNodeState": "等待节点发布其状态...",
     "webPortToShare": "用于共享的 Web 端口"
   },
+  "allStacks": {
+    "empty": "暂无已部署的堆栈",
+    "emptyHint": "在任意节点部署堆栈后，它会显示在这里。",
+    "goNodes": "前往节点列表",
+    "openNode": "打开节点",
+    "pageSub": "所有节点上已部署的堆栈。",
+    "stackCount": "{count} 个堆栈 | {count} 个堆栈",
+    "summary": "{stacks} 个堆栈，分布于 {nodes} 个节点 | {stacks} 个堆栈，分布于 {nodes} 个节点",
+    "title": "已部署堆栈",
+    "viewAll": "查看所有已部署堆栈"
+  },
   "app": {
     "backToNodes": "返回节点",
     "installCommandLabel": "安装命令",

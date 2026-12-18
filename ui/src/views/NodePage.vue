@@ -19,6 +19,7 @@ import { resolveStackPorts } from '../lib/stackPorts.js'
 import { copyText } from '../lib/clipboard.js'
 import CommandText from '../components/CommandText.vue'
 import MachineStacks from '../components/MachineStacks.vue'
+import AllStacksCard from '../components/AllStacksCard.vue'
 import { installCommand, isOnline, relayEmpty, state } from '../composables/useDashboard.js'
 import { useMachineOps } from '../composables/useMachineOps.js'
 import { timeAgo } from '../lib/time.js'
@@ -239,6 +240,8 @@ onBeforeUnmount(() => {
           :now="state.now"
           @stack-action="stackAction"
         />
+
+        <AllStacksCard v-if="route.meta?.tab === 'overview'" />
 
         <nav class="mv-tabs node-tabs" :aria-label="t('nodePage.nodeViews')">
           <RouterLink

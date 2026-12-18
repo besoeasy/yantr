@@ -64,6 +64,17 @@
     "waitingForNodeState": "في انتظار العقدة لنشر حالتها...",
     "webPortToShare": "منفذ ويب للمشاركة"
   },
+  "allStacks": {
+    "empty": "لا توجد مكدسات منشورة",
+    "emptyHint": "انشر مكدسًا على أي عقدة وسيظهر هنا.",
+    "goNodes": "الذهاب إلى العقد",
+    "openNode": "فتح العقدة",
+    "pageSub": "جميع المكدسات المنشورة على عقدك.",
+    "stackCount": "{count} مكدس | {count} مكدسات",
+    "summary": "{stacks} مكدس على {nodes} عقدة | {stacks} مكدسات على {nodes} عقد",
+    "title": "المكدسات المنشورة",
+    "viewAll": "عرض جميع المكدسات المنشورة"
+  },
   "app": {
     "backToNodes": "العودة إلى العقد",
     "installCommandLabel": "أمر التثبيت",

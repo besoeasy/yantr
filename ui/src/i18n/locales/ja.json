@@ -64,6 +64,17 @@
     "waitingForNodeState": "ノードが状態を公開するのを待っています…",
     "webPortToShare": "共有するWebポート"
   },
+  "allStacks": {
+    "empty": "デプロイ済みのスタックはありません",
+    "emptyHint": "任意のノードでスタックをデプロイすると、ここに表示されます。",
+    "goNodes": "ノードへ移動",
+    "openNode": "ノードを開く",
+    "pageSub": "すべてのノードにデプロイされたスタック。",
+    "stackCount": "{count} スタック | {count} スタック",
+    "summary": "{nodes} ノードの {stacks} スタック | {nodes} ノードの {stacks} スタック",
+    "title": "デプロイ済みスタック",
+    "viewAll": "すべてのデプロイ済みスタックを表示"
+  },
   "app": {
     "backToNodes": "ノードに戻る",
     "installCommandLabel": "インストールコマンド",
