@@ -1,6 +1,5 @@
 <script setup>
 import { computed, onBeforeUnmount, ref } from 'vue'
-import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { Check, ChevronRight, Copy } from '@lucide/vue'
 import CommandText from '../components/CommandText.vue'
