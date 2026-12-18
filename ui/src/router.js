@@ -1,4 +1,5 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
+import { state } from './composables/useDashboard.js'
 import NodesList from './views/NodesList.vue'
 import NodePage from './views/NodePage.vue'
 
@@ -14,7 +15,6 @@ const loadSettingsView = () => import('./views/SettingsView.vue')
 const loadAddNodePage = () => import('./views/AddNodePage.vue')
 const loadAllStacks = () => import('./views/AllStacks.vue')
 const loadAllContainers = () => import('./views/AllContainers.vue')
-const loadAllSharing = () => import('./views/AllSharing.vue')
 const loadAllStorage = () => import('./views/AllStorage.vue')
 
 const router = createRouter({
@@ -87,9 +87,10 @@ const router = createRouter({
     },
     {
       path: '/sharing',
-      name: 'sharing',
-      component: loadAllSharing,
-      meta: { title: 'Sharing', nav: 'nodes' },
+      redirect: () => {
+        const id = state.selectedId || state.machines[0]?.id
+        return id ? `/nodes/${id}/sharing` : '/nodes'
+      },
     },
     {
       path: '/storage',

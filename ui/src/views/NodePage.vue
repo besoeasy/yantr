@@ -218,7 +218,7 @@ onBeforeUnmount(() => {
       <template v-else>
         <AllStacksCard v-if="route.meta?.tab === 'overview'" />
         <AllContainersCard v-if="route.meta?.tab === 'overview'" />
-        <AllSharingCard v-if="route.meta?.tab === 'overview'" />
+        <AllSharingCard v-if="route.meta?.tab === 'overview'" :machine-id="machine.id" />
         <AllStorageCard v-if="route.meta?.tab === 'overview'" />
 
         <nav class="mv-tabs node-tabs" :aria-label="t('nodePage.nodeViews')">

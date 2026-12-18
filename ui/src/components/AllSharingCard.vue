@@ -7,7 +7,20 @@ import { state, summaryFor } from '../composables/useDashboard.js'
 
 const { t } = useI18n()
 
+const props = defineProps({
+  machineId: { type: String, default: '' },
+})
+
 const totals = computed(() => {
+  if (props.machineId) {
+    const machine = state.machines.find((m) => m.id === props.machineId)
+    if (!machine) return { links: 0, nodes: 0 }
+    const snapshot = state.snapshots[machine.publicKey]
+    const count = snapshot
+      ? (snapshot.stacks || []).filter((s) => s.proxy).length
+      : Math.max(0, Number(summaryFor(machine)?.shared) || 0)
+    return { links: count, nodes: count ? 1 : 0 }
+  }
   let links = 0
   let nodes = 0
   for (const machine of state.machines) {
@@ -23,15 +36,21 @@ const totals = computed(() => {
   return { links, nodes }
 })
 
-const subtitle = computed(() =>
-  totals.value.links
-    ? t('allSharing.summary', totals.value, totals.value.links)
-    : t('allSharing.emptyHint'),
+const target = computed(() =>
+  props.machineId ? `/nodes/${props.machineId}/sharing` : '/nodes',
 )
+
+const subtitle = computed(() => {
+  if (!totals.value.links) return t('allSharing.emptyHint')
+  if (props.machineId) {
+    return t('allSharing.linkCount', { count: totals.value.links }, totals.value.links)
+  }
+  return t('allSharing.summary', totals.value, totals.value.links)
+})
 </script>
 
 <template>
-  <RouterLink to="/sharing" class="mv-viewall-card">
+  <RouterLink :to="target" class="mv-viewall-card">
     <span class="tile mv-viewall-tile" aria-hidden="true"><Share2 :size="16" /></span>
     <span class="mv-viewall-copy">
       <strong>{{ t('allSharing.viewAll') }}</strong>
