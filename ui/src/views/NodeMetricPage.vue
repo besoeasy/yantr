@@ -19,8 +19,8 @@ import HostActivity from '../components/HostActivity.vue'
 import HostNetwork from '../components/HostNetwork.vue'
 import HostPodman from '../components/HostPodman.vue'
 import HostStorage from '../components/HostStorage.vue'
-import MachineChart from '../components/MachineChart.vue'
 import MachineConsumers from '../components/MachineConsumers.vue'
+import MetricHistoryChart from '../components/MetricHistoryChart.vue'
 import MachineGpuCard from '../components/MachineGpuCard.vue'
 import MachineHostDetails from '../components/MachineHostDetails.vue'
 import MachineNetworkCard from '../components/MachineNetworkCard.vue'
@@ -69,6 +69,20 @@ const ICONS = {
 }
 const icon = computed(() => ICONS[domainId.value] || Server)
 
+// Each domain gets its own single-metric history chart (not the old
+// multi-tab chart that mixed CPU/memory/disk/network together).
+const chartMetric = computed(() => {
+  const id = domainId.value
+  if (id === 'cpu') return 'cpu'
+  if (id === 'memory') return 'memory'
+  if (id === 'disk') return 'disk'
+  if (id === 'network') return 'network'
+  if (id === 'thermal') return 'temperature'
+  if (id === 'pressure') return 'pressure'
+  if (id === 'swap') return 'swap'
+  return null
+})
+
 const facts = computed(() =>
   snapshot.value
     ? metricFacts(domainId.value, {
@@ -94,69 +108,82 @@ const sections = computed(() => {
     content,
   })
 
+  const chart = chartMetric.value
+    ? {
+        key: 'chart',
+        component: MetricHistoryChart,
+        props: {
+          metric: chartMetric.value,
+          samples: list,
+          now,
+          loading: historyLoading.value,
+          error: historyError.value,
+          title: t('machine.auto.81c0d915'),
+          subtitle: t(`metrics.${domainId.value}.hint`),
+        },
+      }
+    : null
+
   switch (domainId.value) {
     case 'cpu':
       return [
-        {
-          key: 'chart',
-          component: MachineChart,
-          props: {
-            samples: list,
-            now,
-            loading: historyLoading.value,
-            error: historyError.value,
-          },
-        },
+        chart,
         { key: 'consumers', component: MachineConsumers, props: { snapshot: snap } },
-      ]
+      ].filter(Boolean)
     case 'memory':
       return [
+        chart,
         { key: 'consumers', component: MachineConsumers, props: { snapshot: snap } },
         { key: 'vm', component: MachineVmCard, props: { snapshot: snap, samples: list, now } },
-      ]
+      ].filter(Boolean)
     case 'network':
       return [
+        chart,
         { key: 'network', component: MachineNetworkCard, props: { snapshot: snap } },
         wrapped('links', t('machine.host.network'), Network, {
           component: HostNetwork,
           props: { host: host.value, samples: list },
         }),
-      ]
+      ].filter(Boolean)
     case 'disk':
       return [
+        chart,
         { key: 'storage', component: MachineStorageCard, props: { snapshot: snap } },
         wrapped('filesystems', t('machine.host.storage'), HardDrive, {
           component: HostStorage,
           props: { host: host.value, snapshot: snap, samples: list },
         }),
-      ]
+      ].filter(Boolean)
     case 'thermal':
       return [
+        chart,
         {
           key: 'thermal',
           component: MachineThermalCard,
           props: { snapshot: snap, samples: list, now },
         },
         { key: 'gpu', component: MachineGpuCard, props: { snapshot: snap } },
-      ]
+      ].filter(Boolean)
     case 'pressure':
       return [
+        chart,
         {
           key: 'pressure',
           component: MachinePressureCard,
           props: { snapshot: snap, samples: list, now },
         },
-      ]
+      ].filter(Boolean)
     case 'gpu':
       return [{ key: 'gpu', component: MachineGpuCard, props: { snapshot: snap } }]
     case 'swap':
       return [
+        chart,
         { key: 'vm', component: MachineVmCard, props: { snapshot: snap, samples: list, now } },
         wrapped('activity', t('machine.host.activity'), Activity, {
           component: HostActivity,
           props: { samples: list, now },
         }),
-      ]
+      ].filter(Boolean)
     case 'podman':
       return [
         wrapped('podman', t('machine.host.podman'), Container, {
