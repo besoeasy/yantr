@@ -1,9 +1,9 @@
 // Pure helpers behind the machine page charts, vitals, activity and filtering.
-// History is rebuilt from the encrypted state snapshots in the last hour.
+// History is rebuilt from the node's six-hour vitals ring (falling back to retained relay state).
 import { activeLocale } from '../i18n/translate.js'
 import { compactUnit } from './time.js'
 
-export const HISTORY_WINDOW_MS = 60 * 60 * 1000
+export const HISTORY_WINDOW_MS = 6 * 60 * 60 * 1000
 export const MAX_HISTORY_POINTS = 900
 
 function num(v) {

@@ -34,13 +34,13 @@ const (
 	// current CPU reading instead of an average since the last request. This
 	// never publishes anything.
 	metricsSampleInterval = 5 * time.Second
-	// The in-memory vitals ring covers one hour, the same window as the
+	// The in-memory vitals ring covers six hours, the same window as the
 	// panel's history chart.
-	historyWindow = time.Hour
+	historyWindow = 6 * time.Hour
 	// Keep published events short-lived so Rabta pressure eviction
 	// (reclaimable_bytes * remaining_hours) does not target them first, while
 	// staying safely above the relay's >60s minimum TTL. The node keeps its own
-	// one-hour vitals ring in memory for history.get.
+	// six-hour vitals ring in memory for history.get.
 	DefaultStateTTL = 30 * time.Minute
 	ResultTTL       = 5 * time.Minute
 	StackResultTTL  = 15 * time.Minute
@@ -483,7 +483,7 @@ func (a *Agent) metricsLoop(ctx context.Context) {
 	}
 }
 
-// recordHistory appends one reading to the ring, keeping the last hour.
+// recordHistory appends one reading to the ring, keeping the last six hours.
 func (a *Agent) recordHistory(m hostSample) {
 	sample := HistorySample{
 		T:          time.Now().UnixMilli(),
@@ -530,7 +530,7 @@ func (a *Agent) recordHistory(m hostSample) {
 }
 
 // historySnapshot returns the ring downsampled to one point per minute for at
-// most the last hour.
+// most the last six hours.
 func (a *Agent) historySnapshot(minutes int) []HistorySample {
 	maxMinutes := int(historyWindow / time.Minute)
 	if minutes <= 0 || minutes > maxMinutes {
@@ -549,7 +549,7 @@ func (a *Agent) historySnapshot(minutes int) []HistorySample {
 }
 
 // downsampleHistory keeps the newest sample of each bucket so the panel gets
-// an hour at minute resolution instead of 720 raw readings.
+// six hours at minute resolution instead of 4320 raw readings.
 func downsampleHistory(samples []HistorySample, step time.Duration) []HistorySample {
 	stepMs := step.Milliseconds()
 	if stepMs <= 0 {

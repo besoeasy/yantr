@@ -393,7 +393,7 @@ export async function queryEvents(relays, filter, options = {}) {
 }
 
 // Follows each relay's next_cursor (bounded by maxPages) and merges the
-// deduplicated result. Used to rebuild the last hour of encrypted state events
+// deduplicated result. Used to rebuild recent encrypted state events
 // for charts and the activity timeline.
 export async function queryAllEvents(relays, filter = {}, options = {}) {
   const list = parseRelays(relays)

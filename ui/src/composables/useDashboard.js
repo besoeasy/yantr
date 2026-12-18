@@ -26,7 +26,7 @@ import {
   STATE_TTL_SECONDS,
   verifyEvent,
 } from '../lib/rabta.js'
-import { compactSample, mergeHistory } from '../lib/machineMetrics.js'
+import { compactSample, HISTORY_WINDOW_MS, mergeHistory } from '../lib/machineMetrics.js'
 import { buildInstallCommand, effectiveRelay } from '../lib/relay.js'
 import {
   commandRelays,
@@ -414,6 +414,7 @@ const relaySyncBookkeeping = new Map()
 const POLL_BASE_MS = 2000
 const STATE_SINCE_OVERLAP_SEC = 120
 const HISTORY_REFRESH_COOLDOWN_MS = 60_000
+const HISTORY_WINDOW_MINUTES = Math.round(HISTORY_WINDOW_MS / 60_000)
 const RELAY_SYNC_BASE_MS = 5000
 const RELAY_SYNC_MAX_MS = 5 * 60 * 1000
 const RELAY_SYNC_TIMEOUT_MS = 15000
@@ -942,7 +943,7 @@ export async function loadNodeHistory(machine, options = {}) {
     const result = await runCommand(
       machine,
       'history.get',
-      { minutes: options.minutes ?? 60 },
+      { minutes: options.minutes ?? HISTORY_WINDOW_MINUTES },
       { timeoutMs: 15000 },
     )
     const samples = Array.isArray(result) ? result : []
@@ -981,7 +982,7 @@ export async function ensureNodeHistory(machine, options = {}) {
     const result = await runCommand(
       machine,
       'history.get',
-      { minutes: options.minutes ?? 60 },
+      { minutes: options.minutes ?? HISTORY_WINDOW_MINUTES },
       { timeoutMs: 15000 },
     )
     const samples = Array.isArray(result) ? result : []

@@ -1014,7 +1014,7 @@ func TestHistoryCommand(t *testing.T) {
 	e := newTestEnv(t)
 	ctx := context.Background()
 	e.agent.recordHistory(hostSample{CPUPercent: 12.5, MemTotalKB: 100, MemAvailableKB: 40})
-	e.sendCommand(500, "cmd-history", "history.get", map[string]any{"minutes": 60})
+	e.sendCommand(500, "cmd-history", "history.get", map[string]any{"minutes": 360})
 	if err := e.agent.PollOnce(ctx); err != nil {
 		t.Fatal(err)
 	}
@@ -1033,6 +1033,55 @@ func TestHistoryCommand(t *testing.T) {
 	one, _ := samples[0].(map[string]any)
 	if one["cpu"] != 12.5 {
 		t.Errorf("cpu = %v", one["cpu"])
+	}
+}
+
+func TestSixHourHistoryFitsRelayLimit(t *testing.T) {
+	now := time.Now().UnixMilli()
+	samples := make([]HistorySample, 0, 360)
+	for i := 0; i < 360; i++ {
+		temp := 42.5 + float64(i%10)*0.3
+		fan := 1200 + float64(i%5)*50
+		psi := float64(i%7) * 0.2
+		swap := float64(i%3) * 1024
+		samples = append(samples, HistorySample{
+			T:          now - int64(360-i)*60_000,
+			CPU:        10.5 + float64(i%40)*0.7,
+			Load1:      0.42 + float64(i%15)*0.11,
+			MemTotalKb: 16_384_000,
+			MemAvailKb: 8_192_000 - int64(i%500)*1024,
+			DiskTotal:  500_000_000_000,
+			DiskUsed:   123_456_789_000 + uint64(i)*4096,
+			NetRx:      1_000_000 + uint64(i)*8192,
+			NetTx:      500_000 + uint64(i)*4096,
+			DiskRead:   2_000_000 + uint64(i)*2048,
+			DiskWrite:  3_000_000 + uint64(i)*1024,
+			TempC:      &temp,
+			FanRPM:     &fan,
+			PsiCpu:     &psi,
+			PsiMem:     &psi,
+			PsiIo:      &psi,
+			SwapInBps:  &swap,
+			SwapOutBps: &swap,
+		})
+	}
+	res := CommandResult{ID: "cmd-history-6h", OK: true, Result: samples}
+	plain, err := json.Marshal(res)
+	if err != nil {
+		t.Fatalf("marshal history result: %v", err)
+	}
+	var key [32]byte
+	data, err := envelope.Encrypt(key[:], plain)
+	if err != nil {
+		t.Fatalf("encrypt history result: %v", err)
+	}
+	raw, err := json.Marshal(data)
+	if err != nil {
+		t.Fatalf("marshal envelope: %v", err)
+	}
+	t.Logf("6h history: plain=%d bytes, encrypted_envelope=%d bytes (limit=%d)", len(plain), len(raw), rabta.MaxEventBytes)
+	if len(raw) >= rabta.MaxEventBytes {
+		t.Fatalf("6h history envelope = %d bytes, exceeds MaxEventBytes %d", len(raw), rabta.MaxEventBytes)
 	}
 }
 
