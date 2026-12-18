@@ -45,7 +45,7 @@ const swapPct = computed(() => {
 </script>
 
 <template>
-  <article class="mv-card mv-tel-card span-2">
+  <article class="mv-card mv-tel-card">
     <header class="mv-card-head mv-tel-head">
       <div>
         <h3 class="mv-eyebrow"><ArrowDownUp :size="13" /> {{ t('machine.auto.d6ef2c09') }}</h3>

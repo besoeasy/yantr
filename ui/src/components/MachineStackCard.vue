@@ -101,7 +101,7 @@ function expiry() {
 
 <template>
   <article
-    class="mv-stack mv-reveal mv-stack-clickable span-1"
+    class="mv-stack mv-reveal mv-stack-clickable"
     :style="{ '--i': Math.min(index + 6, 12) }"
     @click="openStack"
   >

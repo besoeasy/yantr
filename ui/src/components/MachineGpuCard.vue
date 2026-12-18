@@ -30,7 +30,7 @@ function busyText(gpu) {
 </script>
 
 <template>
-  <article class="mv-card mv-tel-card span-2">
+  <article class="mv-card mv-tel-card">
     <header class="mv-card-head mv-tel-head">
       <div>
         <h3 class="mv-eyebrow"><Gpu :size="13" /> GPU</h3>

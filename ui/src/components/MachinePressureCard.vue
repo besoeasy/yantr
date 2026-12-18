@@ -64,7 +64,7 @@ function formatStallTime(totalUs) {
 </script>
 
 <template>
-  <article class="mv-card mv-tel-card span-2">
+  <article class="mv-card mv-tel-card">
     <header class="mv-card-head mv-tel-head">
       <div>
         <h3 class="mv-eyebrow"><Gauge :size="13" /> {{ t('machine.auto.d1222178') }}</h3>

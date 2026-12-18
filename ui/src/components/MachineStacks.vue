@@ -37,7 +37,7 @@ const { t } = useI18n()
       {{ t('overview.deployStack') }}
     </RouterLink>
   </div>
-  <template v-else>
+  <div v-else class="mv-stack-grid">
     <MachineStackCard
       v-for="(stack, index) in snapshot.stacks"
       :key="stack.id"
@@ -48,5 +48,5 @@ const { t } = useI18n()
       :now="now"
       @stack-action="emit('stack-action', $event)"
     />
-  </template>
+  </div>
 </template>
