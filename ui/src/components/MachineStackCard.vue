@@ -2,7 +2,6 @@
 import { RouterLink, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import {
-  ArrowRight,
   ChevronRight,
   ExternalLink,
   Layers,
@@ -95,10 +94,6 @@ function expiryText(info) {
     : t('machine.expiring.left', { duration: info.duration })
 }
 
-function firstOpenable() {
-  return props.ports.find((p) => p.openable) || null
-}
-
 function expiry() {
   return expiryProgress(props.stack, props.now)
 }
@@ -115,25 +110,26 @@ function expiry() {
         <component :is="stackIcon" :size="16" />
       </div>
       <div class="mv-stack-title">
-        <RouterLink
-          class="mv-stack-link"
-          :to="stackPath(stack.id)"
-          :title="t('machine.stack.openStackTitle', { name: stack.metadata.name })"
-        >
-          <strong>{{ stack.metadata.name }}</strong>
-        </RouterLink>
-        <span :class="['pill', stack.status === 'running' ? 'ok' : '']">{{ statusLabel(stack.status) }}</span>
-        <span
-          v-if="expiry()"
-          class="pill mv-stack-expiry"
-          :data-tone="expiry().tone"
-          :title="t('machine.stack.temporaryExpires', { date: expiry().date })"
-        >
-          <Timer :size="9" aria-hidden="true" />
-          {{ expiryText(expiry()) }}
-        </span>
+        <div class="mv-stack-name-row">
+          <RouterLink
+            class="mv-stack-link"
+            :to="stackPath(stack.id)"
+            :title="t('machine.stack.openStackTitle', { name: stack.metadata.name })"
+          >
+            <strong>{{ stack.metadata.name }}</strong>
+          </RouterLink>
+          <span :class="['pill', stack.status === 'running' ? 'ok' : '']">{{ statusLabel(stack.status) }}</span>
+          <span
+            v-if="expiry()"
+            class="pill mv-stack-expiry"
+            :data-tone="expiry().tone"
+            :title="t('machine.stack.temporaryExpires', { date: expiry().date })"
+          >
+            <Timer :size="9" aria-hidden="true" />
+            {{ expiryText(expiry()) }}
+          </span>
+        </div>
         <span class="muted tiny mv-stack-id" :title="t('machine.stack.stackId', { id: stack.id })">{{ stack.id }}</span>
-        <span class="muted tiny mv-num">{{ t('machine.stack.containers', { running: stack.running, total: stack.containers }) }}</span>
       </div>
       <RouterLink
         class="icon-btn mv-stack-open"
@@ -145,88 +141,72 @@ function expiry() {
       </RouterLink>
     </header>
 
-    <p v-if="stack.metadata.description" class="mv-stack-desc">
+    <p v-if="stack.metadata.description" class="mv-stack-desc" :title="stack.metadata.description">
       {{ stack.metadata.description }}
     </p>
-    <ul v-if="stack.metadata.notes?.length" class="notes mv-stack-notes">
-      <li v-for="(note, i) in stack.metadata.notes" :key="i">{{ note }}</li>
-    </ul>
-
-    <div v-if="ports.length" class="mv-stack-ports">
-      <template v-for="p in ports" :key="p.key">
-        <a
-          v-if="isOpenable(p)"
-          class="chip chip-open mv-port-chip"
-          :href="p.url"
-          target="_blank"
-          rel="noopener noreferrer"
-          :title="portTitle(p)"
-        >
-          <span>{{ p.label || p.service || p.protocol }}</span>
-          <span class="mv-port-port mv-num">:{{ p.hostPort }}</span>
-          <ExternalLink :size="9" />
-        </a>
-        <span
-          v-else
-          :class="[
-            'chip',
-            'mv-port-chip',
-            { 'chip-hidden': p.source === 'metadata' && !p.show },
-          ]"
-          :title="portTitle(p)"
-        >
-          {{ portLabelText(p) }}
-        </span>
-      </template>
-    </div>
 
     <footer class="mv-stack-foot">
-      <RouterLink
-        class="mv-link"
-        :to="stackPath(stack.id)"
-      >
-        {{ t('machine.stack.portsServices') }}
-        <ArrowRight :size="11" />
-      </RouterLink>
+      <div v-if="ports.length" class="mv-stack-ports">
+        <template v-for="p in ports" :key="p.key">
+          <a
+            v-if="isOpenable(p)"
+            class="chip chip-open mv-port-chip"
+            :href="p.url"
+            target="_blank"
+            rel="noopener noreferrer"
+            :title="portTitle(p)"
+          >
+            <span>{{ p.label || p.service || p.protocol }}</span>
+            <span class="mv-port-port mv-num">:{{ p.hostPort }}</span>
+            <ExternalLink :size="9" />
+          </a>
+          <span
+            v-else
+            :class="[
+              'chip',
+              'mv-port-chip',
+              { 'chip-hidden': p.source === 'metadata' && !p.show },
+            ]"
+            :title="portTitle(p)"
+          >
+            {{ portLabelText(p) }}
+          </span>
+        </template>
+      </div>
+      <span class="muted tiny mv-num mv-stack-meta">
+        {{ t('machine.stack.containers', { running: stack.running, total: stack.containers }) }}
+      </span>
       <div class="mv-stack-actions">
-        <a
-          v-if="firstOpenable()"
-          class="icon-btn open-link"
-          :href="firstOpenable().url"
-          target="_blank"
-          rel="noopener noreferrer"
-          :title="t('machine.stack.openUrl', { url: firstOpenable().url })"
-          :aria-label="t('machine.stack.openPortAria')"
-        >
-          <ExternalLink :size="12" />
-        </a>
         <button
           v-if="stack.status === 'stopped'"
           type="button"
-          class="ghost small"
+          class="icon-btn"
+          :title="t('machine.stack.up')"
+          :aria-label="t('machine.stack.up')"
           :disabled="!!busy"
           @click="emit('stack-action', stack, 'stack.up')"
         >
-          <Play :size="11" />
-          {{ t('machine.stack.up') }}
+          <Play :size="12" />
         </button>
         <button
           type="button"
-          class="ghost small"
+          class="icon-btn"
+          :title="t('machine.stack.restart')"
+          :aria-label="t('machine.stack.restart')"
           :disabled="!!busy"
           @click="emit('stack-action', stack, 'stack.restart')"
         >
-          <RotateCw :size="11" />
-          {{ t('machine.stack.restart') }}
+          <RotateCw :size="12" />
         </button>
         <button
           type="button"
-          class="ghost small"
+          class="icon-btn"
+          :title="t('machine.stack.down')"
+          :aria-label="t('machine.stack.down')"
           :disabled="!!busy"
           @click="emit('stack-action', stack, 'stack.down')"
         >
-          <Square :size="11" />
-          {{ t('machine.stack.down') }}
+          <Square :size="12" />
         </button>
         <button
           type="button"
