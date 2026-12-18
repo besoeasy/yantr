@@ -66,6 +66,11 @@
   },
   "app": {
     "backToNodes": "Back to nodes",
+    "installCommandLabel": "Install command",
+    "installIncludes": "Includes your panel key and relay URL",
+    "installStepRun": "Run on a Podman host",
+    "installStepKey": "Node creates its keypair",
+    "installStepCheckin": "Checks in over the relay",
     "backupCopy": "This key is the only way to recover your panel and control your nodes. Store it somewhere safe and private — anyone with it can manage your nodes.",
     "backupFingerprint": "fingerprint: {fingerprint}",
     "backupGenerated": "generated: {time}",

@@ -1074,14 +1074,189 @@
 .ignored-list code { color: var(--muted); }
 
 /* Install node route */
-.install-node-card { max-width: 660px; }
+.install-node-page { max-width: 720px; }
+.install-node-card { gap: 14px; }
 .install-node-card:hover {
   border-color: var(--border);
   box-shadow: var(--card-sheen), var(--shadow-card);
   transform: none;
 }
-.install-node-card .cmd { padding: 8px 10px; }
-.install-node-card .ignored-nodes { margin-top: 2px; }
+.install-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.install-label {
+  font-size: 0.5625rem;
+  font-weight: 650;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.install-note { font-size: 0.625rem; color: var(--subtle); }
+.install-command {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+  padding: 11px 12px;
+  transition: border-color 0.15s ease;
+}
+.install-command:hover { border-color: var(--accent-border); }
+.install-command code {
+  flex: 1;
+  min-width: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.7rem;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+.install-command .tok-plain { color: var(--text); }
+.install-command .tok-url { color: var(--muted); }
+.install-command .tok-env { color: var(--accent-strong); font-weight: 650; }
+.install-command .tok-op { color: var(--subtle); }
+.install-command .tok-val { color: var(--text); }
+.install-copy {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--muted);
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-size: 0.5625rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+.install-copy:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+}
+.install-copy.done {
+  color: var(--accent-strong);
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+}
+.install-copy:disabled { opacity: 0.45; cursor: default; }
+.install-flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+}
+.flow-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.67rem;
+  color: var(--muted);
+}
+.flow-n {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  flex: none;
+  display: grid;
+  place-items: center;
+  font-size: 0.5rem;
+  font-weight: 700;
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+}
+.flow-sep { color: var(--subtle); flex: none; }
+.install-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+.install-fingerprint {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.625rem;
+  color: var(--muted);
+}
+.install-fingerprint code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.625rem;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 2px 7px;
+}
+.install-relay-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.5rem;
+  font-weight: 650;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  border-radius: 999px;
+  padding: 3px 8px;
+}
+.install-relay-pill i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent);
+  display: block;
+}
+.install-relay-pill.tone-none,
+.install-relay-pill.tone-warn {
+  color: var(--muted);
+  background: var(--panel);
+  border-color: var(--border);
+}
+.install-relay-pill.tone-none i,
+.install-relay-pill.tone-warn i { background: var(--subtle); }
+.install-relay-pill.tone-err {
+  color: var(--danger, #b91c1c);
+  background: var(--panel);
+  border-color: var(--border);
+}
+.install-relay-pill.tone-err i { background: var(--danger, #b91c1c); }
+.install-ignored {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+.install-ignored h3 {
+  font-size: 0.5625rem;
+  font-weight: 650;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+@media (max-width: 500px) {
+  .install-command { flex-direction: column; }
+  .install-copy { align-self: flex-end; }
+  .install-flow .flow-sep { display: none; }
+}
 
 
 /* ── Stack detail & port links ─────────────────────────────────────────── */

@@ -66,6 +66,11 @@
   },
   "app": {
     "backToNodes": "العودة إلى العقد",
+    "installCommandLabel": "أمر التثبيت",
+    "installIncludes": "يتضمن مفتاح اللوحة ورابط الترحيل",
+    "installStepRun": "شغّله على مضيف Podman",
+    "installStepKey": "ينشئ العقدة زوج مفاتيحه",
+    "installStepCheckin": "يسجّل حضوره عبر الترحيل",
     "backupCopy": "هذا المفتاح هو الطريقة الوحيدة لاستعادة اللوحة الخاصة بك والتحكم في العقد الخاصة بك. قم بتخزينه في مكان آمن وخاص - يمكن لأي شخص لديه إدارة العقد الخاصة بك.",
     "backupFingerprint": "بصمة: {fingerprint}",
     "backupGenerated": "ولدت: {time}",

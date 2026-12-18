@@ -66,6 +66,11 @@
   },
   "app": {
     "backToNodes": "返回节点",
+    "installCommandLabel": "安装命令",
+    "installIncludes": "包含你的面板密钥和中继 URL",
+    "installStepRun": "在装有 Podman 的主机上运行",
+    "installStepKey": "节点生成自己的密钥对",
+    "installStepCheckin": "通过中继签到",
     "backupCopy": "该密钥是恢复面板和控制节点的唯一方法。将其存储在安全且私密的地方 - 任何拥有它的人都可以管理您的节点。",
     "backupFingerprint": "指纹：{fingerprint}",
     "backupGenerated": "生成：{time}",

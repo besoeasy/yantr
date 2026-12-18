@@ -66,6 +66,11 @@
   },
   "app": {
     "backToNodes": "Zurück zu den Knoten",
+    "installCommandLabel": "Installationsbefehl",
+    "installIncludes": "Enthält deinen Panel-Schlüssel und die Relay-URL",
+    "installStepRun": "Auf einem Podman-Host ausführen",
+    "installStepKey": "Knoten erstellt sein Schlüsselpaar",
+    "installStepCheckin": "Meldet sich über das Relay an",
     "backupCopy": "Dieser Schlüssel ist die einzige Möglichkeit, Ihr Panel wiederherzustellen und Ihre Knoten zu steuern. Bewahren Sie es an einem sicheren und privaten Ort auf – jeder, der es hat, kann Ihre Knoten verwalten.",
     "backupFingerprint": "Fingerabdruck: {fingerprint}",
     "backupGenerated": "generiert: {time}",

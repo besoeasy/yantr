@@ -66,6 +66,11 @@
   },
   "app": {
     "backToNodes": "Volver a nodos",
+    "installCommandLabel": "Comando de instalación",
+    "installIncludes": "Incluye tu clave del panel y la URL del relé",
+    "installStepRun": "Ejecútalo en un host con Podman",
+    "installStepKey": "El nodo crea su par de claves",
+    "installStepCheckin": "Se registra a través del relé",
     "backupCopy": "Esta clave es la única forma de recuperar su panel y controlar sus nodos. Guárdelo en un lugar seguro y privado; cualquiera que lo tenga puede administrar sus nodos.",
     "backupFingerprint": "huella digital: {fingerprint}",
     "backupGenerated": "generado: {time}",
