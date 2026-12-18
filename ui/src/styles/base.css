@@ -31,7 +31,7 @@
   --radius: 10px;
   --radius-sm: 6px;
   --radius-lg: 16px;
-  /* One content column shared by the topbar, the scroll area and .page */
+  /* One content column shared by the shell and .page */
   --page-max: 1080px;
   --page-pad: 34px;
   --page-scrollbar: 8px;

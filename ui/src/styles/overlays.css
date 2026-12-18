@@ -468,16 +468,6 @@
 
 @media (max-width: 640px) {
   :root { --page-pad: 13px; }
-  .topbar { height: 50px; gap: 8px; }
-  .topbar-brand span { display: none; }
-  .topbar-nav { gap: 9px; }
-  .topbar-link { font-size: max(10px, 0.5rem); letter-spacing: 0.06em; }
-  .topbar-link svg { display: none; }
-  .topbar-search { width: 26px; height: 26px; padding: 0; justify-content: center; }
-  .topbar-search span, .topbar-search kbd { display: none; }
-  .topbar-status { padding: 5px 4px; }
-  .topbar-latency { display: none; }
-  .topbar-icon { width: 26px; height: 26px; }
   .content { padding: 15px var(--page-pad) 24px; }
   .facts, .facts.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .fact { border-left: 0; border-top: 1px solid var(--border); }

@@ -57,7 +57,6 @@ const relayStatusTitle = computed(() => {
 })
 const copied = ref(false)
 const paletteOpen = ref(false)
-const contentScrolled = ref(false)
 const backupCopied = ref(false)
 const backupRevealed = ref(false)
 const generatedAt = ref('')
@@ -160,10 +159,6 @@ async function copyCommand() {
   }
 }
 
-function onContentScroll(event) {
-  contentScrolled.value = (event.target?.scrollTop || 0) > 4
-}
-
 function onKeydown(event) {
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
     event.preventDefault()
@@ -183,71 +178,147 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 <template>
   <IdentityGate v-if="!state.identity" />
   <div v-else class="shell">
-    <header :class="['topbar', { scrolled: contentScrolled }]">
-      <RouterLink to="/nodes" class="topbar-brand" title="yantr" aria-label="yantr">
-        <DoorOpen :size="16" />
-        <span>yantr</span>
+    <aside class="sidebar">
+      <RouterLink to="/nodes" class="sidebar-brand" title="yantr" aria-label="yantr">
+        <DoorOpen :size="18" />
       </RouterLink>
-      <nav class="topbar-nav" :aria-label="t('app.mainNav')">
+
+      <nav class="sidebar-nav" :aria-label="t('app.mainNav')">
         <RouterLink
           to="/nodes"
-          :class="['topbar-link', { active: route.meta.nav === 'nodes' }]"
+          :class="['shell-icon', { active: route.meta.nav === 'nodes' }]"
         >
-          <Server :size="11" />
-          {{ t('app.nodes') }}
+          <Server :size="19" />
+          <span class="sidebar-tip">{{ t('app.nodes') }}</span>
         </RouterLink>
         <RouterLink
           to="/settings"
-          :class="['topbar-link', { active: route.meta.nav === 'settings' }]"
+          :class="['shell-icon', { active: route.meta.nav === 'settings' }]"
         >
-          <SlidersHorizontal :size="11" />
-          {{ t('app.settings') }}
+          <SlidersHorizontal :size="19" />
+          <span class="sidebar-tip">{{ t('app.settings') }}</span>
         </RouterLink>
       </nav>
-      <span class="topbar-spacer" />
-      <button
-        type="button"
-        class="topbar-search"
-        :title="t('app.commandPaletteShortcut')"
-        :aria-label="t('app.commandPalette')"
-        @click="paletteOpen = true"
-      >
-        <Search :size="11" />
-        <span>{{ t('app.search') }}</span>
-        <kbd>⌘K</kbd>
-      </button>
-      <RouterLink
-        to="/settings"
-        :class="['topbar-status', { err: !!state.relayError }]"
-        :title="relayStatusTitle"
-        :aria-label="t('app.relayStatus', { status: relayStatusTitle })"
-      >
-        <span :class="['topbar-dot', { on: state.relayConnected, err: !!state.relayError }]" />
-        <span :class="['topbar-latency', relayLatencyTone]">{{ relayLatencyLabel }}</span>
+
+      <span class="sidebar-spacer" />
+
+      <div class="sidebar-actions">
+        <button
+          type="button"
+          class="shell-icon"
+          :title="t('app.commandPaletteShortcut')"
+          :aria-label="t('app.commandPalette')"
+          @click="paletteOpen = true"
+        >
+          <Search :size="17" />
+          <span class="sidebar-tip">{{ t('app.commandPalette') }} <kbd>⌘K</kbd></span>
+        </button>
+        <RouterLink
+          to="/settings"
+          :class="['shell-status', { err: !!state.relayError }]"
+          :title="relayStatusTitle"
+          :aria-label="t('app.relayStatus', { status: relayStatusTitle })"
+        >
+          <span :class="['shell-status-dot', { on: state.relayConnected, err: !!state.relayError }]" />
+          <span :class="['shell-latency', relayLatencyTone]">{{ relayLatencyLabel }}</span>
+          <span class="sidebar-tip">{{ relayStatusTitle }}</span>
+        </RouterLink>
+        <LanguagePicker />
+        <button
+          type="button"
+          class="shell-icon"
+          :title="theme === 'dark' ? t('app.switchToLight') : t('app.switchToDark')"
+          :aria-label="t('app.toggleTheme')"
+          @click="toggleTheme"
+        >
+          <Sun v-if="theme === 'dark'" :size="17" />
+          <Moon v-else :size="17" />
+          <span class="sidebar-tip">
+            {{ theme === 'dark' ? t('app.switchToLight') : t('app.switchToDark') }}
+          </span>
+        </button>
+        <button
+          type="button"
+          class="shell-icon"
+          :title="t('app.panelKey')"
+          :aria-label="t('app.panelKey')"
+          @click="openBackupModal"
+        >
+          <KeyRound :size="17" />
+          <span class="sidebar-tip">{{ t('app.panelKey') }}</span>
+        </button>
+      </div>
+    </aside>
+
+    <header class="mobilebar">
+      <RouterLink to="/nodes" class="mobilebar-brand" title="yantr" aria-label="yantr">
+        <DoorOpen :size="16" />
+        <span>yantr</span>
       </RouterLink>
-      <LanguagePicker />
-      <button
-        type="button"
-        class="topbar-icon"
-        :title="theme === 'dark' ? t('app.switchToLight') : t('app.switchToDark')"
-        :aria-label="t('app.toggleTheme')"
-        @click="toggleTheme"
-      >
-        <Sun v-if="theme === 'dark'" :size="14" />
-        <Moon v-else :size="14" />
-      </button>
-      <button
-        type="button"
-        class="topbar-icon"
-        :title="t('app.panelKey')"
-        :aria-label="t('app.panelKey')"
-        @click="openBackupModal"
-      >
-        <KeyRound :size="14" />
-      </button>
+
+      <nav class="mobilebar-nav" :aria-label="t('app.mainNav')">
+        <RouterLink
+          to="/nodes"
+          :class="['shell-icon', { active: route.meta.nav === 'nodes' }]"
+          :title="t('app.nodes')"
+          :aria-label="t('app.nodes')"
+        >
+          <Server :size="16" />
+        </RouterLink>
+        <RouterLink
+          to="/settings"
+          :class="['shell-icon', { active: route.meta.nav === 'settings' }]"
+          :title="t('app.settings')"
+          :aria-label="t('app.settings')"
+        >
+          <SlidersHorizontal :size="16" />
+        </RouterLink>
+      </nav>
+
+      <span class="mobilebar-spacer" />
+
+      <div class="mobilebar-actions">
+        <button
+          type="button"
+          class="shell-icon"
+          :title="t('app.commandPaletteShortcut')"
+          :aria-label="t('app.commandPalette')"
+          @click="paletteOpen = true"
+        >
+          <Search :size="16" />
+        </button>
+        <RouterLink
+          to="/settings"
+          :class="['shell-icon mobilebar-status', { err: !!state.relayError }]"
+          :title="relayStatusTitle"
+          :aria-label="t('app.relayStatus', { status: relayStatusTitle })"
+        >
+          <span :class="['shell-status-dot', { on: state.relayConnected, err: !!state.relayError }]" />
+        </RouterLink>
+        <LanguagePicker />
+        <button
+          type="button"
+          class="shell-icon"
+          :title="theme === 'dark' ? t('app.switchToLight') : t('app.switchToDark')"
+          :aria-label="t('app.toggleTheme')"
+          @click="toggleTheme"
+        >
+          <Sun v-if="theme === 'dark'" :size="16" />
+          <Moon v-else :size="16" />
+        </button>
+        <button
+          type="button"
+          class="shell-icon"
+          :title="t('app.panelKey')"
+          :aria-label="t('app.panelKey')"
+          @click="openBackupModal"
+        >
+          <KeyRound :size="16" />
+        </button>
+      </div>
     </header>
 
-    <main class="content" @scroll.passive="onContentScroll">
+    <main class="content">
       <RouterView />
     </main>
 

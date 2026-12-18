@@ -35,6 +35,7 @@ test('ships the eight required locales with the right direction', () => {
   for (const locale of SUPPORTED_LOCALES) {
     assert.ok(locale.native.length > 0, `${locale.code} needs a native name`)
     assert.ok(locale.english.length > 0, `${locale.code} needs an English name`)
+    assert.ok(locale.flag.length > 0, `${locale.code} needs a flag`)
   }
 })
 

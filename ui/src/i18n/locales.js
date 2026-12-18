@@ -5,14 +5,14 @@ export const LOCALE_STORAGE_KEY = 'yantr-locale'
 export const DEFAULT_LOCALE = 'en'
 
 export const SUPPORTED_LOCALES = [
-  { code: 'en', native: 'English', english: 'English', dir: 'ltr' },
-  { code: 'zh', native: '中文', english: 'Chinese', dir: 'ltr' },
-  { code: 'es', native: 'Español', english: 'Spanish', dir: 'ltr' },
-  { code: 'de', native: 'Deutsch', english: 'German', dir: 'ltr' },
-  { code: 'fr', native: 'Français', english: 'French', dir: 'ltr' },
-  { code: 'ja', native: '日本語', english: 'Japanese', dir: 'ltr' },
-  { code: 'ru', native: 'Русский', english: 'Russian', dir: 'ltr' },
-  { code: 'ar', native: 'العربية', english: 'Arabic', dir: 'rtl' },
+  { code: 'en', native: 'English', english: 'English', flag: '🇺🇸', dir: 'ltr' },
+  { code: 'zh', native: '中文', english: 'Chinese', flag: '🇨🇳', dir: 'ltr' },
+  { code: 'es', native: 'Español', english: 'Spanish', flag: '🇪🇸', dir: 'ltr' },
+  { code: 'de', native: 'Deutsch', english: 'German', flag: '🇩🇪', dir: 'ltr' },
+  { code: 'fr', native: 'Français', english: 'French', flag: '🇫🇷', dir: 'ltr' },
+  { code: 'ja', native: '日本語', english: 'Japanese', flag: '🇯🇵', dir: 'ltr' },
+  { code: 'ru', native: 'Русский', english: 'Russian', flag: '🇷🇺', dir: 'ltr' },
+  { code: 'ar', native: 'العربية', english: 'Arabic', flag: '🇸🇦', dir: 'rtl' },
 ]
 
 const LOCALE_CODES = new Set(SUPPORTED_LOCALES.map((locale) => locale.code))

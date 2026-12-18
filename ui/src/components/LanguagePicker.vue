@@ -1,6 +1,6 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
-import { Check, Globe } from '@lucide/vue'
+import { Check } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 import { SUPPORTED_LOCALES, localeMeta } from '../i18n/locales.js'
 import { setLocale } from '../i18n/index.js'
@@ -101,7 +101,7 @@ onBeforeUnmount(() => {
     <button
       ref="trigger"
       type="button"
-      class="topbar-icon lang-trigger"
+      class="shell-icon lang-trigger"
       :class="{ active: open }"
       :title="t('language.change')"
       :aria-label="t('language.change')"
@@ -111,8 +111,8 @@ onBeforeUnmount(() => {
       @click="open = !open"
       @keydown="onTriggerKeydown"
     >
-      <Globe :size="14" />
-      <span class="lang-trigger-code">{{ current.code.toUpperCase() }}</span>
+      <span class="lang-trigger-flag" aria-hidden="true">{{ current.flag }}</span>
+      <span class="sidebar-tip">{{ current.native }}</span>
     </button>
     <Transition name="lang-pop">
       <div
@@ -136,9 +136,10 @@ onBeforeUnmount(() => {
           :lang="item.code"
           @click="choose(item.code)"
         >
+          <span v-if="item.code === locale" class="lang-option-bar" aria-hidden="true" />
+          <span class="lang-option-flag" aria-hidden="true">{{ item.flag }}</span>
           <span class="lang-option-native">{{ item.native }}</span>
-          <span class="lang-option-english">{{ item.english }}</span>
-          <Check v-if="item.code === locale" :size="12" class="lang-option-check" />
+          <Check v-if="item.code === locale" :size="14" class="lang-option-check" />
         </button>
       </div>
     </Transition>
