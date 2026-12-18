@@ -1071,6 +1071,95 @@
 }
 .relay-revision > svg { flex: none; color: var(--accent-strong); }
 .relay-local-note { line-height: 1.45; }
+.relay-transition {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+.relay-transition-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.65625rem;
+  font-weight: 600;
+  color: var(--text);
+}
+.relay-transition-head > svg { flex: none; color: var(--warn); }
+.relay-transition-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.relay-transition-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 7px 9px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  transition: border-color 0.18s ease, transform 0.18s ease;
+}
+.relay-transition-item:hover {
+  border-color: var(--accent-border);
+  transform: translateY(-1px);
+}
+.relay-transition-item.active {
+  border-color: color-mix(in srgb, var(--warn) 45%, var(--border));
+}
+.relay-transition-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.relay-transition-url {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.65625rem;
+  font-family: var(--font-mono);
+}
+.relay-transition-badge {
+  flex: none;
+  padding: 2px 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 0.59375rem;
+  color: var(--muted);
+}
+.relay-transition-item.active .relay-transition-badge {
+  color: var(--warn);
+  border-color: color-mix(in srgb, var(--warn) 45%, var(--border));
+  background: color-mix(in srgb, var(--warn) 8%, transparent);
+}
+.relay-transition-bar {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--subtle);
+}
+.relay-transition-bar > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent-strong);
+  transition: width 0.35s ease;
+}
+.relay-transition-meta {
+  font-size: 0.59375rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.relay-transition-pending { margin: 0; line-height: 1.45; }
 
 .theme-choice { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .theme-option {

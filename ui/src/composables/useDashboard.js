@@ -31,9 +31,11 @@ import {
   needsRelaySync,
   nextRelayRevision,
   normalizeRelayList,
+  planRelaySync,
   pollRelays,
   pruneDiscovery,
   relayRevisionFromStorage,
+  relaySyncBackoff,
   retainDiscovery,
   sameRelayList,
 } from '../lib/relaySync.js'
@@ -113,6 +115,7 @@ export const state = reactive({
   discoveryRelays: loadDiscovery(),
   relayError: '',
   relayConnected: false,
+  relaySyncing: false,
   relayLatencyMs: null,
   relayLatencies: {},
   snapshots: {},
@@ -472,61 +475,81 @@ async function syncMachineRelays(machine, rev, relays) {
   return { ...result, applied: applyRelaySetResult(machine, result, rev, relays) }
 }
 
-function reconcileRelays() {
+function reconcileRelays(options = {}) {
   const relays = normalizeRelayList(state.relay)
-  if (!relays.length) return
+  if (!relays.length) return []
   const rev = state.relayRev
   const now = Date.now()
   for (const machine of state.machines) {
-    if (!isOnline(machine)) continue
     const key = machine.publicKey
     const snapshot = state.snapshots[key]
     const book = relaySyncBookkeeping.get(key)
-    if (
-      !snapshot &&
-      book &&
-      book.ackedRev === rev &&
-      sameRelayList(book.ackedRelays, relays)
-    ) {
-      continue
+    if (snapshot && !needsRelaySync(snapshot, rev, relays) && book && !book.sending) {
+      relaySyncBookkeeping.delete(key)
     }
-    if (!needsRelaySync(snapshot, rev, relays)) {
-      if (book && !book.sending) relaySyncBookkeeping.delete(key)
-      continue
-    }
-    const nextBook = book || { sending: false, attempts: 0, nextAt: 0 }
-    if (nextBook.sending || now < nextBook.nextAt) continue
+  }
+  const due = planRelaySync(
+    state.machines.filter((machine) => isOnline(machine)),
+    state.snapshots,
+    relaySyncBookkeeping,
+    rev,
+    relays,
+    now,
+    { force: options.force === true },
+  )
+  const pending = []
+  for (const machine of due) {
+    const key = machine.publicKey
+    const nextBook = relaySyncBookkeeping.get(key) || { sending: false, attempts: 0, nextAt: 0 }
     nextBook.sending = true
+    nextBook.nextAt = 0
     relaySyncBookkeeping.set(key, nextBook)
-    syncMachineRelays(machine, rev, relays)
-      .then((result) => {
-        nextBook.sending = false
-        if (result?.ok) {
-          nextBook.attempts = 0
-          nextBook.nextAt = 0
-          nextBook.ackedRev = result.applied?.appliedRev ?? rev
-          nextBook.ackedRelays = result.applied?.appliedRelays || relays
-        } else {
-          nextBook.attempts += 1
-          const backoff = Math.min(
-            RELAY_SYNC_MAX_MS,
-            RELAY_SYNC_BASE_MS * 2 ** Math.min(nextBook.attempts, 8),
-          )
-          nextBook.nextAt = Date.now() + jitterDelay(backoff, 0.3)
-        }
-        pruneDiscoveryNow()
-      })
-      .catch(() => {
-        nextBook.sending = false
-        nextBook.attempts += 1
-        const backoff = Math.min(
-          RELAY_SYNC_MAX_MS,
-          RELAY_SYNC_BASE_MS * 2 ** Math.min(nextBook.attempts, 8),
-        )
-        nextBook.nextAt = Date.now() + jitterDelay(backoff, 0.3)
-      })
+    const noteFailure = () => {
+      nextBook.sending = false
+      nextBook.attempts += 1
+      nextBook.nextAt =
+        Date.now() +
+        relaySyncBackoff(nextBook.attempts, {
+          baseMs: RELAY_SYNC_BASE_MS,
+          maxMs: RELAY_SYNC_MAX_MS,
+        })
+    }
+    pending.push(
+      syncMachineRelays(machine, rev, relays)
+        .then((result) => {
+          nextBook.sending = false
+          if (result?.ok) {
+            nextBook.attempts = 0
+            nextBook.nextAt = 0
+            nextBook.ackedRev = result.applied?.appliedRev ?? rev
+            nextBook.ackedRelays = result.applied?.appliedRelays || relays
+          } else {
+            noteFailure()
+          }
+          pruneDiscoveryNow()
+        })
+        .catch(() => {
+          noteFailure()
+          pruneDiscoveryNow()
+        }),
+    )
   }
   pruneDiscoveryNow()
+  return pending
+}
+
+// Manual reconciliation from the node relay card: skip any pending retry
+// backoff, send relay.set to every online node that still needs it and refresh
+// state afterwards so the card settles without waiting for the next poll.
+export async function syncRelaysNow() {
+  if (state.relaySyncing) return
+  state.relaySyncing = true
+  try {
+    await Promise.allSettled(reconcileRelays({ force: true }))
+    await pollStates()
+  } finally {
+    state.relaySyncing = false
+  }
 }
 
 export async function pollStates() {

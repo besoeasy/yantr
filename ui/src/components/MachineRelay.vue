@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RadioTower, RefreshCw } from '@lucide/vue'
 import { relaySyncState } from '../lib/relaySync.js'
-import { state } from '../composables/useDashboard.js'
+import { state, syncRelaysNow } from '../composables/useDashboard.js'
 
 const props = defineProps({
   snapshot: { type: Object, default: null },
@@ -62,6 +62,18 @@ const statusLabel = computed(() => {
         </strong>
       </div>
     </div>
+
+    <div class="mv-relay-actions">
+      <button
+        type="button"
+        class="ghost small"
+        :disabled="state.relaySyncing"
+        @click="syncRelaysNow"
+      >
+        <RefreshCw :size="11" :class="{ spin: state.relaySyncing }" />
+        {{ t('nodePage.relaySyncNow') }}
+      </button>
+    </div>
   </section>
 </template>
 
@@ -92,7 +104,18 @@ const statusLabel = computed(() => {
   background: color-mix(in srgb, var(--warn) 8%, transparent);
 }
 .mv-relay-status svg { flex: none; }
-.mv-relay-status .spin { animation: mv-relay-spin 1.1s linear infinite; }
+.mv-relay-status .spin,
+.mv-relay-actions .spin { animation: mv-relay-spin 1.1s linear infinite; }
+.mv-relay-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -2px;
+}
+.mv-relay-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
 @keyframes mv-relay-spin { to { transform: rotate(360deg); } }
 .mv-relay-grid {
   display: grid;

@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Check, KeyRound, Moon, Plus, RadioTower, Sun, Trash2, TriangleAlert } from '@lucide/vue'
+import { Check, Clock, KeyRound, Moon, Plus, RadioTower, Sun, Trash2, TriangleAlert } from '@lucide/vue'
 import {
   fingerprint,
   forgetIdentity,
@@ -10,15 +10,25 @@ import {
   state,
 } from '../composables/useDashboard.js'
 import { openBackupModal } from '../composables/useShell.js'
-import { timeAgo } from '../lib/time.js'
+import { compactDuration, timeAgo } from '../lib/time.js'
 import { formatLatency, latencyTone } from '../lib/latency.js'
-import { isValidRelayUrl, normalizeRelayList } from '../lib/relaySync.js'
+import { isValidRelayUrl, normalizeRelayList, relayTransitionSummary } from '../lib/relaySync.js'
 import { setTheme, theme } from '../composables/useTheme.js'
 import { SUPPORTED_LOCALES } from '../i18n/locales.js'
 import { setLocale } from '../i18n/index.js'
 
 const { t, locale } = useI18n()
 const relayList = computed(() => normalizeRelayList(state.relay))
+const relayTransitionState = computed(() =>
+  relayTransitionSummary(
+    state.relay,
+    state.discoveryRelays,
+    state.machines,
+    state.snapshots,
+    state.relayRev,
+    state.now,
+  ),
+)
 
 function rowsFromState() {
   const list = normalizeRelayList(state.relay)
@@ -157,6 +167,49 @@ function signOut() {
           <template v-else>{{ t('settings.waitingPoll') }}</template>
         </p>
         <p class="muted tiny relay-local-note">{{ t('settings.relayLocalNote') }}</p>
+        <div v-if="relayTransitionState.entries.length" class="relay-transition">
+          <div class="relay-transition-head">
+            <Clock :size="12" />
+            <span>{{ t('settings.relayTransitionTitle', { rev: state.relayRev }) }}</span>
+          </div>
+          <ul class="relay-transition-list">
+            <li
+              v-for="entry in relayTransitionState.entries"
+              :key="entry.url"
+              :class="['relay-transition-item', { active: entry.activeNodes.length }]"
+            >
+              <div class="relay-transition-row">
+                <span class="relay-transition-url" :title="entry.url">
+                  {{ entry.url.replace(/^https?:\/\//, '') }}
+                </span>
+                <span class="relay-transition-badge">
+                  <template v-if="entry.activeNodes.length">
+                    {{ t('settings.relayTransitionActiveNodes', { n: entry.activeNodes.length }) }}
+                  </template>
+                  <template v-else>{{ t('settings.relayTransitionIdle') }}</template>
+                </span>
+              </div>
+              <div class="relay-transition-bar" role="presentation">
+                <i :style="{ width: `${Math.round(entry.ratio * 100)}%` }" />
+              </div>
+              <span class="relay-transition-meta">
+                {{ t('settings.relayTransitionAdded', { time: timeAgo(entry.addedAt, state.now) }) }}
+                · {{ t('settings.relayTransitionRemaining', { time: compactDuration(entry.remainingMs) }) }}
+              </span>
+            </li>
+          </ul>
+          <p v-if="relayTransitionState.pending.length" class="muted tiny relay-transition-pending">
+            {{ t('settings.relayTransitionPending', { n: relayTransitionState.pending.length }) }}
+            <template
+              v-for="(item, index) in relayTransitionState.pending"
+              :key="item.machine.publicKey"
+            >
+              <span :title="item.snapshot?.active_relay || ''">
+                {{ item.machine.name || fingerprint(item.machine.publicKey) }}
+              </span><template v-if="index < relayTransitionState.pending.length - 1">, </template>
+            </template>
+          </p>
+        </div>
         <div v-if="relayList.length > 1" class="relay-breakdown">
           <div v-for="relay in relayList" :key="relay" class="relay-latency-row">
             <span class="relay-breakdown-url" :title="relay">

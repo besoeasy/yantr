@@ -7,10 +7,13 @@ import {
   needsRelaySync,
   nextRelayRevision,
   normalizeRelayList,
+  planRelaySync,
   pollRelays,
   pruneDiscovery,
   relayRevisionFromStorage,
+  relaySyncBackoff,
   relaySyncState,
+  relayTransitionSummary,
   retainDiscovery,
   sameRelayList,
 } from '../src/lib/relaySync.js'
@@ -108,4 +111,94 @@ test('jitterDelay stays within bounds and decodeDiscovery tolerates junk', () =>
   assert.equal(jitterDelay(1000, 0.25, () => 1), 1250)
   assert.deepEqual(decodeDiscovery('{bad'), [])
   assert.deepEqual(decodeDiscovery('[{"url":"https://a.example"}]'), [{ url: 'https://a.example' }])
+})
+
+test('planRelaySync retries after backoff, skips in-flight nodes and honors force', () => {
+  const now = 1_000_000
+  const machines = [{ publicKey: 'node-a' }, { publicKey: 'node-b' }]
+  const snapshots = {
+    'node-a': { relay_rev: 1, relays: ['https://old.example'] },
+    'node-b': { relay_rev: 1, relays: ['https://old.example'] },
+  }
+  const book = new Map()
+  assert.deepEqual(
+    planRelaySync(machines, snapshots, book, 2, 'https://new.example', now).map((m) => m.publicKey),
+    ['node-a', 'node-b'],
+  )
+  // A failed attempt backs off; the other node is still attempted right away.
+  assert.equal(
+    relaySyncBackoff(1, { baseMs: 5000, maxMs: 60000, random: () => 0.5 }),
+    10000,
+  )
+  book.set('node-a', { sending: false, attempts: 1, nextAt: now + 10000 })
+  assert.deepEqual(
+    planRelaySync(machines, snapshots, book, 2, 'https://new.example', now + 9999).map(
+      (m) => m.publicKey,
+    ),
+    ['node-b'],
+  )
+  assert.deepEqual(
+    planRelaySync(machines, snapshots, book, 2, 'https://new.example', now + 10000).map(
+      (m) => m.publicKey,
+    ),
+    ['node-a', 'node-b'],
+  )
+  // Manual sync ignores the retry window, but never duplicates an in-flight set.
+  book.set('node-b', { sending: true, attempts: 0, nextAt: 0 })
+  assert.deepEqual(
+    planRelaySync(machines, snapshots, book, 2, 'https://new.example', now, {
+      force: true,
+    }).map((m) => m.publicKey),
+    ['node-a'],
+  )
+})
+
+test('multi-node sync waits for every node ack before pruning retained relays', () => {
+  const now = 20_000_000
+  const oldRelay = 'https://old.example'
+  const newRelay = 'https://new.example'
+  const machines = [{ publicKey: 'node-a' }, { publicKey: 'node-b' }]
+  const discovery = retainDiscovery([], [oldRelay], [newRelay], now, { ttlMs: 60_000 })
+  const snapshots = {
+    'node-a': { relay_rev: 1, relays: [oldRelay], active_relay: oldRelay },
+    'node-b': { relay_rev: 1, relays: [oldRelay], active_relay: oldRelay },
+  }
+  assert.equal(planRelaySync(machines, snapshots, new Map(), 2, newRelay, now).length, 2)
+
+  // node-a acknowledges revision 2; node-b still reports the old relay active.
+  snapshots['node-a'] = { relay_rev: 2, relays: [newRelay], active_relay: newRelay }
+  const mid = relayTransitionSummary(newRelay, discovery, machines, snapshots, 2, now + 1000, {
+    ttlMs: 60_000,
+  })
+  assert.equal(mid.entries.length, 1)
+  assert.equal(mid.entries[0].url, oldRelay)
+  assert.deepEqual(
+    mid.entries[0].activeNodes.map((m) => m.publicKey),
+    ['node-b'],
+  )
+  assert.equal(mid.active, true)
+  assert.deepEqual(
+    mid.pending.map((item) => item.machine.publicKey),
+    ['node-b'],
+  )
+  assert.deepEqual(
+    pruneDiscovery(discovery, newRelay, machines, snapshots, 2, now + 1000, {
+      ttlMs: 60_000,
+    }).map((entry) => entry.url),
+    [oldRelay],
+  )
+
+  // Once node-b acknowledges, retained discovery is cleared.
+  snapshots['node-b'] = { relay_rev: 2, relays: [newRelay], active_relay: newRelay }
+  assert.deepEqual(
+    pruneDiscovery(discovery, newRelay, machines, snapshots, 2, now + 1000, {
+      ttlMs: 60_000,
+    }),
+    [],
+  )
+  const done = relayTransitionSummary(newRelay, discovery, machines, snapshots, 2, now + 1000, {
+    ttlMs: 60_000,
+  })
+  assert.equal(done.active, false)
+  assert.equal(done.pending.length, 0)
 })

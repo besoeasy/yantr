@@ -175,3 +175,94 @@ export function relaySyncState(snapshot, relayRev, rawRelays) {
   if (!snapshot) return 'unknown'
   return needsRelaySync(snapshot, relayRev, rawRelays) ? 'pending' : 'synced'
 }
+export function relaySyncBackoff(attempts, options = {}) {
+  const base = options.baseMs ?? 5000
+  const max = options.maxMs ?? 5 * 60 * 1000
+  const exponent = Math.min(Math.max(0, Number(attempts) || 0), 8)
+  const delay = Math.min(max, base * 2 ** exponent)
+  return jitterDelay(delay, options.fraction ?? 0.3, options.random ?? Math.random)
+}
+
+// planRelaySync returns the machines due for a relay.set right now. Machines
+// that already acked this revision/list are skipped, in-flight syncs are not
+// duplicated and failed attempts wait for their backoff window unless forced.
+export function planRelaySync(
+  machines,
+  snapshots,
+  bookkeeping,
+  relayRev,
+  rawRelays,
+  now = Date.now(),
+  options = {},
+) {
+  const relays = normalizeRelayList(rawRelays)
+  if (!relays.length) return []
+  const due = []
+  for (const machine of Array.isArray(machines) ? machines : []) {
+    const key = machine?.publicKey
+    if (!key) continue
+    const snapshot = snapshots?.[key]
+    const book = bookkeeping?.get?.(key)
+    if (
+      !snapshot &&
+      book &&
+      Number(book.ackedRev) === Number(relayRev) &&
+      sameRelayList(book.ackedRelays, relays)
+    ) {
+      continue
+    }
+    if (!needsRelaySync(snapshot, relayRev, relays)) continue
+    if (book?.sending) continue
+    if (!options.force && now < (Number(book?.nextAt) || 0)) continue
+    due.push(machine)
+  }
+  return due
+}
+
+// relayTransitionSummary describes retained discovery relays during a panel
+// list change: TTL progress, which nodes still report each old relay active,
+// and which nodes have not yet acknowledged the current revision.
+export function relayTransitionSummary(
+  rawRelays,
+  discovery,
+  machines,
+  snapshots,
+  relayRev,
+  now = Date.now(),
+  options = {},
+) {
+  const current = normalizeRelayList(rawRelays)
+  const ttlMs = options.ttlMs ?? DISCOVERY_TTL_MS
+  const machineList = Array.isArray(machines) ? machines : []
+  const entries = []
+  for (const raw of Array.isArray(discovery) ? discovery : []) {
+    const url = normalizeRelayUrl(raw?.url ?? raw)
+    if (!url || current.includes(url)) continue
+    const addedAt = Number(raw?.addedAt) || now
+    const expiresAt = addedAt + ttlMs
+    if (expiresAt <= now) continue
+    const activeNodes = machineList.filter(
+      (machine) => snapshots?.[machine?.publicKey]?.active_relay === url,
+    )
+    entries.push({
+      url,
+      addedAt,
+      expiresAt,
+      remainingMs: expiresAt - now,
+      ratio: Math.max(0, Math.min(1, (expiresAt - now) / ttlMs)),
+      activeNodes,
+    })
+  }
+  const pending = []
+  for (const machine of machineList) {
+    const snapshot = snapshots?.[machine?.publicKey]
+    if (!snapshot || needsRelaySync(snapshot, relayRev, current)) {
+      pending.push({ machine, snapshot: snapshot || null })
+    }
+  }
+  return {
+    entries,
+    pending,
+    active: entries.some((entry) => entry.activeNodes.length > 0),
+  }
+}
