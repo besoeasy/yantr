@@ -799,6 +799,19 @@
     "uptimeTitle": "正常运行时间：{value} · {note}"
   },
   "palette": {
+    "groups": {
+      "actions": "操作",
+      "goTo": "前往",
+      "nodes": "节点"
+    },
+    "hints": {
+      "containers": "容器、日志和统计",
+      "deploy": "Compose、模板或粘贴",
+      "everyNode": "每个 yantr 节点",
+      "settings": "中继、外观和密钥",
+      "sharing": "互联网访问和隧道",
+      "storage": "镜像、卷和备份"
+    },
     "aria": "命令面板",
     "close": "关闭",
     "empty": "没有任何内容与“{query}”匹配。",

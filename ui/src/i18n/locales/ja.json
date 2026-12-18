@@ -799,6 +799,19 @@
     "uptimeTitle": "稼働時間: {value} · {note}"
   },
   "palette": {
+    "groups": {
+      "actions": "アクション",
+      "goTo": "移動",
+      "nodes": "ノード"
+    },
+    "hints": {
+      "containers": "コンテナ、ログ、統計",
+      "deploy": "Compose、テンプレート、貼り付け",
+      "everyNode": "すべての yantr ノード",
+      "settings": "リレー、外観、キー",
+      "sharing": "インターネットアクセスとトンネル",
+      "storage": "イメージ、ボリューム、バックアップ"
+    },
     "aria": "コマンドパレット",
     "close": "近い",
     "empty": "「{query}」に一致するものはありません。",

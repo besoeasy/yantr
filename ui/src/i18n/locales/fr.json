@@ -799,6 +799,19 @@
     "uptimeTitle": "Temps de disponibilité : {value} · {note}"
   },
   "palette": {
+    "groups": {
+      "actions": "Actions",
+      "goTo": "Aller à",
+      "nodes": "Nœuds"
+    },
+    "hints": {
+      "containers": "Conteneurs, journaux et statistiques",
+      "deploy": "Compose, modèle ou collage",
+      "everyNode": "Chaque nœud yantr",
+      "settings": "Relais, apparence et clés",
+      "sharing": "Accès Internet et tunnels",
+      "storage": "Images, volumes et sauvegardes"
+    },
     "aria": "Palette de commandes",
     "close": "fermer",
     "empty": "Rien ne correspond à « {query} ».",

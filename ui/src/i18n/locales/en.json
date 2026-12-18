@@ -799,6 +799,19 @@
     "uptimeTitle": "Uptime: {value} · {note}"
   },
   "palette": {
+    "groups": {
+      "actions": "Actions",
+      "goTo": "Go to",
+      "nodes": "Nodes"
+    },
+    "hints": {
+      "containers": "Containers, logs and stats",
+      "deploy": "Compose, template or paste",
+      "everyNode": "Every yantr node",
+      "settings": "Relay, appearance and keys",
+      "sharing": "Internet access and tunnels",
+      "storage": "Images, volumes and backups"
+    },
     "aria": "Command palette",
     "close": "close",
     "empty": "Nothing matches “{query}”.",

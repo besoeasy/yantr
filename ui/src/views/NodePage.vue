@@ -18,6 +18,7 @@ import {
 } from '@lucide/vue'
 import { fingerprint } from '../lib/keys.js'
 import { copyText } from '../lib/clipboard.js'
+import CommandText from '../components/CommandText.vue'
 import { installCommand, isOnline, relayEmpty, state } from '../composables/useDashboard.js'
 import { useMachineOps } from '../composables/useMachineOps.js'
 import { timeAgo } from '../lib/time.js'
@@ -230,7 +231,7 @@ onBeforeUnmount(() => {
           {{ t('nodePage.connectCopy') }}
         </p>
         <div class="cmd">
-          <code>{{ command }}</code>
+          <code><CommandText :command="command" /></code>
           <button type="button" class="ghost small" :disabled="relayEmpty" :title="relayEmpty ? t('nodePage.setRelayFirst') : t('nodePage.copyInstall')" @click="copy">
             <Check v-if="copied" :size="12" />
             <Copy v-else :size="12" />

@@ -799,6 +799,19 @@
     "uptimeTitle": "Betriebszeit: {value} · {note}"
   },
   "palette": {
+    "groups": {
+      "actions": "Aktionen",
+      "goTo": "Gehe zu",
+      "nodes": "Knoten"
+    },
+    "hints": {
+      "containers": "Container, Protokolle und Statistiken",
+      "deploy": "Compose, Vorlage oder Einfügen",
+      "everyNode": "Jeder yantr-Knoten",
+      "settings": "Relay, Aussehen und Schlüssel",
+      "sharing": "Internetzugang und Tunnel",
+      "storage": "Images, Volumes und Backups"
+    },
     "aria": "Befehlspalette",
     "close": "schließen",
     "empty": "Nichts stimmt mit „{query}“ überein.",

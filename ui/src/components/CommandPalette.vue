@@ -6,6 +6,7 @@ import {
   CornerDownLeft,
   HardDrive,
   Moon,
+  Plus,
   Rocket,
   Search,
   Server,
@@ -29,6 +30,7 @@ const input = ref(null)
 
 const icons = {
   nodes: Server,
+  plus: Plus,
   settings: SlidersHorizontal,
   containers: Terminal,
   storage: HardDrive,

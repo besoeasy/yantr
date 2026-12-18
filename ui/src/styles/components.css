@@ -1117,11 +1117,11 @@
   overflow-wrap: anywhere;
   color: var(--text);
 }
-.install-command .tok-plain { color: var(--text); }
-.install-command .tok-url { color: var(--muted); }
-.install-command .tok-env { color: var(--accent-strong); font-weight: 650; }
-.install-command .tok-op { color: var(--subtle); }
-.install-command .tok-val { color: var(--text); }
+.tok-plain { color: var(--text); }
+.tok-url { color: var(--muted); }
+.tok-env { color: var(--accent-strong); font-weight: 650; }
+.tok-op { color: var(--subtle); }
+.tok-val { color: var(--text); }
 .install-copy {
   flex: none;
   display: inline-flex;

@@ -799,6 +799,19 @@
     "uptimeTitle": "Tiempo de actividad: {value} · {note}"
   },
   "palette": {
+    "groups": {
+      "actions": "Acciones",
+      "goTo": "Ir a",
+      "nodes": "Nodos"
+    },
+    "hints": {
+      "containers": "Contenedores, registros y estadísticas",
+      "deploy": "Compose, plantilla o pegar",
+      "everyNode": "Cada nodo de yantr",
+      "settings": "Relé, apariencia y claves",
+      "sharing": "Acceso a internet y túneles",
+      "storage": "Imágenes, volúmenes y copias de seguridad"
+    },
     "aria": "paleta de comandos",
     "close": "cerca",
     "empty": "Nada coincide con \"{query}\".",

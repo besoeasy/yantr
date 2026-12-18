@@ -3,8 +3,8 @@ import { computed, onBeforeUnmount, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ArrowLeft, Check, ChevronRight, Copy } from '@lucide/vue'
+import CommandText from '../components/CommandText.vue'
 import { copyText } from '../lib/clipboard.js'
-import { highlightCommand } from '../lib/command.js'
 import { formatLatency, latencyTone } from '../lib/latency.js'
 import { parseRelays } from '../lib/rabta.js'
 import { timeAgo } from '../lib/time.js'
@@ -21,7 +21,6 @@ const copied = ref(false)
 let copyTimer = null
 
 const command = computed(() => installCommand())
-const commandParts = computed(() => highlightCommand(command.value))
 const relayHost = computed(
   () => (parseRelays(state.relay)[0] || t('nodes.relayFallback')).replace(/^https?:\/\//, ''),
 )
@@ -74,11 +73,7 @@ onBeforeUnmount(() => clearTimeout(copyTimer))
       </div>
 
       <div class="install-command">
-        <code
-          ><template v-for="(part, index) in commandParts" :key="index"
-            ><span :class="`tok-${part.kind}`">{{ part.text }}</span></template
-          ></code
-        >
+        <code><CommandText :command="command" /></code>
         <button
           type="button"
           :class="['install-copy', { done: copied }]"

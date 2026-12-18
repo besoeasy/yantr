@@ -1,28 +1,44 @@
 // Command palette entries and filtering. Pure so node --test can cover them.
 
-export function buildCommands({ machines = [], theme = 'light' } = {}) {
+export function buildCommands({ machines = [], theme = 'light', t } = {}) {
+  const tr = (key, fallback, args) => (typeof t === 'function' ? t(key, args) : fallback)
+  const goTo = tr('palette.groups.goTo', 'Go to')
+  const actions = tr('palette.groups.actions', 'Actions')
+  const nodesGroup = tr('palette.groups.nodes', 'Nodes')
+
   const commands = [
     {
       id: 'go-nodes',
-      label: 'Nodes',
-      hint: 'Every yantr node',
-      group: 'Go to',
+      label: tr('app.nodes', 'Nodes'),
+      hint: tr('palette.hints.everyNode', 'Every yantr node'),
+      group: goTo,
       icon: 'nodes',
       to: '/nodes',
     },
     {
+      id: 'go-add-node',
+      label: tr('app.installNode', 'Install a node'),
+      hint: tr('app.installNodeSub', 'Run this on a machine with Podman.'),
+      group: goTo,
+      icon: 'plus',
+      to: '/nodes/add',
+    },
+    {
       id: 'go-settings',
-      label: 'Settings',
-      hint: 'Relay, appearance and keys',
-      group: 'Go to',
+      label: tr('app.settings', 'Settings'),
+      hint: tr('palette.hints.settings', 'Relay, appearance and keys'),
+      group: goTo,
       icon: 'settings',
       to: '/settings',
     },
     {
       id: 'theme',
-      label: theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme',
-      hint: 'Appearance',
-      group: 'Actions',
+      label:
+        theme === 'dark'
+          ? tr('app.switchToLight', 'Switch to light theme')
+          : tr('app.switchToDark', 'Switch to dark theme'),
+      hint: tr('settings.appearance', 'Appearance'),
+      group: actions,
       icon: 'theme',
       action: 'theme',
     },
@@ -31,37 +47,48 @@ export function buildCommands({ machines = [], theme = 'light' } = {}) {
   for (const machine of machines) {
     const base = `/nodes/${machine.id}`
     const name = machine.name || 'Node'
+    const containersLabel = tr('nodePage.tabContainers', 'Containers')
+    const storageLabel = tr('nodePage.tabStorage', 'Storage')
+    const sharingLabel = tr('nodePage.tabSharing', 'Sharing')
+    const deployLabel = tr('nodePage.deployStack', 'Deploy stack')
     commands.push(
-      { id: `node-${machine.id}`, label: name, hint: 'Node overview', group: 'Nodes', icon: 'nodes', to: base },
+      {
+        id: `node-${machine.id}`,
+        label: name,
+        hint: tr('nodePage.tabOverview', 'Overview'),
+        group: nodesGroup,
+        icon: 'nodes',
+        to: base,
+      },
       {
         id: `node-${machine.id}-containers`,
-        label: `${name} · Containers`,
-        hint: 'Containers, logs and stats',
-        group: 'Nodes',
+        label: `${name} · ${containersLabel}`,
+        hint: tr('palette.hints.containers', 'Containers, logs and stats'),
+        group: nodesGroup,
         icon: 'containers',
         to: `${base}/containers`,
       },
       {
         id: `node-${machine.id}-storage`,
-        label: `${name} · Storage`,
-        hint: 'Images, volumes and backups',
-        group: 'Nodes',
+        label: `${name} · ${storageLabel}`,
+        hint: tr('palette.hints.storage', 'Images, volumes and backups'),
+        group: nodesGroup,
         icon: 'storage',
         to: `${base}/storage`,
       },
       {
         id: `node-${machine.id}-sharing`,
-        label: `${name} · Sharing`,
-        hint: 'Internet access and tunnels',
-        group: 'Nodes',
+        label: `${name} · ${sharingLabel}`,
+        hint: tr('palette.hints.sharing', 'Internet access and tunnels'),
+        group: nodesGroup,
         icon: 'sharing',
         to: `${base}/sharing`,
       },
       {
         id: `node-${machine.id}-deploy`,
-        label: `${name} · Deploy stack`,
-        hint: 'Compose, template or paste',
-        group: 'Nodes',
+        label: `${name} · ${deployLabel}`,
+        hint: tr('palette.hints.deploy', 'Compose, template or paste'),
+        group: nodesGroup,
         icon: 'deploy',
         to: `${base}/deploy`,
       },
