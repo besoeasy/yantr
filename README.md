@@ -19,7 +19,7 @@
 [![Sponsor](https://img.shields.io/badge/Sponsor-GitHub-ea4aaa?style=flat-square&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/besoeasy)
 [![Website](https://img.shields.io/badge/Website-yantr.org-0a0a0a?style=flat-square)](https://yantr.org)
 
-[Features](#-features) · [Why Podman](#-why-rootless-podman) · [Security](#-encrypted-at-source) · [Quick Start](#-quick-start) · [100% Offline](#-run-100-offline) · [Templates](#-app-templates) · [Sponsor](#-independent--free-forever)
+[Features](#-features) · [Why Podman](#-why-rootless-podman) · [It runs on that?](#-it-runs-on-that) · [Security](#-encrypted-at-source) · [Quick Start](#-quick-start) · [100% Offline](#-run-100-offline) · [Templates](#-app-templates) · [Sponsor](#-independent--free-forever)
 
 </div>
 
@@ -92,6 +92,24 @@ Most container UIs wrap Docker's root daemon and inherit all its baggage. Yantr 
 | **Lock-in** | Proprietary formats & accounts | Plain OCI images & Compose YAML — `podman compose` always works |
 
 **App, not OS.** Install Yantr on the Linux machine you already use — Raspberry Pi, old laptop, mini PC, home server, or VPS. Your machine stays your machine.
+
+---
+
+## 🖥️ It runs on *that*?
+
+Yes. Apparently.
+
+Yantr was built to run on the box you already own — and people have taken that instruction personally. These are the strangest machines Yantr has been reported running on, in their own words — five real installs, one rootless core:
+
+| Device | Spec | Field report |
+| --- | --- | --- |
+| 🪛 **Radxa Zero 3W** | 1 GB RAM · boots from microSD | “The 24 MB core on a board the size of a matchbox. My entire homelab weighs less than a chocolate bar.” |
+| 🗄️ **Synology NAS** | Container Manager · DSM | “It shipped here as a backup appliance and stayed on as the primary homelab.” |
+| 📱 **Google Pixel 9** | Android · Termux | “Retired from the pocket, promoted to the rack — the phone got a second life as a container host.” |
+| 🍓 **Raspberry Pi 4B** | 2 GB RAM · ARM64 | “Yantr's minimum specs are basically its biography. It never once asked for more.” |
+| 📡 **UniFi UDM Pro** | UniFi OS · root shell | “It routes your packets by day and your apps by night. The rack never saw it coming.” |
+
+Ran it on something weirder? [Open an issue](https://github.com/besoeasy/yantr/issues) — it might end up on this wall.
 
 ---
 
