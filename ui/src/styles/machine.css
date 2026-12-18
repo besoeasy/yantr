@@ -111,16 +111,8 @@
 .mv-metal {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-  border: 1px solid var(--border);
   border-radius: var(--mv-radius);
-  background: linear-gradient(135deg, var(--panel) 0%, var(--bg) 58%);
   padding: 18px 20px;
-  box-shadow: var(--card-sheen), var(--shadow-card);
-  transition: border-color 0.18s ease, box-shadow 0.2s ease;
-}
-.mv-metal:hover {
-  border-color: var(--accent-border);
-  box-shadow: var(--card-sheen), var(--shadow-card-hover);
 }
 .mv-metal-main { padding-right: 15px; min-width: 0; }
 .mv-metal-id { display: flex; align-items: center; gap: 10px; min-width: 0; }
