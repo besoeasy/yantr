@@ -3,7 +3,6 @@ import { computed, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import {
-  Activity,
   ArrowDownUp,
   Container,
   Cpu,
@@ -15,11 +14,8 @@ import {
   Server,
   Thermometer,
 } from '@lucide/vue'
-import HostActivity from '../components/HostActivity.vue'
-import HostNetwork from '../components/HostNetwork.vue'
-import HostPodman from '../components/HostPodman.vue'
-import HostStorage from '../components/HostStorage.vue'
 import HostHardware from '../components/HostHardware.vue'
+import HostPodman from '../components/HostPodman.vue'
 import MachineConsumers from '../components/MachineConsumers.vue'
 import MetricHistoryChart from '../components/MetricHistoryChart.vue'
 import MachineGpuCard from '../components/MachineGpuCard.vue'
@@ -140,19 +136,11 @@ const sections = computed(() => {
       return [
         chart,
         { key: 'network', component: MachineNetworkCard, props: { snapshot: snap } },
-        wrapped('links', t('machine.host.network'), Network, {
-          component: HostNetwork,
-          props: { host: host.value, samples: list },
-        }),
       ].filter(Boolean)
     case 'disk':
       return [
         chart,
         { key: 'storage', component: MachineStorageCard, props: { snapshot: snap } },
-        wrapped('filesystems', t('machine.host.storage'), HardDrive, {
-          component: HostStorage,
-          props: { host: host.value, snapshot: snap, samples: list },
-        }),
       ].filter(Boolean)
     case 'thermal':
       return [
@@ -162,7 +150,6 @@ const sections = computed(() => {
           component: MachineThermalCard,
           props: { snapshot: snap, samples: list, now },
         },
-        { key: 'gpu', component: MachineGpuCard, props: { snapshot: snap } },
       ].filter(Boolean)
     case 'pressure':
       return [
@@ -179,10 +166,6 @@ const sections = computed(() => {
       return [
         chart,
         { key: 'vm', component: MachineVmCard, props: { snapshot: snap, samples: list, now } },
-        wrapped('activity', t('machine.host.activity'), Activity, {
-          component: HostActivity,
-          props: { samples: list, now },
-        }),
       ].filter(Boolean)
     case 'podman':
       return [

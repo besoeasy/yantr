@@ -42,7 +42,15 @@ test('buildCommands adds node pages per machine', () => {
   assert.equal(node.to, '/nodes/abc12345/storage')
   assert.equal(node.group, 'Nodes')
   assert.equal(commands.filter((c) => c.group === 'Templates').length, 0)
-  assert.equal(commands.length, 4 + machines.length * 4)
+
+  const cpu = commands.find((c) => c.id === 'node-abc12345-metric-cpu')
+  assert.equal(cpu.to, '/nodes/abc12345/metrics/cpu')
+  assert.equal(cpu.group, 'Nodes')
+  const host = commands.find((c) => c.id === 'node-def67890-metric-host')
+  assert.equal(host.to, '/nodes/def67890/metrics/host')
+
+  // 4 global + per-node: overview/storage/sharing/deploy + 10 metric pages.
+  assert.equal(commands.length, 4 + machines.length * 14)
 })
 
 test('filterCommands ranks label prefix matches before hints', () => {

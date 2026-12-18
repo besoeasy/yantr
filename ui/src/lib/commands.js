@@ -1,4 +1,5 @@
 // Command palette entries and filtering. Pure so node --test can cover them.
+import { METRIC_DOMAINS } from './metricDomains.js'
 
 export function buildCommands({ machines = [], theme = 'light', t } = {}) {
   const tr = (key, fallback, args) => (typeof t === 'function' ? t(key, args) : fallback)
@@ -84,6 +85,17 @@ export function buildCommands({ machines = [], theme = 'light', t } = {}) {
         to: `${base}/deploy`,
       },
     )
+
+    for (const domain of METRIC_DOMAINS) {
+      commands.push({
+        id: `node-${machine.id}-metric-${domain.id}`,
+        label: `${name} · ${tr(`metrics.${domain.id}.title`, domain.title)}`,
+        hint: tr(`metrics.${domain.id}.hint`, domain.title),
+        group: nodesGroup,
+        icon: 'nodes',
+        to: `${base}/metrics/${domain.id}`,
+      })
+    }
   }
 
   return commands
