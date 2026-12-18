@@ -2,7 +2,6 @@ import { createRouter, createWebHashHistory } from 'vue-router'
 import NodesList from './views/NodesList.vue'
 import NodePage from './views/NodePage.vue'
 import NodeOverview from './views/NodeOverview.vue'
-import NodeContainers from './views/NodeContainers.vue'
 import NodeVolumes from './views/NodeVolumes.vue'
 import AccessPage from './views/AccessPage.vue'
 import DeployPage from './views/DeployPage.vue'
@@ -46,12 +45,6 @@ const router = createRouter({
           name: 'node',
           component: NodeOverview,
           meta: { title: 'Overview', nav: 'nodes', tab: 'overview' },
-        },
-        {
-          path: 'containers',
-          name: 'node-containers',
-          component: NodeContainers,
-          meta: { title: 'Containers', nav: 'nodes', tab: 'containers' },
         },
         {
           path: 'storage',

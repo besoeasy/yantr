@@ -3,7 +3,6 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import {
-  Boxes,
   Check,
   Copy,
   ExternalLink,
@@ -75,13 +74,6 @@ const tabs = computed(() => {
       label: t('nodePage.tabOverview'),
       to: `/nodes/${route.params.id}`,
       icon: LayoutDashboard,
-    },
-    {
-      key: 'containers',
-      label: t('nodePage.tabContainers'),
-      to: `/nodes/${route.params.id}/containers`,
-      count: snap?.containers?.length || null,
-      icon: Boxes,
     },
     {
       key: 'storage',
