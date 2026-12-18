@@ -40,7 +40,7 @@ func TestWithCtxHasDeadline(t *testing.T) {
 }
 
 func TestInstallerQuadletWiresHostSocket(t *testing.T) {
-	data, err := os.ReadFile("../../install.sh")
+	data, err := os.ReadFile("../../ui/public/install.sh")
 	if err != nil {
 		t.Fatalf("read install.sh: %v", err)
 	}

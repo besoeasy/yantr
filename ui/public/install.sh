@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # yantr node installer — rootless Podman + Quadlet systemd.
 #
-#   curl -fsSL https://raw.githubusercontent.com/besoeasy/yantr/main/install.sh | PUBLIC_KEY=<panel key> bash
+#   curl -fsSL https://yantr.org/install.sh | PUBLIC_KEY=<panel key> bash
 #
 # Optional environment:
 #   PUBLIC_KEY     panel Ed25519 public key (64 hex chars) — required
@@ -10,7 +10,7 @@
 
 set -euo pipefail
 
-INSTALL_URL="https://raw.githubusercontent.com/besoeasy/yantr/main/install.sh"
+INSTALL_URL="https://yantr.org/install.sh"
 IMAGE="${YANTR_IMAGE:-ghcr.io/besoeasy/yantr:heatblast}"
 
 MODE="install"

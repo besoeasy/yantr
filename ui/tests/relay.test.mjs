@@ -25,10 +25,10 @@ test('effectiveRelay honors a saved relay list, including an explicit clear', ()
 test('buildInstallCommand passes the relay list as BOOTSTRAP_NODES', () => {
   assert.equal(
     buildInstallCommand('abcd', 'https://rabta.space/,https://rabta.yantr.org'),
-    'curl -fsSL https://raw.githubusercontent.com/besoeasy/yantr/main/install.sh | PUBLIC_KEY=abcd BOOTSTRAP_NODES="https://rabta.space,https://rabta.yantr.org" bash',
+    'curl -fsSL https://yantr.org/install.sh | PUBLIC_KEY=abcd BOOTSTRAP_NODES="https://rabta.space,https://rabta.yantr.org" bash',
   )
   assert.equal(
     buildInstallCommand('abcd', ''),
-    'curl -fsSL https://raw.githubusercontent.com/besoeasy/yantr/main/install.sh | PUBLIC_KEY=abcd bash',
+    'curl -fsSL https://yantr.org/install.sh | PUBLIC_KEY=abcd bash',
   )
 })

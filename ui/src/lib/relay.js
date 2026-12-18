@@ -17,5 +17,5 @@ export function buildInstallCommand(publicKey, rawRelays) {
     .map((item) => item.trim().replace(/\/+$/, ''))
     .filter(Boolean)
   const env = relays.length ? ` BOOTSTRAP_NODES="${relays.join(',')}"` : ''
-  return `curl -fsSL https://raw.githubusercontent.com/besoeasy/yantr/main/install.sh | PUBLIC_KEY=${publicKey}${env} bash`
+  return `curl -fsSL https://yantr.org/install.sh | PUBLIC_KEY=${publicKey}${env} bash`
 }
