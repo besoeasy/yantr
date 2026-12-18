@@ -33,9 +33,6 @@ const serviceWorkerPlugin = () => {
 
 // https://vite.dev/config/
 export default defineConfig({
-  define: {
-    __APP_BUILD_TIME__: JSON.stringify(buildTime),
-  },
   plugins: [vue(), serviceWorkerPlugin()],
   resolve: {
     alias: {

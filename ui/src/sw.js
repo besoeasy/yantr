@@ -104,6 +104,8 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url)
   if (url.origin !== self.location.origin) return
+  // Same-origin API paths are live node data, never static assets.
+  if (/(?:^|\/)api\//.test(url.pathname)) return
   // The worker script must always come from the network.
   if (url.pathname.endsWith('/sw.js')) return
   if (!STATIC_ASSET_RE.test(url.pathname)) return
