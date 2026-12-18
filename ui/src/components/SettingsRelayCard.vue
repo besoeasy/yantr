@@ -5,7 +5,13 @@ import { Clock, Plus, RadioTower, Trash2, TriangleAlert } from '@lucide/vue'
 import { fingerprint, relayEmpty, state } from '../composables/useDashboard.js'
 import { compactDuration, timeAgo } from '../lib/time.js'
 import { formatLatency, latencyTone } from '../lib/latency.js'
-import { isValidRelayUrl, normalizeRelayList, relayTransitionSummary } from '../lib/relaySync.js'
+import {
+  formatRelayRevisionTitle,
+  isValidRelayUrl,
+  normalizeRelayList,
+  relayRevisionToMs,
+  relayTransitionSummary,
+} from '../lib/relaySync.js'
 
 const { t } = useI18n()
 
@@ -82,6 +88,12 @@ function relayLatencyWidth(relay) {
   return Math.max(8, Math.round((ms / maxLatencyMs.value) * 100))
 }
 
+const relayRevLabel = computed(() => {
+  const ms = relayRevisionToMs(state.relayRev)
+  return ms ? timeAgo(ms, state.now) : `#${state.relayRev}`
+})
+const relayRevTitle = computed(() => formatRelayRevisionTitle(state.relayRev))
+
 function relayLatencyClass(relay) {
   return latencyTone(state.relayLatencies[relay])
 }
@@ -94,10 +106,10 @@ function relayLatencyClass(relay) {
         <span class="tile"><RadioTower :size="15" /></span>
         <div>
           <h3>{{ t('settings.relay') }}</h3>
-          <p class="muted tiny">
-            {{ t('settings.relayRevision', { rev: state.relayRev }) }}
+          <p class="muted tiny" :title="relayRevTitle">
+            {{ t('settings.relayRevision', { rev: relayRevLabel }) }}
             <template v-if="state.discoveryRelays.length">
-              · {{ t('settings.relayTransition', { n: state.discoveryRelays.length, rev: state.relayRev }) }}
+              · {{ t('settings.relayTransition', { n: state.discoveryRelays.length, rev: relayRevLabel }) }}
             </template>
           </p>
         </div>
@@ -195,7 +207,7 @@ function relayLatencyClass(relay) {
     <div v-if="relayTransitionState.entries.length" class="relay-transition">
       <div class="relay-transition-head">
         <Clock :size="12" />
-        <span>{{ t('settings.relayTransitionTitle', { rev: state.relayRev }) }}</span>
+        <span :title="relayRevTitle">{{ t('settings.relayTransitionTitle', { rev: relayRevLabel }) }}</span>
       </div>
       <ul class="relay-transition-list">
         <li

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {
   commandRelays,
   decodeDiscovery,
+  formatRelayRevisionTitle,
   jitterDelay,
   needsRelaySync,
   nextRelayRevision,
@@ -11,6 +12,7 @@ import {
   pollRelays,
   pruneDiscovery,
   relayRevisionFromStorage,
+  relayRevisionToMs,
   relaySyncBackoff,
   relaySyncState,
   relayTransitionSummary,
@@ -33,6 +35,14 @@ test('relay revisions are monotonic and default to a timestamp window', () => {
   assert.equal(relayRevisionFromStorage('bad', 1000), 1000 * 1000)
   assert.equal(nextRelayRevision(1000 * 1000, 1000), 1000 * 1000 + 1)
   assert.equal(nextRelayRevision(42, 1000), 1000 * 1000)
+
+  const sampleMs = 1_766_098_045_123
+  assert.equal(relayRevisionToMs(sampleMs * 1000), sampleMs)
+  assert.equal(relayRevisionToMs(42), 0)
+  assert.equal(relayRevisionToMs(0), 0)
+  assert.match(formatRelayRevisionTitle(sampleMs * 1000), /\(rev 1766098045123000\)/)
+  assert.equal(formatRelayRevisionTitle(42), '#42')
+  assert.equal(formatRelayRevisionTitle(0), '—')
 })
 
 test('retainDiscovery keeps old relays bounded and drops current ones', () => {

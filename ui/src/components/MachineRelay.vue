@@ -2,7 +2,8 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RadioTower, RefreshCw } from '@lucide/vue'
-import { relaySyncState } from '../lib/relaySync.js'
+import { formatRelayRevisionTitle, relayRevisionToMs, relaySyncState } from '../lib/relaySync.js'
+import { timeAgo } from '../lib/time.js'
 import { state, syncRelaysNow } from '../composables/useDashboard.js'
 
 const props = defineProps({
@@ -13,7 +14,26 @@ const { t } = useI18n()
 
 const activeUrl = computed(() => String(props.snapshot?.active_relay || ''))
 const activeLabel = computed(() => activeUrl.value.replace(/^https?:\/\//, '') || '—')
-const appliedRev = computed(() => props.snapshot?.relay_rev ?? '—')
+const appliedRev = computed(() => props.snapshot?.relay_rev ?? null)
+function formatRev(rev) {
+  if (rev == null || rev === '' || Number(rev) === 0) return t('nodePage.relayRevisionNotSet')
+  const ms = relayRevisionToMs(rev)
+  if (!ms) return `#${rev}`
+  return timeAgo(ms, state.now)
+}
+const revSummary = computed(() => {
+  const nodeLabel = formatRev(appliedRev.value)
+  const panelLabel = formatRev(state.relayRev)
+  if (Number(appliedRev.value) > 0 && Number(appliedRev.value) === Number(state.relayRev)) {
+    return `${panelLabel} · ${t('nodePage.relaySynced')}`
+  }
+  return `${nodeLabel} / ${panelLabel}`
+})
+const revTitle = computed(() => {
+  const node = appliedRev.value ? formatRelayRevisionTitle(appliedRev.value) : t('nodePage.relayRevisionNotSet')
+  const panel = formatRelayRevisionTitle(state.relayRev)
+  return `${t('nodePage.relayRevisionNode')}: ${node}\n${t('nodePage.relayRevisionPanel')}: ${panel}`
+})
 const relays = computed(() =>
   Array.isArray(props.snapshot?.relays) ? props.snapshot.relays : [],
 )
@@ -51,9 +71,10 @@ const statusLabel = computed(() => {
         <span class="mv-relay-label">{{ t('nodePage.relayActive') }}</span>
         <strong class="mv-relay-value mono">{{ activeLabel }}</strong>
       </div>
-      <div class="mv-relay-item">
+      <div class="mv-relay-item" :title="revTitle">
         <span class="mv-relay-label">{{ t('nodePage.relayRevision') }}</span>
-        <strong class="mv-relay-value">{{ appliedRev }} / {{ state.relayRev }}</strong>
+        <strong class="mv-relay-value">{{ revSummary }}</strong>
+        <span class="mv-relay-hint">{{ t('nodePage.relayRevisionHint') }}</span>
       </div>
       <div class="mv-relay-item" :title="relays.join(', ') || t('nodePage.relayUnknown')">
         <span class="mv-relay-label">{{ t('nodePage.relayList') }}</span>
@@ -150,4 +171,9 @@ const statusLabel = computed(() => {
   white-space: nowrap;
   font-size: 0.71875rem;
   font-weight: 550;
+}
+.mv-relay-hint {
+  font-size: 0.625rem;
+  line-height: 1.35;
+  color: var(--subtle);
 }</style>

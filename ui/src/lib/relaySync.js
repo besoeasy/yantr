@@ -57,6 +57,23 @@ export function nextRelayRevision(current, now = Date.now()) {
   return Math.max(base + 1, now * 1000)
 }
 
+// Relay revisions are Unix-microsecond timestamps (now * 1000) used to keep
+// newer relay changes from being overwritten by older ones. Small integers
+// cannot represent a modern date, so return 0 instead of formatting 1970.
+const MIN_TIMESTAMP_REV = 1_000_000_000_000_000
+
+export function relayRevisionToMs(rev) {
+  const value = Number(rev)
+  if (!Number.isFinite(value) || value < MIN_TIMESTAMP_REV) return 0
+  return Math.floor(value / 1000)
+}
+
+export function formatRelayRevisionTitle(rev) {
+  const ms = relayRevisionToMs(rev)
+  if (!ms) return rev ? `#${rev}` : '—'
+  return `${new Date(ms).toLocaleString()} (rev ${rev})`
+}
+
 export function jitterDelay(ms, fraction = 0.25, random = Math.random) {
   const base = Math.max(0, Number(ms) || 0)
   if (!base || fraction <= 0) return Math.round(base)
