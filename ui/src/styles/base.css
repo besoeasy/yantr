@@ -22,15 +22,15 @@
   --grid-dot: rgba(10, 10, 10, 0.085);
   --inverse-bg: #0a0a0a;
   --inverse-text: #ffffff;
-  --focus-ring: rgba(16, 185, 129, 0.16);
-  --card-sheen: inset 0 1px 0 rgba(255, 255, 255, 0.85);
-  --shadow: 0 1px 0 rgba(0, 0, 0, 0.04);
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 10px 24px -16px rgba(0, 0, 0, 0.18);
-  --shadow-card-hover: 0 2px 4px rgba(0, 0, 0, 0.05), 0 18px 34px -18px rgba(0, 0, 0, 0.24);
-  --shadow-modal: 0 30px 80px -30px rgba(0, 0, 0, 0.35);
-  --radius: 10px;
-  --radius-sm: 6px;
-  --radius-lg: 16px;
+  --focus-ring: rgba(10, 10, 10, 0.12);
+  --card-sheen: none;
+  --shadow: none;
+  --shadow-card: none;
+  --shadow-card-hover: none;
+  --shadow-modal: none;
+  --radius: 2px;
+  --radius-sm: 2px;
+  --radius-lg: 4px;
   /* One content column shared by the shell and .page */
   --page-max: 1080px;
   --page-pad: 34px;
@@ -66,12 +66,12 @@
   --grid-dot: rgba(255, 255, 255, 0.075);
   --inverse-bg: #fafafa;
   --inverse-text: #0a0a0a;
-  --focus-ring: rgba(52, 211, 153, 0.18);
-  --card-sheen: inset 0 1px 0 rgba(255, 255, 255, 0.055);
-  --shadow: 0 16px 36px -16px rgba(0, 0, 0, 0.8);
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 14px 30px -20px rgba(0, 0, 0, 0.85);
-  --shadow-card-hover: 0 2px 4px rgba(0, 0, 0, 0.4), 0 22px 44px -22px rgba(0, 0, 0, 0.95);
-  --shadow-modal: 0 24px 60px -20px rgba(0, 0, 0, 0.75);
+  --focus-ring: rgba(250, 250, 250, 0.16);
+  --card-sheen: none;
+  --shadow: none;
+  --shadow-card: none;
+  --shadow-card-hover: none;
+  --shadow-modal: none;
   color-scheme: dark;
 }
 
@@ -140,7 +140,7 @@ code { font-size: 0.76rem; }
 }
 
 button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--text);
   outline-offset: 2px;
 }
 

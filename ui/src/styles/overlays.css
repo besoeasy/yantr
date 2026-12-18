@@ -15,14 +15,13 @@
   max-height: 90vh;
   overflow-y: auto;
   background: var(--bg);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
   padding: 22px;
   display: flex;
   flex-direction: column;
   gap: 14px;
-  box-shadow: var(--card-sheen), var(--shadow-modal);
-  animation: modal-in 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: modal-in 0.16s ease-out;
 }
 @keyframes modal-in {
   from { opacity: 0; transform: translateY(6px) scale(0.995); }
@@ -124,7 +123,6 @@
 }
 .logs-search:focus-within {
   border-color: var(--text);
-  box-shadow: 0 0 0 3px var(--focus-ring);
 }
 .logs-search input {
   flex: 1;
@@ -326,8 +324,7 @@
   width: min(560px, 100%);
   height: 100%;
   background: var(--bg);
-  border-left: 1px solid var(--border);
-  box-shadow: var(--shadow-modal);
+  border-left: 1px solid var(--border-strong);
   animation: drawer-in 0.18s ease-out;
 }
 @keyframes drawer-in {
@@ -372,22 +369,20 @@
   display: grid;
   place-items: center;
   padding: 24px 16px;
-  background:
-    radial-gradient(circle at 1px 1px, var(--grid-dot) 1px, transparent 1.5px) 0 0 / 20px 20px,
-    radial-gradient(ellipse 55% 45% at 50% 0%, var(--accent-soft), transparent 70%),
-    var(--bg);
+  background: var(--bg);
 }
 .gate-card {
   width: min(420px, 100%);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--bg);
-  box-shadow: var(--card-sheen), var(--shadow-card-hover);
   padding: 32px 28px;
   display: flex;
   flex-direction: column;
   gap: 14px;
+  transition: border-color 0.18s ease;
 }
+.gate-card:hover { border-color: var(--border-strong); }
 .gate-head {
   display: flex;
   align-items: flex-start;
@@ -497,13 +492,12 @@
 .palette {
   width: min(580px, 100%);
   background: var(--bg);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius);
-  box-shadow: var(--shadow-modal);
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  animation: modal-in 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: modal-in 0.15s ease-out;
 }
 .palette-search {
   display: flex;
