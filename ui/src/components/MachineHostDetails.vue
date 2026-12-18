@@ -3,7 +3,6 @@ import { useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
 import {
   Activity,
-  ChevronDown,
   Container,
   Cpu,
   HardDrive,
@@ -35,10 +34,8 @@ const props = defineProps({
   snapshot: { type: Object, default: null },
   samples: { type: Array, default: () => [] },
   now: { type: Number, default: () => Date.now() },
-  defaultOpen: { type: Boolean, default: false },
 })
 
-const open = ref(props.defaultOpen)
 const tab = ref('activity')
 const host = computed(() => props.snapshot?.host || {})
 const podman = computed(() => host.value.podman_info || null)
@@ -222,13 +219,7 @@ function selectTab(key) {
 
 <template>
   <section class="mv-card mv-host mv-reveal" style="--i: 8" :aria-label="t('machine.auto.dca507fe')">
-    <button
-      type="button"
-      class="mv-host-toggle"
-      :aria-expanded="open"
-      aria-controls="mv-host-panel"
-      @click="open = !open"
-    >
+    <div class="mv-host-head">
       <span class="tile"><Server :size="16" /></span>
       <span class="mv-host-summary">
         <span class="mv-title-row">
@@ -240,17 +231,9 @@ function selectTab(key) {
         </span>
         <span class="mv-card-sub">{{ hostLine }}</span>
       </span>
-      <span class="mv-host-tabs-hint">{{ t('machine.auto.20824270') }}</span>
-      <span class="mv-host-chevron" :class="{ open }"><ChevronDown :size="16" /></span>
-    </button>
+    </div>
 
-    <div
-      id="mv-host-panel"
-      class="mv-host-collapse"
-      :class="{ open }"
-      :aria-hidden="!open"
-    >
-      <div class="mv-host-inner">
+    <div class="mv-host-inner">
         <div class="mv-tabs" role="tablist" :aria-label="t('machine.auto.43dea5ad')">
           <button
             v-for="t in tabs"
@@ -452,7 +435,6 @@ function selectTab(key) {
             </template>
           </div>
         </Transition>
-      </div>
     </div>
   </section>
 </template>
