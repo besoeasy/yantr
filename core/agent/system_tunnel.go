@@ -5,7 +5,6 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"os"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -21,15 +20,8 @@ import (
 // Internet sharing runs cloudflared as a short-lived container summoned
 // through the node's Podman socket, the same way the volume browser runs
 // dufs. The agent image ships no cloudflared binary; the image is pulled on
-// demand and YANTR_CLOUDFLARED_IMAGE overrides it.
+// demand.
 const defaultTunnelImage = "docker.io/cloudflare/cloudflared:latest"
-
-func resolveTunnelImage() string {
-	if img := strings.TrimSpace(os.Getenv("YANTR_CLOUDFLARED_IMAGE")); img != "" {
-		return img
-	}
-	return defaultTunnelImage
-}
 
 // TunnelSpec describes the cloudflared container to run for one stack. A
 // Token means a named tunnel (ingress lives in the Cloudflare dashboard);
@@ -115,7 +107,7 @@ func scanTunnelLogs(r io.Reader, named bool, onURL func(string), onLine func(str
 func (p *SystemPodman) StartTunnel(ctx context.Context, spec TunnelSpec, onURL func(string), onLine func(string), onExit func(error)) (func(), error) {
 	image := strings.TrimSpace(spec.Image)
 	if image == "" {
-		image = resolveTunnelImage()
+		image = defaultTunnelImage
 	}
 	spec.Image = image
 	if err := ensureContainerImage(ctx, image); err != nil {

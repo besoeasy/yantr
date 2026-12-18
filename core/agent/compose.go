@@ -72,16 +72,6 @@ func (s *SystemCompose) detect(ctx context.Context) (string, []string, error) {
 	if s.bin != "" {
 		return s.bin, s.base, nil
 	}
-	if forced := strings.TrimSpace(os.Getenv("YANTR_COMPOSE_BIN")); forced != "" {
-		if !strings.Contains(forced, " ") {
-			if _, err := exec.LookPath(forced); err != nil {
-				return "", nil, fmt.Errorf("YANTR_COMPOSE_BIN %q: %w", forced, err)
-			}
-		}
-		s.bin = forced
-		s.base = nil
-		return s.bin, s.base, nil
-	}
 	probeCtx, cancel := context.WithTimeout(ctx, 8*time.Second)
 	defer cancel()
 	if err := probe(probeCtx, s.env(), "podman", "compose", "version"); err == nil {
@@ -126,11 +116,6 @@ func (s *SystemCompose) run(ctx context.Context, dir, project, composePath strin
 		cmdArgs := append(append([]string{}, base...), "-p", project, "-f", composePath)
 		cmdArgs = append(cmdArgs, action...)
 		cmd = exec.CommandContext(ctx, bin, cmdArgs...)
-	} else if strings.Contains(bin, " ") {
-		// YANTR_COMPOSE_BIN may be a full command line, e.g. "python3 -m podman_compose"
-		full := append(strings.Fields(bin), "-p", project, "-f", composePath)
-		full = append(full, action...)
-		cmd = exec.CommandContext(ctx, full[0], full[1:]...)
 	} else {
 		cmdArgs := []string{"-p", project, "-f", composePath}
 		cmdArgs = append(cmdArgs, action...)

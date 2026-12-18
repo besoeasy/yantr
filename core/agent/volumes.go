@@ -7,7 +7,6 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"os"
 	"regexp"
 	"sort"
 	"strings"
@@ -22,13 +21,6 @@ var (
 	validVolumeNameRe     = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$`)
 	validBrowserUserRe    = regexp.MustCompile(`^[A-Za-z0-9_.-]{1,64}$`)
 )
-
-func resolveBrowserImage() string {
-	if img := strings.TrimSpace(os.Getenv("YANTR_BROWSER_IMAGE")); img != "" {
-		return img
-	}
-	return defaultBrowserImage
-}
 
 // BrowseSpec describes the browser container to start for one volume.
 // Username/Password are empty for open access.
@@ -237,7 +229,7 @@ func (a *Agent) startBrowser(ctx context.Context, args volumeBrowseArgs) (Browse
 
 	spec := BrowseSpec{
 		Volume:   volume,
-		Image:    resolveBrowserImage(),
+		Image:    defaultBrowserImage,
 		Username: username,
 		Password: password,
 	}

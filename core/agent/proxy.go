@@ -226,7 +226,7 @@ func defaultTunnelStarter(p Podman, logf func(format string, args ...any)) tunne
 		}
 		return p.StartTunnel(ctx, TunnelSpec{
 			StackID:     spec.StackID,
-			Image:       resolveTunnelImage(),
+			Image:       defaultTunnelImage,
 			UpstreamURL: spec.UpstreamURL,
 			Email:       spec.Email,
 			Token:       spec.Token,

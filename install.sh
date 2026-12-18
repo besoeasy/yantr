@@ -55,8 +55,6 @@ Environment:
   PUBLIC_KEY     panel Ed25519 public key (64 hex chars, required for install)
   RABTA          comma-separated relay URLs (required, for example https://rabta.space)
   YANTR_IMAGE  container image to run (default: ghcr.io/besoeasy/yantr:heatblast)
-  YANTR_CLOUDFLARED_IMAGE  cloudflared image for internet sharing
-                 (default: docker.io/cloudflare/cloudflared:latest)
   NO_COLOR=1     disable colored output
 
 Options:
@@ -218,10 +216,6 @@ Environment=CONTAINER_HOST=unix:///run/podman/podman.sock
 Environment=PODMAN_SOCKET=/run/podman/podman.sock
 Environment=HOST_PODMAN_SOCKET=${HOST_SOCK}
 Environment=RABTA=${RABTA_JOINED}"
-if [ -n "${YANTR_CLOUDFLARED_IMAGE:-}" ]; then
-  ENV_LINES="${ENV_LINES}
-Environment=YANTR_CLOUDFLARED_IMAGE=${YANTR_CLOUDFLARED_IMAGE}"
-fi
 
 cat > "$QUADLET_FILE" <<EOF
 [Unit]

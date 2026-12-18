@@ -251,15 +251,6 @@ func TestBrowserHelpers(t *testing.T) {
 			t.Errorf("validate(%q,%q) succeeded, want error", tc.u, tc.p)
 		}
 	}
-
-	t.Setenv("YANTR_BROWSER_IMAGE", "example.com/custom/dufs:1")
-	if got := resolveBrowserImage(); got != "example.com/custom/dufs:1" {
-		t.Errorf("resolveBrowserImage = %q", got)
-	}
-	t.Setenv("YANTR_BROWSER_IMAGE", "")
-	if got := resolveBrowserImage(); got != defaultBrowserImage {
-		t.Errorf("default image = %q", got)
-	}
 }
 
 func TestCheckImagePullStream(t *testing.T) {

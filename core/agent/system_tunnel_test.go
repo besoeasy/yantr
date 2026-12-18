@@ -105,19 +105,7 @@ func TestScanTunnelLogs(t *testing.T) {
 	}
 }
 
-func TestResolveTunnelImage(t *testing.T) {
-	t.Setenv("YANTR_CLOUDFLARED_IMAGE", "")
-	if got := resolveTunnelImage(); got != defaultTunnelImage {
-		t.Errorf("default = %q", got)
-	}
-	t.Setenv("YANTR_CLOUDFLARED_IMAGE", "example.com/cloudflared:pinned")
-	if got := resolveTunnelImage(); got != "example.com/cloudflared:pinned" {
-		t.Errorf("override = %q", got)
-	}
-}
-
 func TestDefaultTunnelStarterSummonsContainer(t *testing.T) {
-	t.Setenv("YANTR_CLOUDFLARED_IMAGE", "")
 	fake := &fakePodman{}
 	starter := defaultTunnelStarter(fake, func(string, ...any) {})
 	stop, err := starter(context.Background(), tunnelSpec{
