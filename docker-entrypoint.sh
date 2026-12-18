@@ -15,9 +15,9 @@ RABTA_STORAGE="2GB"
 
 mkdir -p "$RABTA_DATA"
 
-# Rabta and yantr both read DATA and PORT, so give Rabta fixed values and run
-# it with a clean environment: only RABTA_PORT is configurable, and container
-# env such as SYNC, POLICY or RUST_LOG cannot change Rabta's behavior.
+# Both read PORT, so give Rabta a fixed port and run it with a clean
+# environment: only RABTA_PORT is configurable, and container env such as
+# SYNC, POLICY or RUST_LOG cannot change Rabta's behavior.
 (
   exec env -i DATA="$RABTA_DATA" PORT="$RABTA_PORT" STORAGE="$RABTA_STORAGE" "$RABTA_BIN"
 ) &

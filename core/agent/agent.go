@@ -25,11 +25,9 @@ import (
 )
 
 const (
-	DefaultPollInterval = 2 * time.Second
-	// State is published on boot and whenever the panel asks for it
-	// (state.get). The heartbeat only keeps the node discoverable and the
-	// retained history warm; it is deliberately slow.
-	DefaultStateInterval = 5 * time.Minute
+	// State is published on boot and when the node changes shape, then backs
+	// off to a slow heartbeat. The heartbeat keeps the node discoverable and
+	// the retained history warm; on-demand reads use state.get.
 	// Metrics are sampled locally at this rate so an on-demand snapshot has a
 	// current CPU reading instead of an average since the last request. This
 	// never publishes anything.
@@ -55,8 +53,6 @@ type Config struct {
 	Podman        Podman
 	Compose       ComposeRunner
 	VolumeBackups VolumeBackupRunner
-	PollInterval  time.Duration
-	StateInterval time.Duration
 	StateTTL      time.Duration
 	Logf          func(format string, args ...any)
 	// TunnelStarter overrides the tunnel container runner (tests).
@@ -79,13 +75,13 @@ type Agent struct {
 	Stacks        *StackStore
 	browsers      *browserRegistry
 
-	PollInterval  time.Duration
-	StateInterval time.Duration
-	StateTTL      time.Duration
-	logf          func(format string, args ...any)
+	StateTTL time.Duration
+	logf     func(format string, args ...any)
 
-	metrics *hostMetricsCollector
-	stats   *statsCache
+	adaptive  adaptivePolicy
+	stateKick chan struct{}
+	metrics   *hostMetricsCollector
+	stats     *statsCache
 
 	mu  sync.Mutex
 	seq int64
@@ -150,9 +146,8 @@ func New(cfg Config) (*Agent, error) {
 		Podman:        cfg.Podman,
 		Compose:       cfg.Compose,
 		VolumeBackups: cfg.VolumeBackups,
-		PollInterval:  cfg.PollInterval,
-		StateInterval: cfg.StateInterval,
 		StateTTL:      cfg.StateTTL,
+		stateKick:     make(chan struct{}, 1),
 		seen:          map[string]bool{},
 		browsers:      newBrowserRegistry(),
 		logf:          cfg.Logf,
@@ -164,12 +159,6 @@ func New(cfg Config) (*Agent, error) {
 	}
 	if a.logf == nil {
 		a.logf = log.Printf
-	}
-	if a.PollInterval <= 0 {
-		a.PollInterval = DefaultPollInterval
-	}
-	if a.StateInterval <= 0 {
-		a.StateInterval = DefaultStateInterval
 	}
 	if a.StateTTL <= 0 {
 		a.StateTTL = DefaultStateTTL
@@ -304,28 +293,63 @@ func (a *Agent) Run(ctx context.Context) error {
 	return nil
 }
 
-// stateLoop publishes one state on boot (so a new node is discoverable) and
-// then only a slow heartbeat. Everything else is answered on request through
-// state.get, which keeps an idle node from posting events every few seconds.
+// stateLoop publishes one state on boot (so a new node is discoverable), then
+// adapts its heartbeat: structural changes keep it responsive, a stable node
+// backs off to a slow heartbeat, and relay errors back off exponentially.
 func (a *Agent) stateLoop(ctx context.Context) {
 	a.stateLoopOn.Store(true)
-	if err := a.PublishState(ctx); err != nil && ctx.Err() == nil {
-		a.logf("yantr: publish state: %v", err)
+	var lastFP stateFingerprint
+	haveFP := false
+	publish := func() time.Duration {
+		pubCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
+		defer cancel()
+		state := a.Snapshot(pubCtx)
+		fp := stateChangeFingerprint(state)
+		changed := !haveFP || fp != lastFP
+		err := a.publishSnapshot(pubCtx, state)
+		if err != nil {
+			if ctx.Err() == nil {
+				a.logf("yantr: publish state: %v", err)
+			}
+		} else {
+			lastFP = fp
+			haveFP = true
+		}
+		return a.adaptive.nextState(changed, err)
 	}
-	ticker := time.NewTicker(a.StateInterval)
-	defer ticker.Stop()
+	delay := publish()
+	timer := time.NewTimer(delay)
+	defer timer.Stop()
+	nextAt := time.Now().Add(delay)
 	for {
 		select {
 		case <-ctx.Done():
 			return
-		case <-ticker.C:
-			pubCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
-			if err := a.PublishState(pubCtx); err != nil && ctx.Err() == nil {
-				a.logf("yantr: publish state: %v", err)
+		case <-a.stateKick:
+			target := time.Now().Add(stateKickDelay)
+			if target.Before(nextAt) {
+				resetTimer(timer, time.Until(target))
+				nextAt = target
 			}
-			cancel()
+		case <-timer.C:
+			delay = publish()
+			nextAt = time.Now().Add(delay)
+			timer.Reset(delay)
 		}
 	}
+}
+
+func resetTimer(t *time.Timer, d time.Duration) {
+	if d < 0 {
+		d = 0
+	}
+	if !t.Stop() {
+		select {
+		case <-t.C:
+		default:
+		}
+	}
+	t.Reset(d)
 }
 
 // metricsLoop keeps the CPU counters warm between requests without touching
@@ -432,15 +456,42 @@ func downsampleHistory(samples []HistorySample, step time.Duration) []HistorySam
 
 func (a *Agent) pollLoop(ctx context.Context) {
 	for {
-		if err := a.PollOnce(ctx); err != nil && ctx.Err() == nil {
+		commands, err := a.pollOnce(ctx)
+		if ctx.Err() != nil {
+			return
+		}
+		if err != nil {
 			a.logf("yantr: poll: %v", err)
 		}
+		active := commands > 0 || a.mutationsBusy()
+		if commands > 0 {
+			a.kickState()
+		}
+		delay := a.adaptive.nextPoll(active, err)
+		timer := time.NewTimer(delay)
 		select {
 		case <-ctx.Done():
+			timer.Stop()
 			return
-		case <-time.After(a.PollInterval):
+		case <-timer.C:
 		}
 	}
+}
+
+func (a *Agent) kickState() {
+	if a.stateKick == nil {
+		return
+	}
+	select {
+	case a.stateKick <- struct{}{}:
+	default:
+	}
+}
+
+func (a *Agent) mutationsBusy() bool {
+	a.mutMu.Lock()
+	defer a.mutMu.Unlock()
+	return a.mutRunning || len(a.mutQueue) > 0
 }
 
 // Snapshot builds the current node state. Podman errors are reported inside
@@ -595,7 +646,13 @@ func (a *Agent) PublishState(ctx context.Context) error {
 	if !a.relayReady() {
 		return errors.New("relay not configured")
 	}
-	state := a.Snapshot(ctx)
+	return a.publishSnapshot(ctx, a.Snapshot(ctx))
+}
+
+func (a *Agent) publishSnapshot(ctx context.Context, state *State) error {
+	if !a.relayReady() {
+		return errors.New("relay not configured")
+	}
 	labels := []string{protocolVersion, "admin:" + a.Admin, "type:state"}
 	ev, err := a.buildEncryptedEvent(a.ID.PrivateKey, StateCollection, labels, a.StateTTL, state)
 	if err != nil {
@@ -632,8 +689,15 @@ func (a *Agent) buildEncryptedEvent(priv ed25519.PrivateKey, collection string, 
 // PollOnce fetches pending commands, executes them in seq order and publishes
 // their results.
 func (a *Agent) PollOnce(ctx context.Context) error {
+	_, err := a.pollOnce(ctx)
+	return err
+}
+
+// pollOnce reports how many new commands were found so the poll loop can
+// shorten its next wait while the node is active.
+func (a *Agent) pollOnce(ctx context.Context) (int, error) {
 	if !a.relayReady() {
-		return nil
+		return 0, nil
 	}
 	events, err := a.Relays.Query(ctx, rabta.Filter{
 		Collection: CmdCollection,
@@ -642,7 +706,7 @@ func (a *Agent) PollOnce(ctx context.Context) error {
 		Limit:      100,
 	})
 	if err != nil {
-		return err
+		return 0, err
 	}
 	var commands []Command
 	for _, ev := range events {
@@ -678,7 +742,7 @@ func (a *Agent) PollOnce(ctx context.Context) error {
 		commands = append(commands, cmd)
 	}
 	if len(commands) == 0 {
-		return nil
+		return 0, nil
 	}
 	sort.SliceStable(commands, func(i, j int) bool {
 		if commands[i].Seq != commands[j].Seq {
@@ -693,7 +757,7 @@ func (a *Agent) PollOnce(ctx context.Context) error {
 		}
 		a.dispatchCommand(ctx, cmd)
 	}
-	return nil
+	return len(commands), nil
 }
 
 // readOnlyCommand reports whether a command only observes the node. Reads run

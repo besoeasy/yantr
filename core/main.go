@@ -9,7 +9,6 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
-	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -27,25 +26,11 @@ func envOr(key, fallback string) string {
 	return fallback
 }
 
-func envSeconds(key string, fallback time.Duration) time.Duration {
-	v := strings.TrimSpace(os.Getenv(key))
-	if v == "" {
-		return fallback
-	}
-	if secs, err := strconv.Atoi(v); err == nil && secs > 0 {
-		return time.Duration(secs) * time.Second
-	}
-	if d, err := time.ParseDuration(v); err == nil && d > 0 {
-		return d
-	}
-	return fallback
-}
-
 func main() {
-	dataDir := envOr("DATA", "/data")
+	dataDir := "/data"
 	port := envOr("PORT", "2468")
 	name := strings.TrimSpace(os.Getenv("NAME"))
-	adminKey := envOr("PUBLIC_KEY", os.Getenv("YANTR_ADMIN_PUBLIC_KEY"))
+	adminKey := strings.TrimSpace(os.Getenv("PUBLIC_KEY"))
 
 	relayURLs, err := requireRelays(os.Getenv("RABTA"))
 	if err != nil {
@@ -62,14 +47,12 @@ func main() {
 	}
 
 	a, err := agent.New(agent.Config{
-		DataDir:       dataDir,
-		Name:          name,
-		Version:       version,
-		AdminPubHex:   adminKey,
-		Relays:        relays,
-		PollInterval:  envSeconds("POLL_INTERVAL", agent.DefaultPollInterval),
-		StateInterval: envSeconds("STATE_INTERVAL", agent.DefaultStateInterval),
-		StateTTL:      agent.DefaultStateTTL,
+		DataDir:     dataDir,
+		Name:        name,
+		Version:     version,
+		AdminPubHex: adminKey,
+		Relays:      relays,
+		StateTTL:    agent.DefaultStateTTL,
 	})
 	if err != nil {
 		log.Fatalf("yantr: init: %v", err)

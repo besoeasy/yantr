@@ -108,7 +108,7 @@ fi
 # ---------------------------------------------------------------------------
 # Validate PUBLIC_KEY
 # ---------------------------------------------------------------------------
-PUBLIC_KEY="${PUBLIC_KEY:-${YANTR_ADMIN_PUBLIC_KEY:-}}"
+PUBLIC_KEY="${PUBLIC_KEY:-}"
 PUBLIC_KEY="${PUBLIC_KEY#ed25519:}"
 PUBLIC_KEY="$(printf '%s' "$PUBLIC_KEY" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')"
 if [ -z "$PUBLIC_KEY" ]; then
