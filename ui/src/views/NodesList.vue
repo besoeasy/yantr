@@ -2,27 +2,24 @@
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Plus, RadioTower, RefreshCw, Search, Server, Trash2 } from '@lucide/vue'
+import { Plus, RadioTower, Search, Server, Trash2 } from '@lucide/vue'
 import {
   fingerprint,
   isExpired,
   isOnline,
   OFFLINE_RETENTION_MS,
-  pollStates,
   removeMachine,
   restoreMachine,
   state,
   summaryFor,
 } from '../composables/useDashboard.js'
 import { timeAgo } from '../lib/time.js'
-import { formatLatency } from '../lib/latency.js'
 import { diskPercent, formatPercent, memoryPercent } from '../lib/machineMetrics.js'
 import { relaySyncState } from '../lib/relaySync.js'
 
 const { t } = useI18n()
 const router = useRouter()
 const filter = ref('')
-const refreshing = ref(false)
 const showHidden = ref(false)
 
 function openInstallPage() {
@@ -46,11 +43,6 @@ function statFor(machine) {
   return summaryFor(machine)
 }
 
-function relayLabel() {
-  const first = (state.relay || '').split(',')[0]?.trim() || t('nodes.relayFallback')
-  return first.replace(/^https?:\/\//, '')
-}
-
 function relayBadge(machine) {
   const snap = state.snapshots[machine.publicKey]
   if (!snap) return null
@@ -68,14 +60,6 @@ function relayBadge(machine) {
     label,
     title: `${t('nodePage.relayActive')}: ${active || '—'} · ${statusLabel}`,
   }
-}
-
-function relayTitle() {
-  if (state.relayError) return t('nodes.relayError', { error: state.relayError })
-  if (state.relayConnected && Number.isFinite(state.relayLatencyMs)) {
-    return t('nodes.relayConnectedLatency', { latency: formatLatency(state.relayLatencyMs) })
-  }
-  return state.relayConnected ? t('nodes.relayMeasuring') : t('nodes.relayWaiting')
 }
 
 function lastSeen(machine) {
@@ -142,20 +126,6 @@ const activeMachines = computed(() => {
   )
 })
 
-const facts = computed(() => {
-  const online = activeMachines.value.filter((m) => isOnline(m)).length
-  let stacks = 0
-  let containers = 0
-  let running = 0
-  for (const machine of activeMachines.value) {
-    const stat = statFor(machine)
-    stacks += stat?.stacks || 0
-    containers += stat?.containers || 0
-    running += stat?.running || 0
-  }
-  return { online, stacks, containers, running }
-})
-
 const filteredMachines = computed(() => {
   const q = filter.value.trim().toLowerCase()
   if (!q) return activeMachines.value
@@ -195,67 +165,10 @@ function undoRemove() {
 onBeforeUnmount(() => {
   if (undoTimer) clearTimeout(undoTimer)
 })
-
-async function refresh() {
-  refreshing.value = true
-  try {
-    await pollStates()
-  } finally {
-    refreshing.value = false
-  }
-}
 </script>
 
 <template>
   <div class="page">
-    <div class="page-head">
-      <div>
-        <h2>{{ t('nodes.title') }}</h2>
-        <p class="page-sub">
-          {{ t('nodes.subtitle') }}
-          <span :class="['relay-chip', { err: !!state.relayError }]" :title="relayTitle()">
-            <i />
-            {{ relayLabel() }}
-            <template
-              v-if="state.relayConnected && !state.relayError && Number.isFinite(state.relayLatencyMs)"
-            >
-              · {{ formatLatency(state.relayLatencyMs) }}
-            </template>
-          </span>
-        </p>
-      </div>
-      <div class="head-actions">
-        <button class="ghost small" :disabled="refreshing" @click="refresh">
-          <RefreshCw :size="12" :class="{ spin: refreshing }" />
-          {{ refreshing ? t('nodes.refreshing') : t('nodes.refresh') }}
-        </button>
-        <button class="primary small" @click="openInstallPage">
-          <Plus :size="13" />
-          {{ t('nodes.addNode') }}
-        </button>
-      </div>
-    </div>
-
-    <div class="facts">
-      <div class="fact">
-        <div class="fact-k">{{ t('nodes.online') }}</div>
-        <div class="fact-v">{{ facts.online }} <small>{{ t('nodes.ofNodes', { n: activeMachines.length }) }}</small></div>
-        <div class="fact-note">
-          {{ facts.online ? t('nodes.liveNote') : t('nodes.noRecent') }}
-        </div>
-      </div>
-      <div class="fact">
-        <div class="fact-k">{{ t('nodes.stacks') }}</div>
-        <div class="fact-v">{{ facts.stacks }}</div>
-        <div class="fact-note">{{ t('nodes.deployedProjects') }}</div>
-      </div>
-      <div class="fact">
-        <div class="fact-k">{{ t('nodes.containers') }}</div>
-        <div class="fact-v">{{ facts.containers }} <small>{{ t('nodes.running', { n: facts.running }) }}</small></div>
-        <div class="fact-note">{{ t('nodes.acrossNodes') }}</div>
-      </div>
-    </div>
-
     <div v-if="!state.machines.length" class="card empty-card">
       <div class="tile big"><Server :size="22" /></div>
       <h2>{{ t('nodes.emptyTitle') }}</h2>
