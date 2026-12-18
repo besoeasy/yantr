@@ -193,12 +193,13 @@ onBeforeUnmount(() => {
         </div>
       </header>
 
-      <div v-if="error || notice" class="mv-feedback">
-        <p v-if="error" class="banner error-banner">{{ error }}</p>
-        <p v-if="notice" class="banner notice-banner">{{ notice }}</p>
-      </div>
+      <div class="mv-grid">
+        <div v-if="error || notice" class="mv-feedback">
+          <p v-if="error" class="banner error-banner">{{ error }}</p>
+          <p v-if="notice" class="banner notice-banner">{{ notice }}</p>
+        </div>
 
-      <section v-if="!snapshot" class="mv-card mv-connect">
+        <section v-if="!snapshot" class="mv-card mv-connect">
         <div class="modal-title">
           <div class="tile"><Terminal :size="17" /></div>
           <div>
@@ -227,34 +228,35 @@ onBeforeUnmount(() => {
           {{ t('nodePage.lastSeenLabel', { time: lastSeen }) }}
           <template v-if="state.relayError"> · {{ t('nodePage.relayInline', { error: state.relayError }) }}</template>
         </p>
-      </section>
+        </section>
 
-      <template v-else>
-        <MachineStacks
-          v-if="route.meta?.tab === 'overview'"
-          :snapshot="snapshot"
-          :machine-id="machine.id"
-          :ports="stackPortsById"
-          :busy="busy"
-          :now="state.now"
-          @stack-action="stackAction"
-        />
+        <template v-else>
+          <MachineStacks
+            v-if="route.meta?.tab === 'overview'"
+            :snapshot="snapshot"
+            :machine-id="machine.id"
+            :ports="stackPortsById"
+            :busy="busy"
+            :now="state.now"
+            @stack-action="stackAction"
+          />
 
-        <nav class="mv-tabs node-tabs" :aria-label="t('nodePage.nodeViews')">
-          <RouterLink
-            v-for="tab in tabs"
-            :key="tab.key"
-            :to="tab.to"
-            :class="['mv-tab-btn', { active: route.meta?.tab === tab.key }]"
-          >
-            <component :is="tab.icon" :size="13" :stroke-width="1.8" />
-            {{ tab.label }}
-            <span v-if="tab.count != null" class="node-tab-count">{{ tab.count }}</span>
-          </RouterLink>
-        </nav>
+          <nav class="mv-tabs node-tabs" :aria-label="t('nodePage.nodeViews')">
+            <RouterLink
+              v-for="tab in tabs"
+              :key="tab.key"
+              :to="tab.to"
+              :class="['mv-tab-btn', { active: route.meta?.tab === tab.key }]"
+            >
+              <component :is="tab.icon" :size="13" :stroke-width="1.8" />
+              {{ tab.label }}
+              <span v-if="tab.count != null" class="node-tab-count">{{ tab.count }}</span>
+            </RouterLink>
+          </nav>
 
-        <RouterView />
-      </template>
+          <RouterView />
+        </template>
+      </div>
     </div>
   </div>
 

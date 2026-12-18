@@ -5,6 +5,36 @@
   gap: 24px;
   color: var(--text);
 }
+/* 4-column layout grid below the node header */
+.mv-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: 14px;
+  row-gap: 14px;
+  align-items: start;
+  min-width: 0;
+}
+.mv-grid > * { grid-column: 1 / -1; min-width: 0; }
+.mv-grid > .node-tab {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  column-gap: 14px;
+  row-gap: 26px;
+  align-items: start;
+  min-width: 0;
+}
+.mv-grid > .node-tab > * { grid-column: 1 / -1; min-width: 0; }
+.mv-grid > .node-tab > .span-1,
+.mv-grid .span-1 { grid-column: span 1; }
+.mv-grid > .node-tab > .span-2,
+.mv-grid .span-2 { grid-column: span 2; }
+.mv-grid > .node-tab > .span-3,
+.mv-grid .span-3 { grid-column: span 3; }
+.mv-grid > .node-tab > .span-4,
+.mv-grid .span-4 { grid-column: 1 / -1; }
+
 .mv-num { font-variant-numeric: tabular-nums; }
 .mv .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 
@@ -1077,6 +1107,12 @@ a.mv-port-chip:hover { transform: translateY(-1px); background: rgba(16, 185, 12
 
 /* Responsive */
 @media (max-width: 860px) {
+  .mv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mv-grid > .node-tab { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-columns: subgrid; }
+  .mv-grid > .node-tab > .span-3,
+  .mv-grid > .node-tab > .span-4,
+  .mv-grid .span-3,
+  .mv-grid .span-4 { grid-column: 1 / -1; }
   .mv-vitals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mv-main-grid { grid-template-columns: 1fr; }
   .mv-relay-row { grid-template-columns: 1fr; }
@@ -1119,6 +1155,16 @@ a.mv-port-chip:hover { transform: translateY(-1px); background: rgba(16, 185, 12
   .mv-head-actions { width: 100%; }
 }
 @media (max-width: 560px) {
+  .mv-grid { grid-template-columns: minmax(0, 1fr); }
+  .mv-grid > .node-tab { grid-template-columns: minmax(0, 1fr); grid-template-columns: subgrid; }
+  .mv-grid > .node-tab > .span-1,
+  .mv-grid > .node-tab > .span-2,
+  .mv-grid > .node-tab > .span-3,
+  .mv-grid > .node-tab > .span-4,
+  .mv-grid .span-1,
+  .mv-grid .span-2,
+  .mv-grid .span-3,
+  .mv-grid .span-4 { grid-column: 1 / -1; }
   .mv-kv { grid-template-columns: 1fr; }
   .mv-net-rates { grid-template-columns: 1fr; }
   .mv-attn { padding: 11px 12px; }
