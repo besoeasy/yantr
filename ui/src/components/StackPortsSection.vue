@@ -21,6 +21,17 @@ function isHidden(port) {
   return port.source === 'metadata' && !port.show
 }
 
+function portTone(port) {
+  if (port.proxied || port.openable) return 'ok'
+  return 'muted'
+}
+
+function portHue(port) {
+  if (port.proxied) return 158
+  if (port.openable) return 215
+  return 262
+}
+
 function copyTarget(port) {
   return port.url || port.address || String(port.hostPort || port.containerPort || '')
 }
@@ -61,70 +72,129 @@ onBeforeUnmount(() => {
       </span>
     </div>
 
-    <div class="port-list">
+    <div class="mv-stack-grid">
       <article
         v-for="port in ports"
         :key="port.key"
-        :class="['port-row', { openable: port.openable }]"
+        class="mv-stack stack-port-card"
+        :data-tone="portTone(port)"
+        :style="{ '--app-hue': portHue(port) }"
       >
-        <span class="tile" aria-hidden="true">
-          <component :is="portIcon(port)" :size="14" />
-        </span>
-
-        <div class="port-info">
-          <div class="stack-title">
-            <strong>{{ port.label }}</strong>
-            <span class="pill">{{ port.protocol }}</span>
-            <span v-if="port.service" class="chip">{{ port.service }}</span>
-            <span v-if="port.proxied" class="pill ok">{{ t('access.statusShared') }}</span>
-            <span v-if="isHidden(port)" class="pill">{{ t('machine.stack.hidden') }}</span>
+        <header class="mv-stack-head">
+          <div class="tile mv-stack-tile" aria-hidden="true">
+            <component :is="portIcon(port)" :size="16" />
+            <span class="mv-stack-dot" :data-tone="portTone(port)" />
           </div>
 
-          <p class="port-map">
-            <code v-if="port.hostPort > 0">:{{ port.hostPort }} → :{{ port.containerPort }}</code>
-            <code v-else>:{{ port.containerPort }}</code>
-            <span v-if="port.containerName" class="muted tiny mono">{{ port.containerName }}</span>
-          </p>
+          <div class="mv-stack-title">
+            <div class="mv-stack-name-row">
+              <strong class="stack-port-title" :title="port.label">{{ port.label }}</strong>
+            </div>
+            <div class="mv-stack-sub-row">
+              <span class="muted tiny mv-stack-id">
+                {{ port.hostPort > 0 ? `:${port.hostPort} → :${port.containerPort}` : `:${port.containerPort}` }}
+              </span>
+              <span v-if="port.proxied" class="mv-stack-badge" data-tone="ok">
+                <Globe :size="9" aria-hidden="true" />
+                {{ t('access.statusShared') }}
+              </span>
+              <span v-if="isHidden(port)" class="mv-stack-badge">
+                {{ t('machine.stack.hidden') }}
+              </span>
+            </div>
+          </div>
 
-          <a
-            v-if="port.openable && port.url"
-            class="port-url"
-            :href="port.url"
-            target="_blank"
-            rel="noopener noreferrer"
-            :title="t('machine.stack.openUrl', { url: port.url })"
-          >
-            {{ port.url }}
-            <ExternalLink :size="10" aria-hidden="true" />
-          </a>
-          <span v-else-if="port.address" class="muted tiny mono">{{ port.address }}</span>
-        </div>
+          <div class="mv-stack-head-end">
+            <span :class="['pill', 'mv-stack-status', { ok: port.openable }]">
+              {{ port.protocol }}
+            </span>
+          </div>
+        </header>
 
-        <div class="port-actions">
-          <button
-            v-if="copyTarget(port)"
-            type="button"
-            class="ghost small"
-            :aria-label="t('nodePage.copy')"
-            @click="copyPort(port)"
-          >
-            <Check v-if="copiedKey === port.key" :size="12" />
-            <Copy v-else :size="12" />
-            {{ copiedKey === port.key ? t('nodePage.copied') : t('nodePage.copy') }}
-          </button>
-          <a
-            v-if="port.openable && port.url"
-            class="primary small port-open"
-            :href="port.url"
-            target="_blank"
-            rel="noopener noreferrer"
-            :aria-label="t('machine.stack.openPortAria')"
-          >
-            <ExternalLink :size="12" />
-            {{ t('stackPage.open') }}
-          </a>
-        </div>
+        <a
+          v-if="port.openable && port.url"
+          class="port-url stack-port-url"
+          :href="port.url"
+          target="_blank"
+          rel="noopener noreferrer"
+          :title="t('machine.stack.openUrl', { url: port.url })"
+        >
+          {{ port.url }}
+          <ExternalLink :size="10" aria-hidden="true" />
+        </a>
+        <span v-else-if="port.address" class="muted tiny mono stack-port-addr">
+          {{ port.address }}
+        </span>
+
+        <footer class="mv-stack-foot stack-port-foot">
+          <span v-if="port.service" class="chip stack-port-service" :title="port.containerName || port.service">
+            {{ port.service }}
+          </span>
+          <div class="stack-port-actions">
+            <button
+              v-if="copyTarget(port)"
+              type="button"
+              class="ghost small"
+              :aria-label="t('nodePage.copy')"
+              @click="copyPort(port)"
+            >
+              <Check v-if="copiedKey === port.key" :size="12" />
+              <Copy v-else :size="12" />
+              {{ copiedKey === port.key ? t('nodePage.copied') : t('nodePage.copy') }}
+            </button>
+            <a
+              v-if="port.openable && port.url"
+              class="primary small port-open"
+              :href="port.url"
+              target="_blank"
+              rel="noopener noreferrer"
+              :aria-label="t('machine.stack.openPortAria')"
+            >
+              <ExternalLink :size="12" />
+              {{ t('stackPage.open') }}
+            </a>
+          </div>
+        </footer>
       </article>
     </div>
   </section>
 </template>
+
+<style scoped>
+.stack-port-title {
+  display: block;
+  font-size: 0.9375rem;
+  font-weight: 620;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stack-port-url {
+  max-width: 100%;
+  word-break: break-all;
+}
+.stack-port-addr {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stack-port-foot {
+  margin-top: auto;
+  padding-top: 4px;
+}
+.stack-port-service {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stack-port-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  flex: none;
+}
+</style>
