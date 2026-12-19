@@ -53,9 +53,6 @@ const revStateLabel = computed(() => {
 const relays = computed(() =>
   Array.isArray(props.snapshot?.relays) ? props.snapshot.relays : [],
 )
-const relaySummary = computed(
-  () => relays.value.map((relay) => relay.replace(/^https?:\/\//, '')).join(', ') || '—',
-)
 const syncStatus = computed(() =>
   relaySyncState(props.snapshot, state.relayRev, state.relay),
 )
@@ -69,30 +66,23 @@ const statusLabel = computed(() => {
 <template>
   <section class="mv-card mv-relay mv-reveal" style="--i: 7" :aria-label="t('nodePage.relayCard')">
     <header class="mv-card-head">
-      <div>
-        <h3 class="mv-eyebrow mv-relay-title">
-          <RadioTower :size="12" />
-          {{ t('nodePage.relayCard') }}
-        </h3>
-        <p class="mv-card-sub">{{ t('nodePage.relayCardSub') }}</p>
-      </div>
+      <h3 class="mv-eyebrow mv-relay-title">
+        <RadioTower :size="12" />
+        {{ t('nodePage.relayCard') }}
+      </h3>
       <span :class="['mv-relay-status', `is-${syncStatus}`]">
-        <RefreshCw :size="11" :class="{ spin: syncStatus === 'pending' }" />
+        <RefreshCw :size="10" :class="{ spin: syncStatus === 'pending' }" />
         {{ statusLabel }}
       </span>
     </header>
 
-    <div class="mv-relay-grid">
-      <div class="mv-relay-item" :title="activeUrl || t('nodePage.relayUnknown')">
-        <span class="mv-relay-label">{{ t('nodePage.relayActive') }}</span>
-        <strong class="mv-relay-value mono">{{ activeLabel }}</strong>
-      </div>
-      <div class="mv-relay-item" :title="relays.join(', ') || t('nodePage.relayUnknown')">
-        <span class="mv-relay-label">{{ t('nodePage.relayList') }}</span>
-        <strong class="mv-relay-value mono">
-          {{ relays.length }} · {{ relaySummary }}
-        </strong>
-      </div>
+    <div class="mv-relay-main">
+      <strong class="mv-relay-primary mono" :title="activeUrl || t('nodePage.relayUnknown')">
+        {{ activeLabel }}
+      </strong>
+      <span class="muted tiny" :title="relays.join(', ') || t('nodePage.relayUnknown')">
+        {{ relays.length }} · {{ t('nodePage.relayList') }}
+      </span>
     </div>
 
     <div class="mv-relay-actions">
@@ -172,10 +162,25 @@ const statusLabel = computed(() => {
 .mv-relay-status svg { flex: none; }
 .mv-relay-status .spin,
 .mv-relay-actions .spin { animation: mv-relay-spin 1.1s linear infinite; }
+.mv-relay-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  margin-top: auto;
+}
+.mv-relay-primary {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.9375rem;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  color: var(--text);
+}
 .mv-relay-actions {
   display: flex;
   justify-content: flex-end;
-  margin-top: auto;
 }
 .mv-relay-actions button {
   display: inline-flex;
