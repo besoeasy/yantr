@@ -652,13 +652,6 @@
   color: var(--text);
   white-space: nowrap;
 }
-.mv-nav-subvalue {
-  font-size: 1.0625rem;
-  font-weight: 650;
-  letter-spacing: -0.03em;
-  line-height: 1.2;
-  color: var(--text);
-}
 .mv-nav-card .mv-stack-meter { margin-top: 0; height: 5px; }
 .mv-stack {
   position: relative;

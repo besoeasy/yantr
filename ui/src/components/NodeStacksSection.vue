@@ -57,6 +57,13 @@ const containerCounts = computed(() => {
 const sharedRatio = computed(() =>
   stats.value.total ? Math.round((stats.value.shared / stats.value.total) * 100) : 0,
 )
+
+const storageInfo = computed(() => {
+  const info = props.snapshot?.host?.podman_info
+  const images = info && info.images != null ? Number(info.images) : null
+  const driver = info?.driver ? String(info.driver) : ''
+  return { images, driver }
+})
 </script>
 
 <template>
@@ -141,13 +148,21 @@ const sharedRatio = computed(() =>
         <header class="mv-stack-head">
           <div class="mv-stack-title">
             <strong class="mv-nav-title">{{ t('nodePage.tabStorage') }}</strong>
+            <span class="mv-nav-state">
+              {{ storageInfo.driver || `${t('volumes.images')} · ${t('volumes.volumes')}` }}
+            </span>
           </div>
           <span class="mv-stack-open" aria-hidden="true">
             <ChevronRight :size="15" />
           </span>
         </header>
         <div class="mv-nav-body">
-          <strong class="mv-nav-subvalue">{{ t('volumes.images') }} · {{ t('volumes.volumes') }}</strong>
+          <div class="mv-nav-headline">
+            <span class="mv-nav-label">{{ t('volumes.images') }}</span>
+            <strong class="mv-nav-value mv-num">
+              {{ storageInfo.images != null ? storageInfo.images : '—' }}
+            </strong>
+          </div>
         </div>
       </RouterLink>
 
