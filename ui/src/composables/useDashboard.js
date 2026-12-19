@@ -72,7 +72,24 @@ const CLOCK_TICK_MS = 10_000
 
 function normalizeMachines(raw, now = Date.now()) {
   if (!Array.isArray(raw)) return []
-  return raw.filter((machine) => machine && typeof machine === 'object' && !isExpiredAt(machine, now))
+  return raw
+    .filter(
+      (machine) =>
+        machine &&
+        typeof machine === 'object' &&
+        /^[0-9a-f]{64}$/i.test(machine.publicKey || '') &&
+        !isExpiredAt(machine, now),
+    )
+    .map((machine) => {
+      const publicKey = normalizeHex(machine.publicKey)
+      return { ...machine, publicKey, id: publicKey }
+    })
+}
+
+// IndexedDB uses structured clone, which throws DataCloneError on Vue reactive
+// Proxy objects. Convert reactive arrays/objects to plain data before saving.
+function toPlain(value) {
+  return JSON.parse(JSON.stringify(value))
 }
 
 function loadRelay() {
@@ -94,10 +111,6 @@ function normalizeIgnored(raw, now = Date.now()) {
       })),
     now,
   )
-}
-
-function newId() {
-  return crypto.randomUUID()
 }
 
 export const state = reactive({
@@ -151,13 +164,13 @@ export async function hydrateState(now = Date.now()) {
 
 watch(
   () => state.ignored,
-  (ignored) => void kvSet(IGNORED_KEY, ignored),
+  (ignored) => void kvSet(IGNORED_KEY, toPlain(ignored)),
   { deep: true },
 )
 
 watch(
   () => state.machines,
-  (machines) => void kvSet(MACHINES_KEY, machines),
+  (machines) => void kvSet(MACHINES_KEY, toPlain(machines)),
   { deep: true },
 )
 
@@ -340,7 +353,7 @@ export function recordMachine({ name, publicKey, lastSeen = Date.now() }) {
     return { machine: existing }
   }
   const machine = {
-    id: newId(),
+    id: key,
     name: name?.trim() || `machine-${state.machines.length + 1}`,
     publicKey: key,
     addedAt: Date.now(),
@@ -388,7 +401,7 @@ export function restoreMachine(publicKey) {
   // its next check-in (useful for the undo action).
   if (entry?.name && !state.machines.some((m) => normalizeHex(m.publicKey) === key)) {
     state.machines.push({
-      id: newId(),
+      id: key,
       name: entry.name,
       publicKey: key,
       addedAt: Date.now(),
