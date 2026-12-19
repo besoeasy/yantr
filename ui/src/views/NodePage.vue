@@ -11,7 +11,6 @@ import {
   ExternalLink,
   Globe,
   HardDrive,
-  Plus,
   RefreshCw,
   Server,
   TriangleAlert,
@@ -218,10 +217,6 @@ onBeforeUnmount(() => {
         </div>
 
         <div class="head-actions mv-head-actions">
-          <RouterLink :to="`/nodes/${machine.id}/deploy`" class="primary small link-btn">
-            <Plus :size="12" />
-            {{ t('nodePage.deployStack') }}
-          </RouterLink>
           <button type="button" class="ghost small" :disabled="!!busy" @click="refresh">
             <RefreshCw :size="12" :class="{ spin: busy === 'refresh' }" />
             {{ busy === 'refresh' ? t('nodePage.refreshing') : t('nodePage.refresh') }}
