@@ -46,10 +46,13 @@ const revTitle = computed(() => {
   return `${t('nodePage.relayRevisionNode')}: ${node}\n${t('nodePage.relayRevisionPanel')}: ${panel}`
 })
 const relays = computed(() =>
-  Array.isArray(props.snapshot?.relays) ? props.snapshot.relays : [],
-)
-const relaySummary = computed(
-  () => relays.value.map((relay) => relay.replace(/^https?:\/\//, '')).join(', ') || '—',
+  Array.isArray(props.snapshot?.relays)
+    ? props.snapshot.relays.map((url) => ({
+        url,
+        label: String(url).replace(/^https?:\/\//, ''),
+        active: activeUrl.value && String(url) === activeUrl.value,
+      }))
+    : [],
 )
 const syncStatus = computed(() =>
   relaySyncState(props.snapshot, state.relayRev, state.relay),
@@ -87,12 +90,6 @@ const statusLabel = computed(() => {
         <strong class="mv-relay-value">{{ revSummary }}</strong>
         <span class="mv-relay-hint">{{ t('nodePage.relayRevisionHint') }}</span>
       </div>
-      <div class="mv-relay-item" :title="relays.join(', ') || t('nodePage.relayUnknown')">
-        <span class="mv-relay-label">{{ t('nodePage.relayList') }}</span>
-        <strong class="mv-relay-value mono">
-          {{ relays.length }} · {{ relaySummary }}
-        </strong>
-      </div>
     </div>
 
     <div v-if="revDrift.drifted" class="relay-warning" role="alert">
@@ -112,6 +109,35 @@ const statusLabel = computed(() => {
       </button>
     </div>
   </section>
+
+  <section class="mv-card mv-relay mv-reveal" style="--i: 8" :aria-label="t('nodePage.relayList')">
+    <header class="mv-card-head">
+      <div>
+        <h3 class="mv-eyebrow mv-relay-title">
+          <RadioTower :size="12" />
+          {{ t('nodePage.relayList') }}
+        </h3>
+        <p class="mv-card-sub">{{ activeLabel }}</p>
+      </div>
+      <span class="pill mv-num">{{ relays.length }}</span>
+    </header>
+
+    <ul v-if="relays.length" class="mv-relay-grid mv-relay-list">
+      <li
+        v-for="relay in relays"
+        :key="relay.url"
+        class="mv-relay-item mv-relay-row-item"
+        :title="relay.url"
+      >
+        <span :class="relay.active ? 'dot-live' : 'dot-idle'" aria-hidden="true" />
+        <strong class="mv-relay-value mono">{{ relay.label }}</strong>
+        <span v-if="relay.active" class="pill ok mv-relay-active-pill">
+          {{ t('nodePage.relayActive') }}
+        </span>
+      </li>
+    </ul>
+    <p v-else class="muted tiny">{{ t('nodePage.relayUnknown') }}</p>
+  </section>
 </template>
 
 <style scoped>
@@ -128,6 +154,7 @@ const statusLabel = computed(() => {
   font-weight: 600;
   color: var(--muted);
   background: var(--panel);
+  flex: none;
   transition: color 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
 }
 .mv-relay-status.is-synced {
@@ -146,7 +173,7 @@ const statusLabel = computed(() => {
 .mv-relay-actions {
   display: flex;
   justify-content: flex-end;
-  margin-top: -2px;
+  margin-top: auto;
 }
 .mv-relay-actions button {
   display: inline-flex;
@@ -163,6 +190,11 @@ const statusLabel = computed(() => {
   border-radius: var(--radius);
   overflow: hidden;
 }
+.mv-relay-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
 .mv-relay-item {
   display: flex;
   flex-direction: column;
@@ -172,6 +204,15 @@ const statusLabel = computed(() => {
   background: var(--bg);
   transition: background 0.16s ease;
 }
+.mv-relay-row-item {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+.mv-relay-row-item .dot-idle { width: 5px; height: 5px; flex: none; }
+.mv-relay-row-item .dot-live { flex: none; }
+.mv-relay-row-item .mv-relay-value { flex: 1; }
+.mv-relay-active-pill { flex: none; }
 .mv-relay-item:hover {
   background: var(--panel);
 }
@@ -193,4 +234,5 @@ const statusLabel = computed(() => {
   font-size: 0.625rem;
   line-height: 1.35;
   color: var(--subtle);
-}</style>
+}
+</style>
