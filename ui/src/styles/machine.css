@@ -114,7 +114,6 @@
   color: var(--text);
 }
 
-.mv-feedback { display: flex; flex-direction: column; gap: 8px; }
 .mv-fade-enter-active, .mv-fade-leave-active {
   transition: opacity 0.2s ease, transform 0.2s ease;
 }

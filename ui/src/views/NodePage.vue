@@ -1,24 +1,13 @@
 <script setup>
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, watch } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import {
-  Check,
-  ChevronRight,
-  Copy,
-  ExternalLink,
-  RefreshCw,
-  Server,
-  TriangleAlert,
-} from '@lucide/vue'
-import { fingerprint } from '../lib/keys.js'
-import { copyText } from '../lib/clipboard.js'
+import { ChevronRight, RefreshCw, Server, TriangleAlert } from '@lucide/vue'
 import { metricDomain } from '../lib/metricDomains.js'
 import { relayRevisionDrift } from '../lib/relaySync.js'
-import { hostFor } from '../lib/stackPorts.js'
-import { isOnline, state, syncRelaysNow } from '../composables/useDashboard.js'
+import { state, syncRelaysNow } from '../composables/useDashboard.js'
 import { useMachineOps } from '../composables/useMachineOps.js'
-import { compactDuration, timeAgo } from '../lib/time.js'
+import { compactDuration } from '../lib/time.js'
 
 const route = useRoute()
 const { t } = useI18n()
@@ -27,7 +16,6 @@ const machine = computed(() => state.machines.find((m) => m.id === route.params.
 const snapshot = computed(() =>
   machine.value ? state.snapshots[machine.value.publicKey] || null : null,
 )
-const online = computed(() => (machine.value ? isOnline(machine.value) : false))
 const revDrift = computed(() =>
   relayRevisionDrift(snapshot.value?.relay_rev, state.relayRev),
 )
@@ -35,18 +23,6 @@ const revDriftMessage = computed(() => {
   if (!revDrift.value.drifted) return ''
   const key = revDrift.value.direction === 'ahead' ? 'nodePage.relayDriftAhead' : 'nodePage.relayDriftBehind'
   return t(key, { duration: compactDuration(revDrift.value.driftMs) })
-})
-
-const lastSeenShort = computed(() =>
-  machine.value?.lastSeen ? timeAgo(machine.value.lastSeen, state.now) : t('nodePage.never'),
-)
-const rememberedHost = computed(
-  () => snapshot.value?.host || machine.value?.summary?.host || null,
-)
-const nodePageUrl = computed(() => {
-  if (!snapshot.value && !rememberedHost.value) return ''
-  const host = hostFor(snapshot.value || { host: rememberedHost.value })
-  return host ? `http://${host}:2468/` : ''
 })
 
 const activeTab = computed(() => String(route.meta?.tab || 'overview'))
@@ -104,10 +80,7 @@ const breadcrumbs = computed(() => {
   return items
 })
 
-const keyCopied = ref(false)
-const keyCopyTimer = ref(null)
-
-const { busy, error, notice, refresh } = useMachineOps(() => machine.value)
+useMachineOps(() => machine.value)
 
 watch(
   machine,
@@ -129,19 +102,6 @@ watch(
   },
   { immediate: true },
 )
-
-async function copyKey() {
-  if (!machine.value) return
-  if (await copyText(machine.value.publicKey)) {
-    keyCopied.value = true
-    clearTimeout(keyCopyTimer.value)
-    keyCopyTimer.value = setTimeout(() => (keyCopied.value = false), 1500)
-  }
-}
-
-onBeforeUnmount(() => {
-  clearTimeout(keyCopyTimer.value)
-})
 </script>
 
 <template>
@@ -155,60 +115,6 @@ onBeforeUnmount(() => {
         </template>
       </nav>
 
-      <header class="mv-head">
-        <div class="mv-identity">
-          <div class="tile big"><Server :size="18" /></div>
-          <div class="mv-identity-text">
-            <div class="mv-title-row">
-              <h2>{{ machine.name }}</h2>
-              <span :class="['status', { off: !online }]">
-                <span :class="online ? 'dot-live' : 'dot-idle'" />
-                {{
-                  online
-                    ? t('nodePage.online')
-                    : snapshot || machine.lastSeen
-                      ? t('nodePage.offline')
-                      : t('nodePage.waitingFirstCheckin')
-                }}
-                <small v-if="online">· {{ lastSeenShort }}</small>
-                <small v-else-if="snapshot || machine.lastSeen">
-                  · {{ t('nodePage.lastSeen', { time: lastSeenShort }) }}
-                </small>
-              </span>
-            </div>
-            <div class="mv-meta-row">
-              <button
-                type="button"
-                class="fp fp-btn mv-fp"
-                :title="t('nodePage.copyKeyTitle', { key: machine.publicKey })"
-                @click="copyKey"
-              >
-                {{ fingerprint(machine.publicKey) }}
-                <Check v-if="keyCopied" :size="10" />
-                <Copy v-else :size="10" />
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div class="head-actions mv-head-actions">
-          <button type="button" class="ghost small" :disabled="!!busy" @click="refresh">
-            <RefreshCw :size="12" :class="{ spin: busy === 'refresh' }" />
-            {{ busy === 'refresh' ? t('nodePage.refreshing') : t('nodePage.refresh') }}
-          </button>
-          <a
-            v-if="snapshot && nodePageUrl"
-            class="ghost small link-btn"
-            :href="nodePageUrl"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <ExternalLink :size="12" />
-            {{ t('nodePage.nodePage') }}
-          </a>
-        </div>
-      </header>
-
       <div v-if="revDrift.drifted" class="relay-warning" role="alert">
         <TriangleAlert :size="13" />
         <span style="flex: 1">{{ revDriftMessage }}</span>
@@ -221,11 +127,6 @@ onBeforeUnmount(() => {
           <RefreshCw :size="11" :class="{ spin: state.relaySyncing }" />
           {{ t('settings.relayDriftSyncNow') }}
         </button>
-      </div>
-
-      <div v-if="error || notice" class="mv-feedback">
-        <p v-if="error" class="banner error-banner">{{ error }}</p>
-        <p v-if="notice" class="banner notice-banner">{{ notice }}</p>
       </div>
 
       <RouterView />

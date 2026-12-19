@@ -9,6 +9,7 @@ import { copyText } from '../lib/clipboard.js'
 import MachineRelay from '../components/MachineRelay.vue'
 import MachineNetwork from '../components/MachineNetwork.vue'
 import MachineExpiring from '../components/MachineExpiring.vue'
+import NodeHeader from '../components/NodeHeader.vue'
 import NodeMetricsGrid from '../components/NodeMetricsGrid.vue'
 import NodeStacksSection from '../components/NodeStacksSection.vue'
 import { isOnline, state, ensureNodeHistory } from '../composables/useDashboard.js'
@@ -144,76 +145,80 @@ onBeforeUnmount(() => clearTimeout(updateCopyTimer))
 </script>
 
 <template>
-  <div v-if="snapshot" class="node-tab">
-    <section v-if="attention.length" class="mv-attn" role="status">
-      <div class="mv-attn-icon"><TriangleAlert :size="17" /></div>
-      <div class="mv-attn-body">
-        <strong>
-          {{ attention.length === 1 ? attention[0].title : t('overview.thingsNeedAttention', { count: attention.length }) }}
-        </strong>
-        <ul class="mv-attn-list">
-          <li v-for="(item, index) in attention" :key="index" :class="`tone-${item.tone}`">
-            <span class="mv-attn-dot" />
-            <span>
-              <strong v-if="attention.length > 1">{{ item.title }}:</strong>
-              {{ item.detail }}
-            </span>
-          </li>
-        </ul>
-      </div>
-    </section>
+  <div v-if="machine" class="node-tab">
+    <NodeHeader :machine="machine" :snapshot="snapshot" :online="online" />
 
-    <NodeStacksSection :machine="machine" :snapshot="snapshot" />
-
-    <NodeMetricsGrid
-      :machine-id="machine.id"
-      :snapshot="snapshot"
-      :samples="historySamples"
-      :now="state.now"
-      :online="online"
-    />
-
-    <MachineExpiring :machine-id="machine.id" :snapshot="snapshot" :now="state.now" />
-
-    <div class="mv-relay-row">
-      <MachineNetwork :snapshot="snapshot" :machine="machine" />
-      <MachineRelay :snapshot="snapshot" />
-    </div>
-
-    <section
-      v-if="updateNotice"
-      :class="['mv-card', 'mv-update-card', 'mv-reveal', `tone-${updateNotice.tone}`]"
-      style="--i: 8"
-      role="status"
-      :aria-label="updateNotice.title"
-    >
-      <header class="mv-card-head">
-        <div class="mv-update-head">
-          <span class="tile mv-update-ico" aria-hidden="true">
-            <RefreshCw :size="15" />
-          </span>
-          <div>
-            <h3 class="mv-eyebrow">{{ updateNotice.title }}</h3>
-            <p class="mv-card-sub">{{ updateNotice.detail }}</p>
-          </div>
+    <template v-if="snapshot">
+      <section v-if="attention.length" class="mv-attn" role="status">
+        <div class="mv-attn-icon"><TriangleAlert :size="17" /></div>
+        <div class="mv-attn-body">
+          <strong>
+            {{ attention.length === 1 ? attention[0].title : t('overview.thingsNeedAttention', { count: attention.length }) }}
+          </strong>
+          <ul class="mv-attn-list">
+            <li v-for="(item, index) in attention" :key="index" :class="`tone-${item.tone}`">
+              <span class="mv-attn-dot" />
+              <span>
+                <strong v-if="attention.length > 1">{{ item.title }}:</strong>
+                {{ item.detail }}
+              </span>
+            </li>
+          </ul>
         </div>
-        <span :class="['pill', 'mv-update-pill', `tone-${updateNotice.tone}`]">
-          {{ updateNotice.badge }}
-        </span>
-      </header>
+      </section>
 
-      <div class="mv-update-cmd-row">
-        <code class="mv-update-cmd">{{ updateNotice.command }}</code>
-        <button type="button" class="ghost small" @click="copyUpdateCmd">
-          <Check v-if="updateCmdCopied" :size="12" />
-          <Copy v-else :size="12" />
-          {{ updateCmdCopied ? t('nodePage.copied') : t('nodePage.copy') }}
-        </button>
+      <NodeStacksSection :machine="machine" :snapshot="snapshot" />
+
+      <NodeMetricsGrid
+        :machine-id="machine.id"
+        :snapshot="snapshot"
+        :samples="historySamples"
+        :now="state.now"
+        :online="online"
+      />
+
+      <MachineExpiring :machine-id="machine.id" :snapshot="snapshot" :now="state.now" />
+
+      <div class="mv-relay-row">
+        <MachineNetwork :snapshot="snapshot" :machine="machine" />
+        <MachineRelay :snapshot="snapshot" />
       </div>
-    </section>
-  </div>
 
-  <p v-else class="empty-inline">
-    {{ t('overview.noLiveState') }}
-  </p>
+      <section
+        v-if="updateNotice"
+        :class="['mv-card', 'mv-update-card', 'mv-reveal', `tone-${updateNotice.tone}`]"
+        style="--i: 8"
+        role="status"
+        :aria-label="updateNotice.title"
+      >
+        <header class="mv-card-head">
+          <div class="mv-update-head">
+            <span class="tile mv-update-ico" aria-hidden="true">
+              <RefreshCw :size="15" />
+            </span>
+            <div>
+              <h3 class="mv-eyebrow">{{ updateNotice.title }}</h3>
+              <p class="mv-card-sub">{{ updateNotice.detail }}</p>
+            </div>
+          </div>
+          <span :class="['pill', 'mv-update-pill', `tone-${updateNotice.tone}`]">
+            {{ updateNotice.badge }}
+          </span>
+        </header>
+
+        <div class="mv-update-cmd-row">
+          <code class="mv-update-cmd">{{ updateNotice.command }}</code>
+          <button type="button" class="ghost small" @click="copyUpdateCmd">
+            <Check v-if="updateCmdCopied" :size="12" />
+            <Copy v-else :size="12" />
+            {{ updateCmdCopied ? t('nodePage.copied') : t('nodePage.copy') }}
+          </button>
+        </div>
+      </section>
+    </template>
+
+    <p v-else class="empty-inline">
+      {{ t('overview.noLiveState') }}
+    </p>
+  </div>
 </template>
