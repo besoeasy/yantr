@@ -175,14 +175,11 @@ onBeforeUnmount(() => clearTimeout(updateCopyTimer))
           :now="state.now"
           :online="online"
         />
+        <MachineNetwork :snapshot="snapshot" :machine="machine" />
+        <MachineRelay :snapshot="snapshot" />
       </NodeStacksSection>
 
       <MachineExpiring :machine-id="machine.id" :snapshot="snapshot" :now="state.now" />
-
-      <div class="mv-relay-row">
-        <MachineNetwork :snapshot="snapshot" :machine="machine" />
-        <MachineRelay :snapshot="snapshot" />
-      </div>
 
       <section
         v-if="updateNotice"
