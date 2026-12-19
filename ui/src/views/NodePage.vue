@@ -3,14 +3,10 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import {
-  Activity,
-  Box,
   Check,
   ChevronRight,
   Copy,
   ExternalLink,
-  Globe,
-  HardDrive,
   RefreshCw,
   Server,
   TriangleAlert,
@@ -51,27 +47,6 @@ const nodePageUrl = computed(() => {
   if (!snapshot.value && !rememberedHost.value) return ''
   const host = hostFor(snapshot.value || { host: rememberedHost.value })
   return host ? `http://${host}:2468/` : ''
-})
-
-const containerCount = computed(
-  () => snapshot.value?.containers?.length ?? machine.value?.summary?.containers ?? null,
-)
-const shareCount = computed(() => {
-  if (snapshot.value?.stacks) {
-    return snapshot.value.stacks.filter((s) => s.proxy).length
-  }
-  return machine.value?.summary?.shared ?? null
-})
-
-const tabs = computed(() => {
-  if (!machine.value) return []
-  const base = `/nodes/${machine.value.id}`
-  return [
-    { id: 'overview', to: base, label: t('nodePage.tabOverview'), icon: Activity, count: null },
-    { id: 'containers', to: `${base}/containers`, label: t('nodePage.tabContainers'), icon: Box, count: containerCount.value },
-    { id: 'storage', to: `${base}/storage`, label: t('nodePage.tabStorage'), icon: HardDrive, count: null },
-    { id: 'sharing', to: `${base}/sharing`, label: t('nodePage.tabSharing'), icon: Globe, count: shareCount.value },
-  ]
 })
 
 const activeTab = computed(() => String(route.meta?.tab || 'overview'))
@@ -233,19 +208,6 @@ onBeforeUnmount(() => {
           </a>
         </div>
       </header>
-
-      <nav class="mv-tabs node-tabs" :aria-label="machine.name">
-        <RouterLink
-          v-for="tab in tabs"
-          :key="tab.id"
-          :to="tab.to"
-          :class="['mv-tab-btn', { active: activeTab === tab.id }]"
-        >
-          <component :is="tab.icon" :size="13" />
-          <span>{{ tab.label }}</span>
-          <span v-if="tab.count != null" class="node-tab-count">{{ tab.count }}</span>
-        </RouterLink>
-      </nav>
 
       <div v-if="revDrift.drifted" class="relay-warning" role="alert">
         <TriangleAlert :size="13" />
