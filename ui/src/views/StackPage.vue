@@ -64,14 +64,8 @@ const primaryAction = computed(() => {
   const s = stack.value
   if (!s) return null
   if (s.status === 'stopped') return { cmd: 'stack.up', label: t('stackPage.start'), kind: 'start' }
-  const link = ports.value.find((port) => port.openable && port.url)
-  if (link) return { href: link.url, label: t('stackPage.open'), kind: 'open' }
   return { cmd: 'stack.restart', label: t('stackPage.restart'), kind: 'restart' }
 })
-
-const showRestart = computed(
-  () => stack.value?.status !== 'stopped' && primaryAction.value?.kind === 'open',
-)
 const updatedAgo = computed(() =>
   stack.value?.updated_at ? timeAgo(stack.value.updated_at * 1000, state.now) : '',
 )
@@ -291,18 +285,8 @@ onBeforeUnmount(() => {
           </div>
         </div>
         <div class="head-actions stack-hero-actions">
-          <a
-            v-if="primaryAction?.href"
-            class="primary small"
-            :href="primaryAction.href"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <ExternalLink :size="12" />
-            {{ primaryAction.label }}
-          </a>
           <button
-            v-else-if="primaryAction?.cmd"
+            v-if="primaryAction"
             class="primary small"
             :disabled="!!busy"
             @click="onStackAction(primaryAction.cmd)"
@@ -310,15 +294,6 @@ onBeforeUnmount(() => {
             <Play v-if="primaryAction.kind === 'start'" :size="12" />
             <RotateCw v-else :size="12" />
             {{ primaryAction.label }}
-          </button>
-          <button
-            v-if="showRestart"
-            class="ghost small"
-            :disabled="!!busy"
-            @click="onStackAction('stack.restart')"
-          >
-            <RotateCw :size="12" />
-            {{ t('stack.auto.b134bd55') }}
           </button>
           <RouterLink
             :to="stackFilesPath(machine.id, stack.id)"
