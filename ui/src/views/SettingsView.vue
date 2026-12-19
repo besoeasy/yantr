@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   Check,
@@ -9,9 +9,7 @@ import {
   LogOut,
   Moon,
   Palette,
-  RadioTower,
   Sun,
-  WifiOff,
 } from '@lucide/vue'
 import { copyText } from '../lib/clipboard.js'
 import {
@@ -30,34 +28,8 @@ import SettingsLocalRabtaCard from '../components/SettingsLocalRabtaCard.vue'
 
 const { t, locale } = useI18n()
 
-const activeSection = ref('settings-relay')
 const keyCopied = ref(false)
 let copyTimer = null
-
-const sections = computed(() => [
-  {
-    id: 'settings-relay',
-    label: t('settings.relay'),
-    icon: RadioTower,
-    dot: state.relayError ? 'err' : state.relayConnected ? 'on' : '',
-  },
-  { id: 'settings-local-rabta', label: t('settings.localRabta.nav'), icon: WifiOff },
-  { id: 'settings-appearance', label: t('settings.appearance'), icon: Palette },
-  { id: 'settings-key', label: t('settings.panelKey'), icon: KeyRound },
-  {
-    id: 'settings-hidden',
-    label: t('settings.hiddenNodes'),
-    icon: EyeOff,
-    count: state.ignored.length || null,
-  },
-  { id: 'settings-browser', label: t('settings.thisBrowser'), icon: LogOut, danger: true },
-])
-
-function jumpTo(id) {
-  activeSection.value = id
-  const el = document.getElementById(id)
-  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
-}
 
 async function copyPublicKey() {
   if (!state.identity?.publicHex) return
@@ -86,27 +58,7 @@ onBeforeUnmount(() => clearTimeout(copyTimer))
       </div>
     </header>
 
-    <div class="settings-layout">
-      <nav class="settings-nav" :aria-label="t('settings.title')">
-        <button
-          v-for="item in sections"
-          :key="item.id"
-          type="button"
-          :class="['settings-nav-item', { active: activeSection === item.id, danger: item.danger }]"
-          @click="jumpTo(item.id)"
-        >
-          <component :is="item.icon" :size="14" />
-          <span>{{ item.label }}</span>
-          <span
-            v-if="item.dot"
-            :class="['shell-status-dot', item.dot]"
-            aria-hidden="true"
-          />
-          <span v-else-if="item.count != null" class="settings-nav-count">{{ item.count }}</span>
-        </button>
-      </nav>
-
-      <div class="settings-stack">
+    <div class="settings-stack">
         <SettingsRelayCard />
         <SettingsLocalRabtaCard />
 
@@ -247,7 +199,6 @@ onBeforeUnmount(() => clearTimeout(copyTimer))
             </button>
           </div>
         </section>
-      </div>
     </div>
   </div>
 </template>

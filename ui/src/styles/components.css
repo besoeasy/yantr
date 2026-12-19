@@ -1310,60 +1310,6 @@
 
 /* ── Settings ──────────────────────────────────────────────────────────── */
 .settings-page { display: flex; flex-direction: column; gap: 18px; }
-.settings-layout {
-  display: grid;
-  grid-template-columns: 216px minmax(0, 1fr);
-  gap: 20px;
-  align-items: start;
-}
-.settings-nav {
-  position: sticky;
-  top: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.settings-nav-item {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  width: 100%;
-  padding: 8px 11px;
-  border: 1px solid transparent;
-  border-radius: var(--radius);
-  background: transparent;
-  color: var(--muted);
-  font-family: var(--font-ui);
-  font-size: 0.71875rem;
-  font-weight: 500;
-  text-align: left;
-  cursor: pointer;
-  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
-}
-.settings-nav-item:hover {
-  background: var(--panel);
-  color: var(--text);
-}
-.settings-nav-item.active {
-  background: var(--panel);
-  border-color: var(--border);
-  color: var(--text);
-  font-weight: 600;
-}
-.settings-nav-item.danger:hover { color: var(--danger); }
-.settings-nav-item .shell-status-dot,
-.settings-nav-count {
-  margin-left: auto;
-}
-.settings-nav-count {
-  padding: 0 6px;
-  border-radius: var(--radius);
-  border: 1px solid var(--border);
-  background: var(--bg);
-  font-size: max(10px, 0.53125rem);
-  font-variant-numeric: tabular-nums;
-  color: var(--muted);
-}
 .settings-stack {
   display: flex;
   flex-direction: column;
@@ -1448,18 +1394,6 @@
 
 @media (max-width: 900px) {
   .fleet-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .settings-layout { grid-template-columns: 1fr; }
-  .settings-nav {
-    position: static;
-    flex-direction: row;
-    overflow-x: auto;
-    padding-bottom: 2px;
-  }
-  .settings-nav-item {
-    width: auto;
-    flex: none;
-    white-space: nowrap;
-  }
 }
 @media (max-width: 560px) {
   .fleet-strip { grid-template-columns: 1fr; }
