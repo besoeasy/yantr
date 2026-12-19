@@ -1,10 +1,11 @@
 <script setup>
-import { computed, onMounted, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { RefreshCw, TriangleAlert } from '@lucide/vue'
+import { Check, Copy, RefreshCw, TriangleAlert } from '@lucide/vue'
 import { attentionItems } from '../lib/machineMetrics.js'
 import { imageStatus } from '../lib/buildInfo.js'
+import { copyText } from '../lib/clipboard.js'
 import MachineRelay from '../components/MachineRelay.vue'
 import MachineNetwork from '../components/MachineNetwork.vue'
 import MachineExpiring from '../components/MachineExpiring.vue'
@@ -37,6 +38,7 @@ const updateNotice = computed(() => {
   if (status.level === 'stale') {
     return {
       tone: 'warn',
+      badge: t('nodes.updateStaleBadge'),
       title: t('nodePage.updateStaleTitle', { days: Math.max(status.days, 2) }),
       detail: t('nodePage.updateStaleDetail'),
       command: 'podman auto-update',
@@ -45,6 +47,7 @@ const updateNotice = computed(() => {
   if (status.level === 'outdated') {
     return {
       tone: 'info',
+      badge: t('nodes.updateBadge'),
       title: t('nodePage.updateOutdatedTitle'),
       detail: t('nodePage.updateOutdatedDetail'),
       command: 'podman auto-update',
@@ -52,6 +55,18 @@ const updateNotice = computed(() => {
   }
   return null
 })
+
+const updateCmdCopied = ref(false)
+let updateCopyTimer = null
+
+async function copyUpdateCmd() {
+  if (!updateNotice.value) return
+  if (await copyText(updateNotice.value.command)) {
+    updateCmdCopied.value = true
+    clearTimeout(updateCopyTimer)
+    updateCopyTimer = setTimeout(() => (updateCmdCopied.value = false), 1500)
+  }
+}
 
 function translateAttention(item) {
   let title = item.title
@@ -125,6 +140,7 @@ function loadOverviewHistory() {
 
 watch(() => route.params.id, loadOverviewHistory)
 onMounted(loadOverviewHistory)
+onBeforeUnmount(() => clearTimeout(updateCopyTimer))
 </script>
 
 <template>
@@ -147,19 +163,6 @@ onMounted(loadOverviewHistory)
       </div>
     </section>
 
-    <section
-      v-if="updateNotice"
-      :class="['mv-attn', 'mv-update', `tone-${updateNotice.tone}`]"
-      role="status"
-    >
-      <div class="mv-attn-icon"><RefreshCw :size="17" /></div>
-      <div class="mv-attn-body">
-        <strong>{{ updateNotice.title }}</strong>
-        <p class="mv-update-detail">{{ updateNotice.detail }}</p>
-        <code class="mv-update-cmd">{{ updateNotice.command }}</code>
-      </div>
-    </section>
-
     <NodeStacksSection :machine="machine" :snapshot="snapshot" />
 
     <NodeMetricsGrid
@@ -176,6 +179,38 @@ onMounted(loadOverviewHistory)
       <MachineNetwork :snapshot="snapshot" :machine="machine" />
       <MachineRelay :snapshot="snapshot" />
     </div>
+
+    <section
+      v-if="updateNotice"
+      :class="['mv-card', 'mv-update-card', 'mv-reveal', `tone-${updateNotice.tone}`]"
+      style="--i: 8"
+      role="status"
+      :aria-label="updateNotice.title"
+    >
+      <header class="mv-card-head">
+        <div class="mv-update-head">
+          <span class="tile mv-update-ico" aria-hidden="true">
+            <RefreshCw :size="15" />
+          </span>
+          <div>
+            <h3 class="mv-eyebrow">{{ updateNotice.title }}</h3>
+            <p class="mv-card-sub">{{ updateNotice.detail }}</p>
+          </div>
+        </div>
+        <span :class="['pill', 'mv-update-pill', `tone-${updateNotice.tone}`]">
+          {{ updateNotice.badge }}
+        </span>
+      </header>
+
+      <div class="mv-update-cmd-row">
+        <code class="mv-update-cmd">{{ updateNotice.command }}</code>
+        <button type="button" class="ghost small" @click="copyUpdateCmd">
+          <Check v-if="updateCmdCopied" :size="12" />
+          <Copy v-else :size="12" />
+          {{ updateCmdCopied ? t('nodePage.copied') : t('nodePage.copy') }}
+        </button>
+      </div>
+    </section>
   </div>
 
   <p v-else class="empty-inline">

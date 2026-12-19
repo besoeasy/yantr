@@ -4,7 +4,6 @@ import { useI18n } from 'vue-i18n'
 import {
   Box,
   ChevronRight,
-  ExternalLink,
   Globe,
   Layers,
   Play,
@@ -20,14 +19,11 @@ import { stackAppearance } from '../lib/stackAppearance.js'
 import { stackPath } from '../lib/stacks.js'
 import { templates } from '../lib/templates.js'
 
-const MAX_VISIBLE_PORTS = 4
-
 const { t } = useI18n()
 
 const props = defineProps({
   machineId: { type: String, required: true },
   stack: { type: Object, required: true },
-  ports: { type: Array, default: () => [] },
   busy: { type: String, default: '' },
   index: { type: Number, default: 0 },
   now: { type: Number, default: () => Date.now() },
@@ -87,22 +83,9 @@ const proxyBadge = computed(() => {
   return null
 })
 
-// Prioritize openable links first and cap visible chips so dense stacks keep
-// the 3-column grid rhythm balanced.
-const orderedPorts = computed(() =>
-  [...props.ports].sort((a, b) => Number(!!b.openable) - Number(!!a.openable)),
-)
-const visiblePorts = computed(() => orderedPorts.value.slice(0, MAX_VISIBLE_PORTS))
-const hiddenPorts = computed(() => orderedPorts.value.slice(MAX_VISIBLE_PORTS))
-const hiddenPortsTitle = computed(() => hiddenPorts.value.map(portLabelText).join('\n'))
-
 function openStack(event) {
   if (event.target.closest?.('a, button')) return
   router.push(stackPath(props.machineId, props.stack.id))
-}
-
-function isOpenable(port) {
-  return !!port.openable
 }
 
 const statusKeys = {
@@ -120,38 +103,6 @@ const statusKeys = {
 function statusLabel(raw) {
   const key = statusKeys[String(raw || '').toLowerCase()]
   return key ? t(key) : raw
-}
-
-function portLabelText(port) {
-  const label = port.label || port.service || port.protocol
-  const hidden = port.source === 'metadata' && !port.show ? ` · ${t('machine.stack.hidden')}` : ''
-  if (port.hostPort > 0) {
-    return t('machine.stack.portChip', {
-      label,
-      protocol: port.protocol,
-      hostPort: port.hostPort,
-      containerPort: port.containerPort,
-      hidden,
-    })
-  }
-  return t('machine.stack.portChipUnpublished', {
-    label,
-    protocol: port.protocol,
-    containerPort: port.containerPort,
-    hidden,
-  })
-}
-
-function shortPortText(port) {
-  const proto = String(port.protocol || 'TCP').toLowerCase()
-  if (port.hostPort > 0) return `:${port.hostPort} → ${port.containerPort}/${proto}`
-  return `:${port.containerPort}/${proto}`
-}
-
-function portTitle(port) {
-  return port.openable && port.url
-    ? t('machine.stack.openUrl', { url: port.url })
-    : portLabelText(port)
 }
 
 function expiryText(info) {
@@ -234,41 +185,6 @@ function expiryText(info) {
       {{ stack.metadata.description }}
     </p>
     <p v-else class="mv-stack-desc mv-stack-desc-empty" aria-hidden="true" />
-
-    <div v-if="visiblePorts.length" class="mv-stack-ports">
-      <template v-for="p in visiblePorts" :key="p.key">
-        <a
-          v-if="isOpenable(p)"
-          class="chip chip-open mv-port-chip"
-          :href="p.url"
-          target="_blank"
-          rel="noopener noreferrer"
-          :title="portTitle(p)"
-        >
-          <span class="mv-port-label">{{ p.label || p.service || p.protocol }}</span>
-          <span class="mv-port-port mv-num">:{{ p.hostPort }}</span>
-          <ExternalLink :size="9" />
-        </a>
-        <span
-          v-else
-          :class="[
-            'chip',
-            'mv-port-chip',
-            { 'chip-hidden': p.source === 'metadata' && !p.show },
-          ]"
-          :title="portTitle(p)"
-        >
-          {{ shortPortText(p) }}
-        </span>
-      </template>
-      <span
-        v-if="hiddenPorts.length"
-        class="chip mv-port-chip mv-port-more mv-num"
-        :title="hiddenPortsTitle"
-      >
-        +{{ hiddenPorts.length }}
-      </span>
-    </div>
 
     <div class="mv-stack-meter" role="presentation" :title="t('machine.stack.containers', { running: stack.running, total: stack.containers })">
       <i :data-tone="statusTone" :style="{ width: `${containerRatio}%` }" />

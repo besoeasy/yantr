@@ -1289,7 +1289,7 @@
   flex-wrap: wrap;
 }
 .fleet-search { min-width: 220px; }
-.stack-list-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.stack-search { width: 100%; min-width: 0; }
 .node-title-block { display: flex; flex-direction: column; gap: 6px; }
 .node-name-row {
   display: flex;
