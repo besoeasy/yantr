@@ -54,9 +54,10 @@ const missing = computed(() => ({
   lanIp: !lanIp.value.trim(),
   internetIp: !internetIp.value.trim(),
 }))
-const isIncomplete = computed(
-  () => missing.value.hostname || missing.value.lanIp || missing.value.internetIp,
+const missingCount = computed(
+  () => Number(missing.value.hostname) + Number(missing.value.lanIp) + Number(missing.value.internetIp),
 )
+const isIncomplete = computed(() => missingCount.value > 0)
 const resolved = computed(() => nodeNetworkHosts(props.snapshot))
 const detected = computed(
   () =>
@@ -125,9 +126,15 @@ onBeforeUnmount(() => clearTimeout(savedTimer))
         </h3>
         <p class="mv-card-sub">{{ t('nodePage.networkCardSub') }}</p>
       </div>
-      <span class="mv-network-detected" :title="t('nodePage.networkDetectedHint')">
-        {{ t('nodePage.networkDetected') }}: <strong class="mono">{{ detected }}</strong>
-      </span>
+      <div class="mv-network-head-end">
+        <span v-if="isIncomplete" class="mv-network-urgent-pill" role="status">
+          <TriangleAlert :size="11" aria-hidden="true" />
+          {{ missingCount }}/3 {{ t('env.strength.missing') }}
+        </span>
+        <span class="mv-network-detected" :title="t('nodePage.networkDetectedHint')">
+          {{ t('nodePage.networkDetected') }}: <strong class="mono">{{ detected }}</strong>
+        </span>
+      </div>
     </header>
 
     <div class="mv-network-resolved">
@@ -144,6 +151,7 @@ onBeforeUnmount(() => clearTimeout(savedTimer))
         <span class="mv-network-field-label">
           <span v-if="missing.hostname" class="mv-network-dot" aria-hidden="true" />
           {{ t('nodePage.networkHostname') }}
+          <em v-if="missing.hostname" class="mv-network-missing-tag">{{ t('env.notSet') }}</em>
         </span>
         <input
           v-model="hostname"
@@ -160,6 +168,7 @@ onBeforeUnmount(() => clearTimeout(savedTimer))
         <span class="mv-network-field-label">
           <span v-if="missing.lanIp" class="mv-network-dot" aria-hidden="true" />
           {{ t('nodePage.networkLanIp') }}
+          <em v-if="missing.lanIp" class="mv-network-missing-tag">{{ t('env.notSet') }}</em>
         </span>
         <input
           v-model="lanIp"
@@ -176,6 +185,7 @@ onBeforeUnmount(() => clearTimeout(savedTimer))
         <span class="mv-network-field-label">
           <span v-if="missing.internetIp" class="mv-network-dot" aria-hidden="true" />
           {{ t('nodePage.networkInternetIp') }}
+          <em v-if="missing.internetIp" class="mv-network-missing-tag">{{ t('env.notSet') }}</em>
         </span>
         <input
           v-model="internetIp"
@@ -219,39 +229,83 @@ onBeforeUnmount(() => clearTimeout(savedTimer))
 
 <style scoped>
 .mv-network.is-incomplete {
-  border-color: var(--warn-border);
-  animation: mv-network-pulse 2.2s ease-in-out infinite;
+  border: 2px solid var(--danger);
+  background: var(--danger-bg);
+  animation: mv-network-pulse 1.6s ease-in-out infinite;
+}
+.mv-network-head-end {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 55%;
+}
+.mv-network-urgent-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--danger);
+  color: #fff;
+  font-size: max(9.5px, 0.5625rem);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  animation: mv-network-blink 1.2s ease-in-out infinite;
 }
 .mv-network-dot {
   display: inline-block;
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  background: var(--warn);
+  background: var(--danger);
   flex: none;
-  animation: mv-network-blink 1.4s ease-in-out infinite;
+  animation: mv-network-blink 1s ease-in-out infinite;
 }
 .mv-network-field-label {
   display: inline-flex;
   align-items: center;
   gap: 5px;
 }
+.mv-network-missing-tag {
+  margin-inline-start: auto;
+  font-style: normal;
+  font-size: max(9px, 0.53125rem);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--danger);
+}
 .mv-network-form .field.is-missing > span:first-child {
-  color: var(--warn);
+  color: var(--danger);
+  font-weight: 700;
 }
 .mv-network-form .field.is-missing input {
-  border-color: var(--warn-border);
+  border: 2px solid var(--danger);
+  background: var(--danger-bg);
+}
+.mv-network-form .field.is-missing input:focus {
+  outline: 2px solid var(--danger);
+  outline-offset: 1px;
 }
 @keyframes mv-network-pulse {
-  0%, 100% { border-color: var(--warn-border); }
-  50% { border-color: var(--warn); }
+  0%, 100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--danger) 38%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--danger) 0%, transparent);
+  }
 }
 @keyframes mv-network-blink {
   0%, 100% { opacity: 1; }
-  50% { opacity: 0.25; }
+  50% { opacity: 0.35; }
 }
 @media (prefers-reduced-motion: reduce) {
   .mv-network.is-incomplete,
+  .mv-network-urgent-pill,
   .mv-network-dot {
     animation: none;
   }
@@ -266,7 +320,7 @@ onBeforeUnmount(() => clearTimeout(savedTimer))
 }
 .mv-network-detected {
   overflow: hidden;
-  max-width: 50%;
+  max-width: 100%;
   padding: 3px 8px;
   border: 1px solid var(--border);
   border-radius: 999px;
