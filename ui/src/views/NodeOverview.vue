@@ -167,15 +167,15 @@ onBeforeUnmount(() => clearTimeout(updateCopyTimer))
         </div>
       </section>
 
-      <NodeStacksSection :machine="machine" :snapshot="snapshot" />
-
-      <NodeMetricsGrid
-        :machine-id="machine.id"
-        :snapshot="snapshot"
-        :samples="historySamples"
-        :now="state.now"
-        :online="online"
-      />
+      <NodeStacksSection :machine="machine" :snapshot="snapshot">
+        <NodeMetricsGrid
+          :machine-id="machine.id"
+          :snapshot="snapshot"
+          :samples="historySamples"
+          :now="state.now"
+          :online="online"
+        />
+      </NodeStacksSection>
 
       <MachineExpiring :machine-id="machine.id" :snapshot="snapshot" :now="state.now" />
 

@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Box, ChevronRight, Globe, HardDrive, Layers, Plus, Search, X } from '@lucide/vue'
+import { Box, ChevronRight, Globe, HardDrive, Plus, Search, X } from '@lucide/vue'
 import MachineStackCard from './MachineStackCard.vue'
 import { state } from '../composables/useDashboard.js'
 import { useMachineOps } from '../composables/useMachineOps.js'
@@ -53,8 +53,8 @@ const sharedRatio = computed(() =>
 </script>
 
 <template>
-  <div v-if="snapshot && stacks.length" id="stacks" class="node-tab overview-stacks">
-    <label class="search stack-search">
+  <div v-if="snapshot" id="stacks" class="node-tab overview-stacks">
+    <label v-if="stacks.length" class="search stack-search">
       <Search :size="11" />
       <input
         v-model="query"
@@ -200,6 +200,8 @@ const sharedRatio = computed(() =>
           </span>
         </footer>
       </RouterLink>
+
+      <slot />
     </div>
 
     <div v-if="!filteredStacks.length && query.trim()" class="card empty-card">
@@ -210,15 +212,4 @@ const sharedRatio = computed(() =>
       </button>
     </div>
   </div>
-
-  <div v-else-if="snapshot" id="stacks" class="card empty-card">
-    <div class="tile big"><Layers :size="22" /></div>
-    <h2>{{ t('overview.noStacks') }}</h2>
-    <p class="muted">{{ t('overview.noStacksHint') }}</p>
-    <RouterLink :to="`/nodes/${machine.id}/deploy`" class="primary small">
-      <Plus :size="13" />
-      {{ t('overview.deployStack') }}
-    </RouterLink>
-  </div>
-
 </template>

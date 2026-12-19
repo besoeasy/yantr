@@ -113,65 +113,63 @@ const cards = computed(() =>
 </script>
 
 <template>
-  <section class="mv-metrics-grid" :aria-label="t('metrics.nav')">
-    <RouterLink
-      v-for="(card, index) in cards"
-      :key="card.id"
-      :to="`/nodes/${machineId}/metrics/${card.id}`"
-      class="metric-widget mv-card"
-      :style="{ '--i': index, '--app-hue': card.hue }"
-    >
-      <header class="metric-widget-head">
-        <span class="metric-widget-icon" aria-hidden="true">
-          <component :is="card.icon" :size="16" />
+  <RouterLink
+    v-for="(card, index) in cards"
+    :key="card.id"
+    :to="`/nodes/${machineId}/metrics/${card.id}`"
+    class="metric-widget mv-card"
+    :style="{ '--i': index, '--app-hue': card.hue }"
+  >
+    <header class="metric-widget-head">
+      <span class="metric-widget-icon" aria-hidden="true">
+        <component :is="card.icon" :size="16" />
+      </span>
+      <div class="metric-widget-heading">
+        <h3>{{ card.title }}</h3>
+        <span :class="['metric-widget-state', { 'is-off': !online }]">
+          <span :class="online ? 'dot-live' : 'dot-idle'" />
+          {{ online ? t('metrics.live') : t('nodePage.offline') }}
         </span>
-        <div class="metric-widget-heading">
-          <h3>{{ card.title }}</h3>
-          <span :class="['metric-widget-state', { 'is-off': !online }]">
-            <span :class="online ? 'dot-live' : 'dot-idle'" />
-            {{ online ? t('metrics.live') : t('nodePage.offline') }}
-          </span>
-        </div>
-        <ArrowUpRight class="metric-widget-go" :size="14" aria-hidden="true" />
-      </header>
-
-      <div :class="['metric-widget-body', { 'is-offline': !online }]">
-        <div class="metric-widget-headline">
-          <span class="metric-widget-label">{{ card.label }}</span>
-          <strong class="metric-widget-value mv-num">{{ card.value }}</strong>
-        </div>
-        <span v-if="card.note" class="metric-widget-note mv-num">{{ card.note }}</span>
-
-        <div v-if="card.spark" class="metric-widget-spark">
-          <MachineSpark
-            :points="card.spark.points"
-            :min="card.spark.min"
-            :max="card.spark.max"
-            :height="38"
-            :aria-label="card.title"
-          />
-        </div>
-        <div
-          v-else-if="card.bar"
-          :class="['metric-widget-bar', card.bar.tone ? `is-${card.bar.tone}` : '']"
-          role="presentation"
-        >
-          <i
-            v-for="seg in card.bar.segments"
-            :key="seg.key"
-            :class="`seg-${seg.kind}`"
-            :style="{ width: `${seg.pct}%` }"
-          />
-        </div>
-
-        <dl v-if="card.rows.length" class="metric-widget-rows">
-          <div v-for="row in card.rows" :key="row.key" class="metric-widget-row">
-            <dt>{{ row.label }}</dt>
-            <dd class="mv-num">{{ row.value }}</dd>
-          </div>
-        </dl>
-        <p v-else class="metric-widget-hint">{{ t(`metrics.${card.id}.hint`) }}</p>
       </div>
-    </RouterLink>
-  </section>
+      <ArrowUpRight class="metric-widget-go" :size="14" aria-hidden="true" />
+    </header>
+
+    <div :class="['metric-widget-body', { 'is-offline': !online }]">
+      <div class="metric-widget-headline">
+        <span class="metric-widget-label">{{ card.label }}</span>
+        <strong class="metric-widget-value mv-num">{{ card.value }}</strong>
+      </div>
+      <span v-if="card.note" class="metric-widget-note mv-num">{{ card.note }}</span>
+
+      <div v-if="card.spark" class="metric-widget-spark">
+        <MachineSpark
+          :points="card.spark.points"
+          :min="card.spark.min"
+          :max="card.spark.max"
+          :height="38"
+          :aria-label="card.title"
+        />
+      </div>
+      <div
+        v-else-if="card.bar"
+        :class="['metric-widget-bar', card.bar.tone ? `is-${card.bar.tone}` : '']"
+        role="presentation"
+      >
+        <i
+          v-for="seg in card.bar.segments"
+          :key="seg.key"
+          :class="`seg-${seg.kind}`"
+          :style="{ width: `${seg.pct}%` }"
+        />
+      </div>
+
+      <dl v-if="card.rows.length" class="metric-widget-rows">
+        <div v-for="row in card.rows" :key="row.key" class="metric-widget-row">
+          <dt>{{ row.label }}</dt>
+          <dd class="mv-num">{{ row.value }}</dd>
+        </div>
+      </dl>
+      <p v-else class="metric-widget-hint">{{ t(`metrics.${card.id}.hint`) }}</p>
+    </div>
+  </RouterLink>
 </template>
