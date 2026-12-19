@@ -225,7 +225,7 @@ function clearFilters() {
         </div>
       </RouterLink>
     </div>
-    <div v-if="!filteredStacks.length" class="card empty-card">
+    <div v-if="!filteredStacks.length && (query.trim() || statusFilter !== 'all')" class="card empty-card">
       <Search :size="18" />
       <p class="muted">{{ t('machine.auto.54f6de51') }}</p>
       <button type="button" class="ghost small" @click="clearFilters">
