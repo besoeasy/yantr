@@ -19,8 +19,6 @@ import { timeAgo } from '../lib/time.js'
 import { stackFilesPath, stackPath } from '../lib/stacks.js'
 import {
   containersForStack,
-  openablePortCount,
-  publishedPortCount,
   resolveStackPorts,
 } from '../lib/stackPorts.js'
 import { state } from '../composables/useDashboard.js'
@@ -49,8 +47,6 @@ const containers = computed(() => containersForStack(snapshot.value, stack.value
 const proxyStatus = computed(() => effectiveTunnelStatus(stack.value?.proxy, state.now))
 const proxyRemaining = computed(() => remainingLabel(stack.value?.proxy, state.now))
 const ports = computed(() => resolveStackPorts(snapshot.value, stack.value))
-const openCount = computed(() => openablePortCount(ports.value))
-const publishedCount = computed(() => publishedPortCount(ports.value))
 
 const menuOpen = ref(false)
 const drawerContainer = ref(null)
@@ -340,8 +336,6 @@ onBeforeUnmount(() => {
         </div>
         <div class="stack-strip">
           <span><b>{{ stack.running }}/{{ stack.containers }}</b> {{ t('stack.auto.642b5cd9') }}</span>
-          <span><b>{{ openCount }}</b> {{ t('stack.auto.5fc7e38b') }} {{ openCount === 1 ? 'link' : 'links' }}</span>
-          <span><b>{{ publishedCount }}</b> {{ t('stack.auto.c2807535') }}</span>
           <span v-if="updatedAgo">{{ t('stack.auto.13a1891a') }} <b>{{ updatedAgo }}</b></span>
         </div>
       </header>

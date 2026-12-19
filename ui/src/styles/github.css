@@ -51,21 +51,6 @@
   text-transform: uppercase;
   color: var(--muted);
 }
-.gh-license {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  padding: 0 5px;
-  border-radius: var(--radius);
-  border: 1px solid var(--border);
-  background: var(--panel);
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: max(9.5px, 0.53125rem);
-  font-weight: 500;
-  letter-spacing: 0;
-  text-transform: none;
-}
 .gh-title {
   margin: 2px 0 0;
   font-size: 0.95rem;

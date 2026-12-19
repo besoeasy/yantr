@@ -9,7 +9,6 @@ import {
   Heart,
   Infinity as InfinityIcon,
   RefreshCw,
-  Scale,
   Star,
   Users,
 } from '@lucide/vue'
@@ -81,10 +80,6 @@ onMounted(() => {
         <div class="gh-title-wrap">
           <div class="gh-eyebrow">
             <span>{{ t('community.eyebrow') }}</span>
-            <span v-if="repo?.license" class="gh-license">
-              <Scale :size="10" aria-hidden="true" />
-              {{ repo.license }}
-            </span>
           </div>
           <h3 id="gh-showcase-title" class="gh-title">
             <a :href="repoUrl" target="_blank" rel="noopener noreferrer">
@@ -118,18 +113,6 @@ onMounted(() => {
           >
             <GitFork :size="12" aria-hidden="true" />
             <strong>{{ formatCompactCount(repo.forks) }}</strong>
-          </a>
-          <a
-            v-if="contributors.length"
-            :href="GITHUB_CONTRIBUTORS_URL"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="gh-stat"
-            role="listitem"
-            :title="t('community.contributorCount', { n: contributors.length })"
-          >
-            <Users :size="12" aria-hidden="true" />
-            <strong>{{ contributors.length }}</strong>
           </a>
         </div>
 
