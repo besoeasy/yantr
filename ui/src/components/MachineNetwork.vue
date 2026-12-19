@@ -49,15 +49,9 @@ const validation = computed(() =>
   }),
 )
 const hasValidationErrors = computed(() => Object.keys(validation.value).length > 0)
-const missing = computed(() => ({
-  hostname: !hostname.value.trim(),
-  lanIp: !lanIp.value.trim(),
-  internetIp: !internetIp.value.trim(),
-}))
-const missingCount = computed(
-  () => Number(missing.value.hostname) + Number(missing.value.lanIp) + Number(missing.value.internetIp),
+const isIncomplete = computed(
+  () => !hostname.value.trim() && !lanIp.value.trim() && !internetIp.value.trim(),
 )
-const isIncomplete = computed(() => missingCount.value > 0)
 const resolved = computed(() => nodeNetworkHosts(props.snapshot))
 const detected = computed(
   () =>
@@ -129,7 +123,7 @@ onBeforeUnmount(() => clearTimeout(savedTimer))
       <div class="mv-network-head-end">
         <span v-if="isIncomplete" class="mv-network-urgent-pill" role="status">
           <TriangleAlert :size="11" aria-hidden="true" />
-          {{ missingCount }}/3 {{ t('env.strength.missing') }}
+          {{ t('env.requiredMissing') }}
         </span>
         <span class="mv-network-detected" :title="t('nodePage.networkDetectedHint')">
           {{ t('nodePage.networkDetected') }}: <strong class="mono">{{ detected }}</strong>
@@ -147,11 +141,11 @@ onBeforeUnmount(() => clearTimeout(savedTimer))
     </div>
 
     <div class="mv-network-form">
-      <label :class="['field', { 'is-missing': missing.hostname }]">
+      <label :class="['field', { 'is-missing': isIncomplete }]">
         <span class="mv-network-field-label">
-          <span v-if="missing.hostname" class="mv-network-dot" aria-hidden="true" />
+          <span v-if="isIncomplete" class="mv-network-dot" aria-hidden="true" />
           {{ t('nodePage.networkHostname') }}
-          <em v-if="missing.hostname" class="mv-network-missing-tag">{{ t('env.notSet') }}</em>
+          <em v-if="isIncomplete" class="mv-network-missing-tag">{{ t('env.notSet') }}</em>
         </span>
         <input
           v-model="hostname"
@@ -164,11 +158,11 @@ onBeforeUnmount(() => clearTimeout(savedTimer))
         />
         <span v-if="validation.hostname" class="mv-network-error">{{ t('nodePage.networkErrHostname') }}</span>
       </label>
-      <label :class="['field', { 'is-missing': missing.lanIp }]">
+      <label :class="['field', { 'is-missing': isIncomplete }]">
         <span class="mv-network-field-label">
-          <span v-if="missing.lanIp" class="mv-network-dot" aria-hidden="true" />
+          <span v-if="isIncomplete" class="mv-network-dot" aria-hidden="true" />
           {{ t('nodePage.networkLanIp') }}
-          <em v-if="missing.lanIp" class="mv-network-missing-tag">{{ t('env.notSet') }}</em>
+          <em v-if="isIncomplete" class="mv-network-missing-tag">{{ t('env.notSet') }}</em>
         </span>
         <input
           v-model="lanIp"
@@ -181,11 +175,11 @@ onBeforeUnmount(() => clearTimeout(savedTimer))
         />
         <span v-if="validation.lanIp" class="mv-network-error">{{ t('nodePage.networkErrLan') }}</span>
       </label>
-      <label :class="['field', { 'is-missing': missing.internetIp }]">
+      <label :class="['field', { 'is-missing': isIncomplete }]">
         <span class="mv-network-field-label">
-          <span v-if="missing.internetIp" class="mv-network-dot" aria-hidden="true" />
+          <span v-if="isIncomplete" class="mv-network-dot" aria-hidden="true" />
           {{ t('nodePage.networkInternetIp') }}
-          <em v-if="missing.internetIp" class="mv-network-missing-tag">{{ t('env.notSet') }}</em>
+          <em v-if="isIncomplete" class="mv-network-missing-tag">{{ t('env.notSet') }}</em>
         </span>
         <input
           v-model="internetIp"
