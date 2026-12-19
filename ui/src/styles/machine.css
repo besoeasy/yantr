@@ -606,6 +606,7 @@
 }
 .mv-stacks-head { justify-content: flex-end; }
 .mv-stack-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.overview-nav-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .overview-containers-card {
   display: flex;
   align-items: center;
@@ -1136,6 +1137,7 @@ a.mv-port-chip:hover { background: rgba(16, 185, 129, 0.12); }
 }
 @media (max-width: 560px) {
   .mv-stack-grid { grid-template-columns: 1fr; }
+  .overview-nav-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 780px) {
   .mv-ct-head { display: none; }

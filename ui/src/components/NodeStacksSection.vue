@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Box, ChevronRight, Globe, Layers, Plus, Search, Timer, X } from '@lucide/vue'
+import { Box, ChevronRight, Globe, HardDrive, Layers, Plus, Search, Timer, X } from '@lucide/vue'
 import MachineStackCard from './MachineStackCard.vue'
 import { state } from '../composables/useDashboard.js'
 import { useMachineOps } from '../composables/useMachineOps.js'
@@ -228,14 +228,32 @@ function clearFilters() {
       </button>
     </div>
 
-    <RouterLink :to="`/nodes/${machine.id}/containers`" class="overview-containers-card">
-      <span class="tile"><Box :size="15" /></span>
-      <span class="overview-containers-text">
-        <strong>{{ t('nodes.containers') }}</strong>
-        <small>{{ t('machine.stack.containers', { running: containerCounts.running, total: containerCounts.total }) }}</small>
-      </span>
-      <ChevronRight :size="16" class="overview-containers-chevron" aria-hidden="true" />
-    </RouterLink>
+    <div class="overview-nav-grid">
+      <RouterLink :to="`/nodes/${machine.id}/containers`" class="overview-containers-card">
+        <span class="tile"><Box :size="15" /></span>
+        <span class="overview-containers-text">
+          <strong>{{ t('nodes.containers') }}</strong>
+          <small>{{ t('machine.stack.containers', { running: containerCounts.running, total: containerCounts.total }) }}</small>
+        </span>
+        <ChevronRight :size="16" class="overview-containers-chevron" aria-hidden="true" />
+      </RouterLink>
+      <RouterLink :to="`/nodes/${machine.id}/storage`" class="overview-containers-card">
+        <span class="tile"><HardDrive :size="15" /></span>
+        <span class="overview-containers-text">
+          <strong>{{ t('nodePage.tabStorage') }}</strong>
+          <small>{{ t('volumes.images') }} · {{ t('volumes.volumes') }}</small>
+        </span>
+        <ChevronRight :size="16" class="overview-containers-chevron" aria-hidden="true" />
+      </RouterLink>
+      <RouterLink :to="`/nodes/${machine.id}/sharing`" class="overview-containers-card">
+        <span class="tile"><Globe :size="15" /></span>
+        <span class="overview-containers-text">
+          <strong>{{ t('nodePage.tabSharing') }}</strong>
+          <small>{{ stats.shared }} / {{ stats.total }}</small>
+        </span>
+        <ChevronRight :size="16" class="overview-containers-chevron" aria-hidden="true" />
+      </RouterLink>
+    </div>
   </div>
 
   <div v-else-if="snapshot" id="stacks" class="card empty-card">
