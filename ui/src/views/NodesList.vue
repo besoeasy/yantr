@@ -424,14 +424,6 @@ onBeforeUnmount(() => {
             </div>
           </div>
         </RouterLink>
-
-        <button type="button" class="add-card" @click="openInstallPage">
-          <span class="add-plus"><Plus :size="15" /></span>
-          <span>
-            <strong>{{ t('nodes.connectAnother') }}</strong>
-            {{ t('nodes.connectCopy') }}
-          </span>
-        </button>
       </div>
       <p v-else-if="activeMachines.length" class="muted empty-filter">{{ t('nodes.emptyFilter', { filter }) }}</p>
       <div v-else class="card empty-card">

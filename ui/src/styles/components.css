@@ -319,45 +319,6 @@
 .ns-v { font-family: var(--font-ui); font-size: 1.0625rem; font-weight: 600; letter-spacing: -0.03em; margin-top: 3px; white-space: nowrap; }
 .ns-v small { font-size: max(10.5px, 0.59375rem); color: var(--muted); font-weight: 400; }
 
-.add-card {
-  border: 1px dashed var(--accent-border);
-  border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--accent-soft) 55%, transparent);
-  padding: 18px;
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 12px;
-  color: var(--muted);
-  cursor: pointer;
-  min-height: 150px;
-  text-align: left;
-  white-space: normal;
-  font-weight: 400;
-  font-size: 0.6875rem;
-  transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease, color 0.18s ease;
-}
-.add-card:hover {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--text);
-}
-.add-plus {
-  width: 38px;
-  height: 38px;
-  border-radius: var(--radius);
-  border: 1px solid var(--accent-border);
-  background: var(--bg);
-  color: var(--accent-strong);
-  display: grid;
-  place-items: center;
-  flex: none;
-  transition: transform 0.2s ease, background 0.18s ease;
-}
-.add-card:hover .add-plus { transform: rotate(90deg); background: var(--bg); }
-.add-card strong { display: block; font-size: 0.78125rem; font-weight: 600; color: var(--text); margin-bottom: 2px; }
-.add-card span:last-child { line-height: 1.45; }
-
 .empty-card { align-items: center; text-align: center; padding: 36px 20px; gap: 12px; }
 .empty-card .tile.big { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent-strong); }
 .empty-card p { max-width: 360px; }

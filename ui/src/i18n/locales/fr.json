@@ -837,8 +837,6 @@
     "acrossNodes": "Sur tous les nœuds",
     "addNode": "Ajouter un nœud",
     "allOffline": "Chaque nœud est hors ligne depuis plus de {days} jours.",
-    "connectAnother": "Connecter un autre nœud",
-    "connectCopy": "Exécutez la commande d'installation sur n'importe quel hôte avec Podman. Il crée sa propre clé et apparaît ici.",
     "containers": "Conteneurs",
     "deployedProjects": "Projets de composition déployés",
     "emptyCopy": "Ajoutez un nœud, exécutez la commande install sur l'hôte, et il créera sa propre clé et apparaîtra ici une fois qu'il aura atteint le relais.",

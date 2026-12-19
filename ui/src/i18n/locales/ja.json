@@ -837,8 +837,6 @@
     "acrossNodes": "すべてのノードにわたって",
     "addNode": "ノードの追加",
     "allOffline": "すべてのノードが {days} 日以上オフラインになっています。",
-    "connectAnother": "別のノードに接続する",
-    "connectCopy": "Podman を使用して任意のホストでインストール コマンドを実行します。独自のキーが作成され、ここに表示されます。",
     "containers": "コンテナ",
     "deployedProjects": "デプロイされた構成プロジェクト",
     "emptyCopy": "ノードを追加し、ホスト上で install コマンドを実行すると、独自のキーが作成され、リレーに到達するとここに表示されます。",

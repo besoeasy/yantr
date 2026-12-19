@@ -837,8 +837,6 @@
     "acrossNodes": "En todos los nodos",
     "addNode": "Agregar nodo",
     "allOffline": "Cada nodo ha estado fuera de línea durante más de {days} días.",
-    "connectAnother": "Conectar otro nodo",
-    "connectCopy": "Ejecute el comando de instalación en cualquier host con Podman. Crea su propia clave y aparece aquí.",
     "containers": "Contenedores",
     "deployedProjects": "Proyectos de redacción implementados",
     "emptyCopy": "Agregue un nodo, ejecute el comando de instalación en el host, creará su propia clave y aparecerá aquí una vez que llegue al retransmisor.",

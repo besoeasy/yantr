@@ -837,8 +837,6 @@
     "acrossNodes": "跨所有节点",
     "addNode": "添加节点",
     "allOffline": "每个节点已经离线超过{days}天。",
-    "connectAnother": "连接另一个节点",
-    "connectCopy": "在任何带有 Podman 的主机上运行安装命令。它创建自己的密钥并出现在此处。",
     "containers": "集装箱",
     "deployedProjects": "已部署的组合项目",
     "emptyCopy": "添加一个节点，在主机上运行安装命令，它会创建自己的密钥，并在到达中继后出现在此处。",

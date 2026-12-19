@@ -837,8 +837,6 @@
     "acrossNodes": "Across all nodes",
     "addNode": "Add node",
     "allOffline": "Every node has been offline for more than {days} days.",
-    "connectAnother": "Connect another node",
-    "connectCopy": "Run the install command on any host with Podman. It creates its own key and appears here.",
     "containers": "Containers",
     "deployedProjects": "Deployed compose projects",
     "emptyCopy": "Add a node, run the install command on the host, and it will create its own key and appear here once it reaches the relay.",

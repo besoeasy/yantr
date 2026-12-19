@@ -837,8 +837,6 @@
     "acrossNodes": "Über alle Knoten hinweg",
     "addNode": "Knoten hinzufügen",
     "allOffline": "Jeder Knoten ist seit mehr als {days} Tagen offline.",
-    "connectAnother": "Verbinden Sie einen anderen Knoten",
-    "connectCopy": "Führen Sie den Installationsbefehl auf einem beliebigen Host mit Podman aus. Es erstellt seinen eigenen Schlüssel und erscheint hier.",
     "containers": "Container",
     "deployedProjects": "Bereitgestellte Compose-Projekte",
     "emptyCopy": "Fügen Sie einen Knoten hinzu, führen Sie den Installationsbefehl auf dem Host aus, und er erstellt seinen eigenen Schlüssel und erscheint hier, sobald er das Relay erreicht.",
