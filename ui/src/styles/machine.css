@@ -606,6 +606,25 @@
 }
 .mv-stacks-head { justify-content: flex-end; }
 .mv-stack-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.overview-containers-card {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  border: 1px solid var(--border);
+  border-radius: var(--mv-radius);
+  background: var(--panel);
+  padding: 13px 16px;
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.18s ease, background 0.18s ease;
+}
+.overview-containers-card:hover { border-color: var(--border-strong); background: var(--panel-2); }
+.overview-containers-card .tile { width: 34px; height: 34px; border-radius: var(--radius); flex: none; }
+.overview-containers-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.overview-containers-text strong { font-size: 0.8125rem; font-weight: 650; letter-spacing: -0.02em; }
+.overview-containers-text small { font-size: max(9.5px, 0.53125rem); color: var(--subtle); }
+.overview-containers-chevron { margin-left: auto; flex: none; color: var(--subtle); transition: color 0.15s ease, transform 0.15s ease; }
+.overview-containers-card:hover .overview-containers-chevron { color: var(--text); transform: translateX(2px); }
 .mv-stack {
   border: 1px solid var(--border);
   border-radius: var(--mv-radius);

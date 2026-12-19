@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Box, Globe, Layers, Plus, Search, Timer, X } from '@lucide/vue'
+import { Box, ChevronRight, Globe, Layers, Plus, Search, Timer, X } from '@lucide/vue'
 import MachineStackCard from './MachineStackCard.vue'
 import { state } from '../composables/useDashboard.js'
 import { useMachineOps } from '../composables/useMachineOps.js'
@@ -73,6 +73,14 @@ const filteredStacks = computed(() => {
       stack.metadata?.description?.toLowerCase().includes(q)
     )
   })
+})
+
+const containerCounts = computed(() => {
+  const containers = props.snapshot?.containers || []
+  return {
+    total: containers.length,
+    running: containers.filter((c) => String(c.state || '').toLowerCase() === 'running').length,
+  }
 })
 
 function clearFilters() {
@@ -219,6 +227,15 @@ function clearFilters() {
         {{ t('machine.auto.41222671') }}
       </button>
     </div>
+
+    <RouterLink :to="`/nodes/${machine.id}/containers`" class="overview-containers-card">
+      <span class="tile"><Box :size="15" /></span>
+      <span class="overview-containers-text">
+        <strong>{{ t('nodes.containers') }}</strong>
+        <small>{{ t('machine.stack.containers', { running: containerCounts.running, total: containerCounts.total }) }}</small>
+      </span>
+      <ChevronRight :size="16" class="overview-containers-chevron" aria-hidden="true" />
+    </RouterLink>
   </div>
 
   <div v-else-if="snapshot" id="stacks" class="card empty-card">
