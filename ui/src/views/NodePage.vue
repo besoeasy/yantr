@@ -11,7 +11,6 @@ import {
   ExternalLink,
   Globe,
   HardDrive,
-  Layers,
   Plus,
   RefreshCw,
   Server,
@@ -55,9 +54,6 @@ const nodePageUrl = computed(() => {
   return host ? `http://${host}:2468/` : ''
 })
 
-const stackCount = computed(
-  () => snapshot.value?.stacks?.length ?? machine.value?.summary?.stacks ?? null,
-)
 const containerCount = computed(
   () => snapshot.value?.containers?.length ?? machine.value?.summary?.containers ?? null,
 )
@@ -73,7 +69,6 @@ const tabs = computed(() => {
   const base = `/nodes/${machine.value.id}`
   return [
     { id: 'overview', to: base, label: t('nodePage.tabOverview'), icon: Activity, count: null },
-    { id: 'stacks', to: `${base}/stacks`, label: t('overview.stacks'), icon: Layers, count: stackCount.value },
     { id: 'containers', to: `${base}/containers`, label: t('nodePage.tabContainers'), icon: Box, count: containerCount.value },
     { id: 'storage', to: `${base}/storage`, label: t('nodePage.tabStorage'), icon: HardDrive, count: null },
     { id: 'sharing', to: `${base}/sharing`, label: t('nodePage.tabSharing'), icon: Globe, count: shareCount.value },
@@ -95,26 +90,22 @@ const breadcrumbs = computed(() => {
     { label: t('app.nodes'), to: '/nodes' },
     { label: machine.value.name, to: activeTab.value === 'overview' ? null : base },
   ]
+  if (route.name === 'stack') {
+    items.push({ label: t('overview.stacks'), to: base })
+    items.push({
+      label: currentStack.value?.metadata?.name || String(route.params.stackId || ''),
+      to: null,
+    })
+  } else if (route.name === 'stack-files') {
+    const stackId = String(route.params.stackId || '')
+    items.push({ label: t('overview.stacks'), to: base })
+    items.push({
+      label: currentStack.value?.metadata?.name || stackId,
+      to: `${base}/stacks/${encodeURIComponent(stackId)}`,
+    })
+    items.push({ label: t('stack.auto.6ce6c512'), to: null })
+  }
   switch (activeTab.value) {
-    case 'stacks':
-      if (route.name === 'stack') {
-        items.push({ label: t('overview.stacks'), to: `${base}/stacks` })
-        items.push({
-          label: currentStack.value?.metadata?.name || String(route.params.stackId || ''),
-          to: null,
-        })
-      } else if (route.name === 'stack-files') {
-        const stackId = String(route.params.stackId || '')
-        items.push({ label: t('overview.stacks'), to: `${base}/stacks` })
-        items.push({
-          label: currentStack.value?.metadata?.name || stackId,
-          to: `${base}/stacks/${encodeURIComponent(stackId)}`,
-        })
-        items.push({ label: t('stack.auto.6ce6c512'), to: null })
-      } else {
-        items.push({ label: t('overview.stacks'), to: null })
-      }
-      break
     case 'containers':
       items.push({ label: t('nodePage.tabContainers'), to: null })
       break

@@ -79,6 +79,14 @@ function portLabelText(port) {
   })
 }
 
+// Compact chip text for non-openable ports; the full label (incl. protocol,
+// "not published" and "hidden") stays in the tooltip via portTitle().
+function shortPortText(port) {
+  const proto = String(port.protocol || 'TCP').toLowerCase()
+  if (port.hostPort > 0) return `:${port.hostPort} → ${port.containerPort}/${proto}`
+  return `:${port.containerPort}/${proto}`
+}
+
 function portTitle(port) {
   return port.openable && port.url
     ? t('machine.stack.openUrl', { url: port.url })
@@ -128,14 +136,9 @@ function expiry() {
         </div>
         <span class="muted tiny mv-stack-id" :title="t('machine.stack.stackId', { id: stack.id })">{{ stack.id }}</span>
       </div>
-      <RouterLink
-        class="icon-btn mv-stack-open"
-        :to="stackPath(machineId, stack.id)"
-        :title="t('machine.stack.openStackTitle', { name: stack.metadata.name })"
-        :aria-label="t('machine.stack.openStackAria')"
-      >
-        <ChevronRight :size="14" />
-      </RouterLink>
+      <span class="mv-stack-open" aria-hidden="true">
+        <ChevronRight :size="16" />
+      </span>
     </header>
 
     <p v-if="stack.metadata.description" class="mv-stack-desc" :title="stack.metadata.description">
@@ -166,7 +169,7 @@ function expiry() {
             ]"
             :title="portTitle(p)"
           >
-            {{ portLabelText(p) }}
+            {{ shortPortText(p) }}
           </span>
         </template>
       </div>

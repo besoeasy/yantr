@@ -1,23 +1,23 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { Box, Globe, Layers, Plus, Search, Timer, X } from '@lucide/vue'
-import MachineStackCard from '../components/MachineStackCard.vue'
+import MachineStackCard from './MachineStackCard.vue'
 import { state } from '../composables/useDashboard.js'
 import { useMachineOps } from '../composables/useMachineOps.js'
 import { resolveStackPorts } from '../lib/stackPorts.js'
 
-const route = useRoute()
 const { t } = useI18n()
 
-const machine = computed(() => state.machines.find((m) => m.id === route.params.id) || null)
-const snapshot = computed(() =>
-  machine.value ? state.snapshots[machine.value.publicKey] || null : null,
-)
-const stacks = computed(() => snapshot.value?.stacks || [])
+const props = defineProps({
+  machine: { type: Object, required: true },
+  snapshot: { type: Object, default: null },
+})
 
-const { busy, error, notice, stackAction } = useMachineOps(() => machine.value, {
+const stacks = computed(() => props.snapshot?.stacks || [])
+
+const { busy, error, notice, stackAction } = useMachineOps(() => props.machine, {
   autoRefresh: false,
 })
 
@@ -26,9 +26,9 @@ const statusFilter = ref('all')
 
 const portsById = computed(() => {
   const out = {}
-  if (!snapshot.value) return out
+  if (!props.snapshot) return out
   for (const stack of stacks.value) {
-    out[stack.id] = resolveStackPorts(snapshot.value, stack)
+    out[stack.id] = resolveStackPorts(props.snapshot, stack)
   }
   return out
 })
@@ -82,7 +82,7 @@ function clearFilters() {
 </script>
 
 <template>
-  <div v-if="machine && snapshot && stacks.length" class="node-tab">
+  <div v-if="snapshot && stacks.length" id="stacks" class="node-tab overview-stacks">
     <section class="fleet-strip" :aria-label="t('overview.stacks')">
       <article class="fleet-kpi">
         <div class="fleet-kpi-head">
@@ -221,7 +221,7 @@ function clearFilters() {
     </div>
   </div>
 
-  <div v-else-if="machine && snapshot" class="card empty-card">
+  <div v-else-if="snapshot" id="stacks" class="card empty-card">
     <div class="tile big"><Layers :size="22" /></div>
     <h2>{{ t('overview.noStacks') }}</h2>
     <p class="muted">{{ t('overview.noStacksHint') }}</p>
@@ -231,5 +231,4 @@ function clearFilters() {
     </RouterLink>
   </div>
 
-  <p v-else class="empty-inline">{{ t('containers.noLiveState') }}</p>
 </template>

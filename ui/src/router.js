@@ -6,7 +6,6 @@ import NodePage from './views/NodePage.vue'
 // Views load on demand so the first paint ships less JavaScript and heavy
 // pages (storage, settings, deploy) are parsed only when opened.
 const loadNodeOverview = () => import('./views/NodeOverview.vue')
-const loadNodeStacks = () => import('./views/NodeStacks.vue')
 const loadNodeContainers = () => import('./views/NodeContainers.vue')
 const loadNodeVolumes = () => import('./views/NodeVolumes.vue')
 const loadNodeMetricPage = () => import('./views/NodeMetricPage.vue')
@@ -21,6 +20,7 @@ const router = createRouter({
   history: createWebHashHistory(),
   scrollBehavior(to, from, savedPosition) {
     if (savedPosition) return savedPosition
+    if (to.hash) return { el: to.hash }
     return { top: 0 }
   },
   routes: [
@@ -52,22 +52,25 @@ const router = createRouter({
           meta: { title: 'Overview', nav: 'nodes', tab: 'overview' },
         },
         {
+          // Stacks now live on the node Overview; old links/bookmarks land there.
           path: 'stacks',
-          name: 'node-stacks',
-          component: loadNodeStacks,
-          meta: { title: 'Stacks', nav: 'nodes', tab: 'stacks' },
+          redirect: (to) => ({
+            name: 'node',
+            params: { id: to.params.id },
+            hash: '#stacks',
+          }),
         },
         {
           path: 'stacks/:stackId',
           name: 'stack',
           component: loadStackPage,
-          meta: { title: 'Stack', nav: 'nodes', tab: 'stacks' },
+          meta: { title: 'Stack', nav: 'nodes', tab: 'overview' },
         },
         {
           path: 'stacks/:stackId/files',
           name: 'stack-files',
           component: loadStackFilesPage,
-          meta: { title: 'Stack files', nav: 'nodes', tab: 'stacks' },
+          meta: { title: 'Stack files', nav: 'nodes', tab: 'overview' },
         },
         {
           path: 'containers',

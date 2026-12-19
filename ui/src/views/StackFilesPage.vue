@@ -394,7 +394,7 @@ async function saveEnv() {
           : t('stackFiles.installFirst')
       }}
     </p>
-    <RouterLink :to="machine ? `/nodes/${machine.id}/stacks` : '/nodes'" class="ghost small link-button">
+    <RouterLink :to="machine ? `/nodes/${machine.id}` : '/nodes'" class="ghost small link-button">
       {{ machine ? t('overview.stacks') : t('stackFiles.auto.18d7ef2a') }}
     </RouterLink>
   </div>

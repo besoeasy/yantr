@@ -198,7 +198,7 @@ async function onStackAction(action) {
     notice.value = t('stackPage.pulledRedeployed', { name: stack.value.metadata.name })
   }
   if (res && action === 'stack.delete') {
-    router.push(`/nodes/${machineId}/stacks`)
+    router.push(`/nodes/${machineId}`)
   }
 }
 
@@ -465,7 +465,7 @@ onBeforeUnmount(() => {
       }}
     </p>
     <RouterLink
-      :to="machine ? `/nodes/${machine.id}/stacks` : '/nodes'"
+      :to="machine ? `/nodes/${machine.id}` : '/nodes'"
       class="ghost small link-button"
     >
       {{ machine ? t('overview.stacks') : t('stackPage.backToNodes') }}

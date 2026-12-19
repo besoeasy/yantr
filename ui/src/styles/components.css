@@ -1189,6 +1189,7 @@
 
 /* ── Fleet overview (/nodes) ──────────────────────────────────────────── */
 .fleet-page { display: flex; flex-direction: column; gap: 18px; }
+.overview-stacks { scroll-margin-top: 20px; }
 .fleet-head { align-items: center; }
 .fleet-strip {
   display: grid;

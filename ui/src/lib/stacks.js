@@ -1,14 +1,15 @@
 // Stack routes are nested under their owning node:
-// /nodes/:id/stacks/:stackId[/files]
+// /nodes/:id/stacks/:stackId[/files]. With no stack id the path is the node
+// Overview, where the stack cards now live (/nodes/:id#stacks).
 
 export function stackPath(machineId, stackId) {
   const node = String(machineId ?? '').trim()
   const stack = String(stackId ?? '').trim()
-  if (!node || !stack) return node ? `/nodes/${encodeURIComponent(node)}/stacks` : '/nodes'
+  if (!node || !stack) return node ? `/nodes/${encodeURIComponent(node)}` : '/nodes'
   return `/nodes/${encodeURIComponent(node)}/stacks/${encodeURIComponent(stack)}`
 }
 
 export function stackFilesPath(machineId, stackId) {
   const base = stackPath(machineId, stackId)
-  return base === '/nodes' || base.endsWith('/stacks') ? base : `${base}/files`
+  return base === '/nodes' || !String(stackId ?? '').trim() ? base : `${base}/files`
 }
