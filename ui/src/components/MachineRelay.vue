@@ -26,33 +26,35 @@ function formatRev(rev) {
   if (!ms) return `#${rev}`
   return timeAgo(ms, state.now)
 }
-const revSummary = computed(() => {
-  const nodeLabel = formatRev(appliedRev.value)
-  const panelLabel = formatRev(state.relayRev)
-  if (Number(appliedRev.value) > 0 && Number(appliedRev.value) === Number(state.relayRev)) {
-    return `${panelLabel} · ${t('nodePage.relaySynced')}`
-  }
-  return `${nodeLabel} / ${panelLabel}`
-})
+const nodeRevLabel = computed(() => formatRev(appliedRev.value))
+const panelRevLabel = computed(() => formatRev(state.relayRev))
+const nodeRevTitle = computed(() =>
+  appliedRev.value ? formatRelayRevisionTitle(appliedRev.value) : t('nodePage.relayRevisionNotSet'),
+)
+const panelRevTitle = computed(() => formatRelayRevisionTitle(state.relayRev))
 const revDrift = computed(() => relayRevisionDrift(appliedRev.value, state.relayRev))
 const revDriftMessage = computed(() => {
   if (!revDrift.value.drifted) return ''
   const key = revDrift.value.direction === 'ahead' ? 'nodePage.relayDriftAhead' : 'nodePage.relayDriftBehind'
   return t(key, { duration: compactDuration(revDrift.value.driftMs) })
 })
-const revTitle = computed(() => {
-  const node = appliedRev.value ? formatRelayRevisionTitle(appliedRev.value) : t('nodePage.relayRevisionNotSet')
-  const panel = formatRelayRevisionTitle(state.relayRev)
-  return `${t('nodePage.relayRevisionNode')}: ${node}\n${t('nodePage.relayRevisionPanel')}: ${panel}`
+const revState = computed(() => {
+  if (revDrift.value.drifted) return 'pending'
+  if (Number(appliedRev.value) > 0 && Number(appliedRev.value) === Number(state.relayRev)) {
+    return 'synced'
+  }
+  return 'unknown'
+})
+const revStateLabel = computed(() => {
+  if (revState.value === 'synced') return t('nodePage.relaySynced')
+  if (revState.value === 'pending') return t('nodePage.relayPending')
+  return t('nodePage.relayUnknown')
 })
 const relays = computed(() =>
-  Array.isArray(props.snapshot?.relays)
-    ? props.snapshot.relays.map((url) => ({
-        url,
-        label: String(url).replace(/^https?:\/\//, ''),
-        active: activeUrl.value && String(url) === activeUrl.value,
-      }))
-    : [],
+  Array.isArray(props.snapshot?.relays) ? props.snapshot.relays : [],
+)
+const relaySummary = computed(
+  () => relays.value.map((relay) => relay.replace(/^https?:\/\//, '')).join(', ') || '—',
 )
 const syncStatus = computed(() =>
   relaySyncState(props.snapshot, state.relayRev, state.relay),
@@ -85,16 +87,12 @@ const statusLabel = computed(() => {
         <span class="mv-relay-label">{{ t('nodePage.relayActive') }}</span>
         <strong class="mv-relay-value mono">{{ activeLabel }}</strong>
       </div>
-      <div class="mv-relay-item" :title="revTitle">
-        <span class="mv-relay-label">{{ t('nodePage.relayRevision') }}</span>
-        <strong class="mv-relay-value">{{ revSummary }}</strong>
-        <span class="mv-relay-hint">{{ t('nodePage.relayRevisionHint') }}</span>
+      <div class="mv-relay-item" :title="relays.join(', ') || t('nodePage.relayUnknown')">
+        <span class="mv-relay-label">{{ t('nodePage.relayList') }}</span>
+        <strong class="mv-relay-value mono">
+          {{ relays.length }} · {{ relaySummary }}
+        </strong>
       </div>
-    </div>
-
-    <div v-if="revDrift.drifted" class="relay-warning" role="alert">
-      <TriangleAlert :size="13" />
-      <span>{{ revDriftMessage }}</span>
     </div>
 
     <div class="mv-relay-actions">
@@ -110,33 +108,37 @@ const statusLabel = computed(() => {
     </div>
   </section>
 
-  <section class="mv-card mv-relay mv-reveal" style="--i: 8" :aria-label="t('nodePage.relayList')">
+  <section class="mv-card mv-relay mv-reveal" style="--i: 8" :aria-label="t('nodePage.relayRevision')">
     <header class="mv-card-head">
       <div>
         <h3 class="mv-eyebrow mv-relay-title">
-          <RadioTower :size="12" />
-          {{ t('nodePage.relayList') }}
+          <RefreshCw :size="12" />
+          {{ t('nodePage.relayRevision') }}
         </h3>
-        <p class="mv-card-sub">{{ activeLabel }}</p>
+        <p class="mv-card-sub">{{ t('nodePage.relayRevisionHint') }}</p>
       </div>
-      <span class="pill mv-num">{{ relays.length }}</span>
+      <span :class="['mv-relay-status', `is-${revState}`]">
+        <TriangleAlert v-if="revDrift.drifted" :size="11" />
+        <RefreshCw v-else :size="11" />
+        {{ revStateLabel }}
+      </span>
     </header>
 
-    <ul v-if="relays.length" class="mv-relay-grid mv-relay-list">
-      <li
-        v-for="relay in relays"
-        :key="relay.url"
-        class="mv-relay-item mv-relay-row-item"
-        :title="relay.url"
-      >
-        <span :class="relay.active ? 'dot-live' : 'dot-idle'" aria-hidden="true" />
-        <strong class="mv-relay-value mono">{{ relay.label }}</strong>
-        <span v-if="relay.active" class="pill ok mv-relay-active-pill">
-          {{ t('nodePage.relayActive') }}
-        </span>
-      </li>
-    </ul>
-    <p v-else class="muted tiny">{{ t('nodePage.relayUnknown') }}</p>
+    <div class="mv-relay-grid">
+      <div class="mv-relay-item" :title="nodeRevTitle">
+        <span class="mv-relay-label">{{ t('nodePage.relayRevisionNode') }}</span>
+        <strong class="mv-relay-value">{{ nodeRevLabel }}</strong>
+      </div>
+      <div class="mv-relay-item" :title="panelRevTitle">
+        <span class="mv-relay-label">{{ t('nodePage.relayRevisionPanel') }}</span>
+        <strong class="mv-relay-value">{{ panelRevLabel }}</strong>
+      </div>
+    </div>
+
+    <div v-if="revDrift.drifted" class="relay-warning" role="alert">
+      <TriangleAlert :size="13" />
+      <span>{{ revDriftMessage }}</span>
+    </div>
   </section>
 </template>
 
@@ -190,11 +192,6 @@ const statusLabel = computed(() => {
   border-radius: var(--radius);
   overflow: hidden;
 }
-.mv-relay-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
 .mv-relay-item {
   display: flex;
   flex-direction: column;
@@ -204,15 +201,6 @@ const statusLabel = computed(() => {
   background: var(--bg);
   transition: background 0.16s ease;
 }
-.mv-relay-row-item {
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
-}
-.mv-relay-row-item .dot-idle { width: 5px; height: 5px; flex: none; }
-.mv-relay-row-item .dot-live { flex: none; }
-.mv-relay-row-item .mv-relay-value { flex: 1; }
-.mv-relay-active-pill { flex: none; }
 .mv-relay-item:hover {
   background: var(--panel);
 }
@@ -229,10 +217,5 @@ const statusLabel = computed(() => {
   white-space: nowrap;
   font-size: 0.71875rem;
   font-weight: 550;
-}
-.mv-relay-hint {
-  font-size: 0.625rem;
-  line-height: 1.35;
-  color: var(--subtle);
 }
 </style>
