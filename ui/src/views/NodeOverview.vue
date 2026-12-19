@@ -177,41 +177,39 @@ onBeforeUnmount(() => clearTimeout(updateCopyTimer))
         />
         <MachineNetwork :snapshot="snapshot" :machine="machine" />
         <MachineRelay :snapshot="snapshot" />
+        <section
+          v-if="updateNotice"
+          :class="['mv-card', 'mv-update-card', 'mv-reveal', `tone-${updateNotice.tone}`]"
+          style="--i: 8"
+          role="status"
+          :aria-label="updateNotice.title"
+        >
+          <header class="mv-card-head">
+            <div class="mv-update-head">
+              <span class="tile mv-update-ico" aria-hidden="true">
+                <RefreshCw :size="15" />
+              </span>
+              <h3 class="mv-eyebrow">{{ updateNotice.title }}</h3>
+            </div>
+            <span :class="['pill', 'mv-update-pill', `tone-${updateNotice.tone}`]">
+              {{ updateNotice.badge }}
+            </span>
+          </header>
+
+          <p class="mv-card-sub">{{ updateNotice.detail }}</p>
+
+          <div class="mv-update-cmd-row">
+            <code class="mv-update-cmd">{{ updateNotice.command }}</code>
+            <button type="button" class="ghost small" @click="copyUpdateCmd">
+              <Check v-if="updateCmdCopied" :size="12" />
+              <Copy v-else :size="12" />
+              {{ updateCmdCopied ? t('nodePage.copied') : t('nodePage.copy') }}
+            </button>
+          </div>
+        </section>
       </NodeStacksSection>
 
       <MachineExpiring :machine-id="machine.id" :snapshot="snapshot" :now="state.now" />
-
-      <section
-        v-if="updateNotice"
-        :class="['mv-card', 'mv-update-card', 'mv-reveal', `tone-${updateNotice.tone}`]"
-        style="--i: 8"
-        role="status"
-        :aria-label="updateNotice.title"
-      >
-        <header class="mv-card-head">
-          <div class="mv-update-head">
-            <span class="tile mv-update-ico" aria-hidden="true">
-              <RefreshCw :size="15" />
-            </span>
-            <div>
-              <h3 class="mv-eyebrow">{{ updateNotice.title }}</h3>
-              <p class="mv-card-sub">{{ updateNotice.detail }}</p>
-            </div>
-          </div>
-          <span :class="['pill', 'mv-update-pill', `tone-${updateNotice.tone}`]">
-            {{ updateNotice.badge }}
-          </span>
-        </header>
-
-        <div class="mv-update-cmd-row">
-          <code class="mv-update-cmd">{{ updateNotice.command }}</code>
-          <button type="button" class="ghost small" @click="copyUpdateCmd">
-            <Check v-if="updateCmdCopied" :size="12" />
-            <Copy v-else :size="12" />
-            {{ updateCmdCopied ? t('nodePage.copied') : t('nodePage.copy') }}
-          </button>
-        </div>
-      </section>
     </template>
 
     <p v-else class="empty-inline">

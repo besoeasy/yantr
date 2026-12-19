@@ -927,14 +927,14 @@ a.mv-port-chip:hover { background: rgba(16, 185, 129, 0.12); transform: translat
 .mv-attn-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--warn); margin-top: 5px; flex: none; }
 .mv-attn-list li.tone-error .mv-attn-dot { background: var(--danger); }
 .mv-attn-list li.tone-error strong { color: var(--danger); }
-.mv-update-card .mv-card-head { align-items: center; }
+.mv-update-card .mv-card-head { align-items: flex-start; flex-wrap: wrap; }
 .mv-update-head {
   display: flex;
   align-items: center;
   gap: 11px;
   min-width: 0;
+  flex: 1;
 }
-.mv-update-head > div { min-width: 0; }
 .mv-update-ico {
   width: 34px;
   height: 34px;
@@ -969,6 +969,7 @@ a.mv-port-chip:hover { background: rgba(16, 185, 129, 0.12); transform: translat
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  margin-top: auto;
   padding: 9px 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
