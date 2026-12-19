@@ -100,29 +100,24 @@ const statusLabel = computed(() => {
 
   <section class="mv-card mv-relay mv-reveal" style="--i: 8" :aria-label="t('nodePage.relayRevision')">
     <header class="mv-card-head">
-      <div>
-        <h3 class="mv-eyebrow mv-relay-title">
-          <RefreshCw :size="12" />
-          {{ t('nodePage.relayRevision') }}
-        </h3>
-        <p class="mv-card-sub">{{ t('nodePage.relayRevisionHint') }}</p>
-      </div>
+      <h3 class="mv-eyebrow mv-relay-title">
+        <RefreshCw :size="12" />
+        {{ t('nodePage.relayRevision') }}
+      </h3>
       <span :class="['mv-relay-status', `is-${revState}`]">
-        <TriangleAlert v-if="revDrift.drifted" :size="11" />
-        <RefreshCw v-else :size="11" />
+        <TriangleAlert v-if="revDrift.drifted" :size="10" />
+        <RefreshCw v-else :size="10" />
         {{ revStateLabel }}
       </span>
     </header>
 
-    <div class="mv-relay-grid">
-      <div class="mv-relay-item" :title="nodeRevTitle">
-        <span class="mv-relay-label">{{ t('nodePage.relayRevisionNode') }}</span>
-        <strong class="mv-relay-value">{{ nodeRevLabel }}</strong>
-      </div>
-      <div class="mv-relay-item" :title="panelRevTitle">
-        <span class="mv-relay-label">{{ t('nodePage.relayRevisionPanel') }}</span>
-        <strong class="mv-relay-value">{{ panelRevLabel }}</strong>
-      </div>
+    <div class="mv-relay-main">
+      <strong class="mv-relay-primary mv-num" :title="`${t('nodePage.relayRevisionNode')}: ${nodeRevTitle}\n${t('nodePage.relayRevisionPanel')}: ${panelRevTitle}`">
+        {{ nodeRevLabel }} / {{ panelRevLabel }}
+      </strong>
+      <span class="muted tiny">
+        {{ t('nodePage.relayRevisionNode') }} / {{ t('nodePage.relayRevisionPanel') }}
+      </span>
     </div>
 
     <div v-if="revDrift.drifted" class="relay-warning" role="alert">
@@ -188,39 +183,4 @@ const statusLabel = computed(() => {
   gap: 5px;
 }
 @keyframes mv-relay-spin { to { transform: rotate(360deg); } }
-.mv-relay-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1px;
-  background: var(--border);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  overflow: hidden;
-}
-.mv-relay-item {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-  padding: 10px 12px;
-  background: var(--bg);
-  transition: background 0.16s ease;
-}
-.mv-relay-item:hover {
-  background: var(--panel);
-}
-.mv-relay-label {
-  font-size: max(9.5px, 0.5625rem);
-  font-weight: 650;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-.mv-relay-value {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 0.71875rem;
-  font-weight: 550;
-}
 </style>
