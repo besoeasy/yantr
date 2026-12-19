@@ -138,7 +138,7 @@ const statusLabel = computed(() => {
   font-size: 0.65625rem;
   font-weight: 600;
   color: var(--muted);
-  background: var(--panel);
+  background: transparent;
   flex: none;
   transition: color 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
 }

@@ -58,7 +58,7 @@
 }
 .metric-widget:hover {
   border-color: var(--border-strong);
-  background: var(--panel);
+  background: transparent;
   transform: translateY(-2px);
   box-shadow: 0 8px 24px -14px rgba(0, 0, 0, 0.35);
 }
@@ -199,7 +199,7 @@
   flex-direction: column;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: var(--panel);
+  background: transparent;
   overflow: hidden;
 }
 .metric-widget-row {
@@ -248,7 +248,7 @@
   margin: 0;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: var(--panel);
+  background: transparent;
   overflow: hidden;
 }
 .metric-fact {

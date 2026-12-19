@@ -629,7 +629,7 @@
 .mv-stack-clickable { cursor: pointer; }
 .mv-stack:hover {
   border-color: var(--border-strong);
-  background: var(--panel);
+  background: transparent;
   transform: translateY(-1px);
   box-shadow: 0 6px 18px -12px rgba(0, 0, 0, 0.35);
 }
@@ -649,7 +649,7 @@
 .mv-stack-create::before { display: none; }
 .mv-stack-create:hover {
   border-color: var(--accent);
-  background: var(--panel);
+  background: transparent;
 }
 .mv-stack-create-inner {
   display: flex;
@@ -664,7 +664,7 @@
   outline: 2px solid var(--accent);
   outline-offset: 2px;
   border-color: var(--accent);
-  background: var(--panel);
+  background: transparent;
 }
 .mv-stack-create-inner strong {
   font-size: 0.875rem;
@@ -901,7 +901,7 @@ a.mv-port-chip:hover { background: rgba(16, 185, 129, 0.12); transform: translat
   padding: 9px 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: var(--panel);
+  background: transparent;
 }
 .mv-update-cmd {
   color: var(--text);
