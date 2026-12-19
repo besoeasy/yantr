@@ -49,6 +49,14 @@ const validation = computed(() =>
   }),
 )
 const hasValidationErrors = computed(() => Object.keys(validation.value).length > 0)
+const missing = computed(() => ({
+  hostname: !hostname.value.trim(),
+  lanIp: !lanIp.value.trim(),
+  internetIp: !internetIp.value.trim(),
+}))
+const isIncomplete = computed(
+  () => missing.value.hostname || missing.value.lanIp || missing.value.internetIp,
+)
 const resolved = computed(() => nodeNetworkHosts(props.snapshot))
 const detected = computed(
   () =>
@@ -104,10 +112,15 @@ onBeforeUnmount(() => clearTimeout(savedTimer))
 </script>
 
 <template>
-  <section class="mv-card mv-network mv-reveal" style="--i: 6" :aria-label="t('nodePage.networkCard')">
+  <section
+    :class="['mv-card', 'mv-network', 'mv-reveal', { 'is-incomplete': isIncomplete }]"
+    style="--i: 6"
+    :aria-label="t('nodePage.networkCard')"
+  >
     <header class="mv-card-head">
       <div>
         <h3 class="mv-eyebrow mv-network-title">
+          <span v-if="isIncomplete" class="mv-network-dot" aria-hidden="true" />
           {{ t('nodePage.networkCard') }}
         </h3>
         <p class="mv-card-sub">{{ t('nodePage.networkCardSub') }}</p>
@@ -127,8 +140,11 @@ onBeforeUnmount(() => clearTimeout(savedTimer))
     </div>
 
     <div class="mv-network-form">
-      <label class="field">
-        <span>{{ t('nodePage.networkHostname') }}</span>
+      <label :class="['field', { 'is-missing': missing.hostname }]">
+        <span class="mv-network-field-label">
+          <span v-if="missing.hostname" class="mv-network-dot" aria-hidden="true" />
+          {{ t('nodePage.networkHostname') }}
+        </span>
         <input
           v-model="hostname"
           type="text"
@@ -140,8 +156,11 @@ onBeforeUnmount(() => clearTimeout(savedTimer))
         />
         <span v-if="validation.hostname" class="mv-network-error">{{ t('nodePage.networkErrHostname') }}</span>
       </label>
-      <label class="field">
-        <span>{{ t('nodePage.networkLanIp') }}</span>
+      <label :class="['field', { 'is-missing': missing.lanIp }]">
+        <span class="mv-network-field-label">
+          <span v-if="missing.lanIp" class="mv-network-dot" aria-hidden="true" />
+          {{ t('nodePage.networkLanIp') }}
+        </span>
         <input
           v-model="lanIp"
           type="text"
@@ -153,8 +172,11 @@ onBeforeUnmount(() => clearTimeout(savedTimer))
         />
         <span v-if="validation.lanIp" class="mv-network-error">{{ t('nodePage.networkErrLan') }}</span>
       </label>
-      <label class="field">
-        <span>{{ t('nodePage.networkInternetIp') }}</span>
+      <label :class="['field', { 'is-missing': missing.internetIp }]">
+        <span class="mv-network-field-label">
+          <span v-if="missing.internetIp" class="mv-network-dot" aria-hidden="true" />
+          {{ t('nodePage.networkInternetIp') }}
+        </span>
         <input
           v-model="internetIp"
           type="text"
@@ -196,6 +218,44 @@ onBeforeUnmount(() => clearTimeout(savedTimer))
 </template>
 
 <style scoped>
+.mv-network.is-incomplete {
+  border-color: var(--warn-border);
+  animation: mv-network-pulse 2.2s ease-in-out infinite;
+}
+.mv-network-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--warn);
+  flex: none;
+  animation: mv-network-blink 1.4s ease-in-out infinite;
+}
+.mv-network-field-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.mv-network-form .field.is-missing > span:first-child {
+  color: var(--warn);
+}
+.mv-network-form .field.is-missing input {
+  border-color: var(--warn-border);
+}
+@keyframes mv-network-pulse {
+  0%, 100% { border-color: var(--warn-border); }
+  50% { border-color: var(--warn); }
+}
+@keyframes mv-network-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mv-network.is-incomplete,
+  .mv-network-dot {
+    animation: none;
+  }
+}
 .mv-network-title {
   display: inline-flex;
   align-items: center;
