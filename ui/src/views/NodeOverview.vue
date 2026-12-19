@@ -168,6 +168,7 @@ onBeforeUnmount(() => clearTimeout(updateCopyTimer))
       </section>
 
       <NodeStacksSection :machine="machine" :snapshot="snapshot">
+        <MachineNetwork :snapshot="snapshot" :machine="machine" />
         <NodeMetricsGrid
           :machine-id="machine.id"
           :snapshot="snapshot"
@@ -175,7 +176,6 @@ onBeforeUnmount(() => clearTimeout(updateCopyTimer))
           :now="state.now"
           :online="online"
         />
-        <MachineNetwork :snapshot="snapshot" :machine="machine" />
         <MachineRelay :snapshot="snapshot" />
         <section
           v-if="updateNotice"
