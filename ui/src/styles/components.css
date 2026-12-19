@@ -1819,6 +1819,8 @@ a.primary.small { padding: 5px 9px; font-size: 0.625rem; border-radius: var(--ra
 .stack-hero .stack-link { margin-top: 0; }
 .stack-hero-actions { justify-content: flex-end; }
 
+.stack-ports-section { display: flex; flex-direction: column; gap: 10px; }
+.stack-ports-section .sec-head { margin-bottom: 0; }
 .port-list { display: flex; flex-direction: column; gap: 8px; }
 .port-row {
   display: flex;
@@ -1958,7 +1960,6 @@ a.primary.small { padding: 5px 9px; font-size: 0.625rem; border-radius: var(--ra
   max-width: 100%;
 }
 .service-ports { display: flex; gap: 4px; flex-wrap: wrap; }
-.service-orphan-ports { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 11px; border-top: 1px solid var(--border); }
 .service-row .c-image { margin-left: 0; max-width: 190px; }
 .service-row .c-actions { margin-left: auto; }
 

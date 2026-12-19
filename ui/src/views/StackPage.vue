@@ -28,6 +28,7 @@ import { useMachineOps } from '../composables/useMachineOps.js'
 import LiveStackOp from '../components/LiveStackOp.vue'
 import ServiceDrawer from '../components/ServiceDrawer.vue'
 import StackExpiryNotice from '../components/StackExpiryNotice.vue'
+import StackPortsSection from '../components/StackPortsSection.vue'
 import StackRenameModal from '../components/StackRenameModal.vue'
 import StackServicesSection from '../components/StackServicesSection.vue'
 
@@ -396,9 +397,10 @@ onBeforeUnmount(() => {
         <RouterLink :to="`/nodes/${machine.id}/sharing`">{{ t('stack.auto.99d55ed2') }}</RouterLink>
       </p>
 
+      <StackPortsSection :ports="ports" />
+
       <StackServicesSection
         :containers="containers"
-        :ports="ports"
         :snapshot="snapshot"
         :busy="busy"
         @open-service="openService"

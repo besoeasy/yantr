@@ -10,7 +10,6 @@ const { t } = useI18n()
 
 const props = defineProps({
   containers: { type: Array, default: () => [] },
-  ports: { type: Array, default: () => [] },
   snapshot: { type: Object, default: null },
   busy: { type: String, default: '' },
 })
@@ -37,15 +36,6 @@ const totalMem = computed(() => props.containers.reduce((sum, c) => sum + servic
 function portsFor(c) {
   return resolveContainerPorts(props.snapshot, c)
 }
-
-// Resolved ports not attached to any listed container (e.g. declared in
-// x-yantr but not published while the stack/container is stopped) still
-// belong in this combined section instead of a separate Access list.
-const orphanPorts = computed(() => {
-  const attached = new Set()
-  for (const c of props.containers) for (const p of portsFor(c)) attached.add(p.key)
-  return props.ports.filter((p) => !attached.has(p.key))
-})
 
 function toggleRowMenu(id) {
   rowMenu.value = rowMenu.value === id ? '' : id
@@ -181,9 +171,5 @@ onBeforeUnmount(() => {
         </div>
       </div>
     </div>
-  </div>
-  <div v-if="orphanPorts.length" class="service-orphan-ports">
-    <span class="muted tiny">{{ t('ports.auto.c3d3f941') }}</span>
-    <ContainerPorts :ports="orphanPorts" />
   </div>
 </template>
