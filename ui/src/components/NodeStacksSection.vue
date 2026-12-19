@@ -44,7 +44,14 @@ const containerCounts = computed(() => {
   const running = containers.filter((c) => String(c.state || '').toLowerCase() === 'running').length
   const ratio = total ? Math.round((running / total) * 100) : 0
   const tone = !total ? 'muted' : running === total ? 'ok' : running > 0 ? 'warn' : 'muted'
-  return { total, running, ratio, tone }
+  const statusKey = !total
+    ? ''
+    : running === total
+      ? 'machine.status.running'
+      : running > 0
+        ? 'machine.status.partial'
+        : 'machine.status.stopped'
+  return { total, running, ratio, tone, statusKey }
 })
 
 const sharedRatio = computed(() =>
@@ -103,30 +110,27 @@ const sharedRatio = computed(() =>
       >
         <header class="mv-stack-head">
           <div class="mv-stack-title">
-            <div class="mv-stack-name-row">
-              <span class="mv-stack-link"><strong>{{ t('nodes.containers') }}</strong></span>
-            </div>
-          </div>
-          <div class="mv-stack-head-end">
-            <span
-              :class="['pill', 'mv-stack-status', 'mv-num', { ok: containerCounts.tone === 'ok' }]"
-              :data-tone="containerCounts.tone"
-            >
-              {{ containerCounts.ratio }}%
-            </span>
-            <span class="mv-stack-open" aria-hidden="true">
-              <ChevronRight :size="15" />
+            <strong class="mv-nav-title">{{ t('nodes.containers') }}</strong>
+            <span v-if="containerCounts.statusKey" class="mv-nav-state" :data-tone="containerCounts.tone">
+              <span :class="containerCounts.tone === 'ok' ? 'dot-live' : 'dot-idle'" aria-hidden="true" />
+              {{ t(containerCounts.statusKey) }}
             </span>
           </div>
-        </header>
-        <div class="mv-stack-meter" role="presentation">
-          <i :data-tone="containerCounts.tone" :style="{ width: `${containerCounts.ratio}%` }" />
-        </div>
-        <footer class="mv-stack-foot">
-          <span class="muted tiny mv-num mv-stack-meta">
-            {{ t('machine.stack.containers', { running: containerCounts.running, total: containerCounts.total }) }}
+          <span class="mv-stack-open" aria-hidden="true">
+            <ChevronRight :size="15" />
           </span>
-        </footer>
+        </header>
+        <div class="mv-nav-body">
+          <div class="mv-nav-headline">
+            <span class="mv-nav-label mv-num">
+              {{ t('machine.stack.containers', { running: containerCounts.running, total: containerCounts.total }) }}
+            </span>
+            <strong class="mv-nav-value mv-num">{{ containerCounts.ratio }}%</strong>
+          </div>
+          <div class="mv-stack-meter" role="presentation">
+            <i :data-tone="containerCounts.tone" :style="{ width: `${containerCounts.ratio}%` }" />
+          </div>
+        </div>
       </RouterLink>
 
       <RouterLink
@@ -136,21 +140,15 @@ const sharedRatio = computed(() =>
       >
         <header class="mv-stack-head">
           <div class="mv-stack-title">
-            <div class="mv-stack-name-row">
-              <span class="mv-stack-link"><strong>{{ t('nodePage.tabStorage') }}</strong></span>
-            </div>
+            <strong class="mv-nav-title">{{ t('nodePage.tabStorage') }}</strong>
           </div>
-          <div class="mv-stack-head-end">
-            <span class="mv-stack-open" aria-hidden="true">
-              <ChevronRight :size="15" />
-            </span>
-          </div>
-        </header>
-        <footer class="mv-stack-foot">
-          <span class="muted tiny mv-stack-meta">
-            {{ t('volumes.images') }} · {{ t('volumes.volumes') }}
+          <span class="mv-stack-open" aria-hidden="true">
+            <ChevronRight :size="15" />
           </span>
-        </footer>
+        </header>
+        <div class="mv-nav-body">
+          <strong class="mv-nav-subvalue">{{ t('volumes.images') }} · {{ t('volumes.volumes') }}</strong>
+        </div>
       </RouterLink>
 
       <RouterLink
@@ -161,27 +159,25 @@ const sharedRatio = computed(() =>
       >
         <header class="mv-stack-head">
           <div class="mv-stack-title">
-            <div class="mv-stack-name-row">
-              <span class="mv-stack-link"><strong>{{ t('nodePage.tabSharing') }}</strong></span>
-            </div>
-          </div>
-          <div class="mv-stack-head-end">
-            <span v-if="stats.shared > 0" class="pill ok mv-stack-status">
+            <strong class="mv-nav-title">{{ t('nodePage.tabSharing') }}</strong>
+            <span v-if="stats.shared > 0" class="mv-nav-state" data-tone="ok">
+              <span class="dot-live" aria-hidden="true" />
               {{ t('access.statusShared') }}
             </span>
-            <span class="mv-stack-open" aria-hidden="true">
-              <ChevronRight :size="15" />
-            </span>
           </div>
-        </header>
-        <div class="mv-stack-meter" role="presentation">
-          <i :data-tone="stats.shared > 0 ? 'ok' : 'muted'" :style="{ width: `${sharedRatio}%` }" />
-        </div>
-        <footer class="mv-stack-foot">
-          <span class="muted tiny mv-num mv-stack-meta">
-            {{ stats.shared }} / {{ stats.total }}
+          <span class="mv-stack-open" aria-hidden="true">
+            <ChevronRight :size="15" />
           </span>
-        </footer>
+        </header>
+        <div class="mv-nav-body">
+          <div class="mv-nav-headline">
+            <span class="mv-nav-label">{{ t('overview.stacks') }}</span>
+            <strong class="mv-nav-value mv-num">{{ stats.shared }} / {{ stats.total }}</strong>
+          </div>
+          <div class="mv-stack-meter" role="presentation">
+            <i :data-tone="stats.shared > 0 ? 'ok' : 'muted'" :style="{ width: `${sharedRatio}%` }" />
+          </div>
+        </div>
       </RouterLink>
 
       <slot />
