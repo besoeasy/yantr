@@ -376,7 +376,6 @@ onBeforeUnmount(() => {
 
       <StackServicesSection
         :containers="containers"
-        :snapshot="snapshot"
         :busy="busy"
         @open-service="openService"
         @container-action="containerAction"

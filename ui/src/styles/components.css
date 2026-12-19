@@ -1959,7 +1959,6 @@ a.primary.small { padding: 5px 9px; font-size: 0.625rem; border-radius: var(--ra
   white-space: nowrap;
   max-width: 100%;
 }
-.service-ports { display: flex; gap: 4px; flex-wrap: wrap; }
 .service-row .c-image { margin-left: 0; max-width: 190px; }
 .service-row .c-actions { margin-left: auto; }
 

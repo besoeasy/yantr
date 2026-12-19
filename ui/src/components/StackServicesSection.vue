@@ -3,14 +3,11 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RotateCw, Terminal } from '@lucide/vue'
 import { formatBytes } from '../lib/machineMetrics.js'
-import { containerPorts as resolveContainerPorts } from '../lib/stackPorts.js'
-import ContainerPorts from './ContainerPorts.vue'
 
 const { t } = useI18n()
 
 const props = defineProps({
   containers: { type: Array, default: () => [] },
-  snapshot: { type: Object, default: null },
   busy: { type: String, default: '' },
 })
 
@@ -32,10 +29,6 @@ const totalCpu = computed(() =>
   props.containers.reduce((sum, c) => sum + serviceCpu(c), 0).toFixed(1),
 )
 const totalMem = computed(() => props.containers.reduce((sum, c) => sum + serviceMem(c), 0))
-
-function portsFor(c) {
-  return resolveContainerPorts(props.snapshot, c)
-}
 
 function toggleRowMenu(id) {
   rowMenu.value = rowMenu.value === id ? '' : id
@@ -67,7 +60,7 @@ onBeforeUnmount(() => {
 <template>
   <div class="sec-head">
     <div class="sec-title">
-      {{ t('machine.stack.portsServices') }}
+      {{ t('stack.auto.5cbd5840') }}
       <span class="count">{{ containers.length }}</span>
     </div>
     <span v-if="containers.length" class="muted tiny stack-live-total">
@@ -99,9 +92,6 @@ onBeforeUnmount(() => {
           {{ t('stack.auto.eccc4fdd') }} <b>{{ formatBytes(serviceMem(c)) }}</b>
           <span class="mini-bar"><i :style="{ width: `${Math.min(100, serviceMemPct(c))}%` }" /></span>
         </span>
-      </div>
-      <div class="service-ports">
-        <ContainerPorts :ports="portsFor(c)" />
       </div>
       <div class="c-actions" @click.stop>
         <button
