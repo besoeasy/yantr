@@ -39,6 +39,21 @@ func TestTunnelContainerConfigQuick(t *testing.T) {
 	}
 }
 
+func TestTunnelContainerConfigQuickWithoutEmail(t *testing.T) {
+	config, _, _ := tunnelContainerConfig(TunnelSpec{
+		StackID:     "demo",
+		Image:       defaultTunnelImage,
+		UpstreamURL: "http://127.0.0.1:20000",
+	})
+	cmd := strings.Join(config.Cmd, " ")
+	if !strings.Contains(cmd, "--url http://127.0.0.1:20000") {
+		t.Errorf("cmd missing upstream url: %q", cmd)
+	}
+	if strings.Contains(cmd, "--allowed-mail") {
+		t.Errorf("quick tunnel without email should omit --allowed-mail: %q", cmd)
+	}
+}
+
 func TestTunnelContainerConfigNamed(t *testing.T) {
 	config, _, _ := tunnelContainerConfig(TunnelSpec{
 		StackID: "demo",

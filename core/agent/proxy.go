@@ -17,7 +17,7 @@ import (
 )
 
 // Internet sharing: a stack's web port can be exposed through a Cloudflare
-// Quick Tunnel protected by an email PIN (--allowed-mail). The tunnel runs as
+// Quick Tunnel protected by an optional email PIN (--allowed-mail). The tunnel runs as
 // a cloudflared container summoned through the node's Podman socket (see
 // system_tunnel.go); the app port is rebound to loopback so the tunnel is the
 // only public path. Every binding has a hard expiry (max MaxTunnelTTLHours)

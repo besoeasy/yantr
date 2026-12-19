@@ -27,6 +27,7 @@ func TestValidateProxySet(t *testing.T) {
 		{"ttl zero", "web", 3000, 0, "user@example.com", "at least 1"},
 		{"bad email", "web", 3000, 2, "not-an-email", "valid email"},
 		{"empty email allowed", "web", 3000, 2, "", ""},
+		{"whitespace email allowed", "web", 3000, 2, "   ", ""},
 		{"bad port", "web", 0, 2, "user@example.com", "out of range"},
 		{"empty service", "", 3000, 2, "user@example.com", "service is required"},
 	}
@@ -468,5 +469,34 @@ func TestNamedTunnelKeepsTokenOnNode(t *testing.T) {
 	}
 	if got := e.agent.tunnelToken("demo"); got != "" {
 		t.Errorf("token survived unshare: %q", got)
+	}
+}
+
+func TestProxySetQuickWithoutEmail(t *testing.T) {
+	e := newTestEnv(t)
+	ctx := context.Background()
+	if _, err := e.agent.Stacks.Deploy(ctx, "demo", demoCompose, nil, DeployOptions{}, nil); err != nil {
+		t.Fatal(err)
+	}
+
+	fake := &fakeTunnelStarter{url: "https://public-tunnel.trycloudflare.com"}
+	e.agent.tunnelStarter = fake.starter()
+	e.agent.cloudflaredOK = true
+
+	info, err := e.agent.setProxy(ctx, proxySetArgs{
+		ID: "demo", Service: "web", Port: 3000, TTLHours: 1, Mode: "quick", Email: "   ",
+	})
+	if err != nil {
+		t.Fatalf("setProxy quick without email: %v", err)
+	}
+	if info.Mode != "quick" {
+		t.Errorf("mode = %q, want quick", info.Mode)
+	}
+	b := waitForBinding(t, e.agent, "demo", func(b *ProxyBinding) bool { return b.PublicURL == fake.url })
+	if b.Email != "" {
+		t.Errorf("binding email = %q, want empty", b.Email)
+	}
+	if fake.email != "" {
+		t.Errorf("starter email = %q, want empty", fake.email)
 	}
 }
