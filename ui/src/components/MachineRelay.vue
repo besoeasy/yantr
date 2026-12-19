@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RadioTower, RefreshCw, TriangleAlert } from '@lucide/vue'
+import { RefreshCw, TriangleAlert } from '@lucide/vue'
 import {
   formatRelayRevisionTitle,
   relayRevisionDrift,
@@ -67,7 +67,6 @@ const statusLabel = computed(() => {
   <section class="mv-card mv-relay mv-reveal" style="--i: 7" :aria-label="t('nodePage.relayCard')">
     <header class="mv-card-head">
       <h3 class="mv-eyebrow mv-relay-title">
-        <RadioTower :size="12" />
         {{ t('nodePage.relayCard') }}
       </h3>
       <span :class="['mv-relay-status', `is-${syncStatus}`]">
@@ -101,7 +100,6 @@ const statusLabel = computed(() => {
   <section class="mv-card mv-relay mv-reveal" style="--i: 8" :aria-label="t('nodePage.relayRevision')">
     <header class="mv-card-head">
       <h3 class="mv-eyebrow mv-relay-title">
-        <RefreshCw :size="12" />
         {{ t('nodePage.relayRevision') }}
       </h3>
       <span :class="['mv-relay-status', `is-${revState}`]">

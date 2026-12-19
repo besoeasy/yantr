@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Check, Copy, ExternalLink, Globe, Lock, Network } from '@lucide/vue'
+import { Check, Copy, ExternalLink, Globe } from '@lucide/vue'
 import { copyText } from '../lib/clipboard.js'
 import { openablePortCount, publishedPortCount } from '../lib/stackPorts.js'
 
@@ -48,13 +48,6 @@ async function copyPort(port) {
   }
 }
 
-function portIcon(port) {
-  if (port.proxied) return Globe
-  if (port.openable) return ExternalLink
-  if (isHidden(port)) return Lock
-  return Network
-}
-
 onBeforeUnmount(() => {
   clearTimeout(copyTimer)
 })
@@ -81,11 +74,6 @@ onBeforeUnmount(() => {
         :style="{ '--app-hue': portHue(port) }"
       >
         <header class="mv-stack-head">
-          <div class="tile mv-stack-tile" aria-hidden="true">
-            <component :is="portIcon(port)" :size="16" />
-            <span class="mv-stack-dot" :data-tone="portTone(port)" />
-          </div>
-
           <div class="mv-stack-title">
             <div class="mv-stack-name-row">
               <strong class="stack-port-title" :title="port.label">{{ port.label }}</strong>

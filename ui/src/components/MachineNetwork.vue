@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Check, Globe, Network, Save, TriangleAlert } from '@lucide/vue'
+import { Check, Globe, Save, TriangleAlert } from '@lucide/vue'
 import { nodeNetworkHosts, validateNetworkIdentity } from '../lib/stackPorts.js'
 import { refreshSnapshot, runCommand } from '../composables/useDashboard.js'
 
@@ -108,7 +108,6 @@ onBeforeUnmount(() => clearTimeout(savedTimer))
     <header class="mv-card-head">
       <div>
         <h3 class="mv-eyebrow mv-network-title">
-          <Network :size="12" />
           {{ t('nodePage.networkCard') }}
         </h3>
         <p class="mv-card-sub">{{ t('nodePage.networkCardSub') }}</p>

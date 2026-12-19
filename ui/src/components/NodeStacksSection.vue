@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Box, ChevronRight, Globe, HardDrive, Plus, Search, X } from '@lucide/vue'
+import { ChevronRight, Search, X } from '@lucide/vue'
 import MachineStackCard from './MachineStackCard.vue'
 import { state } from '../composables/useDashboard.js'
 import { useMachineOps } from '../composables/useMachineOps.js'
@@ -79,9 +79,6 @@ const sharedRatio = computed(() =>
     <div class="mv-stack-grid">
       <RouterLink :to="`/nodes/${machine.id}/deploy`" class="mv-stack mv-stack-create">
         <div class="mv-stack-create-inner">
-          <span class="mv-stack-create-icon">
-            <Plus :size="22" />
-          </span>
           <strong>{{ t('overview.newStack') }}</strong>
           <span class="muted">{{ t('overview.deployStack') }}</span>
         </div>
@@ -105,10 +102,6 @@ const sharedRatio = computed(() =>
         style="--app-hue: 215"
       >
         <header class="mv-stack-head">
-          <div class="tile mv-stack-tile">
-            <Box :size="16" />
-            <span class="mv-stack-dot" :data-tone="containerCounts.tone" aria-hidden="true" />
-          </div>
           <div class="mv-stack-title">
             <div class="mv-stack-name-row">
               <span class="mv-stack-link"><strong>{{ t('nodes.containers') }}</strong></span>
@@ -131,7 +124,6 @@ const sharedRatio = computed(() =>
         </div>
         <footer class="mv-stack-foot">
           <span class="muted tiny mv-num mv-stack-meta">
-            <Box :size="11" aria-hidden="true" />
             {{ t('machine.stack.containers', { running: containerCounts.running, total: containerCounts.total }) }}
           </span>
         </footer>
@@ -143,9 +135,6 @@ const sharedRatio = computed(() =>
         style="--app-hue: 262"
       >
         <header class="mv-stack-head">
-          <div class="tile mv-stack-tile">
-            <HardDrive :size="16" />
-          </div>
           <div class="mv-stack-title">
             <div class="mv-stack-name-row">
               <span class="mv-stack-link"><strong>{{ t('nodePage.tabStorage') }}</strong></span>
@@ -159,7 +148,6 @@ const sharedRatio = computed(() =>
         </header>
         <footer class="mv-stack-foot">
           <span class="muted tiny mv-stack-meta">
-            <HardDrive :size="11" aria-hidden="true" />
             {{ t('volumes.images') }} · {{ t('volumes.volumes') }}
           </span>
         </footer>
@@ -172,10 +160,6 @@ const sharedRatio = computed(() =>
         style="--app-hue: 158"
       >
         <header class="mv-stack-head">
-          <div class="tile mv-stack-tile">
-            <Globe :size="16" />
-            <span class="mv-stack-dot" :data-tone="stats.shared > 0 ? 'ok' : 'muted'" aria-hidden="true" />
-          </div>
           <div class="mv-stack-title">
             <div class="mv-stack-name-row">
               <span class="mv-stack-link"><strong>{{ t('nodePage.tabSharing') }}</strong></span>
@@ -195,7 +179,6 @@ const sharedRatio = computed(() =>
         </div>
         <footer class="mv-stack-foot">
           <span class="muted tiny mv-num mv-stack-meta">
-            <Globe :size="11" aria-hidden="true" />
             {{ stats.shared }} / {{ stats.total }}
           </span>
         </footer>

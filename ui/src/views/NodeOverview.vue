@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Check, Copy, RefreshCw, TriangleAlert } from '@lucide/vue'
+import { Check, Copy, TriangleAlert } from '@lucide/vue'
 import { attentionItems } from '../lib/machineMetrics.js'
 import { imageStatus } from '../lib/buildInfo.js'
 import { copyText } from '../lib/clipboard.js'
@@ -185,12 +185,7 @@ onBeforeUnmount(() => clearTimeout(updateCopyTimer))
           :aria-label="updateNotice.title"
         >
           <header class="mv-card-head">
-            <div class="mv-update-head">
-              <span class="tile mv-update-ico" aria-hidden="true">
-                <RefreshCw :size="15" />
-              </span>
-              <h3 class="mv-eyebrow">{{ updateNotice.title }}</h3>
-            </div>
+            <h3 class="mv-eyebrow mv-update-title">{{ updateNotice.title }}</h3>
             <span :class="['pill', 'mv-update-pill', `tone-${updateNotice.tone}`]">
               {{ updateNotice.badge }}
             </span>

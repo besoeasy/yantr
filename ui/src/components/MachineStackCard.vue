@@ -2,10 +2,8 @@
 import { RouterLink, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import {
-  Box,
   ChevronRight,
   Globe,
-  Layers,
   Play,
   RotateCw,
   Square,
@@ -120,11 +118,6 @@ function expiryText(info) {
     @click="openStack"
   >
     <header class="mv-stack-head">
-      <div class="tile mv-stack-tile">
-        <Layers :size="16" />
-        <span class="mv-stack-dot" :data-tone="statusTone" aria-hidden="true" />
-      </div>
-
       <div class="mv-stack-title">
         <div class="mv-stack-name-row">
           <RouterLink
@@ -192,7 +185,6 @@ function expiryText(info) {
 
     <footer class="mv-stack-foot">
       <span class="muted tiny mv-num mv-stack-meta">
-        <Box :size="11" aria-hidden="true" />
         {{ t('machine.stack.containers', { running: stack.running, total: stack.containers }) }}
       </span>
       <div class="mv-stack-actions">

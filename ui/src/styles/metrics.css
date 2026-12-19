@@ -73,27 +73,6 @@
   gap: 10px;
   min-width: 0;
 }
-.metric-widget-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 38px;
-  height: 38px;
-  flex: none;
-  border-radius: var(--radius);
-  border: 1px solid hsl(var(--app-hue, 158) 65% 45% / 0.28);
-  background: hsl(var(--app-hue, 158) 70% 45% / 0.12);
-  color: hsl(var(--app-hue, 158) 72% 34%);
-  transition: transform 0.18s ease;
-}
-:root.dark .metric-widget-icon {
-  border-color: hsl(var(--app-hue, 158) 70% 60% / 0.3);
-  background: hsl(var(--app-hue, 158) 70% 55% / 0.14);
-  color: hsl(var(--app-hue, 158) 78% 68%);
-}
-.metric-widget:hover .metric-widget-icon {
-  transform: scale(1.05);
-}
 .metric-widget-heading {
   display: flex;
   flex-direction: column;

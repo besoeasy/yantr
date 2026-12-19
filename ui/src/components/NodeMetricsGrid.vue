@@ -4,7 +4,6 @@ import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ArrowUpRight } from '@lucide/vue'
 import { METRIC_DOMAINS } from '../lib/metricDomains.js'
-import { METRIC_ICONS } from '../lib/metricIcons.js'
 import { metricFacts } from '../lib/metricFacts.js'
 import {
   diskPercent,
@@ -99,7 +98,6 @@ const cards = computed(() =>
     return {
       id: domain.id,
       hue: DOMAIN_HUES[domain.id] ?? 158,
-      icon: METRIC_ICONS[domain.icon],
       title: t(`metrics.${domain.id}.title`),
       label: headline ? headline.label : t('common.unknown'),
       value: headline ? headline.value : '—',
@@ -121,9 +119,6 @@ const cards = computed(() =>
     :style="{ '--i': index, '--app-hue': card.hue }"
   >
     <header class="metric-widget-head">
-      <span class="metric-widget-icon" aria-hidden="true">
-        <component :is="card.icon" :size="16" />
-      </span>
       <div class="metric-widget-heading">
         <h3>{{ card.title }}</h3>
         <span :class="['metric-widget-state', { 'is-off': !online }]">
