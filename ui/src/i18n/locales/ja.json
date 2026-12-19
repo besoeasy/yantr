@@ -221,7 +221,9 @@
       "envOptional": "(オプション、1 行あたり KEY=VALUE)",
       "lineError": "{line} 行: {message}",
       "needCompose": "x-yantr ブロックを含む構成ファイルを貼り付けます。",
-      "waiting": "スタックをノードに送信しています…"
+      "waiting": "スタックをノードに送信しています…",
+      "envRequired": "（必須の値を入力、1行ごとに KEY=VALUE）",
+      "envGeneratedAndRequired": "（生成されたシークレットを保存し、必須の値を入力）"
     }
   },
   "deployPage": {
@@ -271,7 +273,11 @@
       "weak": "弱い"
     },
     "strengthInfo": "{bits} ビットのエントロピー ({strength}) について",
-    "strengthMissing": "{name} が環境にありません"
+    "strengthMissing": "{name} が環境にありません",
+    "requiredTitle": "必須変数（手動設定）",
+    "requiredSet": "設定済み",
+    "requiredMissing": "必須",
+    "requiredSetHint": "設定済み"
   },
   "expiry": {
     "auto": {

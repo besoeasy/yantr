@@ -221,7 +221,9 @@
       "envOptional": "(optional, KEY=VALUE per line)",
       "lineError": "Line {line}: {message}",
       "needCompose": "Paste a compose file with an x-yantr block.",
-      "waiting": "Sending the stack to the node…"
+      "waiting": "Sending the stack to the node…",
+      "envRequired": "(fill required values, KEY=VALUE per line)",
+      "envGeneratedAndRequired": "(save generated secrets & fill required values)"
     }
   },
   "deployPage": {
@@ -271,7 +273,11 @@
       "weak": "Weak"
     },
     "strengthInfo": "About {bits} bits of entropy ({strength})",
-    "strengthMissing": "{name} is missing from the environment"
+    "strengthMissing": "{name} is missing from the environment",
+    "requiredTitle": "Required variables (set manually)",
+    "requiredSet": "Set",
+    "requiredMissing": "Required",
+    "requiredSetHint": "configured"
   },
   "expiry": {
     "auto": {

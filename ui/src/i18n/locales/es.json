@@ -221,7 +221,9 @@
       "envOptional": "(opcional, CLAVE=VALOR por línea)",
       "lineError": "Línea {line}: {message}",
       "needCompose": "Pegue un archivo de redacción con un bloque x-yantr.",
-      "waiting": "Enviando la pila al nodo…"
+      "waiting": "Enviando la pila al nodo…",
+      "envRequired": "(rellena los valores requeridos, KEY=VALUE por línea)",
+      "envGeneratedAndRequired": "(guarda los secretos generados y rellena los valores requeridos)"
     }
   },
   "deployPage": {
@@ -271,7 +273,11 @@
       "weak": "Débil"
     },
     "strengthInfo": "Acerca de los bits de entropía {bits} ({strength})",
-    "strengthMissing": "{name} falta en el entorno"
+    "strengthMissing": "{name} falta en el entorno",
+    "requiredTitle": "Variables requeridas (configurar manualmente)",
+    "requiredSet": "Definida",
+    "requiredMissing": "Requerida",
+    "requiredSetHint": "configurada"
   },
   "expiry": {
     "auto": {

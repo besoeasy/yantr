@@ -221,7 +221,9 @@
       "envOptional": "(اختياري، KEY=VALUE لكل سطر)",
       "lineError": "الخط {line}: {message}",
       "needCompose": "قم بلصق ملف الإنشاء باستخدام كتلة x-yantr.",
-      "waiting": "إرسال المكدس إلى العقدة..."
+      "waiting": "إرسال المكدس إلى العقدة...",
+      "envRequired": "(املأ القيم المطلوبة، KEY=VALUE لكل سطر)",
+      "envGeneratedAndRequired": "(احفظ الأسرار المولّدة واملأ القيم المطلوبة)"
     }
   },
   "deployPage": {
@@ -271,7 +273,11 @@
       "weak": "ضعيف"
     },
     "strengthInfo": "حول بتات الإنتروبيا {bits} ({strength})",
-    "strengthMissing": "{name} مفقود من البيئة"
+    "strengthMissing": "{name} مفقود من البيئة",
+    "requiredTitle": "المتغيرات المطلوبة (تعيين يدوي)",
+    "requiredSet": "مضبوط",
+    "requiredMissing": "مطلوب",
+    "requiredSetHint": "تم الإعداد"
   },
   "expiry": {
     "auto": {

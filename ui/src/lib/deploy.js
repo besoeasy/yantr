@@ -105,6 +105,27 @@ export function mergeEnvText(text, env) {
   return lines.join('\n')
 }
 
+// Append empty KEY= placeholder lines for required manual variables that are
+// not yet present in text, keeping existing entries and comments untouched.
+export function ensureEnvPlaceholders(text, names) {
+  const required = [...new Set((names || []).map((n) => String(n || '').trim()).filter(Boolean))]
+  if (!required.length) return String(text ?? '')
+  const existing = new Set()
+  const lines = String(text ?? '').split('\n')
+  for (const line of lines) {
+    const trimmed = line.trim()
+    if (!trimmed || trimmed.startsWith('#')) continue
+    const idx = trimmed.indexOf('=')
+    if (idx > 0) existing.add(trimmed.slice(0, idx).trim())
+  }
+  const missing = required.filter((name) => !existing.has(name))
+  if (!missing.length) return String(text ?? '')
+  while (lines.length && !lines[lines.length - 1].trim()) lines.pop()
+  if (lines.length) lines.push('')
+  for (const name of missing) lines.push(`${name}=`)
+  return lines.join('\n')
+}
+
 // Drafts keep generated secrets stable while the user navigates away from the
 // deploy form and back. Storage is optional so private windows degrade to a
 // fresh generation instead of an error.
@@ -160,10 +181,20 @@ export function lintEnvEntries(entries, options = {}) {
       seen.set(key, { line, value })
     }
   })
-  for (const name of Object.keys(options.generators || {})) {
+  const generatorKeys = new Set(Object.keys(options.generators || {}))
+  for (const name of generatorKeys) {
     const hit = seen.get(name)
     if (!hit) {
       issues.push({ severity: 'warning', line: 0, key: name, message: `Generated variable ${name} is not set.` })
+    } else if (!hit.value.trim()) {
+      issues.push({ severity: 'warning', line: hit.line, key: name, message: `${name} is empty; fill it before deploying.` })
+    }
+  }
+  for (const name of new Set(options.required || [])) {
+    if (generatorKeys.has(name)) continue
+    const hit = seen.get(name)
+    if (!hit) {
+      issues.push({ severity: 'warning', line: 0, key: name, message: `Required variable ${name} is not set.` })
     } else if (!hit.value.trim()) {
       issues.push({ severity: 'warning', line: hit.line, key: name, message: `${name} is empty; fill it before deploying.` })
     }

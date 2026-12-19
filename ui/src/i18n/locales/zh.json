@@ -221,7 +221,9 @@
       "envOptional": "（可选，每行 KEY=VALUE）",
       "lineError": "{line} 线路： {message}",
       "needCompose": "粘贴带有 x-yantr 块的撰写文件。",
-      "waiting": "将堆栈发送到节点..."
+      "waiting": "将堆栈发送到节点...",
+      "envRequired": "（填写必填值，每行一个 KEY=VALUE）",
+      "envGeneratedAndRequired": "（保存生成的密钥并填写必填值）"
     }
   },
   "deployPage": {
@@ -271,7 +273,11 @@
       "weak": "虚弱的"
     },
     "strengthInfo": "关于 {bits} 位熵 ({strength})",
-    "strengthMissing": "环境中缺少 {name}"
+    "strengthMissing": "环境中缺少 {name}",
+    "requiredTitle": "必填变量（手动设置）",
+    "requiredSet": "已设置",
+    "requiredMissing": "必填",
+    "requiredSetHint": "已配置"
   },
   "expiry": {
     "auto": {

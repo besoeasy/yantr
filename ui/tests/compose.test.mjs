@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { formatCompose, isComposeFormatted, lintCompose } from '../src/lib/compose.js'
+import { formatCompose, isComposeFormatted, lintCompose, requiredEnvVars } from '../src/lib/compose.js'
 
 const uiDir = path.dirname(fileURLToPath(import.meta.url))
 const templatesDir = path.resolve(uiDir, '..', 'public', 'templates')
@@ -149,4 +149,45 @@ test('format keeps comments and rejects broken YAML', () => {
   const broken = formatCompose('services:\n  web: [unclosed\n')
   assert.equal(broken.formatted, false)
   assert.ok(broken.issues.errors > 0)
+})
+
+test('requiredEnvVars detects manual required refs and skips defaults, generators and agent vars', () => {
+  const compose = `x-yantr:
+  name: Demo
+  env_generators:
+    GENERATED_KEY: {length: 16, charset: alnum}
+services:
+  app:
+    image: example/app:latest
+    command: --token \${TUNNEL_TOKEN} --url \${PUBLIC_URL:?missing url} --mode \${MODE?missing mode}
+    environment:
+      GENERATED: \${GENERATED_KEY}
+      WITH_DEFAULT: \${OPT_A:-fallback}
+      WITH_DASH: \${OPT_B-fallback}
+      WITH_ASSIGN: \${OPT_C:=fallback}
+      WITH_ALT: \${OPT_D:+alt}
+      WITH_PLUS: \${OPT_E+alt}
+      NESTED_DEFAULT: \${OPT_F:-\${NESTED_FALLBACK}}
+      ESCAPED: \$\${NOT_A_VAR}
+      MIXED: \${BOTH_REQ:-default}:\${BOTH_REQ}
+    volumes:
+      - "\${HOST_PODMAN_SOCKET}:/var/run/docker.sock:ro"
+      - "\${CONTAINER_HOST:-unix:///run/podman.sock}:/tmp/sock"
+`
+  assert.deepEqual(requiredEnvVars(compose), ['TUNNEL_TOKEN', 'PUBLIC_URL', 'MODE', 'BOTH_REQ'])
+  assert.deepEqual(requiredEnvVars(compose, { generators: { MODE: { length: 8, charset: 'alnum' } } }), [
+    'TUNNEL_TOKEN',
+    'PUBLIC_URL',
+    'BOTH_REQ',
+  ])
+  assert.deepEqual(requiredEnvVars(''), [])
+  assert.deepEqual(requiredEnvVars('services: [broken'), [])
+
+  // Shipped template sanity checks.
+  const read = (file) => readFileSync(path.join(templatesDir, file), 'utf8')
+  assert.deepEqual(requiredEnvVars(read('cloudflared.yml')), ['TUNNEL_TOKEN'])
+  assert.deepEqual(requiredEnvVars(read('kaeso.yml')), ['KAESO_PUBLIC_URL'])
+  assert.deepEqual(requiredEnvVars(read('glances.yml')), [])
+  assert.deepEqual(requiredEnvVars(read('homarr.yml')), [])
+  assert.deepEqual(requiredEnvVars(read('portainer.yml')), [])
 })

@@ -17,6 +17,7 @@ import {
 } from '@lucide/vue'
 import {
   deployDestination,
+  ensureEnvPlaceholders,
   envDraftKey,
   generateEnv,
   generateSecret,
@@ -28,13 +29,14 @@ import {
   saveEnvDraft,
 } from '../lib/deploy.js'
 import { loadTemplateContent, templateBySlug } from '../lib/templates.js'
-import { lintCompose } from '../lib/compose.js'
+import { lintCompose, requiredEnvVars } from '../lib/compose.js'
 import { DEFAULT_EXPIRY_HOURS } from '../lib/expiry.js'
 import { refreshSnapshot, runCommand } from '../composables/useDashboard.js'
 import ComposeEditor from './ComposeEditor.vue'
 import DeployPortMapping from './DeployPortMapping.vue'
 import DeployExpiryPicker from './DeployExpiryPicker.vue'
 import EnvSecretsPanel from './EnvSecretsPanel.vue'
+import RequiredEnvPanel from './RequiredEnvPanel.vue'
 import LiveStackOp from './LiveStackOp.vue'
 
 const { t } = useI18n()
@@ -69,25 +71,45 @@ async function initTemplateContent() {
     loadingTemplate.value = false
   }
 }
-void initTemplateContent()
-
 const draftKey = envDraftKey(props.machine.id, props.slug)
 const envText = ref('')
+const envTextareaRef = ref(null)
 let draftReady = false
 let suppressDraftSave = false
 
 const envGenerators = computed(() => template.value?.envGenerators || {})
 const hasEnvGenerators = computed(() => Object.keys(envGenerators.value).length > 0)
+const requiredManualEnv = computed(() =>
+  requiredEnvVars(composeText.value, { generators: envGenerators.value }),
+)
+const hasRequiredEnv = computed(() => requiredManualEnv.value.length > 0)
+const envLabelSuffix = computed(() => {
+  if (hasEnvGenerators.value && hasRequiredEnv.value) return t('deploy.configure.envGeneratedAndRequired')
+  if (hasEnvGenerators.value) return t('deploy.configure.envGenerated')
+  if (hasRequiredEnv.value) return t('deploy.configure.envRequired')
+  return t('deploy.configure.envOptional')
+})
 
-loadEnvDraft(draftKey).then(async (text) => {
+async function initDeploy() {
+  const [, text] = await Promise.all([
+    isBlank.value || !template.value ? Promise.resolve() : initTemplateContent(),
+    loadEnvDraft(draftKey),
+  ])
   suppressDraftSave = true
-  if (text) envText.value = text
-  else if (hasEnvGenerators.value) regenerateEnv()
+  if (text) {
+    envText.value = text
+  } else {
+    let initial = ''
+    if (hasEnvGenerators.value) initial = mergeEnvText(initial, generateEnv(envGenerators.value))
+    if (hasRequiredEnv.value) initial = ensureEnvPlaceholders(initial, requiredManualEnv.value)
+    if (initial) envText.value = initial
+  }
   await nextTick()
   suppressDraftSave = false
   draftReady = true
-  if (!text && envText.value) void saveEnvDraft(draftKey, envText.value)
-})
+  if (!text && envText.value && hasEnvGenerators.value) void saveEnvDraft(draftKey, envText.value)
+}
+void initDeploy()
 
 const deploying = ref(false)
 const error = ref('')
@@ -98,7 +120,12 @@ const expiryHours = ref(DEFAULT_EXPIRY_HOURS)
 const portMappingRef = ref(null)
 
 const envValues = computed(() => peekEnv(envText.value))
-const envLint = computed(() => lintEnvText(envText.value, { generators: envGenerators.value }))
+const envLint = computed(() =>
+  lintEnvText(envText.value, {
+    generators: envGenerators.value,
+    required: requiredManualEnv.value,
+  }),
+)
 const composeLint = computed(() => (composeText.value.trim() ? lintCompose(composeText.value) : { errors: 0, warnings: 0, issues: [] }))
 const dirty = computed(() => !!baseCompose.value && composeText.value !== baseCompose.value)
 const templateTags = computed(() => {
@@ -128,6 +155,20 @@ function regenerateSecret(name) {
   const rule = envGenerators.value[name]
   if (!rule) return
   envText.value = mergeEnvText(envText.value, { [name]: generateSecret(rule) })
+}
+
+function focusEnvVar(name) {
+  envText.value = ensureEnvPlaceholders(envText.value, [name])
+  nextTick(() => {
+    const el = envTextareaRef.value
+    if (!el) return
+    el.focus()
+    const match = envText.value.match(new RegExp(`^${name}=`, 'm'))
+    if (match && match.index != null) {
+      const pos = match.index + match[0].length
+      el.setSelectionRange(pos, pos)
+    }
+  })
 }
 
 function resetTemplate() {
@@ -297,7 +338,7 @@ async function deployStack() {
             <div class="deploy-env-head">
               <span class="deploy-env-label">
                 {{ t('deploy.auto.d443a118') }}
-                {{ hasEnvGenerators ? t('deploy.configure.envGenerated') : t('deploy.configure.envOptional') }}
+                {{ envLabelSuffix }}
                 <span v-if="envLint.errors" class="ce-status error">
                   <CircleAlert :size="11" />
                   {{ t('compose.errorCount', { count: envLint.errors }, envLint.errors) }}
@@ -315,8 +356,15 @@ async function deployStack() {
               @regenerate="regenerateSecret"
               @regenerate-all="regenerateEnv"
             />
+            <RequiredEnvPanel
+              v-if="hasRequiredEnv"
+              :names="requiredManualEnv"
+              :values="envValues"
+              @select="focusEnvVar"
+            />
             <div class="deploy-env-box">
               <textarea
+                ref="envTextareaRef"
                 v-model="envText"
                 class="mono"
                 rows="4"

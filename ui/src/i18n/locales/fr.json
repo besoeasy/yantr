@@ -221,7 +221,9 @@
       "envOptional": "(facultatif, KEY=VALUE par ligne)",
       "lineError": "Ligne {line} : {message}",
       "needCompose": "Collez un fichier de composition avec un bloc x-yantr.",
-      "waiting": "Envoi de la pile au nœud…"
+      "waiting": "Envoi de la pile au nœud…",
+      "envRequired": "(renseignez les valeurs requises, KEY=VALUE par ligne)",
+      "envGeneratedAndRequired": "(enregistrez les secrets générés et renseignez les valeurs requises)"
     }
   },
   "deployPage": {
@@ -271,7 +273,11 @@
       "weak": "Faible"
     },
     "strengthInfo": "À propos des bits d'entropie {bits} ({strength})",
-    "strengthMissing": "{name} est absent de l'environnement"
+    "strengthMissing": "{name} est absent de l'environnement",
+    "requiredTitle": "Variables requises (à définir manuellement)",
+    "requiredSet": "Définie",
+    "requiredMissing": "Requise",
+    "requiredSetHint": "configurée"
   },
   "expiry": {
     "auto": {

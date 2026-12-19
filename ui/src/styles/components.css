@@ -591,6 +591,8 @@
   white-space: nowrap;
 }
 .env-secret[data-missing="true"] .env-secret-value { color: var(--danger); letter-spacing: 0; }
+.env-secret--manual { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr) auto; cursor: pointer; }
+.env-secret-hint { letter-spacing: 0; font-family: inherit; }
 .env-secret-strength {
   display: inline-flex;
   align-items: center;
@@ -627,6 +629,7 @@
 .env-secret-actions button:disabled { opacity: 0.4; cursor: default; }
 @media (max-width: 640px) {
   .env-secret { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .env-secret--manual { grid-template-columns: minmax(0, 1fr) auto; }
   .env-secret-value { grid-column: 1 / -1; grid-row: 2; }
 }
 .deploy-editor .compose-editor { min-height: 260px; }

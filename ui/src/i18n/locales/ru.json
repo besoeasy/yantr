@@ -221,7 +221,9 @@
       "envOptional": "(необязательно, KEY=VALUE в каждой строке)",
       "lineError": "Строка {line}: {message}",
       "needCompose": "Вставьте файл Compose с блоком x-yantr.",
-      "waiting": "Отправка стека на узел…"
+      "waiting": "Отправка стека на узел…",
+      "envRequired": "(заполните обязательные значения, KEY=VALUE на строку)",
+      "envGeneratedAndRequired": "(сохраните сгенерированные секреты и заполните обязательные значения)"
     }
   },
   "deployPage": {
@@ -271,7 +273,11 @@
       "weak": "Слабый"
     },
     "strengthInfo": "О битах энтропии {bits} ({strength})",
-    "strengthMissing": "{name} отсутствует в среде"
+    "strengthMissing": "{name} отсутствует в среде",
+    "requiredTitle": "Обязательные переменные (задать вручную)",
+    "requiredSet": "Задана",
+    "requiredMissing": "Обязательна",
+    "requiredSetHint": "настроена"
   },
   "expiry": {
     "auto": {

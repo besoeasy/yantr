@@ -221,7 +221,9 @@
       "envOptional": "(optional, KEY=VALUE pro Zeile)",
       "lineError": "Zeile {line}: {message}",
       "needCompose": "Fügen Sie eine Compose-Datei mit einem x-yantr-Block ein.",
-      "waiting": "Senden des Stacks an den Knoten…"
+      "waiting": "Senden des Stacks an den Knoten…",
+      "envRequired": "(Pflichtwerte ausfüllen, KEY=VALUE pro Zeile)",
+      "envGeneratedAndRequired": "(generierte Secrets sichern & Pflichtwerte ausfüllen)"
     }
   },
   "deployPage": {
@@ -271,7 +273,11 @@
       "weak": "Schwach"
     },
     "strengthInfo": "Über {bits} Entropiebits ({strength})",
-    "strengthMissing": "{name} fehlt in der Umgebung"
+    "strengthMissing": "{name} fehlt in der Umgebung",
+    "requiredTitle": "Erforderliche Variablen (manuell setzen)",
+    "requiredSet": "Gesetzt",
+    "requiredMissing": "Erforderlich",
+    "requiredSetHint": "konfiguriert"
   },
   "expiry": {
     "auto": {

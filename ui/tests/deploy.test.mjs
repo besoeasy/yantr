@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   deployDestination,
+  ensureEnvPlaceholders,
   envDraftKey,
   envToText,
   generateEnv,
@@ -140,4 +141,32 @@ test('lintEnvText reports malformed lines and missing generated secrets', () => 
 
   const emptySecret = lintEnvText('API_KEY=', { generators: { API_KEY: { length: 8, charset: 'alnum' } } })
   assert.ok(emptySecret.issues.some((i) => i.severity === 'warning' && /API_KEY is empty/.test(i.message)))
+})
+
+test('ensureEnvPlaceholders appends missing required keys without overwriting existing values', () => {
+  assert.equal(ensureEnvPlaceholders('', ['TUNNEL_TOKEN', 'TUNNEL_TOKEN']), 'TUNNEL_TOKEN=')
+  assert.equal(
+    ensureEnvPlaceholders('# comment\nTUNNEL_TOKEN=abc123\n', ['TUNNEL_TOKEN', 'KAESO_PUBLIC_URL']),
+    '# comment\nTUNNEL_TOKEN=abc123\n\nKAESO_PUBLIC_URL=',
+  )
+  assert.equal(ensureEnvPlaceholders('A=1', []), 'A=1')
+})
+
+test('lintEnvText warns when required manual variables are missing or empty', () => {
+  const missing = lintEnvText('TZ=UTC', { required: ['TUNNEL_TOKEN'] })
+  assert.ok(missing.issues.some((i) => i.severity === 'warning' && /Required variable TUNNEL_TOKEN is not set/.test(i.message)))
+
+  const empty = lintEnvText('TUNNEL_TOKEN=', { required: ['TUNNEL_TOKEN'] })
+  assert.ok(empty.issues.some((i) => i.line === 1 && i.severity === 'warning' && /TUNNEL_TOKEN is empty/.test(i.message)))
+
+  const both = lintEnvText('', {
+    generators: { API_KEY: { length: 8, charset: 'alnum' } },
+    required: ['API_KEY', 'TUNNEL_TOKEN'],
+  })
+  assert.equal(both.issues.filter((i) => i.key === 'API_KEY').length, 1)
+  assert.equal(both.issues.filter((i) => i.key === 'TUNNEL_TOKEN').length, 1)
+
+  const ok = lintEnvText('TUNNEL_TOKEN=secret', { required: ['TUNNEL_TOKEN'] })
+  assert.equal(ok.warnings, 0)
+  assert.equal(ok.errors, 0)
 })

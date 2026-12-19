@@ -3,7 +3,7 @@ x-yantr:
   description: Secure tunnel from your server to Cloudflare for remote access without opening firewall ports.
   website: https://github.com/cloudflare/cloudflared
   notes:
-    - Requires a Cloudflare account and tunnel token
+    - Requires a Cloudflare account and tunnel token (TUNNEL_TOKEN)
     - No ports need to be opened on your firewall
     - Traffic routed through Cloudflare for DDoS protection
     - Uses host networking, so tunnel service URLs can reach host-published services via localhost, e.g. http://localhost:PORT

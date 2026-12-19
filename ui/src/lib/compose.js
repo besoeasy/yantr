@@ -69,6 +69,67 @@ function envRefsOf(value, out = new Set()) {
   return out
 }
 
+// Runtime variables injected automatically by core/agent/compose.go (podmanCLIEnv).
+const AGENT_PROVIDED_ENV = new Set(['HOST_PODMAN_SOCKET', 'CONTAINER_HOST'])
+
+// Collect ${VAR} interpolations that require a value (bare ${VAR}, ${VAR:?err},
+// or ${VAR?err}). Expressions with defaults or alternates (${VAR:-...},
+// ${VAR-...}, ${VAR:=...}, ${VAR:+...}, ${VAR+...}) are optional. $$ escapes a
+// literal dollar sign, and nested braces inside defaults are skipped cleanly.
+function collectRequiredEnvRefs(value, out) {
+  if (typeof value === 'string') {
+    const text = value.replace(/\$\$/g, '')
+    for (let i = 0; i < text.length; i++) {
+      if (text[i] !== '$' || text[i + 1] !== '{') continue
+      let depth = 1
+      let j = i + 2
+      while (j < text.length && depth > 0) {
+        if (text[j] === '{') depth += 1
+        else if (text[j] === '}') depth -= 1
+        j += 1
+      }
+      if (depth !== 0) break
+      const expr = text.slice(i + 2, j - 1)
+      const match = expr.match(/^([A-Za-z_][A-Za-z0-9_]*)(.*)$/s)
+      if (match) {
+        const [, name, rest] = match
+        if (rest === '' || rest.startsWith('?') || rest.startsWith(':?')) {
+          out.add(name)
+        }
+      }
+      i = j - 1
+    }
+  } else if (Array.isArray(value)) {
+    for (const item of value) collectRequiredEnvRefs(item, out)
+  } else if (value && typeof value === 'object') {
+    for (const item of Object.values(value)) collectRequiredEnvRefs(item, out)
+  }
+  return out
+}
+
+/**
+ * Return required environment variable names referenced by services in a
+ * compose file that have no default and are not auto-generated or injected by
+ * the agent (e.g. HOST_PODMAN_SOCKET).
+ */
+export function requiredEnvVars(text, options = {}) {
+  const source = String(text ?? '')
+  if (!source.trim()) return []
+  const doc = parse(source)
+  if (doc.errors.length || !isMap(doc.contents)) return []
+  const data = doc.toJS() || {}
+  const services = data.services
+  if (!services || typeof services !== 'object' || Array.isArray(services)) return []
+  const excluded = new Set(AGENT_PROVIDED_ENV)
+  for (const key of Object.keys(data['x-yantr']?.env_generators || {})) excluded.add(key)
+  for (const key of Object.keys(options.generators || {})) excluded.add(key)
+  const found = new Set()
+  for (const service of Object.values(services)) {
+    collectRequiredEnvRefs(service, found)
+  }
+  return [...found].filter((name) => !excluded.has(name))
+}
+
 /**
  * Lint a compose file. Returns { issues, errors, warnings, ok }, with issues
  * sorted by position and each carrying { severity, message, line, column }.
