@@ -197,17 +197,13 @@ function clearFilters() {
             <X :size="10" />
           </button>
         </label>
-        <RouterLink :to="`/nodes/${machine.id}/deploy`" class="primary small">
-          <Plus :size="12" />
-          {{ t('overview.newStack') }}
-        </RouterLink>
       </div>
     </div>
 
     <p v-if="error" class="banner error-banner">{{ error }}</p>
     <p v-if="notice" class="banner notice-banner">{{ notice }}</p>
 
-    <div v-if="filteredStacks.length" class="mv-stack-grid">
+    <div class="mv-stack-grid">
       <MachineStackCard
         v-for="(stack, index) in filteredStacks"
         :key="stack.id"
@@ -219,8 +215,17 @@ function clearFilters() {
         :now="state.now"
         @stack-action="stackAction"
       />
+      <RouterLink :to="`/nodes/${machine.id}/deploy`" class="mv-stack mv-stack-create">
+        <div class="mv-stack-create-inner">
+          <span class="mv-stack-create-icon">
+            <Plus :size="22" />
+          </span>
+          <strong>{{ t('overview.newStack') }}</strong>
+          <span class="muted">{{ t('overview.deployStack') }}</span>
+        </div>
+      </RouterLink>
     </div>
-    <div v-else class="card empty-card">
+    <div v-if="!filteredStacks.length" class="card empty-card">
       <Search :size="18" />
       <p class="muted">{{ t('machine.auto.54f6de51') }}</p>
       <button type="button" class="ghost small" @click="clearFilters">
