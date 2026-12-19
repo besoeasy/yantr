@@ -25,6 +25,8 @@ const DOMAIN_HUES = {
   host: 158,
 }
 
+const WIDE_DOMAINS = new Set(['host', 'swap'])
+
 const SPARK_METRICS = {
   cpu: { metric: 'cpu', min: 0, max: 100 },
   network: { metric: 'network', min: 0 },
@@ -95,14 +97,16 @@ const cards = computed(() =>
       bar = { segments: [{ key: 'disk', pct, kind: 'used' }], tone: barTone(pct) }
     }
 
+    const wide = WIDE_DOMAINS.has(domain.id)
     return {
       id: domain.id,
+      wide,
       hue: DOMAIN_HUES[domain.id] ?? 158,
       title: t(`metrics.${domain.id}.title`),
       label: headline ? headline.label : t('common.unknown'),
       value: headline ? headline.value : '—',
       note: headline?.note || '',
-      rows: rest.slice(0, 3),
+      rows: rest.slice(0, wide ? 6 : 3),
       spark,
       bar,
     }
@@ -115,7 +119,7 @@ const cards = computed(() =>
     v-for="(card, index) in cards"
     :key="card.id"
     :to="`/nodes/${machineId}/metrics/${card.id}`"
-    class="metric-widget mv-card"
+    :class="['metric-widget', 'mv-card', { 'is-wide': card.wide }]"
     :style="{ '--i': index, '--app-hue': card.hue }"
   >
     <header class="metric-widget-head">
