@@ -17,7 +17,6 @@ import { timeAgo } from '../lib/time.js'
 import { diskPercent, formatPercent, memoryPercent } from '../lib/machineMetrics.js'
 import { relaySyncState } from '../lib/relaySync.js'
 import { imageStatus } from '../lib/buildInfo.js'
-import FleetSummaryStrip from '../components/FleetSummaryStrip.vue'
 import MachineSpark from '../components/MachineSpark.vue'
 import CommunityRepoCard from '../components/CommunityRepoCard.vue'
 
@@ -251,18 +250,6 @@ onBeforeUnmount(() => {
           {{ t('nodes.addNode') }}
         </button>
       </header>
-
-      <FleetSummaryStrip
-        :total-nodes="activeMachines.length"
-        :online-nodes="onlineCount"
-        :total-stacks="fleetStats.stacks"
-        :total-containers="fleetStats.containers"
-        :running-containers="fleetStats.running"
-        :avg-cpu="fleetStats.avgCpu"
-        :relay-connected="state.relayConnected"
-        :relay-error="state.relayError"
-        :relay-latency-ms="state.relayLatencyMs"
-      />
 
       <div class="fleet-toolbar">
         <div class="mv-seg mv-seg-mini" role="tablist" :aria-label="t('nodes.yourNodes')">
