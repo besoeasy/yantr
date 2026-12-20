@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { ChevronRight, Search, X } from '@lucide/vue'
+import { ChevronRight, Plus, Search, X } from '@lucide/vue'
 import {
   nodeBrowsersPath,
   nodeContainersPath,
@@ -10,6 +10,7 @@ import {
   nodeSharingPath,
   nodeStoragePath,
 } from '../lib/routes.js'
+import { templates } from '../lib/templates.js'
 import MachineStackCard from './MachineStackCard.vue'
 import { state } from '../composables/useDashboard.js'
 import { useMachineOps } from '../composables/useMachineOps.js'
@@ -102,10 +103,29 @@ const browserCount = computed(() =>
     <p v-if="notice" class="banner notice-banner">{{ notice }}</p>
 
     <div class="mv-stack-grid">
-      <RouterLink :to="nodeDeployPath(machine.id)" class="mv-stack mv-stack-create">
-        <div class="mv-stack-create-inner">
-          <strong>{{ t('overview.newStack') }}</strong>
-          <span class="muted">{{ t('overview.deployStack') }}</span>
+      <RouterLink
+        :to="nodeDeployPath(machine.id)"
+        class="mv-stack mv-stack-clickable mv-nav-card mv-stack-create"
+      >
+        <header class="mv-stack-head">
+          <div class="mv-stack-title">
+            <strong class="mv-nav-title">{{ t('overview.newStack') }}</strong>
+            <span class="mv-nav-state">{{ t('templates.auto.184f7757') }}</span>
+          </div>
+          <span class="mv-stack-open" aria-hidden="true">
+            <ChevronRight :size="15" />
+          </span>
+        </header>
+        <div class="mv-nav-body">
+          <div class="mv-nav-headline">
+            <span class="mv-nav-label mv-stack-create-label">
+              <Plus :size="13" aria-hidden="true" />
+              {{ t('overview.deployStack') }}
+            </span>
+            <strong class="mv-nav-value mv-num">
+              {{ templates.length ? templates.length : '—' }}
+            </strong>
+          </div>
         </div>
       </RouterLink>
 
