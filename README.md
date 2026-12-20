@@ -2,13 +2,14 @@
 
 # yantr
 
-**Self-hosted apps on the Linux you already have — managed from anywhere.**
+**Self-host apps on the machine you already have — manage every node from anywhere.**
 
-*App, not OS. Rootless Podman. Browser-held Ed25519 keys. End-to-end encrypted over a dumb relay. Zero inbound ports.*
+*App, not OS. Rootless Podman. Browser-held Ed25519 keys. End-to-end encrypted over a dumb relay. Zero inbound ports. Linux, macOS, Windows (WSL), Android (Termux) — anywhere rootless Podman runs.*
 
-**App Catalog** · **100% Rootless** · **Encrypted at source** · **Corporate-free** · **Apache-2.0**
+**App Catalog** · **100% Rootless** · **Encrypted at source** · **Runs everywhere** · **Corporate-free** · **Apache-2.0**
 
 [![Podman](https://img.shields.io/badge/Podman-rootless-892ca0?style=flat-square&logo=podman&logoColor=white)](https://podman.io)
+[![Platforms](https://img.shields.io/badge/Platforms-Linux%20%7C%20macOS%20%7C%20Windows%20%7C%20Android-0a0a0a?style=flat-square)](https://yantr.org)
 [![Templates](https://img.shields.io/badge/Templates-catalog-10b981?style=flat-square)](https://github.com/besoeasy/yantr/tree/main/ui/public/templates)
 [![Go](https://img.shields.io/badge/Go-1.26+-00ADD8?style=flat-square&logo=go&logoColor=white)](https://go.dev)
 [![Vue 3](https://img.shields.io/badge/Vue-3-42b883?style=flat-square&logo=vue.js&logoColor=white)](https://vuejs.org)
@@ -16,15 +17,24 @@
 [![Sponsor](https://img.shields.io/badge/Sponsor-GitHub-ea4aaa?style=flat-square&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/besoeasy)
 [![Website](https://img.shields.io/badge/Website-yantr.org-0a0a0a?style=flat-square)](https://yantr.org)
 
-[Features](#-features) · [Why Podman](#-why-rootless-podman) · [It runs on that?](#-it-runs-on-that) · [Security](#-encrypted-at-source) · [Quick Start](#-quick-start) · [100% Offline](#-run-100-offline) · [Templates](#-app-templates) · [Sponsor](#-independent--free-forever)
+[Features](#-features) · [Why Rootless Podman](#-why-rootless-podman) · [Runs Everywhere](#-runs-everywhere) · [It runs on that?](#-it-runs-on-that) · [Security](#-encrypted-at-source) · [Quick Start](#-quick-start) · [100% Offline](#-run-100-offline) · [Templates](#-app-templates) · [Sponsor](#-independent--free-forever)
 
 </div>
 
 ---
 
-**Yantr** is a lightweight, self-hosted control panel for running and managing apps on any Linux machine — desktop, laptop, NAS, SBC, or VPS. It does **not** replace your operating system, never runs a root daemon, and lets you manage every node from your browser without port forwarding, VPNs, or a cloud account.
+**Yantr** is a lightweight, self-hosted control panel for running and managing containerized apps on the hardware you already own — desktop, laptop, NAS, SBC, VPS, or a retired phone. It does **not** replace your operating system, never runs a root daemon, and lets you manage every node from your browser without port forwarding, VPNs, or a cloud account. Because it targets rootless Podman, the same install works on Linux, macOS, Windows (via WSL), and Android (via Termux).
 
 One static panel. Any number of nodes. One line installs it, one flag removes it.
+
+**What makes Yantr different:**
+- **Zero inbound ports** — no port forwarding, VPN, or cloud account. Nodes dial out; the relay only ever sees ciphertext.
+- **Your key stays in your browser** — Ed25519 identity generated via Web Crypto, and each node trusts only your public key.
+- **Runs everywhere** — Linux, macOS, Windows via WSL, Android via Termux, NAS, SBC, or VPS.
+- **Try apps safely** — template deploy with auto-generated secrets, live YAML validation, and auto-expiring temporary stacks.
+- **Remote access built in** — Cloudflare Quick and Named tunnels per node, managed from the same panel.
+- **Full local visibility** — live container stats, 6-hour node metrics history, volume file browser, and built-in status page.
+- **100% offline capable** — self-host Rabta locally for a setup with zero internet dependency.
 
 ```text
 ┌──────────────────────┐     encrypted v2 events     ┌──────────────────────┐
@@ -37,7 +47,7 @@ One static panel. Any number of nodes. One line installs it, one flag removes it
                                                 ┌────────────────────────────────┐
                                                 │        yantr node agent        │
                                                 │  outbound-only · Quadlet unit  │
-                                                │  rootless Podman · your Linux  │
+                                                │ rootless Podman · your machine │
                                                 └────────────────────────────────┘
 ```
 
@@ -88,7 +98,24 @@ Most container UIs wrap Docker's root daemon and inherit all its baggage. Yantr 
 | **Remote access** | Port forwarding, VPN, or vendor cloud | Outbound-only encrypted relay, zero inbound ports |
 | **Lock-in** | Proprietary formats & accounts | Plain OCI images & Compose YAML — `podman compose` always works |
 
-**App, not OS.** Install Yantr on the Linux machine you already use — Raspberry Pi, old laptop, mini PC, home server, or VPS. Your machine stays your machine.
+**App, not OS.** Install Yantr on the machine you already use — Raspberry Pi, old laptop, mini PC, home server, VPS, Mac, Windows PC via WSL, or a spare Android phone. Your machine stays your machine.
+
+---
+
+## 🌍 Runs Everywhere
+
+Not a Linux-only project and not locked to one box. If it can run rootless Podman, it can run a Yantr node — and the panel is a static PWA you control from any browser on any device.
+
+| Platform | How it runs |
+| --- | --- |
+| **Linux** | Native — Debian/Ubuntu, Fedora, Arch, Raspberry Pi OS, and other systemd distros |
+| **macOS** | Podman's Linux VM — Intel or Apple Silicon |
+| **Windows** | WSL2 — run the node inside your Linux distro, manage it from Windows or any browser |
+| **Android** | Termux — turn a retired phone into a container host |
+| **NAS & appliances** | Synology DSM, UniFi OS, and other Linux-based boxes |
+| **VPS / cloud** | Anywhere rootless Podman runs |
+
+Same core, same encrypted panel, same app catalog — whether it lives on a rack server, a matchbox SBC, a phone, or a desktop running WSL.
 
 ---
 
@@ -124,11 +151,11 @@ There is no Yantr server holding your keys or terminating TLS for you.
 
 ## 🚀 Quick Start
 
-**Requirements:** **64 MB RAM** and a **Linux OS** (`apt-get`, `dnf`, or `pacman` with systemd).
+**Requirements:** **64 MB RAM** and rootless Podman — on native Linux (`apt-get`, `dnf`, or `pacman` with systemd), macOS, Windows via WSL2, or Android via Termux.
 
 1. Open **[yantr.org](https://yantr.org)** and create your private key.
-2. Click **Add node** and run the install command on your Linux machine (as your normal user, not `sudo`).
-3. Your node appears in the panel in seconds — manage it from anywhere.
+2. Click **Add node** and run the install command on your machine (as your normal user, not `sudo`).
+3. Your node appears in the panel in seconds — manage it from anywhere, on any device.
 
 To remove a node later:
 
@@ -172,6 +199,6 @@ Created by **Aman Singh** ([besoeasy.com](https://besoeasy.com), [@besoeasy](htt
 ---
 
 <div align="center">
-  <sub>Go · Vue 3 · Rootless Podman · Rabta · Custom CSS</sub><br/><br/>
+  <sub>Go · Vue 3 · Rootless Podman · Runs Everywhere · Rabta · Custom CSS</sub><br/><br/>
   <a href="https://yantr.org">yantr.org</a> · <a href="https://github.com/besoeasy/rabta">Rabta</a> · <a href="AGENTS.md">Contributor &amp; Template Guide</a> · <a href="https://github.com/sponsors/besoeasy">Sponsor</a>
 </div>
