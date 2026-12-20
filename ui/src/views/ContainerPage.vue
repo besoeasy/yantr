@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { HardDrive, Server } from '@lucide/vue'
+import { Server } from '@lucide/vue'
 import {
   containerPorts as resolveContainerPorts,
   openablePortCount,
@@ -14,6 +14,7 @@ import { useMachineOps } from '../composables/useMachineOps.js'
 import ContainerHero from '../components/ContainerHero.vue'
 import StackPortsSection from '../components/StackPortsSection.vue'
 import ContainerShellCard from '../components/ContainerShellCard.vue'
+import ContainerMountsSection from '../components/ContainerMountsSection.vue'
 import ContainerDiagnostics from '../components/ContainerDiagnostics.vue'
 
 const STATS_POLL_MS = 5000
@@ -102,6 +103,7 @@ const {
   refreshLogs,
   toggleLogsLive,
   toggleLogsTimestamps,
+  act,
   refresh,
   containerAction,
   openLogs,
@@ -288,46 +290,18 @@ onBeforeUnmount(() => {
 
     <StackPortsSection :ports="ports" />
 
-    <ContainerShellCard :container="container" :running="isRunning" />
+    <ContainerShellCard :machine="machine" :container="container" :running="isRunning" />
 
-    <section v-if="mounts.length" class="ct-section" :aria-label="t('inspect.auto.9516ba19')">
-      <div class="sec-head">
-        <div class="sec-title">
-          {{ t('inspect.auto.9516ba19') }}
-          <span class="count">{{ mounts.length }}</span>
-        </div>
-        <RouterLink
-          :to="`/nodes/${encodeURIComponent(machine.id)}/storage`"
-          class="ghost small link-button"
-        >
-          <HardDrive :size="12" />
-          {{ t('containerPage.openStorage') }}
-        </RouterLink>
-      </div>
-      <div class="mv-stack-grid">
-        <article
-          v-for="(m, i) in mounts"
-          :key="`${m.destination}-${i}`"
-          class="mv-stack ct-mount-card"
-          style="--app-hue: 262"
-        >
-          <header class="mv-stack-head">
-            <div class="mv-stack-title">
-              <strong class="ct-mount-name" :title="m.name || m.source || m.type">
-                {{ m.name || m.source || m.type }}
-              </strong>
-              <span class="muted tiny mono ct-mount-dest" :title="m.destination">
-                {{ m.destination }}
-              </span>
-            </div>
-            <div class="ct-mount-tags">
-              <span class="pill">{{ m.type }}</span>
-              <span v-if="m.read_only" class="pill">ro</span>
-            </div>
-          </header>
-        </article>
-      </div>
-    </section>
+    <ContainerMountsSection
+      :machine="machine"
+      :container="container"
+      :snapshot="snapshot"
+      :mounts="mounts"
+      :busy="busy"
+      :act="act"
+      @notice="(msg) => { notice = msg }"
+      @error="(msg) => { error = msg }"
+    />
 
     <ContainerDiagnostics
       :active-tab="activeTab"

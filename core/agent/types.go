@@ -253,6 +253,17 @@ type ContainerStats struct {
 	NetTxBytes    uint64  `json:"net_tx_bytes"`
 }
 
+// ExecResult is the result of a one-shot command run inside a container.
+type ExecResult struct {
+	ID         string `json:"id"`
+	Command    string `json:"command"`
+	Output     string `json:"output"`
+	ExitCode   int    `json:"exit_code"`
+	Truncated  bool   `json:"truncated,omitempty"`
+	TimedOut   bool   `json:"timed_out,omitempty"`
+	DurationMs int64  `json:"duration_ms"`
+}
+
 // TunnelInfo is the panel-facing view of a stack's internet sharing binding.
 // The visitor email PIN is deliberately not included: the panel owns it.
 type TunnelInfo struct {
@@ -321,10 +332,12 @@ type PurgeResult struct {
 // BrowserInfo is the panel-facing view of an active volume browser container.
 // Credentials are never included; only whether auth is enabled and the username.
 type BrowserInfo struct {
-	Volume   string `json:"volume"`
-	Port     int    `json:"port"`
-	Auth     bool   `json:"auth"`
-	Username string `json:"username,omitempty"`
+	Volume        string `json:"volume"`
+	Port          int    `json:"port"`
+	Auth          bool   `json:"auth"`
+	Username      string `json:"username,omitempty"`
+	ContainerID   string `json:"container_id,omitempty"`
+	ContainerName string `json:"container_name,omitempty"`
 }
 
 type StackInfo struct {

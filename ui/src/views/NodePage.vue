@@ -81,6 +81,9 @@ const breadcrumbs = computed(() => {
     case 'storage':
       items.push({ label: t('nodePage.tabStorage'), to: null })
       break
+    case 'browsers':
+      items.push({ label: t('volumes.browsers'), to: null })
+      break
     case 'sharing':
       items.push({ label: t('nodePage.tabSharing'), to: null })
       break

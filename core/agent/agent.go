@@ -1063,6 +1063,12 @@ func (a *Agent) executeAndPublish(ctx context.Context, cmd Command) {
 			return
 		}
 	}
+	if cmd.Cmd == "container.exec" && result.OK {
+		if ev, err = a.fitExecResultEvent(labels, resultTTL(cmd.Cmd), result, ev); err != nil {
+			a.logf("yantr: fit exec result for %s: %v", short(cmd.ID), err)
+			return
+		}
+	}
 	pubCtx, pubCancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer pubCancel()
 	if err := a.Relays.Publish(pubCtx, ev); err != nil {
@@ -1078,6 +1084,12 @@ type logsArgs struct {
 	ID         string `json:"id"`
 	Tail       int    `json:"tail"`
 	Timestamps bool   `json:"timestamps"`
+}
+
+type execArgs struct {
+	ID         string `json:"id"`
+	Command    string `json:"command"`
+	TimeoutSec int    `json:"timeout_sec"`
 }
 
 type deployArgs struct {
@@ -1299,6 +1311,22 @@ func (a *Agent) handleCommand(ctx context.Context, cmd Command) (any, error) {
 			return nil, err
 		}
 		return map[string]any{"id": id, "logs": logs}, nil
+
+	case "container.exec":
+		var args execArgs
+		if err := decodeArgs(cmd.Args, &args); err != nil {
+			return nil, err
+		}
+		id, err := requireID(args.ID)
+		if err != nil {
+			return nil, err
+		}
+		command := strings.TrimSpace(args.Command)
+		if command == "" {
+			return nil, errors.New("missing command")
+		}
+		timeout := time.Duration(args.TimeoutSec) * time.Second
+		return a.Podman.Exec(ctx, id, command, timeout)
 
 	case "container.inspect":
 		var args idArgs

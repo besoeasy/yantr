@@ -28,6 +28,7 @@ type Podman interface {
 	Restart(ctx context.Context, id string) error
 	Remove(ctx context.Context, id string) error
 	Logs(ctx context.Context, id string, tail int, timestamps bool) (string, error)
+	Exec(ctx context.Context, id string, command string, timeout time.Duration) (ExecResult, error)
 	Stats(ctx context.Context, id string) (ContainerStats, error)
 	Inspect(ctx context.Context, id string) (ContainerDetail, error)
 	Info(ctx context.Context) (PodmanInfo, error)

@@ -120,6 +120,10 @@ type fakePodman struct {
 	actions        []string
 	logs           string
 	logsTimestamps bool
+	execResult     ExecResult
+	execErr        error
+	execCommand    string
+	execTimeout    time.Duration
 	infoErr        error
 	version        string
 	volumes        []VolumeInfo
@@ -158,6 +162,17 @@ func (f *fakePodman) Remove(ctx context.Context, id string) error {
 func (f *fakePodman) Logs(ctx context.Context, id string, tail int, timestamps bool) (string, error) {
 	f.logsTimestamps = timestamps
 	return f.logs, nil
+}
+func (f *fakePodman) Exec(ctx context.Context, id string, command string, timeout time.Duration) (ExecResult, error) {
+	f.execCommand = command
+	f.execTimeout = timeout
+	if f.execErr != nil {
+		return ExecResult{}, f.execErr
+	}
+	res := f.execResult
+	res.ID = id
+	res.Command = command
+	return res, nil
 }
 func (f *fakePodman) Inspect(ctx context.Context, id string) (ContainerDetail, error) {
 	if f.details != nil {

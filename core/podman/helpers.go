@@ -150,3 +150,7 @@ func ContainerExecCreate(ctx context.Context, container string, config dockerctr
 func ContainerExecAttach(ctx context.Context, execID string, config dockerctr.ExecStartOptions) (dockertypes.HijackedResponse, error) {
 	return Client.ContainerExecAttach(ctx, execID, config)
 }
+
+func ContainerExecInspect(ctx context.Context, execID string) (dockerctr.ExecInspect, error) {
+	return Client.ContainerExecInspect(ctx, execID)
+}

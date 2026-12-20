@@ -64,6 +64,10 @@ const storageInfo = computed(() => {
   const driver = info?.driver ? String(info.driver) : ''
   return { images, driver }
 })
+
+const browserCount = computed(() =>
+  Array.isArray(props.snapshot?.browsers) ? props.snapshot.browsers.length : 0,
+)
 </script>
 
 <template>
@@ -162,6 +166,32 @@ const storageInfo = computed(() => {
             <strong class="mv-nav-value mv-num">
               {{ storageInfo.images != null ? storageInfo.images : '—' }}
             </strong>
+          </div>
+        </div>
+      </RouterLink>
+
+      <RouterLink
+        :to="`/nodes/${machine.id}/browsers`"
+        class="mv-stack mv-stack-clickable mv-nav-card"
+        :data-tone="browserCount > 0 ? 'ok' : 'muted'"
+        style="--app-hue: 38"
+      >
+        <header class="mv-stack-head">
+          <div class="mv-stack-title">
+            <strong class="mv-nav-title">{{ t('volumes.browsers') }}</strong>
+            <span v-if="browserCount > 0" class="mv-nav-state" data-tone="ok">
+              <span class="dot-live" aria-hidden="true" />
+              {{ t('volumes.activeBrowsersCount', { count: browserCount }, browserCount) }}
+            </span>
+          </div>
+          <span class="mv-stack-open" aria-hidden="true">
+            <ChevronRight :size="15" />
+          </span>
+        </header>
+        <div class="mv-nav-body">
+          <div class="mv-nav-headline">
+            <span class="mv-nav-label">dufs</span>
+            <strong class="mv-nav-value mv-num">{{ browserCount }}</strong>
           </div>
         </div>
       </RouterLink>

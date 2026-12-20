@@ -171,6 +171,16 @@ func (p *SystemPodman) StartBrowse(ctx context.Context, spec BrowseSpec) (string
 		env = append(env, "DUFS_AUTH="+spec.Username+":"+spec.Password+"@/:rw")
 	}
 	stopTimeout := 1
+	labels := map[string]string{
+		"yantr.system": "browser",
+		"yantr.volume": spec.Volume,
+	}
+	if spec.ContainerID != "" {
+		labels["yantr.container_id"] = spec.ContainerID
+	}
+	if spec.ContainerName != "" {
+		labels["yantr.container_name"] = spec.ContainerName
+	}
 	config := &dockerctr.Config{
 		Image: spec.Image,
 		Cmd:   []string{"/data", "--port", "5000"},
@@ -178,10 +188,7 @@ func (p *SystemPodman) StartBrowse(ctx context.Context, spec BrowseSpec) (string
 		ExposedPorts: dockernat.PortSet{
 			"5000/tcp": {},
 		},
-		Labels: map[string]string{
-			"yantr.system": "browser",
-			"yantr.volume": spec.Volume,
-		},
+		Labels:      labels,
 		StopTimeout: &stopTimeout,
 	}
 	hostConfig := &dockerctr.HostConfig{

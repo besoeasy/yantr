@@ -56,7 +56,11 @@ func TestVolumeBrowseLifecycle(t *testing.T) {
 		t.Fatalf("expected no browsing volumes: %+v", vols)
 	}
 
-	e.sendCommand(11, "cmd-browse", "volume.browse", map[string]any{"volume": "data"})
+	e.sendCommand(11, "cmd-browse", "volume.browse", map[string]any{
+		"volume":         "data",
+		"container_id":   "ctr-123",
+		"container_name": "app-web",
+	})
 	if err := e.agent.PollOnce(ctx); err != nil {
 		t.Fatal(err)
 	}
@@ -65,19 +69,19 @@ func TestVolumeBrowseLifecycle(t *testing.T) {
 		t.Fatalf("volume.browse failed: %s", res.Error)
 	}
 	info := decodeResult[BrowserInfo](t, res)
-	if info.Volume != "data" || info.Port != 18080 || info.Auth || info.Username != "" {
+	if info.Volume != "data" || info.Port != 18080 || info.Auth || info.Username != "" || info.ContainerID != "ctr-123" || info.ContainerName != "app-web" {
 		t.Fatalf("browser info = %+v", info)
 	}
 	if len(e.podman.browseSpecs) != 1 {
 		t.Fatalf("browse specs = %+v", e.podman.browseSpecs)
 	}
 	spec := e.podman.browseSpecs[0]
-	if spec.Volume != "data" || spec.Image != defaultBrowserImage || spec.Username != "" || spec.Password != "" {
+	if spec.Volume != "data" || spec.Image != defaultBrowserImage || spec.Username != "" || spec.Password != "" || spec.ContainerID != "ctr-123" || spec.ContainerName != "app-web" {
 		t.Fatalf("browse spec = %+v", spec)
 	}
 
 	snap := e.agent.Snapshot(ctx)
-	if len(snap.Browsers) != 1 || snap.Browsers[0].Volume != "data" || snap.Browsers[0].Port != 18080 {
+	if len(snap.Browsers) != 1 || snap.Browsers[0].Volume != "data" || snap.Browsers[0].Port != 18080 || snap.Browsers[0].ContainerID != "ctr-123" || snap.Browsers[0].ContainerName != "app-web" {
 		t.Fatalf("snapshot browsers = %+v", snap.Browsers)
 	}
 

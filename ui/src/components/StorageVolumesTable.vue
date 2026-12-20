@@ -5,15 +5,11 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
-  ExternalLink,
-  FolderOpen,
-  LoaderCircle,
   Trash2,
 } from '@lucide/vue'
 import { formatBytes } from '../lib/machineMetrics.js'
 import { containerPath } from '../lib/stacks.js'
 import { isResourceRemovable } from '../lib/storage.js'
-import { browserUrl } from '../lib/volumes.js'
 
 const { t, locale } = useI18n()
 
@@ -23,12 +19,9 @@ const props = defineProps({
   sorted: { type: Array, default: () => [] },
   loading: { type: Boolean, default: false },
   error: { type: String, default: '' },
-  host: { type: String, default: '' },
   machineId: { type: String, default: '' },
   containerIds: { type: Object, default: () => ({}) },
-  sessionByVolume: { type: Object, default: () => ({}) },
   busy: { type: String, default: '' },
-  starting: { type: Boolean, default: false },
   sortKey: { type: String, default: '' },
   sortDir: { type: String, default: 'asc' },
   selectableCount: { type: Number, default: 0 },
@@ -41,8 +34,6 @@ const emit = defineEmits([
   'toggle-sort',
   'toggle-select',
   'toggle-select-all',
-  'browse',
-  'stop-browse',
   'remove',
 ])
 
@@ -64,10 +55,6 @@ function formatCreated(raw) {
   if (!raw) return '—'
   const date = new Date(raw)
   return Number.isNaN(date.getTime()) ? raw : date.toLocaleDateString(locale.value)
-}
-
-function sessionFor(name) {
-  return props.sessionByVolume[name] || null
 }
 
 function isSelected(v) {
@@ -161,40 +148,6 @@ function isSelected(v) {
           <td class="vol-created">{{ formatCreated(v.created_at) }}</td>
           <td class="mv-num">
             <div class="vol-row-actions">
-              <template v-if="sessionFor(v.name)">
-                <a
-                  class="primary small"
-                  :href="browserUrl(host, sessionFor(v.name).port)"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <ExternalLink :size="11" />
-                  {{ t('volumes.open') }}
-                </a>
-                <button
-                  type="button"
-                  class="ghost small danger"
-                  :disabled="busy === 'volume.browse.stop'"
-                  @click="emit('stop-browse', v.name)"
-                >
-                  <LoaderCircle
-                    v-if="busy === 'volume.browse.stop'"
-                    :size="11"
-                    class="spin"
-                  />
-                  {{ t('volumes.stop') }}
-                </button>
-              </template>
-              <button
-                v-else
-                type="button"
-                class="ghost small"
-                :disabled="starting"
-                @click="emit('browse', v.name)"
-              >
-                <FolderOpen :size="11" />
-                {{ t('volumes.browse') }}
-              </button>
               <button
                 v-if="!v.in_use && !v.is_browsing"
                 type="button"
@@ -206,6 +159,7 @@ function isSelected(v) {
                 <Trash2 :size="11" />
                 {{ t('volumes.remove') }}
               </button>
+              <span v-else class="storage-no-action">—</span>
             </div>
           </td>
         </tr>

@@ -9,7 +9,6 @@ const { t } = useI18n()
 const props = defineProps({
   imageSummary: { type: Object, required: true },
   volumeSummary: { type: Object, required: true },
-  browserCount: { type: Number, default: 0 },
 })
 
 const imageUnusedPercent = computed(() =>
@@ -75,9 +74,6 @@ const volumeUnusedPercent = computed(() =>
       </div>
       <div class="storage-cell-meta">
         {{ t('volumes.volumesMetaInUse', { used: volumeSummary.usedCount }) }}
-        <template v-if="browserCount">
-          · {{ t('volumes.activeBrowsersCount', { count: browserCount }, browserCount) }}
-        </template>
         · {{ t('volumes.volumesMetaRemovable', { count: volumeSummary.unusedCount }) }}
       </div>
     </article>

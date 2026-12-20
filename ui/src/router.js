@@ -9,6 +9,7 @@ const loadNodeOverview = () => import('./views/NodeOverview.vue')
 const loadNodeContainers = () => import('./views/NodeContainers.vue')
 const loadContainerPage = () => import('./views/ContainerPage.vue')
 const loadNodeVolumes = () => import('./views/NodeVolumes.vue')
+const loadNodeBrowsers = () => import('./views/NodeBrowsers.vue')
 const loadNodeMetricPage = () => import('./views/NodeMetricPage.vue')
 const loadAccessPage = () => import('./views/AccessPage.vue')
 const loadDeployPage = () => import('./views/DeployPage.vue')
@@ -90,6 +91,12 @@ const router = createRouter({
           name: 'node-storage',
           component: loadNodeVolumes,
           meta: { title: 'Container storage', nav: 'nodes', tab: 'storage' },
+        },
+        {
+          path: 'browsers',
+          name: 'node-browsers',
+          component: loadNodeBrowsers,
+          meta: { title: 'Browsers', nav: 'nodes', tab: 'browsers' },
         },
         {
           path: 'sharing',

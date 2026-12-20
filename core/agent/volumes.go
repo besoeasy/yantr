@@ -25,10 +25,12 @@ var (
 // BrowseSpec describes the browser container to start for one volume.
 // Username/Password are empty for open access.
 type BrowseSpec struct {
-	Volume   string
-	Image    string
-	Username string
-	Password string
+	Volume        string
+	Image         string
+	Username      string
+	Password      string
+	ContainerID   string
+	ContainerName string
 }
 
 func browserContainerName(volumeName string) string {
@@ -49,15 +51,24 @@ func isBrowserContainer(names []string, labels map[string]string) bool {
 }
 
 type browserSession struct {
-	ID       string
-	Port     int
-	Auth     bool
-	Username string
-	PassHash string
+	ID            string
+	Port          int
+	Auth          bool
+	Username      string
+	PassHash      string
+	ContainerID   string
+	ContainerName string
 }
 
 func (s *browserSession) info(volume string) BrowserInfo {
-	return BrowserInfo{Volume: volume, Port: s.Port, Auth: s.Auth, Username: s.Username}
+	return BrowserInfo{
+		Volume:        volume,
+		Port:          s.Port,
+		Auth:          s.Auth,
+		Username:      s.Username,
+		ContainerID:   s.ContainerID,
+		ContainerName: s.ContainerName,
+	}
 }
 
 func credentialHash(username, password string) string {
@@ -174,9 +185,11 @@ func validateBrowserCredentials(username, password string) error {
 }
 
 type volumeBrowseArgs struct {
-	Volume   string `json:"volume"`
-	Username string `json:"username"`
-	Password string `json:"password"`
+	Volume        string `json:"volume"`
+	Username      string `json:"username"`
+	Password      string `json:"password"`
+	ContainerID   string `json:"container_id"`
+	ContainerName string `json:"container_name"`
 }
 
 type volumeStopArgs struct {
@@ -227,22 +240,28 @@ func (a *Agent) startBrowser(ctx context.Context, args volumeBrowseArgs) (Browse
 		return BrowserInfo{}, fmt.Errorf("volume %q not found", volume)
 	}
 
+	containerID := strings.TrimSpace(args.ContainerID)
+	containerName := strings.TrimSpace(args.ContainerName)
 	spec := BrowseSpec{
-		Volume:   volume,
-		Image:    defaultBrowserImage,
-		Username: username,
-		Password: password,
+		Volume:        volume,
+		Image:         defaultBrowserImage,
+		Username:      username,
+		Password:      password,
+		ContainerID:   containerID,
+		ContainerName: containerName,
 	}
 	id, port, err := a.Podman.StartBrowse(ctx, spec)
 	if err != nil {
 		return BrowserInfo{}, err
 	}
 	session := &browserSession{
-		ID:       id,
-		Port:     port,
-		Auth:     username != "",
-		Username: username,
-		PassHash: passwordHash,
+		ID:            id,
+		Port:          port,
+		Auth:          username != "",
+		Username:      username,
+		PassHash:      passwordHash,
+		ContainerID:   containerID,
+		ContainerName: containerName,
 	}
 	a.browsers.Set(volume, session)
 	return session.info(volume), nil

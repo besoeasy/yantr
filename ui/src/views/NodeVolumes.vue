@@ -3,7 +3,6 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { LoaderCircle, RefreshCw, Search, ShieldCheck, Trash2 } from '@lucide/vue'
-import { hostFor } from '../lib/stackPorts.js'
 import {
   filterResources,
   isDanglingImage,
@@ -16,12 +15,10 @@ import {
 import { runCommand, state } from '../composables/useDashboard.js'
 import { useMachineOps } from '../composables/useMachineOps.js'
 import { useVolumeActions } from '../composables/useVolumeActions.js'
-import StorageBrowsersGrid from '../components/StorageBrowsersGrid.vue'
 import StorageCleanupModal from '../components/StorageCleanupModal.vue'
 import StorageImagesTable from '../components/StorageImagesTable.vue'
 import StorageSummaryPanel from '../components/StorageSummaryPanel.vue'
 import StorageVolumesTable from '../components/StorageVolumesTable.vue'
-import VolumeBrowseModal from '../components/VolumeBrowseModal.vue'
 
 const props = defineProps({
   machineId: { type: String, default: '' },
@@ -35,8 +32,6 @@ const machine = computed(() => state.machines.find((m) => m.id === targetId.valu
 const snapshot = computed(() =>
   machine.value ? state.snapshots[machine.value.publicKey] || null : null,
 )
-const host = computed(() => hostFor(snapshot.value))
-const sessions = computed(() => snapshot.value?.browsers || [])
 
 const volumes = ref([])
 const loading = ref(false)
@@ -52,16 +47,10 @@ const sortDir = ref('asc')
 const danglingOnly = ref(false)
 const selectedKeys = ref(new Set())
 
-const { busy, error: opError, notice: opNotice, act, refresh } = useMachineOps(
+const { busy, error: opError, notice: opNotice, act } = useMachineOps(
   () => machine.value,
   { autoRefresh: false },
 )
-
-const sessionByVolume = computed(() => {
-  const out = {}
-  for (const b of sessions.value) out[b.volume] = b
-  return out
-})
 
 const containerIdByName = computed(() => {
   const out = {}
@@ -76,7 +65,7 @@ const containerIdByName = computed(() => {
 const imageSummary = computed(() => summarizeResources(images.value))
 const volumeSummary = computed(() => summarizeResources(volumes.value))
 const activeItems = computed(() =>
-  resourceTab.value === 'images' ? images.value : resourceTab.value === 'volumes' ? volumes.value : [],
+  resourceTab.value === 'images' ? images.value : volumes.value,
 )
 const activeKind = computed(() => (resourceTab.value === 'images' ? 'images' : 'volumes'))
 const activeCounts = computed(() => resourceCounts(activeItems.value))
@@ -119,16 +108,15 @@ const purgeTargets = computed(() =>
 )
 const purgeCount = computed(() => purgeTargets.value.length)
 const activePurgeCmd = computed(() =>
-  resourceTab.value === 'images' ? 'images.purge' : resourceTab.value === 'volumes' ? 'volumes.purge' : '',
+  resourceTab.value === 'images' ? 'images.purge' : 'volumes.purge',
 )
 const activeLoading = computed(() =>
-  resourceTab.value === 'images' ? imagesLoading.value : resourceTab.value === 'volumes' ? loading.value : busy.value === 'refresh',
+  resourceTab.value === 'images' ? imagesLoading.value : loading.value,
 )
 const searchPlaceholder = computed(() =>
   resourceTab.value === 'images' ? t('volumes.filterImagesPlaceholder') : t('volumes.filterVolumesPlaceholder'),
 )
 const purgeTitle = computed(() => {
-  if (resourceTab.value === 'browsers') return t('volumes.purgeBrowsersTitle')
   const isImages = resourceTab.value === 'images'
   if (selectedCount.value) {
     return t(isImages ? 'volumes.removeSelectedImages' : 'volumes.removeSelectedVolumes', { count: selectedCount.value }, selectedCount.value)
@@ -139,9 +127,7 @@ const purgeTitle = computed(() => {
 const footNote = computed(() =>
   resourceTab.value === 'images'
     ? t('volumes.footNoteImages')
-    : resourceTab.value === 'volumes'
-      ? t('volumes.footNoteVolumes')
-      : t('volumes.footNoteBrowsers'),
+    : t('volumes.footNoteVolumes'),
 )
 
 function itemKey(item) {
@@ -224,13 +210,10 @@ async function loadStorage() {
 
 async function refreshActive() {
   if (resourceTab.value === 'images') await loadImages()
-  else if (resourceTab.value === 'volumes') await loadVolumes()
-  else await refresh()
+  else await loadVolumes()
 }
 
 const va = useVolumeActions({
-  machine,
-  host,
   busy,
   act,
   opNotice,
@@ -256,7 +239,6 @@ watch(
     sortDir.value = 'asc'
     danglingOnly.value = false
     clearSelection()
-    va.closeDialog()
     loadStorage()
   },
   { immediate: true },
@@ -265,7 +247,6 @@ watch(
 function onKeydown(event) {
   if (event.key !== 'Escape') return
   if (va.cleanupOpen.value) va.closeCleanup()
-  else if (va.dialogOpen.value) va.closeDialog()
 }
 
 onMounted(() => window.addEventListener('keydown', onKeydown))
@@ -282,7 +263,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
       <StorageSummaryPanel
         :image-summary="imageSummary"
         :volume-summary="volumeSummary"
-        :browser-count="sessions.length"
       />
 
       <section class="mv-card storage-card" :aria-label="t('volumes.storageResourcesAria')">
@@ -294,9 +274,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
             <button type="button" role="tab" :aria-selected="resourceTab === 'volumes'" :class="['storage-subtab', { active: resourceTab === 'volumes' }]" @click="setResourceTab('volumes')">
               {{ t('volumes.volumes') }} <span class="mv-seg-count">{{ volumes.length }}</span>
             </button>
-            <button type="button" role="tab" :aria-selected="resourceTab === 'browsers'" :class="['storage-subtab', { active: resourceTab === 'browsers' }]" @click="setResourceTab('browsers')">
-              {{ t('volumes.browsers') }} <span class="mv-seg-count">{{ sessions.length }}</span>
-            </button>
           </div>
           <div class="storage-card-actions">
             <button type="button" class="ghost small" :disabled="activeLoading" @click="refreshActive">
@@ -306,14 +283,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
             <button type="button" class="ghost small danger" :disabled="!purgeCount || !!busy" :title="purgeTitle" @click="va.requestPurge">
               <LoaderCircle v-if="activePurgeCmd && busy === activePurgeCmd" :size="11" class="spin" />
               <Trash2 v-else :size="11" />
-              <template v-if="resourceTab === 'browsers'">{{ t('volumes.purgeUnused') }}</template>
-              <template v-else-if="selectedCount">{{ t('volumes.purgeSelectedCount', { count: selectedCount }) }}</template>
+              <template v-if="selectedCount">{{ t('volumes.purgeSelectedCount', { count: selectedCount }) }}</template>
               <template v-else>{{ t('volumes.purgeUnusedCount', { count: purgeCount }) }}</template>
             </button>
           </div>
         </div>
 
-        <div v-if="resourceTab !== 'browsers'" class="storage-filters">
+        <div class="storage-filters">
           <div class="mv-seg mv-seg-mini" role="tablist" :aria-label="t('volumes.useFilterAria', { kind: resourceTab === 'images' ? t('volumes.imageNoun') : t('volumes.volumeNoun') })">
             <button type="button" role="tab" :aria-selected="resourceFilter === 'all'" :class="{ active: resourceFilter === 'all' }" @click="resourceFilter = 'all'">
               {{ t('volumes.filterAll') }} <span class="mv-seg-count">{{ activeCounts.all }}</span>
@@ -358,18 +334,15 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           @remove="va.requestRemoveImage"
         />
         <StorageVolumesTable
-          v-else-if="resourceTab === 'volumes'"
+          v-else
           :volumes="volumes"
           :filtered="filteredResources"
           :sorted="sortedResources"
           :loading="loading"
           :error="loadError"
-          :host="host"
           :machine-id="machine?.id || ''"
           :container-ids="containerIdByName"
-          :session-by-volume="sessionByVolume"
           :busy="busy"
-          :starting="va.starting.value"
           :sort-key="sortKey"
           :sort-dir="sortDir"
           :selectable-count="selectableResources.length"
@@ -379,11 +352,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           @toggle-sort="toggleSort"
           @toggle-select="toggleSelect"
           @toggle-select-all="toggleSelectAll"
-          @browse="va.openDialog"
-          @stop-browse="va.stopBrowse"
           @remove="va.requestRemoveVolume"
         />
-        <StorageBrowsersGrid v-else :sessions="sessions" :host="host" :busy="busy" @stop-browse="va.stopBrowse" />
 
         <div class="storage-card-foot">
           <ShieldCheck :size="11" />
@@ -392,16 +362,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
       </section>
     </template>
 
-    <VolumeBrowseModal
-      v-model:username="va.username.value"
-      v-model:password="va.password.value"
-      :open="va.dialogOpen.value"
-      :volume="va.browseVolume.value"
-      :starting="va.starting.value"
-      :error="va.dialogError.value"
-      @close="va.closeDialog"
-      @submit="va.submitBrowse"
-    />
     <StorageCleanupModal :open="va.cleanupOpen.value" :target="va.cleanupTarget.value" :busy="busy" @close="va.closeCleanup" @confirm="va.confirmCleanup" />
   </div>
 </template>
