@@ -2,9 +2,9 @@
 
 # yantr
 
-**Self-host apps on the machine you already have — manage every node from anywhere.**
+**Stop renting your apps. Self-host in one command.**
 
-*App, not OS. Rootless Podman. Browser-held Ed25519 keys. End-to-end encrypted over a dumb relay. Zero inbound ports. Linux, macOS, Windows (WSL), Android (Termux) — anywhere rootless Podman runs.*
+*Your machine, your keys, your app cloud. Rootless Podman. Browser-held Ed25519 keys. End-to-end encrypted over a dumb relay. Zero inbound ports. Linux, macOS, Windows (WSL), Android (Termux) — anywhere rootless Podman runs.*
 
 **App Catalog** · **100% Rootless** · **Encrypted at source** · **Runs everywhere** · **Corporate-free** · **Apache-2.0**
 
@@ -23,11 +23,12 @@
 
 ---
 
-**Yantr** is a lightweight, self-hosted control panel for running and managing containerized apps on the hardware you already own — desktop, laptop, NAS, SBC, VPS, or a retired phone. It does **not** replace your operating system, never runs a root daemon, and lets you manage every node from your browser without port forwarding, VPNs, or a cloud account. Because it targets rootless Podman, the same install works on Linux, macOS, Windows (via WSL), and Android (via Termux).
+**Yantr** lets you stop renting your apps and run them yourself. One command turns the hardware you already own — desktop, laptop, NAS, SBC, VPS, or a retired phone — into a private app cloud. It does **not** replace your operating system, never runs a root daemon, and lets you manage every node from your browser without port forwarding, VPNs, or a cloud account. Because it targets rootless Podman, the same install works on Linux, macOS, Windows (via WSL), and Android (via Termux).
 
-One static panel. Any number of nodes. One line installs it, one flag removes it.
+One command installs it. One static panel controls every node. One flag removes it.
 
 **What makes Yantr different:**
+- **Your apps, your hardware** — stop paying rent for containers you could run yourself.
 - **Zero inbound ports** — no port forwarding, VPN, or cloud account. Nodes dial out; the relay only ever sees ciphertext.
 - **Your key stays in your browser** — Ed25519 identity generated via Web Crypto, and each node trusts only your public key.
 - **Runs everywhere** — Linux, macOS, Windows via WSL, Android via Termux, NAS, SBC, or VPS.
@@ -98,7 +99,7 @@ Most container UIs wrap Docker's root daemon and inherit all its baggage. Yantr 
 | **Remote access** | Port forwarding, VPN, or vendor cloud | Outbound-only encrypted relay, zero inbound ports |
 | **Lock-in** | Proprietary formats & accounts | Plain OCI images & Compose YAML — `podman compose` always works |
 
-**App, not OS.** Install Yantr on the machine you already use — Raspberry Pi, old laptop, mini PC, home server, VPS, Mac, Windows PC via WSL, or a spare Android phone. Your machine stays your machine.
+**Yours, not rented.** Install Yantr on the machine you already use — Raspberry Pi, old laptop, mini PC, home server, VPS, Mac, Windows PC via WSL, or a spare Android phone. Your machine stays your machine.
 
 ---
 
