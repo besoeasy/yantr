@@ -53,12 +53,18 @@ curl -fsSL https://yantr.org/install.sh | bash -s -- --uninstall
 ![Why Yantr — 200+ app templates, 0 inbound ports, 64 MB minimum RAM, 100% offline capable](assets/readme/features.svg)
 
 ### 200+ apps, one click — secrets generated for you
+
+![Featured Yantr templates — Immich, Nextcloud, Vaultwarden, Jellyfin, Uptime Kuma, Paperless-ngx, Gitea, and Actual Budget](assets/readme/featured-apps.svg)
+
 - **Curated app catalog** — 200+ templates lazy-loaded directly from [`ui/public/templates/`](https://github.com/besoeasy/yantr/tree/main/ui/public/templates), or deploy your own custom Compose YAML.
 - **Single-column deploy studio** — toggle between **Configure** (ports, expiry) and **YAML** (live linter & formatter powered by the same rules on both panel and node).
 - **Auto-generated secrets** — templates declare `env_generators` so strong, URL/compose-safe passwords and keys are created with one click, masked by default, and always visible in both Configure and YAML modes.
 - **Multiple installs & full lifecycle** — deploy, update, redeploy, restart, pull, duplicate, rename, inspect files, diff edits, stop, or delete stacks.
 
 ### Try any app for an hour, not a commitment
+
+![Temporary stacks — deploy with generated secrets, use for 1 hour to 30 days, auto-cleanup](assets/readme/temporary.svg)
+
 - **Temporary stacks with auto-expiry** — try apps for 1 hour to 30 days and let the node clean them up automatically when time is up.
 
 ### Access from anywhere without opening a single port
@@ -77,6 +83,9 @@ curl -fsSL https://yantr.org/install.sh | bash -s -- --uninstall
 - **Relay-light by design** — raw DEFLATE compression packs a full 6 hours (360 minute-bucketed points) from ~115 KB down to ~20 KB encrypted, comfortably under Rabta's 100 KB event limit while keeping state TTLs short (30 minutes).
 
 ### Share an app publicly in seconds, auto-expiring
+
+![Cloudflare Quick and Named Tunnels — share a web port or your own hostname](assets/readme/tunnels.svg)
+
 - **Cloudflare Quick Tunnels** — share any web port with a public `trycloudflare.com` link in seconds, auto-expiring after 1–6 hours. Visitor email PIN protection is **optional** (leave blank for a public link, or enter an email to require a PIN).
 - **Named Tunnels** — bind your own Cloudflare Tunnel token and custom hostname with full log inspection and automatic retry backoff.
 

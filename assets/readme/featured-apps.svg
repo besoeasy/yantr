@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" role="img" aria-labelledby="title desc">
+  <title id="title">Featured apps in the Yantr catalog</title>
+  <desc id="desc">Featured templates include Immich, Nextcloud, Vaultwarden, Jellyfin, Uptime Kuma, Paperless-ngx, Gitea, and Actual Budget, plus more than 190 others.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0a0f0d"/>
+      <stop offset="1" stop-color="#06100b"/>
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="7" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="300" rx="24" fill="url(#bg)"/>
+  <rect x="1" y="1" width="1198" height="298" rx="23" fill="none" stroke="#1c2b25"/>
+
+  <g opacity="0.16" stroke="#3ddc97">
+    <path d="M0 78h1200M0 258h1200" stroke-width="1"/>
+    <path d="M240 0v300M480 0v300M720 0v300M960 0v300" stroke-width="1"/>
+  </g>
+
+  <circle cx="1112" cy="48" r="80" fill="#3ddc97" opacity="0.05"/>
+
+  <text x="48" y="52" fill="#3ddc97" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="2.4">APP CATALOG</text>
+  <text x="48" y="92" fill="#f4f8f6" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="28" font-weight="700">200+ apps. Deploy in one click.</text>
+
+  <g font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+    <g>
+      <rect x="48" y="128" width="264" height="68" rx="12" fill="#0c1712" stroke="#1d3028"/>
+      <circle cx="72" cy="162" r="5" fill="#3ddc97" filter="url(#glow)"/>
+      <text x="88" y="157" fill="#f4f8f6" font-size="17" font-weight="700">Immich</text>
+      <text x="88" y="177" fill="#6f8a7f" font-size="12">Photos</text>
+    </g>
+    <g>
+      <rect x="328" y="128" width="264" height="68" rx="12" fill="#0c1712" stroke="#1d3028"/>
+      <circle cx="352" cy="162" r="5" fill="#3ddc97" filter="url(#glow)"/>
+      <text x="368" y="157" fill="#f4f8f6" font-size="17" font-weight="700">Nextcloud</text>
+      <text x="368" y="177" fill="#6f8a7f" font-size="12">Files &amp; sync</text>
+    </g>
+    <g>
+      <rect x="608" y="128" width="264" height="68" rx="12" fill="#0c1712" stroke="#1d3028"/>
+      <circle cx="632" cy="162" r="5" fill="#3ddc97" filter="url(#glow)"/>
+      <text x="648" y="157" fill="#f4f8f6" font-size="17" font-weight="700">Vaultwarden</text>
+      <text x="648" y="177" fill="#6f8a7f" font-size="12">Passwords</text>
+    </g>
+    <g>
+      <rect x="888" y="128" width="264" height="68" rx="12" fill="#0c1712" stroke="#1d3028"/>
+      <circle cx="912" cy="162" r="5" fill="#3ddc97" filter="url(#glow)"/>
+      <text x="928" y="157" fill="#f4f8f6" font-size="17" font-weight="700">Jellyfin</text>
+      <text x="928" y="177" fill="#6f8a7f" font-size="12">Media</text>
+    </g>
+
+    <g>
+      <rect x="48" y="208" width="264" height="68" rx="12" fill="#0c1712" stroke="#1d3028"/>
+      <circle cx="72" cy="242" r="5" fill="#3ddc97" filter="url(#glow)"/>
+      <text x="88" y="237" fill="#f4f8f6" font-size="17" font-weight="700">Uptime Kuma</text>
+      <text x="88" y="257" fill="#6f8a7f" font-size="12">Monitoring</text>
+    </g>
+    <g>
+      <rect x="328" y="208" width="264" height="68" rx="12" fill="#0c1712" stroke="#1d3028"/>
+      <circle cx="352" cy="242" r="5" fill="#3ddc97" filter="url(#glow)"/>
+      <text x="368" y="237" fill="#f4f8f6" font-size="17" font-weight="700">Paperless-ngx</text>
+      <text x="368" y="257" fill="#6f8a7f" font-size="12">Documents</text>
+    </g>
+    <g>
+      <rect x="608" y="208" width="264" height="68" rx="12" fill="#0c1712" stroke="#1d3028"/>
+      <circle cx="632" cy="242" r="5" fill="#3ddc97" filter="url(#glow)"/>
+      <text x="648" y="237" fill="#f4f8f6" font-size="17" font-weight="700">Gitea</text>
+      <text x="648" y="257" fill="#6f8a7f" font-size="12">Git hosting</text>
+    </g>
+    <g>
+      <rect x="888" y="208" width="264" height="68" rx="12" fill="#0c1712" stroke="#1d3028"/>
+      <circle cx="912" cy="242" r="5" fill="#3ddc97" filter="url(#glow)"/>
+      <text x="928" y="237" fill="#f4f8f6" font-size="17" font-weight="700">Actual Budget</text>
+      <text x="928" y="257" fill="#6f8a7f" font-size="12">Finance</text>
+    </g>
+  </g>
+</svg>
