@@ -64,7 +64,12 @@ const statusLabel = computed(() => {
 </script>
 
 <template>
-  <section class="mv-card mv-relay mv-reveal" style="--i: 7" :aria-label="t('nodePage.relayCard')">
+  <section
+    class="mv-card mv-relay mv-reveal"
+    :class="`is-${syncStatus}`"
+    style="--i: 7"
+    :aria-label="t('nodePage.relayCard')"
+  >
     <header class="mv-card-head">
       <h3 class="mv-eyebrow mv-relay-title">
         {{ t('nodePage.relayCard') }}
@@ -97,7 +102,12 @@ const statusLabel = computed(() => {
     </div>
   </section>
 
-  <section class="mv-card mv-relay mv-reveal" style="--i: 8" :aria-label="t('nodePage.relayRevision')">
+  <section
+    class="mv-card mv-relay mv-reveal"
+    :class="`is-${revState}`"
+    style="--i: 8"
+    :aria-label="t('nodePage.relayRevision')"
+  >
     <header class="mv-card-head">
       <h3 class="mv-eyebrow mv-relay-title">
         {{ t('nodePage.relayRevision') }}
@@ -126,6 +136,32 @@ const statusLabel = computed(() => {
 </template>
 
 <style scoped>
+.mv-relay {
+  --app-hue: 215;
+  position: relative;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow: hidden;
+  transition: background 0.18s ease, transform 0.18s ease;
+}
+.mv-relay.is-synced { --app-hue: 158; }
+.mv-relay.is-pending { --app-hue: 38; }
+.mv-relay::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: hsl(var(--app-hue, 158) 65% 48%);
+  opacity: 0.65;
+  transition: opacity 0.18s ease;
+}
+.mv-relay:hover {
+  border-color: transparent;
+  background: var(--panel);
+  transform: translateY(-1px);
+}
+.mv-relay:hover::before { opacity: 1; }
 .mv-relay-title { display: inline-flex; align-items: center; gap: 6px; }
 .mv-relay-title svg { color: var(--accent-strong); }
 .mv-relay-status {
