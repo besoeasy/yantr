@@ -4,7 +4,6 @@ Guidelines for contributors and AI agents working on Yantr.
 
 ## Engineering Rules
 
-1. **No backward compatibility code or shims.** Update callers directly instead of keeping legacy aliases or fallbacks.
 2. **Keep `core/` and `ui/` in sync.** Whenever a core protocol, API, or timing change is made, update the UI in the same change.
 3. **Use charts where helpful** to explain metrics, trends, and distributions.
 4. **Use icons** to clarify actions, statuses, and sections.
