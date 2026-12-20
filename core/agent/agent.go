@@ -1031,6 +1031,8 @@ func commandTimeout(cmd string) time.Duration {
 		return 5 * time.Minute
 	case "volumes.list", "images.list":
 		return 2 * time.Minute
+	case "container.exec":
+		return 3 * time.Minute
 	default:
 		return 45 * time.Second
 	}

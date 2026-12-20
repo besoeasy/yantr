@@ -146,10 +146,13 @@ func TestClampExecTimeout(t *testing.T) {
 	if got := clampExecTimeout(100 * time.Millisecond); got != time.Second {
 		t.Fatalf("100ms -> %v, want 1s", got)
 	}
-	if got := clampExecTimeout(2 * time.Minute); got != maxExecTimeout {
-		t.Fatalf("2m -> %v, want %v", got, maxExecTimeout)
+	if got := clampExecTimeout(10 * time.Minute); got != maxExecTimeout {
+		t.Fatalf("10m -> %v, want %v", got, maxExecTimeout)
 	}
 	if got := clampExecTimeout(10 * time.Second); got != 10*time.Second {
 		t.Fatalf("10s -> %v, want 10s", got)
+	}
+	if got := commandTimeout("container.exec"); got <= maxExecTimeout {
+		t.Fatalf("commandTimeout(container.exec) = %v, want > %v", got, maxExecTimeout)
 	}
 }

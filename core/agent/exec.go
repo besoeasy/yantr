@@ -16,8 +16,8 @@ import (
 )
 
 const (
-	defaultExecTimeout = 15 * time.Second
-	maxExecTimeout     = 30 * time.Second
+	defaultExecTimeout = 150 * time.Second
+	maxExecTimeout     = 150 * time.Second
 	maxExecCommandLen  = 4096
 	maxExecOutputBytes = 128 * 1024
 )

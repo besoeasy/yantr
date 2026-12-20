@@ -73,10 +73,15 @@ async function execute() {
   }
   historyIndex.value = -1
   try {
-    const res = await runCommand(props.machine, 'container.exec', {
-      id: props.container.id,
-      command,
-    })
+    const res = await runCommand(
+      props.machine,
+      'container.exec',
+      {
+        id: props.container.id,
+        command,
+      },
+      { timeoutMs: 3 * 60 * 1000 },
+    )
     entries.value.unshift({
       id: nextEntryId++,
       command: res?.command || command,
