@@ -1,17 +1,21 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { RouterLink, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { RotateCw, Terminal } from '@lucide/vue'
 import { formatBytes } from '../lib/machineMetrics.js'
+import { containerPath } from '../lib/stacks.js'
 
 const { t } = useI18n()
+const router = useRouter()
 
 const props = defineProps({
   containers: { type: Array, default: () => [] },
+  machineId: { type: String, default: '' },
   busy: { type: String, default: '' },
 })
 
-const emit = defineEmits(['open-service', 'container-action'])
+const emit = defineEmits(['container-action'])
 
 const rowMenu = ref('')
 
@@ -41,6 +45,17 @@ function closeMenu() {
 function runRowMenu(c, action) {
   closeMenu()
   emit('container-action', c, action)
+}
+
+function serviceRoute(c, tab = '') {
+  const path = containerPath(props.machineId, c.id)
+  return tab ? { path, query: { tab } } : path
+}
+
+function openContainer(event, c) {
+  if (!props.machineId || !c?.id) return
+  if (event.target.closest?.('a, button, .stack-menu')) return
+  router.push(containerPath(props.machineId, c.id))
 }
 
 function onKeydown(event) {
@@ -73,12 +88,20 @@ onBeforeUnmount(() => {
       v-for="c in containers"
       :key="c.id"
       class="service-row"
-      @click="emit('open-service', c)"
+      @click="openContainer($event, c)"
     >
       <span :class="['c-dot', { off: c.state !== 'running' }]" />
       <div class="service-id">
         <div class="service-title">
-          <strong>{{ c.service || c.name }}</strong>
+          <RouterLink
+            v-if="machineId && c.id"
+            :to="containerPath(machineId, c.id)"
+            class="mv-ct-name-link"
+            @click.stop
+          >
+            <strong>{{ c.service || c.name }}</strong>
+          </RouterLink>
+          <strong v-else>{{ c.service || c.name }}</strong>
           <span :class="['pill', { ok: c.state === 'running' }]">{{ c.state }}</span>
         </div>
         <span class="service-container" :title="c.name">{{ c.name }} · {{ c.image }}</span>
@@ -94,14 +117,15 @@ onBeforeUnmount(() => {
         </span>
       </div>
       <div class="c-actions" @click.stop>
-        <button
+        <RouterLink
+          v-if="machineId && c.id"
           class="icon-btn"
+          :to="serviceRoute(c, 'logs')"
           :title="t('stack.auto.126dd3b7')"
           :aria-label="t('stack.auto.573d337f')"
-          @click="emit('open-service', c, 'logs')"
         >
           <Terminal :size="12" />
-        </button>
+        </RouterLink>
         <button
           class="icon-btn"
           :title="t('stack.auto.b134bd55')"
@@ -121,7 +145,7 @@ onBeforeUnmount(() => {
           >
             ⋯
           </button>
-          <div v-if="rowMenu === c.id" class="stack-menu-pop row-menu-pop">
+          <div v-if="rowMenu === c.id" class="stack-menu-pop row-menu-pop mv-ct-menu-pop">
             <button
               v-if="c.state !== 'running'"
               type="button"
@@ -138,16 +162,22 @@ onBeforeUnmount(() => {
             >
               {{ t('stack.auto.9e253470') }}
             </button>
-            <button
-              v-if="c.state === 'running'"
-              type="button"
-              @click="closeMenu(); emit('open-service', c, 'stats')"
+            <RouterLink
+              v-if="c.state === 'running' && machineId && c.id"
+              class="ct-menu-link"
+              :to="serviceRoute(c, 'stats')"
+              @click="closeMenu"
             >
               {{ t('stack.auto.be763e9a') }}
-            </button>
-            <button type="button" @click="closeMenu(); emit('open-service', c, 'details')">
+            </RouterLink>
+            <RouterLink
+              v-if="machineId && c.id"
+              class="ct-menu-link"
+              :to="serviceRoute(c, 'details')"
+              @click="closeMenu"
+            >
               {{ t('stack.auto.dc3decbb') }}
-            </button>
+            </RouterLink>
             <div class="stack-menu-sep" />
             <button
               type="button"

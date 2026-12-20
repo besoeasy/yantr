@@ -24,7 +24,6 @@ import {
 import { state } from '../composables/useDashboard.js'
 import { useMachineOps } from '../composables/useMachineOps.js'
 import LiveStackOp from '../components/LiveStackOp.vue'
-import ServiceDrawer from '../components/ServiceDrawer.vue'
 import StackExpiryNotice from '../components/StackExpiryNotice.vue'
 import StackPortsSection from '../components/StackPortsSection.vue'
 import StackRenameModal from '../components/StackRenameModal.vue'
@@ -49,8 +48,6 @@ const proxyRemaining = computed(() => remainingLabel(stack.value?.proxy, state.n
 const ports = computed(() => resolveStackPorts(snapshot.value, stack.value))
 
 const menuOpen = ref(false)
-const drawerContainer = ref(null)
-const drawerTab = ref('logs')
 const showOp = ref(false)
 const opSince = ref(0)
 const opStackId = ref('')
@@ -66,44 +63,16 @@ const updatedAgo = computed(() =>
   stack.value?.updated_at ? timeAgo(stack.value.updated_at * 1000, state.now) : '',
 )
 
-const drawerTitle = computed(
-  () => drawerContainer.value?.service || drawerContainer.value?.name || '',
-)
-const drawerSubtitle = computed(() => {
-  const c = drawerContainer.value
-  if (!c) return ''
-  return [c.name, c.image].filter(Boolean).join(' · ')
-})
-
 const {
   busy,
   error,
   notice,
-  logsText,
-  logsLoading,
-  logsRefreshing,
-  logsError,
-  logsLive,
-  logsTimestamps,
-  closeLogs,
-  refreshLogs,
-  toggleLogsLive,
-  toggleLogsTimestamps,
-  statsData,
-  statsError,
-  statsLoading,
-  inspectData,
-  inspectError,
-  inspectLoading,
   resetTransient,
   closeTransientModals,
   act,
   refresh,
   containerAction,
   stackAction,
-  openLogs,
-  openStats,
-  openInspect,
 } = useMachineOps(() => machine.value, { autoRefresh: false })
 
 function closeMenu() {
@@ -118,38 +87,6 @@ function runStackMenu(action) {
   closeMenu()
   onStackAction(action)
 }
-
-function openService(c, tab = 'logs') {
-  drawerContainer.value = c
-  drawerTab.value = tab
-  if (tab === 'stats') {
-    closeLogs()
-    openStats(c)
-  } else if (tab === 'details') {
-    closeLogs()
-    openInspect(c)
-  } else {
-    openLogs(c)
-  }
-}
-
-function selectDrawerTab(tab) {
-  if (!drawerContainer.value || tab === drawerTab.value) return
-  openService(drawerContainer.value, tab)
-}
-
-function closeDrawer() {
-  closeTransientModals()
-  drawerContainer.value = null
-}
-
-watch(containers, (list) => {
-  const current = drawerContainer.value
-  if (!current) return
-  const fresh = list.find((c) => c.id === current.id)
-  if (fresh) drawerContainer.value = fresh
-  else closeDrawer()
-})
 
 watch(
   () => route.params.stackId,
@@ -215,10 +152,6 @@ function onKeydown(event) {
   if (event.key !== 'Escape') return
   if (menuOpen.value) {
     closeMenu()
-    return
-  }
-  if (drawerContainer.value) {
-    closeDrawer()
     return
   }
   if (renameOpen.value) renameOpen.value = false
@@ -370,36 +303,11 @@ onBeforeUnmount(() => {
 
       <StackServicesSection
         :containers="containers"
+        :machine-id="machine.id"
         :busy="busy"
-        @open-service="openService"
         @container-action="containerAction"
       />
     </div>
-
-    <ServiceDrawer
-      :open="!!drawerContainer"
-      :title="drawerTitle"
-      :subtitle="drawerSubtitle"
-      :status="drawerContainer?.state || ''"
-      :tab="drawerTab"
-      :logs-text="logsText"
-      :logs-loading="logsLoading"
-      :logs-refreshing="logsRefreshing"
-      :logs-error="logsError"
-      :logs-live="logsLive"
-      :logs-timestamps="logsTimestamps"
-      :stats-data="statsData"
-      :stats-error="statsError"
-      :stats-loading="statsLoading"
-      :inspect-data="inspectData"
-      :inspect-error="inspectError"
-      :inspect-loading="inspectLoading"
-      @close="closeDrawer"
-      @select-tab="selectDrawerTab"
-      @refresh="refreshLogs"
-      @toggle-live="toggleLogsLive"
-      @toggle-timestamps="toggleLogsTimestamps"
-    />
 
     <StackRenameModal
       :open="renameOpen"

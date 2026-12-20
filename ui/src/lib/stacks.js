@@ -13,3 +13,10 @@ export function stackFilesPath(machineId, stackId) {
   const base = stackPath(machineId, stackId)
   return base === '/nodes' || !String(stackId ?? '').trim() ? base : `${base}/files`
 }
+
+export function containerPath(machineId, containerId) {
+  const node = String(machineId ?? '').trim()
+  const container = String(containerId ?? '').trim()
+  if (!node || !container) return node ? `/nodes/${encodeURIComponent(node)}/containers` : '/nodes'
+  return `/nodes/${encodeURIComponent(node)}/containers/${encodeURIComponent(container)}`
+}

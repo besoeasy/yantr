@@ -1,12 +1,15 @@
 <script setup>
 import { useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
+import { RouterLink } from 'vue-router'
 import { MemoryStick } from '@lucide/vue'
 import { formatBytes, formatPercent, topConsumers } from '../lib/machineMetrics.js'
+import { containerPath } from '../lib/stacks.js'
 const { t } = useI18n()
 
 const props = defineProps({
   snapshot: { type: Object, default: null },
+  machineId: { type: String, default: '' },
 })
 
 const metric = ref('cpu')
@@ -49,7 +52,15 @@ const maxLabel = computed(() => (metric.value === 'cpu' ? 'CPU' : 'RAM'))
       <div v-for="(row, index) in rows" :key="row.id" class="mv-consumer-row">
         <div class="mv-consumer-line">
           <span class="mv-consumer-rank mv-num">{{ index + 1 }}</span>
-          <span class="mv-consumer-name" :title="row.name">{{ row.name }}</span>
+          <RouterLink
+            v-if="machineId && row.id"
+            :to="containerPath(machineId, row.id)"
+            class="mv-consumer-name mv-consumer-link"
+            :title="row.name"
+          >
+            {{ row.name }}
+          </RouterLink>
+          <span v-else class="mv-consumer-name" :title="row.name">{{ row.name }}</span>
           <span class="mv-consumer-value mv-num">
             {{ metric === 'cpu' ? formatPercent(row.cpu, 1) : formatBytes(row.memBytes) }}
           </span>

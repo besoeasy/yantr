@@ -192,6 +192,25 @@
   "containers": {
     "noLiveState": "Aucun état en direct de ce nœud pour le moment. Il est peut-être hors ligne : vérifiez que l'agent est en cours d'exécution et accessible via le relais."
   },
+  "containerPage": {
+    "backToContainers": "Retour aux conteneurs",
+    "copyId": "Copier l’ID du conteneur",
+    "diagnostics": "Diagnostic",
+    "exitCode": "Code de sortie {code}",
+    "memOfLimit": "{percent}% de {limit}",
+    "mountsHint": "Montages configurés",
+    "networkIO": "E/S réseau",
+    "notFound": "Conteneur introuvable",
+    "openStack": "Ouvrir la stack",
+    "openStorage": "Ouvrir le stockage",
+    "portsSummary": "{open} ouvrables · {published} publiés",
+    "removedOnNode": "Ce conteneur n’est plus présent dans l’instantané du nœud.",
+    "resourcesStopped": "Démarrez le conteneur pour voir les ressources en direct.",
+    "shellAccess": "Accès shell",
+    "shellHint": "À exécuter sur l’hôte du nœud. Ouvre bash si disponible, sinon sh.",
+    "shellStopped": "Démarrez le conteneur pour ouvrir un shell.",
+    "uptime": "Disponibilité"
+  },
   "deploy": {
     "auto": {
       "064c239c": "Commencer vide",

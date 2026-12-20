@@ -192,6 +192,25 @@
   "containers": {
     "noLiveState": "このノードにはまだライブ状態がありません。オフラインである可能性があります。エージェントが実行中であり、リレー経由で到達できることを確認してください。"
   },
+  "containerPage": {
+    "backToContainers": "コンテナ一覧に戻る",
+    "copyId": "コンテナ ID をコピー",
+    "diagnostics": "診断",
+    "exitCode": "終了コード {code}",
+    "memOfLimit": "{limit} の {percent}%",
+    "mountsHint": "設定済みのマウント",
+    "networkIO": "ネットワーク I/O",
+    "notFound": "コンテナが見つかりません",
+    "openStack": "スタックを開く",
+    "openStorage": "ストレージを開く",
+    "portsSummary": "{open} 個アクセス可能 · {published} 個公開",
+    "removedOnNode": "このコンテナはノードのスナップショットに存在しません。",
+    "resourcesStopped": "ライブのリソース統計を見るにはコンテナを起動してください。",
+    "shellAccess": "シェルアクセス",
+    "shellHint": "ノードホスト上で実行します。bash があれば bash、なければ sh を開きます。",
+    "shellStopped": "シェルに接続するにはコンテナを起動してください。",
+    "uptime": "稼働時間"
+  },
   "deploy": {
     "auto": {
       "064c239c": "空白で開始",

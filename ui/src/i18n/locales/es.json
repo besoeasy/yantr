@@ -192,6 +192,25 @@
   "containers": {
     "noLiveState": "Aún no hay ningún estado activo de este nodo. Puede que esté fuera de línea: verifique que el agente esté ejecutándose y que sea accesible a través del retransmisor."
   },
+  "containerPage": {
+    "backToContainers": "Volver a contenedores",
+    "copyId": "Copiar ID del contenedor",
+    "diagnostics": "Diagnóstico",
+    "exitCode": "Código de salida {code}",
+    "memOfLimit": "{percent}% de {limit}",
+    "mountsHint": "Montajes configurados",
+    "networkIO": "E/S de red",
+    "notFound": "Contenedor no encontrado",
+    "openStack": "Abrir stack",
+    "openStorage": "Abrir almacenamiento",
+    "portsSummary": "{open} accesibles · {published} publicados",
+    "removedOnNode": "Este contenedor ya no aparece en la instantánea del nodo.",
+    "resourcesStopped": "Inicia el contenedor para ver las estadísticas en vivo.",
+    "shellAccess": "Acceso shell",
+    "shellHint": "Ejecútalo en el host del nodo. Abre bash si está disponible, si no sh.",
+    "shellStopped": "Inicia el contenedor para abrir una shell.",
+    "uptime": "Tiempo activo"
+  },
   "deploy": {
     "auto": {
       "064c239c": "Empezar en blanco",

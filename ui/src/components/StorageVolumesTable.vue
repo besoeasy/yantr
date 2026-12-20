@@ -1,5 +1,6 @@
 <script setup>
 import { useI18n } from 'vue-i18n'
+import { RouterLink } from 'vue-router'
 import {
   ArrowDown,
   ArrowUp,
@@ -10,6 +11,7 @@ import {
   Trash2,
 } from '@lucide/vue'
 import { formatBytes } from '../lib/machineMetrics.js'
+import { containerPath } from '../lib/stacks.js'
 import { isResourceRemovable } from '../lib/storage.js'
 import { browserUrl } from '../lib/volumes.js'
 
@@ -22,6 +24,8 @@ const props = defineProps({
   loading: { type: Boolean, default: false },
   error: { type: String, default: '' },
   host: { type: String, default: '' },
+  machineId: { type: String, default: '' },
+  containerIds: { type: Object, default: () => ({}) },
   sessionByVolume: { type: Object, default: () => ({}) },
   busy: { type: String, default: '' },
   starting: { type: Boolean, default: false },
@@ -46,6 +50,14 @@ function volumeStateText(v) {
   const names = Array.isArray(v?.used_by) ? v.used_by.filter(Boolean) : []
   if (names.length) return names.join(', ')
   return v?.in_use ? t('volumes.stateInUse') : t('volumes.stateUnused')
+}
+
+function usedByEntries(v) {
+  const names = Array.isArray(v?.used_by) ? v.used_by.filter(Boolean) : []
+  return names.map((name) => {
+    const id = props.machineId ? props.containerIds[name] || props.containerIds[name.replace(/^\//, '')] || '' : ''
+    return { name, to: id ? containerPath(props.machineId, id) : '' }
+  })
 }
 
 function formatCreated(raw) {
@@ -136,7 +148,14 @@ function isSelected(v) {
               :title="volumeStateText(v)"
             >
               <i />
-              {{ volumeStateText(v) }}
+              <template v-if="usedByEntries(v).length">
+                <template v-for="(entry, i) in usedByEntries(v)" :key="entry.name">
+                  <template v-if="i > 0">, </template>
+                  <RouterLink v-if="entry.to" :to="entry.to" class="storage-container-link">{{ entry.name }}</RouterLink>
+                  <template v-else>{{ entry.name }}</template>
+                </template>
+              </template>
+              <template v-else>{{ volumeStateText(v) }}</template>
             </span>
           </td>
           <td class="vol-created">{{ formatCreated(v.created_at) }}</td>

@@ -192,6 +192,25 @@
   "containers": {
     "noLiveState": "Noch kein Live-Status von diesem Knoten. Möglicherweise ist er offline. Überprüfen Sie, ob der Agent ausgeführt wird und über das Relay erreichbar ist."
   },
+  "containerPage": {
+    "backToContainers": "Zurück zu Containern",
+    "copyId": "Container-ID kopieren",
+    "diagnostics": "Diagnose",
+    "exitCode": "Exit-Code {code}",
+    "memOfLimit": "{percent}% von {limit}",
+    "mountsHint": "Konfigurierte Mounts",
+    "networkIO": "Netzwerk-I/O",
+    "notFound": "Container nicht gefunden",
+    "openStack": "Stack öffnen",
+    "openStorage": "Speicher öffnen",
+    "portsSummary": "{open} aufrufbar · {published} veröffentlicht",
+    "removedOnNode": "Dieser Container ist im Node-Snapshot nicht mehr vorhanden.",
+    "resourcesStopped": "Starte den Container, um Live-Ressourcen anzuzeigen.",
+    "shellAccess": "Shell-Zugriff",
+    "shellHint": "Auf dem Node-Host ausführen. Öffnet bash, falls vorhanden, sonst sh.",
+    "shellStopped": "Starte den Container, um eine Shell zu öffnen.",
+    "uptime": "Laufzeit"
+  },
   "deploy": {
     "auto": {
       "064c239c": "Beginnen Sie leer",

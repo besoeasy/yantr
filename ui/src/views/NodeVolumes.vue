@@ -63,6 +63,16 @@ const sessionByVolume = computed(() => {
   return out
 })
 
+const containerIdByName = computed(() => {
+  const out = {}
+  for (const c of snapshot.value?.containers || []) {
+    if (!c?.id || !c?.name) continue
+    out[c.name] = c.id
+    out[c.name.replace(/^\//, '')] = c.id
+  }
+  return out
+})
+
 const imageSummary = computed(() => summarizeResources(images.value))
 const volumeSummary = computed(() => summarizeResources(volumes.value))
 const activeItems = computed(() =>
@@ -334,6 +344,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           :loading="imagesLoading"
           :error="imagesError"
           :busy="busy"
+          :machine-id="machine?.id || ''"
+          :container-ids="containerIdByName"
           :sort-key="sortKey"
           :sort-dir="sortDir"
           :selectable-count="selectableResources.length"
@@ -353,6 +365,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           :loading="loading"
           :error="loadError"
           :host="host"
+          :machine-id="machine?.id || ''"
+          :container-ids="containerIdByName"
           :session-by-volume="sessionByVolume"
           :busy="busy"
           :starting="va.starting.value"

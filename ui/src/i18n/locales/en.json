@@ -192,6 +192,25 @@
   "containers": {
     "noLiveState": "No live state from this node yet. It may be offline — check that the agent is running and reachable through the relay."
   },
+  "containerPage": {
+    "backToContainers": "Back to containers",
+    "copyId": "Copy container ID",
+    "diagnostics": "Diagnostics",
+    "exitCode": "Exit code {code}",
+    "memOfLimit": "{percent}% of {limit}",
+    "mountsHint": "Configured mounts",
+    "networkIO": "Network I/O",
+    "notFound": "Container not found",
+    "openStack": "Open stack",
+    "openStorage": "Open storage",
+    "portsSummary": "{open} openable · {published} published",
+    "removedOnNode": "This container is no longer present in the node snapshot.",
+    "resourcesStopped": "Start the container to view live resource stats.",
+    "shellAccess": "Shell access",
+    "shellHint": "Run on the node host. Opens bash if available, otherwise sh.",
+    "shellStopped": "Start the container to attach a shell.",
+    "uptime": "Uptime"
+  },
   "deploy": {
     "auto": {
       "064c239c": "Start blank",

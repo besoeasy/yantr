@@ -192,6 +192,25 @@
   "containers": {
     "noLiveState": "该节点还没有活动状态。它可能处于离线状态 - 检查代理是否正在运行并且可以通过中继访问。"
   },
+  "containerPage": {
+    "backToContainers": "返回容器列表",
+    "copyId": "复制容器 ID",
+    "diagnostics": "诊断",
+    "exitCode": "退出码 {code}",
+    "memOfLimit": "占 {limit} 的 {percent}%",
+    "mountsHint": "已配置的挂载",
+    "networkIO": "网络 I/O",
+    "notFound": "未找到容器",
+    "openStack": "打开栈",
+    "openStorage": "打开存储",
+    "portsSummary": "{open} 个可打开 · {published} 个已发布",
+    "removedOnNode": "此容器已不在节点快照中。",
+    "resourcesStopped": "启动容器以查看实时资源统计。",
+    "shellAccess": "Shell 访问",
+    "shellHint": "在节点主机上运行。优先打开 bash，否则回退到 sh。",
+    "shellStopped": "启动容器后即可进入 Shell。",
+    "uptime": "运行时间"
+  },
   "deploy": {
     "auto": {
       "064c239c": "开始空白",

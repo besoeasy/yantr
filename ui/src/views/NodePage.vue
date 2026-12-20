@@ -33,6 +33,16 @@ const currentStack = computed(() => {
   return snapshot.value?.stacks?.find((s) => s.id === stackId) || null
 })
 
+const currentContainer = computed(() => {
+  const containerId = route.params.containerId ? String(route.params.containerId) : ''
+  if (!containerId) return null
+  return (
+    snapshot.value?.containers?.find(
+      (c) => c.id === containerId || c.id?.startsWith(containerId) || c.name === containerId,
+    ) || null
+  )
+})
+
 const breadcrumbs = computed(() => {
   if (!machine.value) return []
   const base = `/nodes/${machine.value.id}`
@@ -57,7 +67,16 @@ const breadcrumbs = computed(() => {
   }
   switch (activeTab.value) {
     case 'containers':
-      items.push({ label: t('nodePage.tabContainers'), to: null })
+      if (route.name === 'container') {
+        const containerId = String(route.params.containerId || '')
+        items.push({ label: t('nodePage.tabContainers'), to: `${base}/containers` })
+        items.push({
+          label: currentContainer.value?.name || containerId.slice(0, 12),
+          to: null,
+        })
+      } else {
+        items.push({ label: t('nodePage.tabContainers'), to: null })
+      }
       break
     case 'storage':
       items.push({ label: t('nodePage.tabStorage'), to: null })
@@ -91,11 +110,18 @@ watch(
 )
 
 watch(
-  [() => machine.value?.name, () => route.meta?.title, () => currentStack.value?.metadata?.name],
-  ([name, title, stackName]) => {
+  [
+    () => machine.value?.name,
+    () => route.meta?.title,
+    () => currentStack.value?.metadata?.name,
+    () => currentContainer.value?.name,
+  ],
+  ([name, title, stackName, containerName]) => {
     if (!name) return
     if (route.name === 'stack' && stackName) {
       document.title = `${stackName} · ${name} · yantr`
+    } else if (route.name === 'container' && containerName) {
+      document.title = `${containerName} · ${name} · yantr`
     } else if (title) {
       document.title = `${title} · ${name} · yantr`
     }

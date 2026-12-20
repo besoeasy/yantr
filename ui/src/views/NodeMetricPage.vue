@@ -123,12 +123,12 @@ const sections = computed(() => {
     case 'cpu':
       return [
         chart,
-        { key: 'consumers', component: MachineConsumers, props: { snapshot: snap } },
+        { key: 'consumers', component: MachineConsumers, props: { snapshot: snap, machineId: machine.value?.id || '' } },
       ].filter(Boolean)
     case 'memory':
       return [
         chart,
-        { key: 'consumers', component: MachineConsumers, props: { snapshot: snap } },
+        { key: 'consumers', component: MachineConsumers, props: { snapshot: snap, machineId: machine.value?.id || '' } },
         { key: 'vm', component: MachineVmCard, props: { snapshot: snap, samples: list, now } },
       ].filter(Boolean)
     case 'network':

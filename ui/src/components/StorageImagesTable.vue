@@ -1,7 +1,9 @@
 <script setup>
 import { useI18n } from 'vue-i18n'
+import { RouterLink } from 'vue-router'
 import { ArrowDown, ArrowUp, ArrowUpDown, Trash2 } from '@lucide/vue'
 import { formatBytes } from '../lib/machineMetrics.js'
+import { containerPath } from '../lib/stacks.js'
 import {
   imagePrimaryName,
   imageTagsLabel,
@@ -18,6 +20,8 @@ const props = defineProps({
   loading: { type: Boolean, default: false },
   error: { type: String, default: '' },
   busy: { type: String, default: '' },
+  machineId: { type: String, default: '' },
+  containerIds: { type: Object, default: () => ({}) },
   sortKey: { type: String, default: '' },
   sortDir: { type: String, default: 'asc' },
   selectableCount: { type: Number, default: 0 },
@@ -32,6 +36,14 @@ function imageStateText(img) {
   const names = Array.isArray(img?.used_by) ? img.used_by.filter(Boolean) : []
   if (names.length) return names.join(', ')
   return img?.in_use ? t('volumes.stateInUse') : t('volumes.stateUnused')
+}
+
+function usedByEntries(img) {
+  const names = Array.isArray(img?.used_by) ? img.used_by.filter(Boolean) : []
+  return names.map((name) => {
+    const id = props.machineId ? props.containerIds[name] || props.containerIds[name.replace(/^\//, '')] || '' : ''
+    return { name, to: id ? containerPath(props.machineId, id) : '' }
+  })
 }
 
 function imageSubtitleText(img) {
@@ -133,7 +145,14 @@ function isSelected(img) {
               :title="imageStateText(img)"
             >
               <i />
-              {{ imageStateText(img) }}
+              <template v-if="usedByEntries(img).length">
+                <template v-for="(entry, i) in usedByEntries(img)" :key="entry.name">
+                  <template v-if="i > 0">, </template>
+                  <RouterLink v-if="entry.to" :to="entry.to" class="storage-container-link">{{ entry.name }}</RouterLink>
+                  <template v-else>{{ entry.name }}</template>
+                </template>
+              </template>
+              <template v-else>{{ imageStateText(img) }}</template>
             </span>
           </td>
           <td class="vol-created">{{ formatImageCreated(img.created) }}</td>

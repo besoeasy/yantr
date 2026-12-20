@@ -1,9 +1,10 @@
 <script setup>
 import { useI18n } from 'vue-i18n'
-import { computed, ref } from 'vue'
-import { RouterLink } from 'vue-router'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { RouterLink, useRouter } from 'vue-router'
 import {
   Activity,
+  Ellipsis,
   Info,
   Play,
   RotateCw,
@@ -19,7 +20,7 @@ import {
   formatBytes,
   formatPercent,
 } from '../lib/machineMetrics.js'
-import { stackPath } from '../lib/stacks.js'
+import { containerPath, stackPath } from '../lib/stacks.js'
 import { containerPorts as resolveContainerPorts } from '../lib/stackPorts.js'
 import ContainerPorts from './ContainerPorts.vue'
 const { t } = useI18n()
@@ -31,9 +32,11 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['container-action', 'logs', 'stats', 'inspect'])
+const router = useRouter()
 
 const query = ref('')
 const status = ref('all')
+const rowMenu = ref('')
 
 const containers = computed(() => props.snapshot?.containers || [])
 const counts = computed(() => containerCounts(containers.value))
@@ -77,6 +80,43 @@ function clearFilters() {
 function setStatus(value) {
   status.value = value
 }
+
+function toggleRowMenu(id) {
+  rowMenu.value = rowMenu.value === id ? '' : id
+}
+
+function closeMenu() {
+  rowMenu.value = ''
+}
+
+function runMenuAction(c, action) {
+  closeMenu()
+  emit('container-action', c, action)
+}
+
+function runMenuEmit(event, c) {
+  closeMenu()
+  emit(event, c)
+}
+
+function onKeydown(event) {
+  if (event.key === 'Escape') closeMenu()
+}
+
+function openContainer(event, c) {
+  if (event.target.closest?.('a, button, .stack-menu')) return
+  router.push(containerPath(props.machineId, c.id))
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', onKeydown)
+  document.addEventListener('click', closeMenu)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKeydown)
+  document.removeEventListener('click', closeMenu)
+})
 
 </script>
 
@@ -156,9 +196,20 @@ function setStatus(value) {
         <span class="mv-ct-head-actions">{{ t('machine.auto.c3cd636a') }}</span>
       </div>
       <div class="mv-ct-body">
-        <div v-for="c in filtered" :key="c.id" class="mv-ct-row">
+        <div
+          v-for="(c, index) in filtered"
+          :key="c.id"
+          :class="['mv-ct-row', 'mv-ct-row-link', { 'menu-open': rowMenu === c.id }]"
+          @click="openContainer($event, c)"
+        >
           <div class="mv-ct-name">
-            <strong :title="c.name">{{ c.name }}</strong>
+            <RouterLink
+              :to="containerPath(machineId, c.id)"
+              class="mv-ct-name-link"
+              :title="c.name"
+            >
+              <strong>{{ c.name }}</strong>
+            </RouterLink>
             <div class="mv-ct-meta">
               <RouterLink
                 v-if="stackIdFor(c)"
@@ -218,16 +269,6 @@ function setStatus(value) {
             <button
               type="button"
               class="icon-btn"
-              :title="t('machine.auto.b134bd55')"
-              :aria-label="t('machine.auto.ecb7d6ff')"
-              :disabled="!!busy"
-              @click="emit('container-action', c, 'container.restart')"
-            >
-              <RotateCw :size="12" />
-            </button>
-            <button
-              type="button"
-              class="icon-btn"
               :title="t('machine.auto.126dd3b7')"
               :aria-label="t('machine.auto.573d337f')"
               @click="emit('logs', c)"
@@ -235,34 +276,62 @@ function setStatus(value) {
               <Terminal :size="12" />
             </button>
             <button
-              v-if="isRunning(c)"
               type="button"
               class="icon-btn"
-              :title="t('machine.auto.be763e9a')"
-              :aria-label="t('machine.auto.d4d2d11e')"
-              @click="emit('stats', c)"
-            >
-              <Activity :size="12" />
-            </button>
-            <button
-              type="button"
-              class="icon-btn"
-              :title="t('machine.auto.dc3decbb')"
-              :aria-label="t('machine.auto.3d849ee8')"
-              @click="emit('inspect', c)"
-            >
-              <Info :size="12" />
-            </button>
-            <button
-              type="button"
-              class="icon-btn danger"
-              :title="t('machine.auto.e963907d')"
-              :aria-label="t('machine.auto.15404127')"
+              :title="t('machine.auto.b134bd55')"
+              :aria-label="t('machine.auto.ecb7d6ff')"
               :disabled="!!busy"
-              @click="emit('container-action', c, 'container.remove')"
+              @click="emit('container-action', c, 'container.restart')"
             >
-              <Trash2 :size="12" />
+              <RotateCw :size="12" />
             </button>
+            <div class="stack-menu" @click.stop>
+              <button
+                type="button"
+                class="icon-btn"
+                aria-haspopup="menu"
+                :aria-expanded="rowMenu === c.id"
+                :title="t('stack.auto.8fd32282')"
+                :aria-label="t('stack.auto.8fd32282')"
+                @click="toggleRowMenu(c.id)"
+              >
+                <Ellipsis :size="13" />
+              </button>
+              <div
+                v-if="rowMenu === c.id"
+                role="menu"
+                :class="['stack-menu-pop', 'row-menu-pop', 'mv-ct-menu-pop', { 'is-up': filtered.length > 1 && index >= filtered.length - 1 }]"
+              >
+                <button
+                  v-if="isRunning(c)"
+                  type="button"
+                  role="menuitem"
+                  @click="runMenuEmit('stats', c)"
+                >
+                  <Activity :size="12" />
+                  <span>{{ t('machine.auto.be763e9a') }}</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  @click="runMenuEmit('inspect', c)"
+                >
+                  <Info :size="12" />
+                  <span>{{ t('machine.auto.dc3decbb') }}</span>
+                </button>
+                <div class="stack-menu-sep" role="separator" />
+                <button
+                  type="button"
+                  role="menuitem"
+                  class="danger"
+                  :disabled="!!busy"
+                  @click="runMenuAction(c, 'container.remove')"
+                >
+                  <Trash2 :size="12" />
+                  <span>{{ t('machine.auto.e963907d') }}</span>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </div>

@@ -7,6 +7,7 @@ import NodePage from './views/NodePage.vue'
 // pages (storage, settings, deploy) are parsed only when opened.
 const loadNodeOverview = () => import('./views/NodeOverview.vue')
 const loadNodeContainers = () => import('./views/NodeContainers.vue')
+const loadContainerPage = () => import('./views/ContainerPage.vue')
 const loadNodeVolumes = () => import('./views/NodeVolumes.vue')
 const loadNodeMetricPage = () => import('./views/NodeMetricPage.vue')
 const loadAccessPage = () => import('./views/AccessPage.vue')
@@ -77,6 +78,12 @@ const router = createRouter({
           name: 'node-containers',
           component: loadNodeContainers,
           meta: { title: 'Containers', nav: 'nodes', tab: 'containers' },
+        },
+        {
+          path: 'containers/:containerId',
+          name: 'container',
+          component: loadContainerPage,
+          meta: { title: 'Container', nav: 'nodes', tab: 'containers' },
         },
         {
           path: 'storage',
