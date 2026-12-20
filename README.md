@@ -50,6 +50,8 @@ curl -fsSL https://yantr.org/install.sh | bash -s -- --uninstall
 
 ## ✨ Features
 
+![Why Yantr — 200+ app templates, 0 inbound ports, 64 MB minimum RAM, 100% offline capable](assets/readme/features.svg)
+
 ### 200+ apps, one click — secrets generated for you
 - **Curated app catalog** — 200+ templates lazy-loaded directly from [`ui/public/templates/`](https://github.com/besoeasy/yantr/tree/main/ui/public/templates), or deploy your own custom Compose YAML.
 - **Single-column deploy studio** — toggle between **Configure** (ports, expiry) and **YAML** (live linter & formatter powered by the same rules on both panel and node).
@@ -78,7 +80,7 @@ curl -fsSL https://yantr.org/install.sh | bash -s -- --uninstall
 - **Cloudflare Quick Tunnels** — share any web port with a public `trycloudflare.com` link in seconds, auto-expiring after 1–6 hours. Visitor email PIN protection is **optional** (leave blank for a public link, or enter an email to require a PIN).
 - **Named Tunnels** — bind your own Cloudflare Tunnel token and custom hostname with full log inspection and automatic retry backoff.
 
-> **If Yantr saves you a subscription, [star the repo](https://github.com/besoeasy/yantr).** It helps other self-hosters find it and keeps the project independent.
+[![If Yantr saves you a subscription, star the repo](assets/readme/star.svg)](https://github.com/besoeasy/yantr)
 
 ---
 
@@ -143,6 +145,8 @@ There is no Yantr server holding your keys or terminating TLS for you.
 ---
 
 ## 📡 Run 100% Offline
+
+![Run Yantr 100% offline — browser panel, local Rabta relay, rootless Podman node](assets/readme/offline.svg)
 
 Want zero internet dependency? Self-host a local **[Rabta](https://github.com/besoeasy/rabta)** relay on localhost or your LAN and add its URL (e.g. `http://127.0.0.1:3232`) in Settings. You can also deploy Rabta directly from the bundled app template.
 

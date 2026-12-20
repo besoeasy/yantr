@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="220" viewBox="0 0 1200 220" role="img" aria-labelledby="title desc">
+  <title id="title">Star Yantr on GitHub</title>
+  <desc id="desc">If Yantr saves you a subscription, star the repository. It helps other self-hosters find it and keeps the project independent.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0a0f0d"/>
+      <stop offset="1" stop-color="#07130e"/>
+    </linearGradient>
+    <linearGradient id="pill" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3ddc97"/>
+      <stop offset="1" stop-color="#8ef5c4"/>
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="9" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="220" rx="24" fill="url(#bg)"/>
+  <rect x="1" y="1" width="1198" height="218" rx="23" fill="none" stroke="#1c2b25"/>
+
+  <g opacity="0.14" stroke="#3ddc97">
+    <path d="M0 64h1200M0 190h1200" stroke-width="1"/>
+    <path d="M240 0v220M480 0v220M720 0v220M960 0v220" stroke-width="1"/>
+  </g>
+
+  <circle cx="1088" cy="44" r="92" fill="#3ddc97" opacity="0.06"/>
+
+  <g transform="translate(60 70)">
+    <circle cx="48" cy="48" r="44" fill="#10231b" stroke="#2f6b4f"/>
+    <path d="M48 18l8.8 17.9 19.7 2.9-14.3 13.9 3.4 19.6L48 62.9 30.4 72.3l3.4-19.6L19.5 38.8l19.7-2.9z" fill="#3ddc97" filter="url(#glow)"/>
+  </g>
+
+  <text x="180" y="84" fill="#f4f8f6" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="30" font-weight="700">If Yantr saves you a subscription, star the repo.</text>
+  <text x="180" y="118" fill="#8b9d95" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="16">It helps other self-hosters find it and keeps the project independent.</text>
+
+  <g font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+    <rect x="180" y="146" width="268" height="42" rx="21" fill="#0c1712" stroke="#2f6b4f"/>
+    <text x="314" y="173" fill="#8ef5c4" font-size="14" font-weight="600" text-anchor="middle">github.com/besoeasy/yantr</text>
+  </g>
+</svg>
