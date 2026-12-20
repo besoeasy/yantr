@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420" role="img" aria-labelledby="title desc">
+  <title id="title">Yantr encrypted architecture</title>
+  <desc id="desc">The browser panel talks to an opaque relay, which forwards sealed commands to a rootless Podman node. No inbound ports are opened.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0a0f0d"/>
+      <stop offset="1" stop-color="#06100b"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3ddc97"/>
+      <stop offset="1" stop-color="#8ef5c4"/>
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="420" rx="24" fill="url(#bg)"/>
+  <rect x="1" y="1" width="1198" height="418" rx="23" fill="none" stroke="#1c2b25"/>
+
+  <g opacity="0.16" stroke="#3ddc97">
+    <path d="M0 105h1200M0 315h1200" stroke-width="1"/>
+    <path d="M300 0v420M600 0v420M900 0v420" stroke-width="1"/>
+  </g>
+
+  <circle cx="1084" cy="54" r="96" fill="#3ddc97" opacity="0.05"/>
+
+  <text x="48" y="54" fill="#3ddc97" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="2.4">ENCRYPTED AT SOURCE</text>
+  <text x="48" y="94" fill="#f4f8f6" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="30" font-weight="700">Your keys never leave the browser.</text>
+
+  <g font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+    <g>
+      <rect x="48" y="140" width="320" height="166" rx="16" fill="#0c1712" stroke="#1d3028"/>
+      <circle cx="78" cy="174" r="8" fill="#3ddc97" filter="url(#glow)"/>
+      <text x="96" y="180" fill="#3ddc97" font-size="13" font-weight="700" letter-spacing="1.6">PANEL</text>
+      <text x="72" y="222" fill="#f4f8f6" font-size="22" font-weight="700">Static PWA</text>
+      <text x="72" y="252" fill="#9aaba4" font-size="15">Ed25519 key stays in</text>
+      <text x="72" y="274" fill="#9aaba4" font-size="15">your browser.</text>
+    </g>
+
+    <g>
+      <rect x="440" y="140" width="320" height="166" rx="16" fill="#0c1712" stroke="#1d3028"/>
+      <circle cx="470" cy="174" r="8" fill="#3ddc97" filter="url(#glow)"/>
+      <text x="488" y="180" fill="#3ddc97" font-size="13" font-weight="700" letter-spacing="1.6">RELAY</text>
+      <text x="464" y="222" fill="#f4f8f6" font-size="22" font-weight="700">Rabta</text>
+      <text x="464" y="252" fill="#9aaba4" font-size="15">Sees only opaque,</text>
+      <text x="464" y="274" fill="#9aaba4" font-size="15">padded ciphertext.</text>
+    </g>
+
+    <g>
+      <rect x="832" y="140" width="320" height="166" rx="16" fill="#0c1712" stroke="#1d3028"/>
+      <circle cx="862" cy="174" r="8" fill="#3ddc97" filter="url(#glow)"/>
+      <text x="880" y="180" fill="#3ddc97" font-size="13" font-weight="700" letter-spacing="1.6">NODE</text>
+      <text x="856" y="222" fill="#f4f8f6" font-size="22" font-weight="700">Rootless Podman</text>
+      <text x="856" y="252" fill="#9aaba4" font-size="15">Outbound-only agent</text>
+      <text x="856" y="274" fill="#9aaba4" font-size="15">on your hardware.</text>
+    </g>
+  </g>
+
+  <g fill="none" stroke="url(#accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M372 223h60m-9-8 9 8-9 8"/>
+    <path d="M764 223h60m-9-8 9 8-9 8"/>
+  </g>
+
+  <g font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" letter-spacing="0.6">
+    <text x="402" y="205" fill="#8ef5c4" text-anchor="middle">sealed</text>
+    <text x="402" y="250" fill="#6f8a7f" text-anchor="middle">commands</text>
+    <text x="794" y="205" fill="#8ef5c4" text-anchor="middle">sealed</text>
+    <text x="794" y="250" fill="#6f8a7f" text-anchor="middle">state</text>
+  </g>
+
+  <text x="600" y="360" fill="#6f8a7f" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="14" text-anchor="middle">No inbound ports · No VPN · No cloud account holding your keys</text>
+</svg>

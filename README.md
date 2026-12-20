@@ -32,6 +32,8 @@ Turn the machine you already own into a private app cloud — deploy 200+ self-h
 
 ## 🚀 Try it in 60 seconds
 
+![Try Yantr in 60 seconds — open yantr.org, add a node, run the command](assets/readme/quickstart.svg)
+
 1. Open **[yantr.org](https://yantr.org)** — your key is generated in your browser.
 2. Click **Add node** and copy the one command.
 3. Run it on your machine. Your node appears in the panel in seconds.
@@ -84,14 +86,7 @@ curl -fsSL https://yantr.org/install.sh | bash -s -- --uninstall
 
 Not a Linux-only project and not locked to one box. If it can run rootless Podman, it can run a Yantr node — and the panel is a static PWA you control from any browser on any device.
 
-| Platform | How it runs |
-| --- | --- |
-| **Linux** | Native — Debian/Ubuntu, Fedora, Arch, Raspberry Pi OS, and other systemd distros |
-| **macOS** | Podman's Linux VM — Intel or Apple Silicon |
-| **Windows** | WSL2 — run the node inside your Linux distro, manage it from Windows or any browser |
-| **Android** | Termux — turn a retired phone into a container host |
-| **NAS & appliances** | Synology DSM, UniFi OS, and other Linux-based boxes |
-| **VPS / cloud** | Anywhere rootless Podman runs |
+![Yantr runs on Linux, macOS, Windows via WSL, Android via Termux, NAS appliances, and VPS hosts](assets/readme/platforms.svg)
 
 Same core, same encrypted panel, same app catalog — whether it lives on a rack server, a matchbox SBC, a phone, or a desktop running WSL.
 
@@ -137,20 +132,7 @@ Most container UIs wrap Docker's root daemon and inherit all its baggage. Yantr 
 
 There is no Yantr server holding your keys or terminating TLS for you.
 
-```text
-┌──────────────────────┐     encrypted v2 events     ┌──────────────────────┐
-│     yantr panel      │ ──────────────────────────► │      Rabta relay     │
-│  (static Vue 3 PWA,  │ ◄────────────────────────── │  (sees only opaque   │
-│   browser holds the  │                             │      ciphertext)     │
-│   Ed25519 keypair)   │                             └──────────┬───────────┘
-└──────────────────────┘                                        │ encrypted v2 events
-                                                                ▼
-                                                ┌────────────────────────────────┐
-                                                │        yantr node agent        │
-                                                │  outbound-only · Quadlet unit  │
-                                                │ rootless Podman · your machine │
-                                                └────────────────────────────────┘
-```
+![Yantr encrypted architecture — browser panel, opaque relay, rootless Podman node](assets/readme/architecture.svg)
 
 - **Ed25519 identity in your browser** — generated locally via Web Crypto (`crypto.subtle`). Nodes trust exactly one admin public key: yours.
 - **Envelope `v: 2` encryption** — Ed25519 → X25519 ECDH → SHA-256 → **raw DEFLATE compression** → zero-padded to **512-byte buckets** → **AES-256-GCM** with a fresh random 96-bit nonce.
