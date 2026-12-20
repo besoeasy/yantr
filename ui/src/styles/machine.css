@@ -714,8 +714,8 @@
 .mv-nav-card .mv-stack-meter { margin-top: 0; height: 5px; }
 .mv-stack {
   position: relative;
-  border: 1px solid var(--border);
-  border-radius: var(--mv-radius);
+  border: 0;
+  border-radius: 0;
   background: transparent;
   padding: 15px 15px 12px;
   display: flex;
@@ -723,7 +723,7 @@
   gap: 10px;
   min-width: 0;
   overflow: hidden;
-  transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+  transition: background 0.18s ease, transform 0.18s ease;
 }
 .mv-stack::before {
   content: '';
@@ -731,22 +731,20 @@
   inset: 0 0 auto;
   height: 2px;
   background: hsl(var(--app-hue, 158) 65% 48%);
-  opacity: 0.35;
+  opacity: 0.65;
   transition: opacity 0.18s ease;
 }
 .mv-stack-clickable { cursor: pointer; }
 .mv-stack:hover {
-  border-color: var(--border-strong);
-  background: transparent;
+  background: var(--panel);
   transform: translateY(-1px);
-  box-shadow: 0 6px 18px -12px rgba(0, 0, 0, 0.35);
 }
-.mv-stack:hover::before { opacity: 0.9; }
+.mv-stack:hover::before { opacity: 1; }
 .mv-stack:hover .mv-stack-open { color: var(--text); transform: translateX(2px); }
 
 .mv-stack-create {
-  border-style: dashed;
-  border-color: var(--border-strong);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--mv-radius);
   background: transparent;
   text-decoration: none;
   color: inherit;
