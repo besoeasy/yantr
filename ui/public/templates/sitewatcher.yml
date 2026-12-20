@@ -1,5 +1,6 @@
 x-yantr:
   name: SiteWatcher
+  tags: ["Monitoring"]
   description: Site uptime, TLS and domain-expiry monitoring with status pages.
   website: https://github.com/NikKurkov/sitewatcher
   notes:

@@ -1,5 +1,6 @@
 x-yantr:
   name: SearXNG
+  tags: ["Tools"]
   description: Privacy-focused metasearch engine that aggregates results from 80+ search engines without tracking.
   website: https://docs.searxng.org
   notes:

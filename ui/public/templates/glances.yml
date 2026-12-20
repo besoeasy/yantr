@@ -1,5 +1,6 @@
 x-yantr:
   name: Glances
+  tags: ["Monitoring"]
   description: Cross-platform system monitoring tool showing CPU, memory, disk, network, and Docker stats.
   website: https://nicolargo.github.io/glances/
   notes:

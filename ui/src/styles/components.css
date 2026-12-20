@@ -1080,39 +1080,37 @@
   border-top: 1px solid var(--border);
 }
 .app-card-ports { display: flex; align-items: center; gap: 4px; min-width: 0; overflow: hidden; }
-.app-card-copy { opacity: 0.35; transition: opacity 0.15s ease; }
-.app-card:hover .app-card-copy { opacity: 1; }
 
-.catalog-list {
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--bg);
-  overflow: hidden;
-}
-.app-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: 12px;
-  padding: 11px 14px;
-  border-top: 1px solid var(--border);
+.catalog-table-wrap { background: var(--bg); }
+.catalog-table th { background: var(--panel); }
+.catalog-table td { vertical-align: middle; }
+.catalog-row {
   cursor: pointer;
   transition: background 0.14s ease;
 }
-.app-row:first-child { border-top: 0; }
-.app-row:hover { background: var(--panel); }
-.app-row-main { min-width: 0; }
-.app-row-title { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.app-row-title strong { font-size: 0.8125rem; color: var(--text); }
-.app-row-main p {
+.catalog-row:hover { background: var(--panel); }
+.catalog-row:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.catalog-cell-app { min-width: 150px; }
+.catalog-cell-title { display: flex; align-items: center; gap: 6px; }
+.catalog-cell-title strong { font-size: 0.78125rem; font-weight: 600; color: var(--text); white-space: nowrap; }
+.catalog-cell-sub {
+  display: none;
   margin: 2px 0 0;
+  font-size: 0.65625rem;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 340px;
+}
+.catalog-cell-cat { white-space: nowrap; }
+.catalog-cell-desc {
+  max-width: 440px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.app-row-ports { display: flex; align-items: center; gap: 4px; }
+.catalog-cell-actions { white-space: nowrap; }
 
 /* ── Single-column Deploy sheet (/nodes/:id/deploy/:slug) ──────────────── */
 .deploy-studio-wrap { display: flex; flex-direction: column; gap: 14px; }
@@ -1184,10 +1182,13 @@
 @media (max-width: 1040px) {
   .catalog-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+@media (max-width: 900px) {
+  .catalog-col-desc { display: none; }
+  .catalog-cell-sub { display: block; }
+}
 @media (max-width: 640px) {
   .catalog-grid { grid-template-columns: 1fr; }
-  .app-row { grid-template-columns: minmax(0, 1fr) auto; }
-  .app-row-ports { display: none; }
+  .catalog-cell-sub { max-width: 180px; }
 }
 
 /* ── Fleet overview (/nodes) ──────────────────────────────────────────── */

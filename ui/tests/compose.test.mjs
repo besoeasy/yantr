@@ -94,6 +94,16 @@ services:
   assert.ok(messages.some((m) => /no service environment references PASSWORD/.test(m)))
 })
 
+test('x-yantr.tags enforces 1-3 non-empty string tags when present', () => {
+  const mk = (tagsLine) => `x-yantr:\n  name: Demo\n  ${tagsLine}\nservices:\n  web:\n    image: nginx\n`
+  assert.equal(lintCompose(mk('tags: ["Simple"]')).ok, true)
+  assert.equal(lintCompose(mk('tags: ["Simple", "Web", "Proxy"]')).ok, true)
+  assert.ok(lintCompose(mk('tags: []')).issues.some((i) => /x-yantr\.tags must have 1-3 tags/.test(i.message)))
+  assert.ok(lintCompose(mk('tags: ["A", "B", "C", "D"]')).issues.some((i) => /x-yantr\.tags must have 1-3 tags/.test(i.message)))
+  assert.ok(lintCompose(mk('tags: ["A", ""]')).issues.some((i) => /x-yantr\.tags\[1\]/.test(i.message)))
+  assert.ok(lintCompose(mk('tags: "Simple"')).issues.some((i) => /x-yantr\.tags must have 1-3 tags/.test(i.message)))
+})
+
 test('env generators count variable references in service values', () => {
   const result = lintCompose(`x-yantr:
   name: Demo

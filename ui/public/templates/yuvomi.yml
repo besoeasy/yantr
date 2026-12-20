@@ -1,5 +1,6 @@
 x-yantr:
   name: Yuvomi
+  tags: ["Media"]
   description: Media tracker for movies, shows, and watchlist discovery.
   website: https://github.com/ulsklyc/yuvomi
   env_generators:

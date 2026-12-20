@@ -1,5 +1,6 @@
 x-yantr:
   name: Excalidraw
+  tags: ["Collaboration"]
   description: Hand-drawn style whiteboard for sketches, diagrams, and ideas.
   website: https://excalidraw.com/
   notes:

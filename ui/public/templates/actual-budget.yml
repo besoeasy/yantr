@@ -1,5 +1,6 @@
 x-yantr:
   name: Actual Budget
+  tags: ["Finance"]
   description: Fast, privacy-focused personal finance app with envelope budgeting and multi-device sync.
   website: https://actualbudget.org
   notes:

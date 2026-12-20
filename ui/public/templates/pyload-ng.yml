@@ -1,5 +1,6 @@
 x-yantr:
   name: pyLoad
+  tags: ["Download"]
   description: Download manager for one-click hosters and containers.
   website: https://pyload.net/
   notes:

@@ -1,5 +1,6 @@
 x-yantr:
   name: Budibase
+  tags: ["Low-Code"]
   description: Low-code platform for internal tools, dashboards, and CRUD apps.
   website: https://budibase.com/
   env_generators:

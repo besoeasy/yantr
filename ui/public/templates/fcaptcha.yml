@@ -1,5 +1,6 @@
 x-yantr:
   name: FCaptcha
+  tags: ["Development"]
   description: Self-hosted CAPTCHA widget and backend verification service for protecting web forms.
   website: https://github.com/WebDecoy/FCaptcha
   env_generators:

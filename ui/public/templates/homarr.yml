@@ -1,5 +1,6 @@
 x-yantr:
   name: Homarr
+  tags: ["Dashboard"]
   description: Customizable dashboard for self-hosted services with drag-and-drop widgets and integrations.
   website: https://github.com/homarr-labs/homarr
   notes:

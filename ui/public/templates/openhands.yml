@@ -1,5 +1,6 @@
 x-yantr:
   name: openhands
+  tags: ["AI"]
   description: AI coding agent with web-based canvas interface for development projects.
   website: https://github.com/OpenHands/OpenHands
   ports:

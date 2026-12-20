@@ -1,5 +1,6 @@
 x-yantr:
   name: Super Productivity
+  tags: ["Tasks"]
   description: Task, time, and project manager with offline-first workflow.
   website: https://super-productivity.com/
   notes:

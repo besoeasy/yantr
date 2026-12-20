@@ -1,5 +1,6 @@
 x-yantr:
   name: "Caddy"
+  tags: ["Simple"]
   description: "Modern web server with automatic HTTPS and a default starter page."
   website: "https://caddyserver.com/"
   ports:

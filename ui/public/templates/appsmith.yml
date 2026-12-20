@@ -1,5 +1,6 @@
 x-yantr:
   name: Appsmith
+  tags: ["Low-Code"]
   description: Low-code builder for admin panels and database CRUD apps.
   website: https://www.appsmith.com/
   env_generators:

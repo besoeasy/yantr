@@ -1,5 +1,6 @@
 x-yantr:
   name: Specter Desktop
+  tags: ["Security"]
   description: Bitcoin wallet with hardware device support, multisig, and air-gapped signing.
   website: https://specter.solutions/desktop
   notes:

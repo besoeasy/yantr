@@ -1,5 +1,6 @@
 x-yantr:
   name: BitBoard
+  tags: ["Crypto"]
   description: Customizable live crypto price dashboard with a clean dark interface.
   website: https://github.com/egzola/bitboard
   notes:

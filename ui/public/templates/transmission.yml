@@ -1,5 +1,6 @@
 x-yantr:
   name: Transmission
+  tags: ["Download"]
   description: Fast, lightweight BitTorrent client with web interface and native Docker support.
   website: https://transmissionbt.com/
   env_generators:

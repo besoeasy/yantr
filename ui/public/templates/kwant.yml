@@ -1,5 +1,6 @@
 x-yantr:
   name: kwant
+  tags: ["AI"]
   description: Self-hosted team of AI bots that collaborate, run tasks, and verify work.
   website: https://github.com/alexsergivan/kwant
   env_generators:

@@ -1,5 +1,6 @@
 x-yantr:
   name: Cloud Torrent
+  tags: ["Download"]
   description: Self-hosted torrent client with web UI and streaming download support.
   website: https://github.com/jpillora/cloud-torrent
   notes:

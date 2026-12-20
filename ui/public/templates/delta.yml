@@ -1,5 +1,6 @@
 x-yantr:
   name: Delta
+  tags: ["Finance"]
   description: Self-hosted personal finance dashboard with Plaid sync, budgets, and MCP access.
   website: https://github.com/zeapsu/Delta
   notes:

@@ -1,5 +1,6 @@
 x-yantr:
   name: Paperless-ngx
+  tags: ["Documents"]
   description: Document management system with OCR, search, and automatic classification.
   website: https://github.com/paperless-ngx/paperless-ngx
   env_generators:

@@ -1,5 +1,6 @@
 x-yantr:
   name: Autobrr
+  tags: ["Automation"]
   description: Automation for torrent trackers with filters and actions.
   website: https://autobrr.com/
   notes:

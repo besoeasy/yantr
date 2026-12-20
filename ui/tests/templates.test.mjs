@@ -9,23 +9,14 @@ const uiDir = path.dirname(fileURLToPath(import.meta.url))
 const templatesDir = path.resolve(uiDir, '..', 'public', 'templates')
 const index = JSON.parse(readFileSync(path.join(templatesDir, 'index.json'), 'utf8'))
 
-test('index.json lists every app with the metadata the catalog needs', () => {
+test('index.json is a flat array of unique compose filenames', () => {
   assert.ok(Array.isArray(index) && index.length > 0)
-  const slugs = new Set()
-  for (const entry of index) {
-    assert.match(entry.slug, /^[a-z0-9-]+$/)
-    assert.ok(!slugs.has(entry.slug), `duplicate slug ${entry.slug}`)
-    slugs.add(entry.slug)
-    for (const key of ['name', 'tag', 'description', 'website']) {
-      assert.equal(typeof entry[key], 'string', `${entry.slug} is missing ${key}`)
-      assert.ok(entry[key].length > 0, `${entry.slug} has an empty ${key}`)
-    }
-    // Most apps expose ports, but outbound-only ones such as cloudflared do not.
-    if (entry.ports !== undefined) {
-      assert.ok(Array.isArray(entry.ports), `${entry.slug} ports is not a list`)
-    }
-    assert.equal(entry.file, `${entry.slug}.yml`)
-    assert.ok(entry.file.endsWith('.yml'))
+  const seen = new Set()
+  for (const file of index) {
+    assert.equal(typeof file, 'string', `expected string filename, got ${typeof file}`)
+    assert.match(file, /^[a-z0-9-]+\.yml$/, `invalid filename ${file}`)
+    assert.ok(!seen.has(file), `duplicate file ${file}`)
+    seen.add(file)
   }
 })
 
@@ -33,23 +24,31 @@ test('every indexed template has a compose file and every file is indexed', () =
   const files = readdirSync(templatesDir)
     .filter((file) => file.endsWith('.yml'))
     .sort()
-  assert.deepEqual(files, index.map((entry) => entry.file).sort())
-  for (const entry of index) {
-    const content = readFileSync(path.join(templatesDir, entry.file), 'utf8')
-    assert.match(content, /^services:/m, `${entry.file} has no services block`)
-    assert.match(content, /^x-yantr:/m, `${entry.file} has no x-yantr block`)
+  assert.deepEqual(files, [...index].sort())
+  for (const file of index) {
+    const content = readFileSync(path.join(templatesDir, file), 'utf8')
+    assert.match(content, /^services:/m, `${file} has no services block`)
+    assert.match(content, /^x-yantr:/m, `${file} has no x-yantr block`)
   }
 })
 
-test('index.json metadata matches each compose x-yantr block', () => {
-  for (const entry of index) {
-    const doc = parse(readFileSync(path.join(templatesDir, entry.file), 'utf8'))
+test('every template compose file has valid x-yantr catalog metadata', () => {
+  for (const file of index) {
+    const slug = file.replace(/\.yml$/, '')
+    const doc = parse(readFileSync(path.join(templatesDir, file), 'utf8'))
     const meta = doc['x-yantr'] || {}
-    assert.equal(entry.name, meta.name, `${entry.slug} name differs from x-yantr`)
-    assert.equal(entry.description, meta.description || '', `${entry.slug} description differs`)
-    assert.equal(entry.website, meta.website || '', `${entry.slug} website differs`)
-    assert.deepEqual(entry.notes || [], meta.notes || [], `${entry.slug} notes differ`)
-    assert.deepEqual(entry.envGenerators || {}, meta.env_generators || {}, `${entry.slug} env generators differ`)
+    for (const key of ['name', 'description', 'website']) {
+      assert.equal(typeof meta[key], 'string', `${slug} is missing x-yantr.${key}`)
+      assert.ok(meta[key].trim().length > 0, `${slug} has an empty x-yantr.${key}`)
+    }
+    assert.ok(Array.isArray(meta.tags), `${slug} x-yantr.tags must be a list`)
+    assert.ok(meta.tags.length >= 1 && meta.tags.length <= 3, `${slug} x-yantr.tags must have 1-3 tags`)
+    for (const tag of meta.tags) {
+      assert.ok(typeof tag === 'string' && tag.trim().length > 0, `${slug} has an empty tag`)
+    }
+    if (meta.notes !== undefined) {
+      assert.ok(Array.isArray(meta.notes), `${slug} x-yantr.notes must be a list`)
+    }
   }
 })
 
@@ -70,11 +69,12 @@ function coversPort(target, port) {
 }
 
 test('every service has an image and every x-yantr port is published', () => {
-  for (const entry of index) {
-    const doc = parse(readFileSync(path.join(templatesDir, entry.file), 'utf8'))
+  for (const file of index) {
+    const slug = file.replace(/\.yml$/, '')
+    const doc = parse(readFileSync(path.join(templatesDir, file), 'utf8'))
     const services = doc.services || {}
     for (const [name, service] of Object.entries(services)) {
-      assert.ok(service?.image, `${entry.slug}: service ${name} has no image`)
+      assert.ok(service?.image, `${slug}: service ${name} has no image`)
     }
     for (const port of doc['x-yantr']?.ports || []) {
       const proto = String(port.protocol || 'HTTP').toUpperCase()
@@ -82,18 +82,20 @@ test('every service has an image and every x-yantr port is published', () => {
       const published = publishedPorts(services[port.service])
       assert.ok(
         published.some((p) => coversPort(p.target, port.port) && p.proto === wanted),
-        `${entry.slug}: ${port.service} does not publish ${proto} ${port.port}`,
+        `${slug}: ${port.service} does not publish ${proto} ${port.port}`,
       )
     }
   }
 })
 
 test('template env generators reference keys the compose file declares', () => {
-  for (const entry of index) {
-    if (!entry.envGenerators) continue
-    const content = readFileSync(path.join(templatesDir, entry.file), 'utf8')
-    for (const key of Object.keys(entry.envGenerators)) {
-      assert.ok(content.includes(key), `${entry.file} generates ${key} but never uses it`)
+  for (const file of index) {
+    const content = readFileSync(path.join(templatesDir, file), 'utf8')
+    const doc = parse(content)
+    const generators = doc['x-yantr']?.env_generators
+    if (!generators) continue
+    for (const key of Object.keys(generators)) {
+      assert.ok(content.includes(key), `${file} generates ${key} but never uses it`)
     }
   }
 })

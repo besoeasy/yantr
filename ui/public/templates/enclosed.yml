@@ -1,5 +1,6 @@
 x-yantr:
   name: Enclosed
+  tags: ["Notes"]
   description: End-to-end encrypted notes shared with a link and password.
   website: https://enclosed.cc/
   notes:

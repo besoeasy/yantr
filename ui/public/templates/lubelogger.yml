@@ -1,5 +1,6 @@
 x-yantr:
   name: LubeLogger
+  tags: ["Tracking"]
   description: Vehicle maintenance, fuel, and expense tracking for your cars.
   website: https://lubelogger.com/
   notes:

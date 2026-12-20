@@ -1,5 +1,6 @@
 x-yantr:
   name: DumbPad
+  tags: ["Notes"]
   description: Minimal notepad with Markdown, sharing, and no accounts needed.
   website: https://github.com/DumbWareio/DumbPad
   notes:

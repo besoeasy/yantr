@@ -1,5 +1,6 @@
 x-yantr:
   name: InfluxDB
+  tags: ["Database"]
   description: Purpose-built time-series database for metrics, events, and real-time analytics.
   website: https://www.influxdata.com
   env_generators:

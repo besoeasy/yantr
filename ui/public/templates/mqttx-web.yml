@@ -1,5 +1,6 @@
 x-yantr:
   name: MQTTX Web
+  tags: ["IoT"]
   description: Browser MQTT client for testing brokers and IoT messaging.
   website: https://mqttx.app/
   notes:

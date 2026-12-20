@@ -1,5 +1,6 @@
 x-yantr:
   name: PocketBase
+  tags: ["Database"]
   description: Open-source backend with SQLite, auth, and realtime in one file.
   website: https://pocketbase.io/
   notes:

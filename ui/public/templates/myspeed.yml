@@ -1,5 +1,6 @@
 x-yantr:
   name: MySpeed
+  tags: ["Network"]
   description: Self-hosted internet speed dashboard with 30-day trends and history.
   website: https://myspeed.dev
   ports:

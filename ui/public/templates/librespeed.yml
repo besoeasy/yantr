@@ -1,5 +1,6 @@
 x-yantr:
   name: LibreSpeed
+  tags: ["Network"]
   description: Self-hosted internet speed test with detailed metrics and no tracking.
   website: https://github.com/librespeed/speedtest
   notes:

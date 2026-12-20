@@ -1,5 +1,6 @@
 x-yantr:
   name: MinIO
+  tags: ["Utility"]
   description: High-performance S3-compatible object storage for building scalable storage solutions.
   website: https://min.io
   notes:

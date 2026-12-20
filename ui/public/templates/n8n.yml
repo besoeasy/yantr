@@ -1,5 +1,6 @@
 x-yantr:
   name: n8n
+  tags: ["Productivity"]
   description: Powerful workflow automation platform with 400+ integrations and no-code automation builder.
   website: https://docs.n8n.io
   notes:

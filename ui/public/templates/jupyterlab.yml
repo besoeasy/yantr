@@ -1,5 +1,6 @@
 x-yantr:
   name: jupyterlab
+  tags: ["Development"]
   description: Browser-based JupyterLab for notebooks, code, and data exploration.
   website: https://jupyter.org/
   env_generators:

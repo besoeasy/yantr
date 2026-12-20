@@ -1,5 +1,6 @@
 x-yantr:
   name: Cloudflared
+  tags: ["Network"]
   description: Secure tunnel from your server to Cloudflare for remote access without opening firewall ports.
   website: https://github.com/cloudflare/cloudflared
   notes:

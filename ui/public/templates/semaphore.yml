@@ -1,5 +1,6 @@
 x-yantr:
   name: Semaphore UI
+  tags: ["Automation"]
   description: Web UI for Ansible, Terraform, OpenTofu, and script runs.
   website: https://semaphoreui.com/
   env_generators:

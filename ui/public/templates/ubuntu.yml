@@ -1,5 +1,6 @@
 x-yantr:
   name: ubuntu
+  tags: ["Linux"]
   description: Ubuntu LTS Linux container for versatile workloads.
   website: https://ubuntu.com/
   ports:

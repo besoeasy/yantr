@@ -1,5 +1,6 @@
 x-yantr:
   name: Ollama
+  tags: ["AI"]
   description: Run large language models locally with an OpenAI-style API.
   website: https://ollama.com/
   notes:

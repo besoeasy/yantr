@@ -1,5 +1,6 @@
 x-yantr:
   name: Dropgate Server
+  tags: ["Files"]
   description: Privacy-first file drop with encrypted uploads and P2P transfer.
   website: https://diamonddigital.dev/projects/dropgate
   notes:

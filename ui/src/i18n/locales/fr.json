@@ -1205,9 +1205,14 @@
       "5cf5f281": "Aucun modèle ne correspond \"",
       "ea73467c": "Modèles de recherche…"
     },
-    "copyFile": "Copier {file}",
+    "colActions": "Actions",
+    "colApp": "Application",
+    "colCategory": "Catégorie",
+    "colDescription": "Description",
     "deploy": "Déployer",
-    "useTemplate": "Utiliser un modèle"
+    "installed": "Installé",
+    "viewGrid": "Vue grille",
+    "viewTable": "Vue tableau"
   },
   "time": {
     "never": "jamais",

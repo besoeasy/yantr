@@ -1,5 +1,6 @@
 x-yantr:
   name: Papra
+  tags: ["Documents"]
   description: Document hub with tagging, search, and organized libraries.
   website: https://papra.app
   env_generators:

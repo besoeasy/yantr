@@ -1,5 +1,6 @@
 x-yantr:
   name: GatherGate
+  tags: ["Files"]
   description: Self-hosted client document intake portal with encrypted uploads and magic-link checklists.
   website: https://github.com/FAAS19/gathergate
   env_generators:

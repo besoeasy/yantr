@@ -1,5 +1,6 @@
 x-yantr:
   name: Yantr Box
+  tags: ["Linux"]
   description: Debian-based Yantr dev box with host networking for direct local access.
   website: https://github.com/besoeasy/yantr
   notes:

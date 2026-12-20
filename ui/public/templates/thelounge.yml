@@ -1,5 +1,6 @@
 x-yantr:
   name: The Lounge
+  tags: ["Chat"]
   description: Modern self-hosted web IRC client with always-on connections.
   website: https://thelounge.chat
   notes:

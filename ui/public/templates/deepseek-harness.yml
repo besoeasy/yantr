@@ -1,5 +1,6 @@
 x-yantr:
   name: DeepSeek Harness
+  tags: ["Development"]
   description: Plugin-driven AI agent workbench in your browser - chat, run tools, and code.
   website: https://github.com/deepseek-ai/deepseek-harness
   notes:

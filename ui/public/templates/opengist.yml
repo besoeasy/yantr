@@ -1,5 +1,6 @@
 x-yantr:
   name: Opengist
+  tags: ["Pastebin"]
   description: Self-hosted pastebin powered by Git, like GitHub Gist on your own server.
   website: https://opengist.io
   notes:

@@ -1,5 +1,6 @@
 x-yantr:
   name: python
+  tags: ["Development"]
   description: Python development environment for scripting, automation, and applications.
   website: https://www.python.org/
   ports:

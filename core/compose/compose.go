@@ -156,8 +156,8 @@ func Verify(meta Metadata) error {
 	if meta.Name == "" {
 		return fmt.Errorf("x-yantr.name is required")
 	}
-	if len(meta.Tags) < 3 || len(meta.Tags) > 5 {
-		return fmt.Errorf("x-yantr.tags: must have 3-5 tags")
+	if len(meta.Tags) < 1 || len(meta.Tags) > 3 {
+		return fmt.Errorf("x-yantr.tags: must have 1-3 tags")
 	}
 	for i, tag := range meta.Tags {
 		if strings.TrimSpace(tag) == "" {

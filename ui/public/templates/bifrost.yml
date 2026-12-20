@@ -1,5 +1,6 @@
 x-yantr:
   name: Bifrost
+  tags: ["AI"]
   description: High-performance AI gateway with a web UI and OpenAI-compatible API.
   website: https://docs.getbifrost.ai/
   notes:

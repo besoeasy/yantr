@@ -1,5 +1,6 @@
 x-yantr:
   name: AnythingLLM
+  tags: ["AI"]
   description: Private AI workspace with chat, RAG, and agent skills.
   website: https://anythingllm.com/
   env_generators:

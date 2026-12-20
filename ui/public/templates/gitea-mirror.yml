@@ -1,5 +1,6 @@
 x-yantr:
   name: Gitea Mirror
+  tags: ["Git"]
   description: Mirror GitHub repositories to a self-hosted Gitea or Forgejo instance.
   website: https://gitea-mirror.raylabs.io
   env_generators:

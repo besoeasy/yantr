@@ -1205,9 +1205,14 @@
       "5cf5f281": "لا توجد قوالب متطابقة \"",
       "ea73467c": "قوالب البحث..."
     },
-    "copyFile": "انسخ {file}",
+    "colActions": "إجراءات",
+    "colApp": "التطبيق",
+    "colCategory": "الفئة",
+    "colDescription": "الوصف",
     "deploy": "نشر",
-    "useTemplate": "استخدم القالب"
+    "installed": "مثبّت",
+    "viewGrid": "عرض شبكي",
+    "viewTable": "عرض جدولي"
   },
   "time": {
     "never": "أبداً",

@@ -1,5 +1,6 @@
 x-yantr:
   name: Trilium Notes
+  tags: ["Notes"]
   description: Hierarchical note-taking with rich text, code, and canvas support.
   website: https://github.com/TriliumNext/Trilium
   notes:

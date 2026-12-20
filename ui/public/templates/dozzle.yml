@@ -1,5 +1,6 @@
 x-yantr:
   name: "Dozzle"
+  tags: ["Logs"]
   description: "Real-time container log viewer in the browser."
   website: "https://dozzle.dev/"
   notes:

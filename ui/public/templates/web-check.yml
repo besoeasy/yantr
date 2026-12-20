@@ -1,5 +1,6 @@
 x-yantr:
   name: Web Check
+  tags: ["Tools"]
   description: All-in-one website analysis tool - SSL, DNS, headers, performance, and security checks.
   website: https://github.com/lissy93/web-check
   notes:

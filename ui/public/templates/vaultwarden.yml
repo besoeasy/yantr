@@ -1,5 +1,6 @@
 x-yantr:
   name: "Vaultwarden"
+  tags: ["Security"]
   description: "Lightweight, open-source Bitwarden-compatible password manager server."
   website: "https://github.com/dani-garcia/vaultwarden/wiki"
   notes:

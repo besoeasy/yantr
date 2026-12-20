@@ -1,5 +1,6 @@
 x-yantr:
   name: "Nginx"
+  tags: ["Simple"]
   description: "Lightweight web server and reverse proxy, showing the default welcome page."
   website: "https://nginx.org/"
   ports:

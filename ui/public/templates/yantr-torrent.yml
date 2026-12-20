@@ -1,5 +1,6 @@
 x-yantr:
   name: Yantr Torrent
+  tags: ["Download"]
   description: Transmission torrent box with a Dufs web file browser for downloads.
   website: https://github.com/besoeasy/yantr
   env_generators:

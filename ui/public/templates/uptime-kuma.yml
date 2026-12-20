@@ -1,5 +1,6 @@
 x-yantr:
   name: "Uptime Kuma"
+  tags: ["Monitoring"]
   description: "Self-hosted uptime monitoring with HTTP, TCP and ping checks plus status pages."
   website: "https://github.com/louislam/uptime-kuma"
   notes:

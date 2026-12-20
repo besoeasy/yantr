@@ -1,5 +1,6 @@
 x-yantr:
   name: OpenFamily
+  tags: ["Productivity"]
   description: Self-hosted family organizer for calendars, tasks, shopping, meals, and budgeting.
   website: https://github.com/NexaFlowFrance/OpenFamily
   notes:

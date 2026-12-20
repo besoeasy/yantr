@@ -1,5 +1,6 @@
 x-yantr:
   name: Element
+  tags: ["Chat"]
   description: Matrix chat client for encrypted rooms and communities.
   website: https://element.io/
   notes:

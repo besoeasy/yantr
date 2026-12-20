@@ -1,5 +1,6 @@
 x-yantr:
   name: Deluge
+  tags: ["Download"]
   description: Full-featured cross-platform BitTorrent client with plugin support.
   website: https://deluge-torrent.org/
   notes:

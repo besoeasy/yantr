@@ -1,5 +1,6 @@
 x-yantr:
   name: MariaDB
+  tags: ["Database"]
   description: Fast, open-source MySQL-compatible database with enhanced features and better performance.
   website: https://github.com/MariaDB/server
   notes:

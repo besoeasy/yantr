@@ -1,5 +1,6 @@
 x-yantr:
   name: PiGallery2
+  tags: ["Media"]
   description: Fast, lightweight photo and video gallery that serves your existing folder structure.
   website: https://github.com/bpatrik/pigallery2
   env_generators:

@@ -1,5 +1,6 @@
 x-yantr:
   name: foldergram
+  tags: ["Gallery"]
   description: Instagram-style photo and video gallery from folders.
   website: https://github.com/foldergram/foldergram
   ports:

@@ -13,12 +13,12 @@ Guidelines for contributors and AI agents working on Yantr.
 
 ## Adding App Templates
 
-All app templates live in **[`ui/public/templates/`](https://github.com/besoeasy/yantr/tree/main/ui/public/templates)** as flat `<slug>.yml` files indexed by `ui/public/templates/index.json`.
+All app templates live in **[`ui/public/templates/`](https://github.com/besoeasy/yantr/tree/main/ui/public/templates)** as flat `<slug>.yml` files listed in `ui/public/templates/index.json` (a JSON array of filenames). Each compose file's `x-yantr` block is the single source of truth for catalog metadata.
 
 To add a template, you must update **both** files:
 
 1. Create `ui/public/templates/<slug>.yml` (`slug` matches `/^[a-z0-9-]+$/`).
-2. Add a matching entry to `ui/public/templates/index.json` with `"file": "<slug>.yml"`.
+2. Add `"<slug>.yml"` to `ui/public/templates/index.json`.
 
 ### `x-yantr` Metadata (inside `<slug>.yml`)
 
@@ -29,16 +29,17 @@ Checked by `ui/src/lib/compose.js` (mirrors `core/compose/compose.go`) and `ui/t
 | Key | Type | Rule |
 | --- | --- | --- |
 | `name` | string | Non-empty display name (e.g. `Actual Budget`). |
-| `description` | string | Concise summary shown in the catalog; must match `index.json`. |
-| `website` | string | Prefer the project's source repo; otherwise its official website. Must match `index.json`. |
+| `tags` | list of strings | 1–3 non-empty category tags (e.g. `["Finance"]`). |
+| `description` | string | Concise summary shown in the catalog. |
+| `website` | string | Prefer the project's source repo; otherwise its official website. |
 
 #### Optional
 
 | Key | Type | Rule |
 | --- | --- | --- |
-| `notes` | list of strings | Post-deploy hints shown to the user (at most 6 recommended). Must match `index.json` (`[]` if omitted). |
+| `notes` | list of strings | Post-deploy hints shown to the user (at most 6 recommended). |
 | `ports` | list of mappings | `{port, protocol, show, label, service}` — `port` in `1..65535`, `protocol` ∈ `HTTP` `HTTPS` `TCP` `UDP`, `service` must exist in `services` and publish that port/protocol. No duplicate `protocol/port` pairs. |
-| `env_generators` | map | `VAR: {length, charset}` — `VAR` matches `/^[A-Za-z_][A-Za-z0-9_]*$/`, `length` is a positive integer, `charset` ∈ `alnum` `hex` `numeric` `alpha` `base64url` `alnum_symbols`. Every generated key must be referenced in the compose file and mirrored in `index.json` as `envGenerators`. |
+| `env_generators` | map | `VAR: {length, charset}` — `VAR` matches `/^[A-Za-z_][A-Za-z0-9_]*$/`, `length` is a positive integer, `charset` ∈ `alnum` `hex` `numeric` `alpha` `base64url` `alnum_symbols`. Every generated key must be referenced in the compose file. |
 
 ### Compose Requirements (`services:`)
 
@@ -48,20 +49,6 @@ Checked by `ui/src/lib/compose.js` (mirrors `core/compose/compose.go`) and `ui/t
 - Avoid unsupported top-level keys (allowed: `name`, `version`, `services`, `networks`, `volumes`, `configs`, `secrets`, `include`, `models`, plus `x-yantr`).
 - Avoid `depends_on` unless genuinely required; keep templates self-contained for rootless Podman.
 
-### `index.json` Entry
-
-| Key | Type | Rule |
-| --- | --- | --- |
-| `slug` | string | Unique id matching `/^[a-z0-9-]+$/`. |
-| `name` | string | Exact match with `x-yantr.name`. |
-| `tag` | string | Single category tag; reuse an existing tag from `index.json` (e.g. `Media`, `AI`, `Files`, `Finance`, `Monitoring`, `Network`, `Notes`, `Productivity`, `Security`, `Simple`, `Storage`, `Tools`, `Utilities`, `Wiki`). |
-| `description` | string | Exact match with `x-yantr.description`. |
-| `website` | string | Exact match with `x-yantr.website`. |
-| `file` | string | Must equal `"<slug>.yml"`. |
-| `ports` | list of strings | Optional (omit for outbound-only apps like `cloudflared`), e.g. `["HTTP :5006"]`. |
-| `notes` | list of strings | Optional; exact match with `x-yantr.notes`. |
-| `envGenerators` | map | Optional; exact match with `x-yantr.env_generators`. |
-
 ### Minimal Example
 
 `ui/public/templates/actual-budget.yml`:
@@ -69,6 +56,7 @@ Checked by `ui/src/lib/compose.js` (mirrors `core/compose/compose.go`) and `ui/t
 ```yaml
 x-yantr:
   name: Actual Budget
+  tags: ["Finance"]
   description: Fast, privacy-focused personal finance app with envelope budgeting and multi-device sync.
   website: https://actualbudget.org
   notes:
@@ -89,19 +77,12 @@ volumes:
   actual_data:
 ```
 
-Corresponding `ui/public/templates/index.json` entry:
+And add `"actual-budget.yml"` to `ui/public/templates/index.json`:
 
 ```json
-{
-  "slug": "actual-budget",
-  "name": "Actual Budget",
-  "tag": "Finance",
-  "description": "Fast, privacy-focused personal finance app with envelope budgeting and multi-device sync.",
-  "ports": ["HTTP :5006"],
-  "website": "https://actualbudget.org",
-  "notes": ["Data is stored locally with optional sync to your own server."],
-  "file": "actual-budget.yml"
-}
+[
+  "actual-budget.yml"
+]
 ```
 
 ### Verification
@@ -112,4 +93,4 @@ After adding or editing templates (or any UI/i18n change), run:
 cd ui && npm test && npm run build
 ```
 
-This validates every template's YAML syntax, compose lint rules, `x-yantr` fields, `index.json` parity, published ports, and `env_generators` references.
+This validates every template's YAML syntax, compose lint rules, `x-yantr` fields, `index.json` filename parity, published ports, and `env_generators` references.

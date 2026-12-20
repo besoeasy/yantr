@@ -1,5 +1,6 @@
 x-yantr:
   name: Fireshare
+  tags: ["Media"]
   description: Self-hosted video and image sharing with unique links, scanning, and admin controls.
   website: https://github.com/ShaneIsrael/fireshare
   env_generators:

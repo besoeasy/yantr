@@ -1,5 +1,6 @@
 x-yantr:
   name: ConvertX
+  tags: ["Converter"]
   description: Self-hosted file converter - audio, video, images, documents, and archives.
   website: https://github.com/C4illin/ConvertX
   notes:

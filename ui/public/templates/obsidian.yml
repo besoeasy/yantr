@@ -1,5 +1,6 @@
 x-yantr:
   name: Obsidian
+  tags: ["Notes"]
   description: Obsidian notes in the browser with vault sync and Graph view.
   website: https://obsidian.md/
   notes:

@@ -1,5 +1,6 @@
 x-yantr:
   name: Tautulli
+  tags: ["Media"]
   description: Plex monitoring with watch history, stats, and notifications.
   website: https://tautulli.com/
   notes:

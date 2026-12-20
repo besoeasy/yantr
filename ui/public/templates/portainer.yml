@@ -1,5 +1,6 @@
 x-yantr:
   name: Portainer
+  tags: ["Tools"]
   description: Manage Podman containers, images, volumes, networks, and stacks through a web UI.
   website: https://docs.portainer.io
   notes:

@@ -1,5 +1,6 @@
 x-yantr:
   name: Bazarr
+  tags: ["Media"]
   description: Subtitle manager for Sonarr and Radarr with provider search.
   website: https://www.bazarr.media/
   notes:

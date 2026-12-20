@@ -1,5 +1,6 @@
 x-yantr:
   name: "Dufs"
+  tags: ["Files"]
   description: "Lightweight file server with browser uploads, search, and WebDAV."
   website: "https://github.com/sigoden/dufs"
   env_generators:

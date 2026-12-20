@@ -1,5 +1,6 @@
 x-yantr:
   name: LeafWiki
+  tags: ["Wiki"]
   description: Minimal wiki with Markdown editing and clean reading views.
   website: https://leafwiki.com/
   env_generators:

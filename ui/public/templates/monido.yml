@@ -1,5 +1,6 @@
 x-yantr:
   name: Monido
+  tags: ["Finance"]
   description: Track family net worth, cash flow, goals, and financial health on your own server.
   website: https://github.com/stanislav-petryashov/monido
   notes:

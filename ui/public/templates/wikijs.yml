@@ -1,5 +1,6 @@
 x-yantr:
   name: Wiki.js
+  tags: ["Wiki"]
   description: Powerful wiki software with Markdown, diagrams, and theming.
   website: https://js.wiki/
   notes:

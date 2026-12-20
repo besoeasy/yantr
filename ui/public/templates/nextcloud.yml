@@ -1,5 +1,6 @@
 x-yantr:
   name: Nextcloud
+  tags: ["Productivity"]
   description: Self-hosted cloud platform for file sync, calendars, contacts, and collaborative productivity.
   website: https://github.com/nextcloud/server
   notes:

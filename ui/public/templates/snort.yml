@@ -1,5 +1,6 @@
 x-yantr:
   name: Snort
+  tags: ["Nostr"]
   description: Fast, lightweight Nostr client with real-time updates and clean interface.
   website: https://git.v0l.io/Kieran/snort
   notes:

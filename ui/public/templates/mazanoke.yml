@@ -1,5 +1,6 @@
 x-yantr:
   name: Mazanoke
+  tags: ["Media"]
   description: Browser media toolkit for conversions without any uploads.
   website: https://mazanoke.com/
   notes:

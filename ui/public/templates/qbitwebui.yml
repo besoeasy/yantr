@@ -1,5 +1,6 @@
 x-yantr:
   name: qbitwebui
+  tags: ["Torrent"]
   description: Modern web interface for managing qBittorrent instances.
   website: https://mkbula.github.io/qbitwebui/
   env_generators:

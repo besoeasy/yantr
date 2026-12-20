@@ -1,5 +1,6 @@
 x-yantr:
   name: Duplicati
+  tags: ["Tools"]
   description: Free, open-source backup tool with encryption, deduplication, and cloud storage support.
   website: https://www.duplicati.com
   notes:

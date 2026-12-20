@@ -1,5 +1,6 @@
 x-yantr:
   name: WireGuard
+  tags: ["Network"]
   description: Fast, modern VPN with state-of-the-art cryptography for secure remote network access.
   website: https://www.wireguard.com
   notes:

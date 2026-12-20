@@ -1205,9 +1205,14 @@
       "5cf5f281": "No templates match “",
       "ea73467c": "Search templates…"
     },
-    "copyFile": "Copy {file}",
+    "colActions": "Actions",
+    "colApp": "App",
+    "colCategory": "Category",
+    "colDescription": "Description",
     "deploy": "Deploy",
-    "useTemplate": "Use template"
+    "installed": "Installed",
+    "viewGrid": "Grid view",
+    "viewTable": "Table view"
   },
   "time": {
     "never": "never",

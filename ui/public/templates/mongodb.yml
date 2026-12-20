@@ -1,5 +1,6 @@
 x-yantr:
   name: MongoDB
+  tags: ["Database"]
   description: Popular NoSQL document database with flexible JSON-like documents and powerful querying.
   website: https://github.com/mongodb/mongo
   notes:

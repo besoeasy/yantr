@@ -1,5 +1,6 @@
 x-yantr:
   name: Bitwatch
+  tags: ["Bitcoin"]
   description: Watch Bitcoin addresses and their balances update in real time.
   website: https://github.com/zapomatic/bitwatch
   notes:

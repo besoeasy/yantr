@@ -1,5 +1,6 @@
 x-yantr:
   name: "Bitmagnet"
+  tags: ["Torrent"]
   description: "Self-hosted BitTorrent indexer, DHT crawler, and torrent search engine."
   website: "https://bitmagnet.io"
   env_generators:

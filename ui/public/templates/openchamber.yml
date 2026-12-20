@@ -1,5 +1,6 @@
 x-yantr:
   name: OpenChamber
+  tags: ["Development"]
   description: Agentic dev environment in your browser for AI coding with terminals and workspaces.
   website: https://github.com/openchamber/openchamber
   env_generators:

@@ -1,5 +1,6 @@
 x-yantr:
   name: Pinchflat
+  tags: ["Media"]
   description: YouTube media manager with auto-downloads and Plex setup.
   website: https://github.com/kieraneglin/pinchflat
   notes:

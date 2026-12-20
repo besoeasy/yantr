@@ -1,5 +1,6 @@
 x-yantr:
   name: "Syncthing"
+  tags: ["Files"]
   description: "Private peer-to-peer file synchronization across your devices, without a cloud account."
   website: "https://syncthing.net/"
   notes:

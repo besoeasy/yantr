@@ -1,5 +1,6 @@
 x-yantr:
   name: Zen
+  tags: ["Media"]
   description: Release tracker with watchlists and multi-source search.
   website: https://github.com/sheshbabu/zen
   notes:

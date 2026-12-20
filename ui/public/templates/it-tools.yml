@@ -1,5 +1,6 @@
 x-yantr:
   name: "IT-Tools"
+  tags: ["Utilities"]
   description: "Handy developer conversions, hashes, encoders and generators in one page."
   website: "https://it-tools.tech/"
   ports:

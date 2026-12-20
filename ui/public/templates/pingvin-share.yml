@@ -1,5 +1,6 @@
 x-yantr:
   name: Pingvin Share
+  tags: ["Files"]
   description: Self-hosted file sharing with expiring links, like WeTransfer.
   website: https://stonith404.github.io/pingvin-share/introduction
   notes:

@@ -1,5 +1,6 @@
 x-yantr:
   name: OmniRoute
+  tags: ["AI"]
   description: Self-hosted AI gateway routing many providers through one OpenAI-compatible endpoint.
   website: https://omniroute.online
   env_generators:

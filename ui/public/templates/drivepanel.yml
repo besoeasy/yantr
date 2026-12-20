@@ -1,5 +1,6 @@
 x-yantr:
   name: DrivePanel
+  tags: ["Files"]
   description: Lightweight self-hosted cloud drive with sharing, WebDAV, and media browsing.
   website: https://github.com/pctecnikk/drivepanel
   notes:

@@ -1,5 +1,6 @@
 x-yantr:
   name: Databag
+  tags: ["Social"]
   description: Tiny self-hosted ActivityPub messenger for the decentralized web.
   website: https://github.com/balzack/databag
   env_generators:

@@ -1,5 +1,6 @@
 x-yantr:
   name: HermitStash
+  tags: ["Files"]
   description: Post-quantum encrypted file sharing that you host yourself.
   website: https://hermitstash.com
   notes:

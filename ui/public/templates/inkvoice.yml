@@ -1,5 +1,6 @@
 x-yantr:
   name: Inkvoice
+  tags: ["Finance"]
   description: Open-source invoicing for freelancers and teams with quotes, expenses, and PDF invoices.
   website: https://github.com/pigontech/inkvoice
   env_generators:

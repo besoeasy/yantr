@@ -1,5 +1,6 @@
 x-yantr:
   name: Pi.Alert
+  tags: ["Network"]
   description: Network scanner that detects devices, alerts on new connections, and tracks device history.
   website: https://github.com/jokobsk/pi.alert
   notes:

@@ -1,5 +1,6 @@
 x-yantr:
   name: "Beszel"
+  tags: ["Monitoring"]
   description: "Lightweight server monitoring with alerts and history."
   website: "https://beszel.dev/"
   notes:

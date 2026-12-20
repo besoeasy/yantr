@@ -51,11 +51,12 @@ if (import.meta.env.PROD && typeof navigator !== 'undefined' && 'serviceWorker' 
 }
 
 const app = createApp(App).use(i18n).use(router)
-// Templates, locale, theme and dashboard state load asynchronously before the
-// first render so components read hydrated state synchronously.
+// Locale, theme and dashboard state hydrate before the first render. Templates
+// load in the background so boot never blocks on fetching every compose file.
 async function boot() {
   enforceLocalStorageAllowlist()
-  await Promise.allSettled([loadTemplates(), initI18n(), hydrateTheme(), startDashboard()])
+  void loadTemplates()
+  await Promise.allSettled([initI18n(), hydrateTheme(), startDashboard()])
   app.mount('#app')
 }
 void boot()

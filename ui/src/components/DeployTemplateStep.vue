@@ -1,12 +1,10 @@
 <script setup>
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { useI18n } from 'vue-i18n'
 import TemplateCatalog from './TemplateCatalog.vue'
 import { nodeDeployPath } from '../lib/routes.js'
 import { state } from '../composables/useDashboard.js'
 
-const { t } = useI18n()
 const router = useRouter()
 
 const props = defineProps({
@@ -36,7 +34,6 @@ function chooseTemplate(template) {
 
 <template>
   <TemplateCatalog
-    :action-label="t('templates.useTemplate')"
     :installed-ids="installedIds"
     show-custom
     @select="chooseTemplate"

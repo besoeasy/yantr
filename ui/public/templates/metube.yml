@@ -1,5 +1,6 @@
 x-yantr:
   name: MeTube
+  tags: ["Media"]
   description: Web UI for yt-dlp to download videos and audio from supported sites.
   website: https://github.com/alexta69/metube
   notes:

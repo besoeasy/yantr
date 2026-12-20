@@ -1,5 +1,6 @@
 x-yantr:
   name: Donetick
+  tags: ["Tasks"]
   description: Chore and task manager with recurring schedules and assignments.
   website: https://donetick.com/
   notes:

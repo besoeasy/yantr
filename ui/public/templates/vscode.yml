@@ -1,5 +1,6 @@
 x-yantr:
   name: code-server
+  tags: ["Development"]
   description: Self-hosted VS Code in a browser, powered by code-server, with a terminal and extensions.
   website: https://github.com/coder/code-server
   env_generators:

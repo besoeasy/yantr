@@ -1,5 +1,6 @@
 x-yantr:
   name: "Whoami"
+  tags: ["Simple"]
   description: "Tiny HTTP server that echoes request headers and network details."
   website: "https://github.com/traefik/whoami"
   notes:

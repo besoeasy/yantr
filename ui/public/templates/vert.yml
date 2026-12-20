@@ -1,5 +1,6 @@
 x-yantr:
   name: Vert
+  tags: ["Converter"]
   description: Elegant file converter for images, audio, video, and docs.
   website: https://vert.sh/
   notes:

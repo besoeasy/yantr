@@ -1,5 +1,6 @@
 x-yantr:
   name: alpine
+  tags: ["Linux"]
   description: Minimal Alpine Linux container for lightweight workloads.
   website: https://alpinelinux.org/
   ports:

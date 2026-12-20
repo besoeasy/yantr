@@ -1,5 +1,6 @@
 x-yantr:
   name: LinkStack
+  tags: ["Bookmarks"]
   description: Customizable link-in-bio page for sharing all your links.
   website: https://linkstack.org/
   notes:

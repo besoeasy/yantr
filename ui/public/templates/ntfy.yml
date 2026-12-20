@@ -1,5 +1,6 @@
 x-yantr:
   name: ntfy
+  tags: ["Alerts"]
   description: Self-hosted push notification server — send alerts via plain HTTP to any device.
   website: https://ntfy.sh
   notes:

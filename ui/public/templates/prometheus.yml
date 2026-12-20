@@ -1,5 +1,6 @@
 x-yantr:
   name: Prometheus
+  tags: ["Monitoring"]
   description: Open-source systems monitoring and alerting toolkit with a dimensional data model.
   website: https://prometheus.io
   notes:

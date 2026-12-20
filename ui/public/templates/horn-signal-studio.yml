@@ -1,5 +1,6 @@
 x-yantr:
   name: Horn Signal Studio
+  tags: ["Tools"]
   description: Practice horn signals, check crossing timing, and estimate sound level at distance.
   website: https://github.com/bosshorncom-cmd/horn-signal-studio
   ports:

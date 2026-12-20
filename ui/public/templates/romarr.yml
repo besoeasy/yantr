@@ -1,5 +1,6 @@
 x-yantr:
   name: ROMarr
+  tags: ["Media"]
   description: 'The *arr for games: searches, downloads, and files ROMs.'
   website: https://github.com/blizzhacker/romarr
   env_generators:

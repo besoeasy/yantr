@@ -1,5 +1,6 @@
 x-yantr:
   name: Brave
+  tags: ["Privacy"]
   description: 'Brave browser in your browser: privacy-first desktop GUI streamed over the web.'
   website: https://github.com/linuxserver/docker-brave
   notes:

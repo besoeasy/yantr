@@ -1,5 +1,6 @@
 x-yantr:
   name: ThinkDashboard
+  tags: ["Dashboard"]
   description: Keyboard-driven bookmark dashboard with tags, search, and quick launch.
   website: https://github.com/MatiasDesuu/ThinkDashboard
   notes:

@@ -1,5 +1,6 @@
 x-yantr:
   name: Pastefy
+  tags: ["Pastebin"]
   description: Beautiful, feature-rich pastebin with folders, encryption, and API support.
   website: https://docs.pastefy.app
   notes:

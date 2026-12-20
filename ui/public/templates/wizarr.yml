@@ -1,5 +1,6 @@
 x-yantr:
   name: Wizarr
+  tags: ["Media"]
   description: Invite manager for Plex and Jellyfin with easy onboarding.
   website: https://github.com/wizarrrr/wizarr
   notes:

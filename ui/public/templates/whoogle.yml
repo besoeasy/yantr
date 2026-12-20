@@ -1,5 +1,6 @@
 x-yantr:
   name: Whoogle
+  tags: ["Search"]
   description: Self-hosted, ad-free Google search proxy with privacy features and customization options.
   website: https://github.com/benbusby/whoogle
   notes:

@@ -1,5 +1,6 @@
 x-yantr:
   name: ValorGrid
+  tags: ["Finance"]
   description: Portfolio tracker with holdings, dividends, and analytics.
   website: https://github.com/aivm23/valorgrid
   notes:

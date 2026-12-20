@@ -1,5 +1,6 @@
 x-yantr:
   name: Agent Zero
+  tags: ["AI"]
   description: Self-hosted autonomous AI agent framework with a web interface.
   website: https://github.com/agent0ai/agent-zero
   notes:

@@ -1,5 +1,6 @@
 x-yantr:
   name: PhotoPrism
+  tags: ["Photos"]
   description: Self-hosted photo library with AI tagging, search, and sharing.
   website: https://photoprism.app/
   env_generators:

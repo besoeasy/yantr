@@ -1,5 +1,6 @@
 x-yantr:
   name: Immich
+  tags: ["Photos"]
   description: Self-hosted photo and video backup with mobile apps, search, and shared albums.
   website: https://immich.app/
   env_generators:

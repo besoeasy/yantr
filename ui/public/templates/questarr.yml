@@ -1,5 +1,6 @@
 x-yantr:
   name: Questarr
+  tags: ["Media"]
   description: Discover, track, and download video games with an Arr-style self-hosted manager.
   website: https://github.com/Doezer/Questarr
   notes:

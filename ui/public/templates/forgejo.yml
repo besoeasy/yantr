@@ -1,5 +1,6 @@
 x-yantr:
   name: Forgejo
+  tags: ["Git"]
   description: Lightweight self-hosted Git platform with issues, PRs, CI, and packages.
   website: https://forgejo.org
   notes:

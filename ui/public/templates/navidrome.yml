@@ -1,5 +1,6 @@
 x-yantr:
   name: navidrome
+  tags: ["Music"]
   description: Self-hosted music server for streaming your personal library.
   website: https://www.navidrome.org/
   notes:

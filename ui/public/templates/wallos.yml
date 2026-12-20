@@ -1,5 +1,6 @@
 x-yantr:
   name: Wallos
+  tags: ["Finance"]
   description: Self-hosted subscription tracker to manage recurring payments.
   website: https://github.com/ellite/Wallos
   ports:

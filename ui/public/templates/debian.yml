@@ -1,5 +1,6 @@
 x-yantr:
   name: debian
+  tags: ["Linux"]
   description: Stable Debian Linux container for general-purpose workloads.
   website: https://www.debian.org/
   ports:

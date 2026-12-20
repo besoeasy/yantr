@@ -1,5 +1,6 @@
 x-yantr:
   name: Baikal
+  tags: ["Productivity"]
   description: Lightweight CalDAV and CardDAV server for calendars and contacts.
   website: https://sabre.io/baikal/
   notes:

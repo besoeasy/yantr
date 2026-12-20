@@ -1,5 +1,6 @@
 x-yantr:
   name: Ghost
+  tags: ["Publishing"]
   description: Publishing platform for blogs, newsletters, and memberships.
   website: https://ghost.org/
   env_generators:

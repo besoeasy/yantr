@@ -228,6 +228,17 @@ export function lintCompose(text) {
     if (typeof meta.name !== 'string' || !meta.name.trim()) {
       add('error', 'x-yantr.name is required.', metaPos)
     }
+    if (meta.tags !== undefined) {
+      if (!Array.isArray(meta.tags) || meta.tags.length < 1 || meta.tags.length > 3) {
+        add('error', 'x-yantr.tags must have 1-3 tags.', metaPos)
+      } else {
+        meta.tags.forEach((tag, index) => {
+          if (typeof tag !== 'string' || !tag.trim()) {
+            add('error', `x-yantr.tags[${index}]: must be a non-empty string.`, metaPos)
+          }
+        })
+      }
+    }
     if (meta.notes !== undefined && (!Array.isArray(meta.notes) || meta.notes.some((n) => typeof n !== 'string'))) {
       add('warning', 'x-yantr.notes must be a list of strings.', metaPos)
     }

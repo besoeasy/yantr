@@ -1,5 +1,6 @@
 x-yantr:
   name: bun
+  tags: ["JavaScript"]
   description: Bun JavaScript runtime for fast modern web development.
   website: https://bun.sh/
   ports:

@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { parse } from 'yaml'
 import { stackAppearance } from '../src/lib/stackAppearance.js'
 
 const catalog = [
@@ -29,9 +30,13 @@ test('keeps a stable hue for custom stacks', () => {
 })
 
 test('matches the bundled catalog for template-deployed stacks', () => {
-  const bundled = JSON.parse(
+  const files = JSON.parse(
     readFileSync(new URL('../public/templates/index.json', import.meta.url), 'utf8'),
   )
+  const bundled = files.map((file) => {
+    const doc = parse(readFileSync(new URL(`../public/templates/${file}`, import.meta.url), 'utf8'))
+    return { slug: file.replace(/\.yml$/, ''), name: doc['x-yantr']?.name || '' }
+  })
   const cases = [
     { id: 'actual-budget-x1', metadata: { name: 'Actual Budget' } },
     { id: 'uptime-kuma-k9', metadata: { name: 'Uptime Kuma' } },

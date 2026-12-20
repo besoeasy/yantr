@@ -1,5 +1,6 @@
 x-yantr:
   name: Rotki
+  tags: ["Productivity"]
   description: Self-hosted crypto portfolio tracker with DeFi support, tax reports, and privacy focus.
   website: https://rotki.com/
   notes:

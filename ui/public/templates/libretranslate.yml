@@ -1,5 +1,6 @@
 x-yantr:
   name: LibreTranslate
+  tags: ["Tools"]
   description: Free offline translation API supporting many language pairs.
   website: https://libretranslate.com
   notes:

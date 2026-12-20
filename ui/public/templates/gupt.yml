@@ -1,5 +1,6 @@
 x-yantr:
   name: GUPT
+  tags: ["Messaging"]
   description: Browser-based Nostr messenger with encrypted chat and WebRTC calls.
   website: https://gupt.app
   notes:

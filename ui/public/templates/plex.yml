@@ -1,5 +1,6 @@
 x-yantr:
   name: Plex
+  tags: ["Media"]
   description: Organize and stream personal media libraries to Plex clients at home or remotely.
   website: https://www.plex.tv/
   notes:

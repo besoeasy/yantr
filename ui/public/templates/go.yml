@@ -1,5 +1,6 @@
 x-yantr:
   name: go
+  tags: ["Development"]
   description: Go development environment for building and testing modern applications.
   website: https://go.dev/
   ports:

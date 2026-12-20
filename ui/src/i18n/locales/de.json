@@ -1205,9 +1205,14 @@
       "5cf5f281": "Keine Vorlagen stimmen überein“",
       "ea73467c": "Suchvorlagen…"
     },
-    "copyFile": "Kopieren Sie {file}",
+    "colActions": "Aktionen",
+    "colApp": "App",
+    "colCategory": "Kategorie",
+    "colDescription": "Beschreibung",
     "deploy": "Einsetzen",
-    "useTemplate": "Vorlage verwenden"
+    "installed": "Installiert",
+    "viewGrid": "Rasteransicht",
+    "viewTable": "Tabellenansicht"
   },
   "time": {
     "never": "nie",

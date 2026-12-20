@@ -254,10 +254,16 @@ func TestVerify(t *testing.T) {
 	if err := Verify(good); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
+	oneTag := good
+	oneTag.Tags = []string{"monitoring"}
+	if err := Verify(oneTag); err != nil {
+		t.Fatalf("unexpected error for 1 tag: %v", err)
+	}
 
 	bad := []Metadata{
 		{Tags: good.Tags, ShortDescription: good.ShortDescription, Description: good.Description, Usecases: good.Usecases, Website: good.Website},
-		{Name: good.Name, Tags: []string{"one"}, ShortDescription: good.ShortDescription, Description: good.Description, Usecases: good.Usecases, Website: good.Website},
+		{Name: good.Name, Tags: []string{}, ShortDescription: good.ShortDescription, Description: good.Description, Usecases: good.Usecases, Website: good.Website},
+		{Name: good.Name, Tags: []string{"one", "two", "three", "four"}, ShortDescription: good.ShortDescription, Description: good.Description, Usecases: good.Usecases, Website: good.Website},
 		{Name: good.Name, Tags: good.Tags, ShortDescription: "too short", Description: good.Description, Usecases: good.Usecases, Website: good.Website},
 		{Name: good.Name, Tags: good.Tags, ShortDescription: good.ShortDescription, Description: "too short", Usecases: good.Usecases, Website: good.Website},
 		{Name: good.Name, Tags: good.Tags, ShortDescription: good.ShortDescription, Description: good.Description, Usecases: []string{"one"}, Website: good.Website},

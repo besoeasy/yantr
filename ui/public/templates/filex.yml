@@ -1,5 +1,6 @@
 x-yantr:
   name: filex
+  tags: ["Files"]
   description: Self-hosted file manager for local storage, S3, SFTP, WebDAV, FTP, and SMB.
   website: https://github.com/BRF-Tech/filex
   env_generators:

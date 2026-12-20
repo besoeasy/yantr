@@ -1,5 +1,6 @@
 x-yantr:
   name: OctoPrint
+  tags: ["IoT"]
   description: A snappy web interface for monitoring and controlling 3D printers.
   website: https://octoprint.org/
   notes:

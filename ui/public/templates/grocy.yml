@@ -1,5 +1,6 @@
 x-yantr:
   name: Grocy
+  tags: ["Home"]
   description: Grocery, pantry, recipe, and household chore management hub.
   website: https://grocy.info/
   notes:

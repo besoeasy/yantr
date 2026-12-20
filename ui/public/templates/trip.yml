@@ -1,5 +1,6 @@
 x-yantr:
   name: Trip
+  tags: ["Productivity"]
   description: Travel planner with itineraries, places, and route maps.
   website: https://github.com/itskovacs/trip
   notes:

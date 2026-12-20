@@ -1,5 +1,6 @@
 x-yantr:
   name: Networking Toolbox
+  tags: ["Network"]
   description: Networking utilities for subnetting, DNS, TLS, HTTP, and diagnostics.
   website: https://networking-toolbox.as93.net
   notes:

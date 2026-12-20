@@ -1,5 +1,6 @@
 x-yantr:
   name: Morphos
+  tags: ["Converter"]
   description: File converter API and UI for documents and media tasks.
   website: https://github.com/danvergara/morphos
   notes:

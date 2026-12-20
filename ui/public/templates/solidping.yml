@@ -1,5 +1,6 @@
 x-yantr:
   name: SolidPing
+  tags: ["Monitoring"]
   description: Open-source uptime monitoring with status pages, incidents, and 40+ check types.
   website: https://www.solidping.io
   notes:

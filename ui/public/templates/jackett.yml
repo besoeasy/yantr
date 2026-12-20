@@ -1,5 +1,6 @@
 x-yantr:
   name: Jackett
+  tags: ["Media"]
   description: API bridge that provides torrent indexer functionality to PVR apps like Sonarr and Radarr.
   website: https://github.com/Jackett/Jackett
   notes:

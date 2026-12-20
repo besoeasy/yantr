@@ -1,5 +1,6 @@
 x-yantr:
   name: c0mpute
+  tags: ["AI"]
   description: Run a worker node on the c0mpute decentralized compute network from your own server.
   website: https://github.com/profullstack/c0mpute
   notes:

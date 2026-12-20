@@ -1,5 +1,6 @@
 x-yantr:
   name: HashForge
+  tags: ["Bitcoin"]
   description: Self-hosted Bitcoin mining pool with solo and shared pools on your own node.
   website: https://github.com/owenashurst/HashForge
   env_generators:

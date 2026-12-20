@@ -1,5 +1,6 @@
 x-yantr:
   name: Wealthfolio
+  tags: ["Finance"]
   description: Investment tracker for stocks, crypto, and portfolio goals.
   website: https://wealthfolio.app/
   env_generators:

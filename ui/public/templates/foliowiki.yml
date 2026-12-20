@@ -1,5 +1,6 @@
 x-yantr:
   name: Folio Wiki
+  tags: ["AI"]
   description: Git-backed wiki for teams and AI agents with real-time editing and MCP access.
   website: https://github.com/evergreen-it-dev/folio
   env_generators:

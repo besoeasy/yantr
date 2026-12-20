@@ -1,5 +1,6 @@
 x-yantr:
   name: Nostrudel
+  tags: ["Nostr"]
   description: Fast Nostr web client for notes, threads, DMs, and Lightning zaps.
   website: https://github.com/hzrd149/nostrudel
   notes:

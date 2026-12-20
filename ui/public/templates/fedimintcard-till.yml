@@ -1,5 +1,6 @@
 x-yantr:
   name: Fedimint Card 4.0 Till
+  tags: ["Bitcoin"]
   description: Accept Fedimint Card 4.0 payments with a self-hosted merchant till and POS pairing.
   website: https://github.com/fedimintcard/fedimintcard
   env_generators:

@@ -1,5 +1,6 @@
 x-yantr:
   name: Remmina
+  tags: ["Tools"]
   description: Remote desktop client for RDP, VNC, and SSH in a browser.
   website: https://remmina.org/
   notes:

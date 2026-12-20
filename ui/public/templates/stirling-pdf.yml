@@ -1,5 +1,6 @@
 x-yantr:
   name: "Stirling-PDF"
+  tags: ["Utilities"]
   description: "All-in-one PDF manipulation tool — merge, split, convert, compress, and more."
   website: "https://github.com/Stirling-Tools/Stirling-PDF"
   notes:

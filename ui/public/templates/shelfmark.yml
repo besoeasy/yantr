@@ -1,5 +1,6 @@
 x-yantr:
   name: Shelfmark
+  tags: ["Ebooks"]
   description: Search for, download, and queue ebooks and audiobooks.
   website: https://github.com/calibrain/shelfmark
   notes:

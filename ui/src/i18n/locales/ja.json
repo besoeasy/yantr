@@ -1205,9 +1205,14 @@
       "5cf5f281": "一致するテンプレートはありません」",
       "ea73467c": "テンプレートを検索…"
     },
-    "copyFile": "{file}をコピーする",
+    "colActions": "操作",
+    "colApp": "アプリ",
+    "colCategory": "カテゴリ",
+    "colDescription": "説明",
     "deploy": "展開する",
-    "useTemplate": "テンプレートを使用する"
+    "installed": "インストール済み",
+    "viewGrid": "グリッド表示",
+    "viewTable": "テーブル表示"
   },
   "time": {
     "never": "なし",

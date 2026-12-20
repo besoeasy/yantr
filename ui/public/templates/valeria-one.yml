@@ -1,5 +1,6 @@
 x-yantr:
   name: Valeria One
+  tags: ["Automation"]
   description: Self-hosted business back office for websites, bookings, CRM, invoicing, and AI assistants.
   website: https://github.com/valeriaone/valeria-one
   env_generators:

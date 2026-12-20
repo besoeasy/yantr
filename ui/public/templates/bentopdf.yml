@@ -1,5 +1,6 @@
 x-yantr:
   name: BentoPDF
+  tags: ["PDF"]
   description: Privacy-first PDF toolkit that runs fully in your browser.
   website: https://bentopdf.com/
   notes:

@@ -1,5 +1,6 @@
 x-yantr:
   name: Gitea
+  tags: ["Git"]
   description: Lightweight self-hosted Git service and code platform.
   website: https://gitea.io
   env_generators:

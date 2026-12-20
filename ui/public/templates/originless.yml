@@ -1,5 +1,6 @@
 x-yantr:
   name: Originless
+  tags: ["Storage"]
   description: Self-hosted anonymous file storage backend built on IPFS.
   website: https://github.com/besoeasy/Originless
   notes:

@@ -1,5 +1,6 @@
 x-yantr:
   name: Komga
+  tags: ["Media"]
   description: Self-hosted server for comics, manga, magazines, and ebooks.
   website: https://komga.org/
   notes:

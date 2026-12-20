@@ -1,5 +1,6 @@
 x-yantr:
   name: mealie
+  tags: ["Recipes"]
   description: Self-hosted recipe manager for meal plans, shopping lists, and cooking.
   website: https://docs.mealie.io/
   notes:

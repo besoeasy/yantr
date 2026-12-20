@@ -1,5 +1,6 @@
 x-yantr:
   name: nodered
+  tags: ["Automation"]
   description: Browser-based low-code automation for APIs, devices, and workflows.
   website: https://nodered.org/
   notes:

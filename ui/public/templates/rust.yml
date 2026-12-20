@@ -1,5 +1,6 @@
 x-yantr:
   name: rust
+  tags: ["Development"]
   description: Rust development environment for systems, WebAssembly, and CLI tools.
   website: https://www.rust-lang.org/
   ports:

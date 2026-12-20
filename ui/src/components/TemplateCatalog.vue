@@ -1,24 +1,24 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
   Check,
   ChevronDown,
-  Copy,
   FileCode2,
   LayoutGrid,
-  List,
   Play,
   Search,
+  Table2,
   X,
 } from '@lucide/vue'
-import { copyText } from '../lib/clipboard.js'
-import { loadTemplateContent, templates, templatesError } from '../lib/templates.js'
+import { templates, templatesError } from '../lib/templates.js'
 
 const { t } = useI18n()
 
 const props = defineProps({
-  actionLabel: { type: String, default: '' },
   installedIds: { type: Object, default: () => new Set() },
   showCustom: { type: Boolean, default: false },
 })
@@ -27,17 +27,33 @@ const emit = defineEmits(['select', 'custom'])
 const filter = ref('')
 const activeTag = ref('')
 const showAllTags = ref(false)
-const viewMode = ref('grid')
-const copied = ref('')
-const copying = ref('')
+const viewMode = ref('table')
+const sortKey = ref('')
+const sortDir = ref('asc')
 const searchInput = ref(null)
-let copyTimer = null
+const shuffleRank = ref(new Map())
+
+function shuffleTemplates(list) {
+  const slugs = list.map((item) => item.slug)
+  for (let i = slugs.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[slugs[i], slugs[j]] = [slugs[j], slugs[i]]
+  }
+  shuffleRank.value = new Map(slugs.map((slug, idx) => [slug, idx]))
+}
+
+watch(
+  templates,
+  (list) => {
+    if (list.length) shuffleTemplates(list)
+  },
+  { immediate: true },
+)
 
 const TOP_TAG_LIMIT = 10
 
 function templateTags(item) {
-  if (Array.isArray(item.tags) && item.tags.length) return item.tags
-  return item.tag ? [item.tag] : []
+  return Array.isArray(item.tags) ? item.tags : []
 }
 
 function templateBlurb(item) {
@@ -92,26 +108,42 @@ const filtered = computed(() => {
   })
 })
 
+const sorted = computed(() => {
+  const list = filtered.value
+  const key = sortKey.value
+  if (!key) {
+    const ranks = shuffleRank.value
+    return [...list].sort(
+      (a, b) => (ranks.get(a.slug) ?? Number.MAX_SAFE_INTEGER) - (ranks.get(b.slug) ?? Number.MAX_SAFE_INTEGER),
+    )
+  }
+  const dir = sortDir.value === 'desc' ? -1 : 1
+  return [...list].sort((a, b) => {
+    const av = key === 'tag' ? templateTags(a)[0] || '' : a.name || ''
+    const bv = key === 'tag' ? templateTags(b)[0] || '' : b.name || ''
+    const cmp = av.localeCompare(bv, undefined, { sensitivity: 'base' })
+    if (cmp !== 0) return cmp * dir
+    return (a.name || '').localeCompare(b.name || '', undefined, { sensitivity: 'base' })
+  })
+})
+
+function toggleSort(key) {
+  if (sortKey.value === key) {
+    sortDir.value = sortDir.value === 'asc' ? 'desc' : 'asc'
+    return
+  }
+  sortKey.value = key
+  sortDir.value = 'asc'
+}
+
+function ariaSort(key) {
+  if (sortKey.value !== key) return 'none'
+  return sortDir.value === 'asc' ? 'ascending' : 'descending'
+}
+
 function clearFilters() {
   filter.value = ''
   activeTag.value = ''
-}
-
-async function copyTemplate(item) {
-  if (copying.value) return
-  copying.value = item.slug
-  try {
-    const content = item.content || (await loadTemplateContent(item))
-    if (await copyText(content)) {
-      copied.value = item.slug
-      clearTimeout(copyTimer)
-      copyTimer = setTimeout(() => {
-        if (copied.value === item.slug) copied.value = ''
-      }, 1500)
-    }
-  } finally {
-    copying.value = ''
-  }
 }
 
 function onKeydown(event) {
@@ -128,10 +160,7 @@ function onKeydown(event) {
 }
 
 onMounted(() => window.addEventListener('keydown', onKeydown))
-onBeforeUnmount(() => {
-  window.removeEventListener('keydown', onKeydown)
-  clearTimeout(copyTimer)
-})
+onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 </script>
 
 <template>
@@ -162,19 +191,23 @@ onBeforeUnmount(() => {
         <div class="mv-seg mv-seg-mini catalog-view-toggle" role="group" :aria-label="t('templates.auto.184f7757')">
           <button
             type="button"
-            :class="{ active: viewMode === 'grid' }"
-            :aria-pressed="viewMode === 'grid'"
-            @click="viewMode = 'grid'"
+            :class="{ active: viewMode === 'table' }"
+            :aria-pressed="viewMode === 'table'"
+            :aria-label="t('templates.viewTable')"
+            :title="t('templates.viewTable')"
+            @click="viewMode = 'table'"
           >
-            <LayoutGrid :size="12" />
+            <Table2 :size="12" />
           </button>
           <button
             type="button"
-            :class="{ active: viewMode === 'list' }"
-            :aria-pressed="viewMode === 'list'"
-            @click="viewMode = 'list'"
+            :class="{ active: viewMode === 'grid' }"
+            :aria-pressed="viewMode === 'grid'"
+            :aria-label="t('templates.viewGrid')"
+            :title="t('templates.viewGrid')"
+            @click="viewMode = 'grid'"
           >
-            <List :size="12" />
+            <LayoutGrid :size="12" />
           </button>
         </div>
 
@@ -224,9 +257,85 @@ onBeforeUnmount(() => {
       </button>
     </div>
 
-    <div v-if="filtered.length && viewMode === 'grid'" class="catalog-grid">
+    <div v-if="sorted.length && viewMode === 'table'" class="mv-table-wrap catalog-table-wrap">
+      <table class="mv-table catalog-table">
+        <thead>
+          <tr>
+            <th :aria-sort="ariaSort('name')">
+              <button
+                type="button"
+                class="storage-sort"
+                :class="{ active: sortKey === 'name' }"
+                @click="toggleSort('name')"
+              >
+                {{ t('templates.colApp') }}
+                <ArrowUp v-if="sortKey === 'name' && sortDir === 'asc'" :size="10" />
+                <ArrowDown v-else-if="sortKey === 'name' && sortDir === 'desc'" :size="10" />
+                <ArrowUpDown v-else :size="10" class="storage-sort-idle" />
+              </button>
+            </th>
+            <th :aria-sort="ariaSort('tag')">
+              <button
+                type="button"
+                class="storage-sort"
+                :class="{ active: sortKey === 'tag' }"
+                @click="toggleSort('tag')"
+              >
+                {{ t('templates.colCategory') }}
+                <ArrowUp v-if="sortKey === 'tag' && sortDir === 'asc'" :size="10" />
+                <ArrowDown v-else-if="sortKey === 'tag' && sortDir === 'desc'" :size="10" />
+                <ArrowUpDown v-else :size="10" class="storage-sort-idle" />
+              </button>
+            </th>
+            <th class="catalog-col-desc">{{ t('templates.colDescription') }}</th>
+            <th class="mv-num">{{ t('templates.colActions') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            v-for="item in sorted"
+            :key="item.slug"
+            class="catalog-row"
+            tabindex="0"
+            @click="emit('select', item)"
+            @keydown.enter.self="emit('select', item)"
+            @keydown.space.self.prevent="emit('select', item)"
+          >
+            <td class="catalog-cell-app">
+              <div class="catalog-cell-title">
+                <strong>{{ item.name }}</strong>
+                <span
+                  v-if="isInstalled(item)"
+                  class="pill ok"
+                  :title="t('templates.installed')"
+                  :aria-label="t('templates.installed')"
+                >
+                  <Check :size="9" />
+                </span>
+              </div>
+              <p class="catalog-cell-sub muted">{{ templateBlurb(item) }}</p>
+            </td>
+            <td class="catalog-cell-cat">
+              <span v-if="templateTags(item)[0]" class="pill">{{ templateTags(item)[0] }}</span>
+              <span v-else class="muted">—</span>
+            </td>
+            <td class="catalog-col-desc catalog-cell-desc" :title="templateBlurb(item)">
+              <span class="muted">{{ templateBlurb(item) }}</span>
+            </td>
+            <td class="mv-num catalog-cell-actions" @click.stop>
+              <button type="button" class="primary small" @click="emit('select', item)">
+                <Play :size="11" />
+                {{ t('templates.deploy') }}
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div v-else-if="sorted.length && viewMode === 'grid'" class="catalog-grid">
       <article
-        v-for="item in filtered"
+        v-for="item in sorted"
         :key="item.slug"
         class="app-card"
         @click="emit('select', item)"
@@ -234,7 +343,7 @@ onBeforeUnmount(() => {
         <div class="app-card-top">
           <h3>{{ item.name }}</h3>
           <div class="app-card-badges">
-            <span v-if="isInstalled(item)" class="pill ok">
+            <span v-if="isInstalled(item)" class="pill ok" :title="t('templates.installed')" :aria-label="t('templates.installed')">
               <Check :size="10" />
             </span>
             <span v-if="templateTags(item)[0]" class="pill">{{ templateTags(item)[0] }}</span>
@@ -249,61 +358,12 @@ onBeforeUnmount(() => {
           <div class="app-card-ports">
             <span v-for="port in (item.ports || []).slice(0, 2)" :key="port" class="chip">{{ port }}</span>
           </div>
-          <div class="row-actions">
-            <button
-              type="button"
-              class="icon-btn app-card-copy"
-              :title="t('templates.copyFile', { file: item.file })"
-              :aria-label="t('templates.copyFile', { file: item.file })"
-              @click="copyTemplate(item)"
-            >
-              <Check v-if="copied === item.slug" :size="12" />
-              <Copy v-else :size="12" />
-            </button>
-            <button type="button" class="primary small" @click="emit('select', item)">
-              <Play :size="11" />
-              {{ actionLabel || t('templates.deploy') }}
-            </button>
-          </div>
-        </div>
-      </article>
-    </div>
-
-    <div v-else-if="filtered.length && viewMode === 'list'" class="catalog-list">
-      <div
-        v-for="item in filtered"
-        :key="item.slug"
-        class="app-row"
-        @click="emit('select', item)"
-      >
-        <div class="app-row-main">
-          <div class="app-row-title">
-            <strong>{{ item.name }}</strong>
-            <span v-if="templateTags(item)[0]" class="pill">{{ templateTags(item)[0] }}</span>
-            <span v-if="isInstalled(item)" class="pill ok"><Check :size="9" /></span>
-          </div>
-          <p class="muted tiny">{{ templateBlurb(item) }}</p>
-        </div>
-        <div class="app-row-ports">
-          <span v-for="port in (item.ports || []).slice(0, 2)" :key="port" class="chip">{{ port }}</span>
-        </div>
-        <div class="row-actions" @click.stop>
-          <button
-            type="button"
-            class="icon-btn"
-            :title="t('templates.copyFile', { file: item.file })"
-            :aria-label="t('templates.copyFile', { file: item.file })"
-            @click="copyTemplate(item)"
-          >
-            <Check v-if="copied === item.slug" :size="12" />
-            <Copy v-else :size="12" />
-          </button>
           <button type="button" class="primary small" @click="emit('select', item)">
             <Play :size="11" />
-            {{ actionLabel || t('templates.deploy') }}
+            {{ t('templates.deploy') }}
           </button>
         </div>
-      </div>
+      </article>
     </div>
 
     <p v-else-if="templatesError" class="muted empty-filter">

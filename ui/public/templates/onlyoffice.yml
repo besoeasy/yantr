@@ -1,5 +1,6 @@
 x-yantr:
   name: OnlyOffice
+  tags: ["Documents"]
   description: Self-hosted office suite for creating and editing documents, spreadsheets, and presentations.
   website: https://www.onlyoffice.com
   env_generators:

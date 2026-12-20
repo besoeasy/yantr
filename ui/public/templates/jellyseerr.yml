@@ -1,5 +1,6 @@
 x-yantr:
   name: Jellyseerr
+  tags: ["Media"]
   description: Movie and show request hub for Jellyfin, Plex, and Emby.
   website: https://github.com/seerr-team/seerr
   notes:

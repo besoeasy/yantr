@@ -1,5 +1,6 @@
 x-yantr:
   name: NoteDiscovery
+  tags: ["Notes"]
   description: Note discovery with search, tags, and linked exploration.
   website: https://github.com/gamosoft/notediscovery
   notes:

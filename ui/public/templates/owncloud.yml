@@ -1,5 +1,6 @@
 x-yantr:
   name: ownCloud
+  tags: ["Files"]
   description: Self-hosted cloud storage to sync files and collaborate securely.
   website: https://owncloud.com
   env_generators:

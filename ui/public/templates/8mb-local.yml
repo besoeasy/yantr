@@ -1,5 +1,6 @@
 x-yantr:
   name: 8mb.local
+  tags: ["Media"]
   description: Self-hosted local video compressor with a clean web interface.
   website: https://github.com/JMS1717/8mb.local
   notes:

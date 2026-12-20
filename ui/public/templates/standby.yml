@@ -1,5 +1,6 @@
 x-yantr:
   name: Standby
+  tags: ["Bitcoin"]
   description: Store presigned Bitcoin transactions and broadcast them when your chosen triggers fire.
   website: https://github.com/thefuckisalommy/Standby
   env_generators:

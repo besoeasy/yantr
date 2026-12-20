@@ -1,5 +1,6 @@
 x-yantr:
   name: Overseerr
+  tags: ["Media"]
   description: Media request manager for Plex and Jellyfin with discovery.
   website: https://overseerr.dev/
   notes:

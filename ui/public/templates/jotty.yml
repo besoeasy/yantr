@@ -1,5 +1,6 @@
 x-yantr:
   name: Jotty
+  tags: ["Bookmarks"]
   description: Bookmark manager with full-text search and auto-tagging.
   website: https://jotty.page
   notes:

@@ -1205,9 +1205,14 @@
       "5cf5f281": "没有模板匹配“",
       "ea73467c": "搜索模板..."
     },
-    "copyFile": "复制{file}",
+    "colActions": "操作",
+    "colApp": "应用",
+    "colCategory": "分类",
+    "colDescription": "描述",
     "deploy": "部署",
-    "useTemplate": "使用模板"
+    "installed": "已安装",
+    "viewGrid": "网格视图",
+    "viewTable": "表格视图"
   },
   "time": {
     "never": "从未",

@@ -1,5 +1,6 @@
 x-yantr:
   name: Emby
+  tags: ["Media"]
   description: Media server for movies, shows, music, and live TV streaming.
   website: https://emby.media/
   notes:

@@ -1,5 +1,6 @@
 x-yantr:
   name: Telegrapho
+  tags: ["Publishing"]
   description: Anonymous publishing with instant Telegraph-style pages.
   website: https://github.com/egzola/telegrapho
   notes:

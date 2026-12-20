@@ -1,5 +1,6 @@
 x-yantr:
   name: MoviePilot
+  tags: ["Media"]
   description: NAS media automation for subscribing, downloading, and organizing movies and TV shows.
   website: https://movie-pilot.org/
   env_generators:

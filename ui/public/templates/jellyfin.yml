@@ -1,5 +1,6 @@
 x-yantr:
   name: Jellyfin
+  tags: ["Media"]
   description: Free and open-source media server for streaming movies, TV shows, music, and photos to any device.
   website: https://jellyfin.org/
   notes:

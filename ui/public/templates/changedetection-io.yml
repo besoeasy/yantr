@@ -1,5 +1,6 @@
 x-yantr:
   name: changedetection.io
+  tags: ["Monitoring"]
   description: Monitor any website for changes and get notified instantly via email or webhook.
   website: https://changedetection.io
   notes:

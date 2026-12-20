@@ -1,5 +1,6 @@
 x-yantr:
   name: Samba
+  tags: ["Network"]
   description: SMB/CIFS file sharing for Windows, Mac, and Linux to access storage on your network.
   website: https://github.com/dockur/samba
   notes:

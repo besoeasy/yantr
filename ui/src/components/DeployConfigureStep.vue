@@ -29,7 +29,7 @@ import {
   peekEnv,
   saveEnvDraft,
 } from '../lib/deploy.js'
-import { loadTemplateContent, templateBySlug } from '../lib/templates.js'
+import { loadTemplateContent, loadTemplates, templateBySlug } from '../lib/templates.js'
 import { lintCompose, requiredEnvVars } from '../lib/compose.js'
 import { DEFAULT_EXPIRY_HOURS } from '../lib/expiry.js'
 import { refreshSnapshot, runCommand } from '../composables/useDashboard.js'
@@ -50,7 +50,8 @@ const props = defineProps({
 
 const isBlank = computed(() => props.slug === 'blank')
 const template = computed(() => (isBlank.value ? null : templateBySlug(props.slug)))
-const missingTemplate = computed(() => !isBlank.value && !template.value)
+const loadingCatalog = ref(!isBlank.value && !template.value)
+const missingTemplate = computed(() => !isBlank.value && !loadingCatalog.value && !template.value)
 
 const activeTab = ref(isBlank.value ? 'yaml' : 'configure')
 const baseCompose = ref('')
@@ -92,6 +93,13 @@ const envLabelSuffix = computed(() => {
 })
 
 async function initDeploy() {
+  if (loadingCatalog.value) {
+    try {
+      await loadTemplates()
+    } finally {
+      loadingCatalog.value = false
+    }
+  }
   const [, text] = await Promise.all([
     isBlank.value || !template.value ? Promise.resolve() : initTemplateContent(),
     loadEnvDraft(draftKey),
@@ -129,14 +137,7 @@ const envLint = computed(() =>
 )
 const composeLint = computed(() => (composeText.value.trim() ? lintCompose(composeText.value) : { errors: 0, warnings: 0, issues: [] }))
 const dirty = computed(() => !!baseCompose.value && composeText.value !== baseCompose.value)
-const templateTags = computed(() => {
-  if (!template.value) return []
-  return Array.isArray(template.value.tags) && template.value.tags.length
-    ? template.value.tags
-    : template.value.tag
-      ? [template.value.tag]
-      : []
-})
+const templateTags = computed(() => (Array.isArray(template.value?.tags) ? template.value.tags : []))
 
 watch(envText, (text) => {
   if (draftReady && !suppressDraftSave) void saveEnvDraft(draftKey, text)
@@ -228,7 +229,12 @@ async function deployStack() {
 </script>
 
 <template>
-  <div v-if="missingTemplate" class="card deploy-missing">
+  <div v-if="loadingCatalog" class="card deploy-loading">
+    <LoaderCircle :size="16" class="spin" />
+    <span class="muted">{{ t('deploy.configure.waiting') }}</span>
+  </div>
+
+  <div v-else-if="missingTemplate" class="card deploy-missing">
     <div class="tile big"><AlertCircle :size="22" /></div>
     <h2>{{ t('deploy.auto.a2d38583') }}</h2>
     <p class="muted">“{{ slug }}{{ t('deploy.auto.0ba7e613') }}</p>

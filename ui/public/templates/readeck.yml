@@ -1,5 +1,6 @@
 x-yantr:
   name: Readeck
+  tags: ["Reading"]
   description: Read-later app with highlights, feeds, and clean article views.
   website: https://readeck.org
   env_generators:

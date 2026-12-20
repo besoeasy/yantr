@@ -1,5 +1,6 @@
 x-yantr:
   name: Securo
+  tags: ["Finance"]
   description: Open-source finance app for reconciliation, budgets, invoices, and net worth tracking.
   website: https://github.com/securo-finance/securo
   env_generators:

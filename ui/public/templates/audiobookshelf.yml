@@ -1,5 +1,6 @@
 x-yantr:
   name: audiobookshelf
+  tags: ["Audiobooks"]
   description: Self-hosted audiobook and podcast server with progress tracking.
   website: https://www.audiobookshelf.org/
   notes:

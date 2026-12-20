@@ -1,5 +1,6 @@
 x-yantr:
   name: Pinned
+  tags: ["Bookmarks"]
   description: Bookmark manager and start page for the services on your server.
   website: https://github.com/pinned-cc/pinned
   env_generators:

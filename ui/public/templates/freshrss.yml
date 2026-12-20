@@ -1,5 +1,6 @@
 x-yantr:
   name: "FreshRSS"
+  tags: ["Productivity"]
   description: "Self-hosted RSS/Atom feed aggregator with multi-user support and powerful filtering."
   website: "https://github.com/FreshRSS/FreshRSS"
   notes:

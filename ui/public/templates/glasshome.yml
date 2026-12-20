@@ -1,5 +1,6 @@
 x-yantr:
   name: GlassHome
+  tags: ["Home"]
   description: A calm, local-first dashboard for your Home Assistant instance.
   website: https://glasshome.app
   notes:

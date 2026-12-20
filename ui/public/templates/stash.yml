@@ -1,5 +1,6 @@
 x-yantr:
   name: Stash
+  tags: ["Finance"]
   description: Savings tracker with goals, streaks, and visual progress.
   website: https://github.com/savewithstash/stash
   notes:

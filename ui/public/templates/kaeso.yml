@@ -1,5 +1,6 @@
 x-yantr:
   name: Kaeso
+  tags: ["AI"]
   description: Self-hosted AI gateway with one API for OpenAI, Anthropic and Gemini apps.
   website: https://github.com/logicplanes/kaeso
   env_generators:

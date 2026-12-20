@@ -1,5 +1,6 @@
 x-yantr:
   name: HomeBox
+  tags: ["Home"]
   description: Home inventory and organization system for tracking belongings.
   website: https://homebox.software
   env_generators:

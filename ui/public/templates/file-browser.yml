@@ -1,5 +1,6 @@
 x-yantr:
   name: File Browser
+  tags: ["Files"]
   description: Self-hosted web file manager with a clean, modern interface.
   website: https://filebrowser.org
   notes:

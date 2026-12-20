@@ -1,5 +1,6 @@
 x-yantr:
   name: SABnzbd
+  tags: ["Download"]
   description: Usenet downloader with queue management and automation APIs.
   website: https://sabnzbd.org/
   notes:

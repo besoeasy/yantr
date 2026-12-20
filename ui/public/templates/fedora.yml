@@ -1,5 +1,6 @@
 x-yantr:
   name: fedora
+  tags: ["Linux"]
   description: Modern Fedora Linux container for general-purpose workloads.
   website: https://fedoraproject.org/
   ports:

@@ -1,5 +1,6 @@
 x-yantr:
   name: Slink
+  tags: ["Media"]
   description: Privacy-first image sharing with albums and expiring links.
   website: https://docs.slinkapp.io/
   notes:

@@ -1205,9 +1205,14 @@
       "5cf5f281": "Ninguna plantilla coincide \"",
       "ea73467c": "Buscar plantillas…"
     },
-    "copyFile": "Copiar {file}",
+    "colActions": "Acciones",
+    "colApp": "Aplicación",
+    "colCategory": "Categoría",
+    "colDescription": "Descripción",
     "deploy": "Desplegar",
-    "useTemplate": "Usar plantilla"
+    "installed": "Instalado",
+    "viewGrid": "Vista de cuadrícula",
+    "viewTable": "Vista de tabla"
   },
   "time": {
     "never": "nunca",

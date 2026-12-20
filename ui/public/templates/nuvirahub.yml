@@ -1,5 +1,6 @@
 x-yantr:
   name: NuviraHub
+  tags: ["Network"]
   description: Self-hosted NuviraHub remote desktop relay and rendezvous server for your devices.
   website: https://github.com/nuvira-hub/nuvira
   notes:

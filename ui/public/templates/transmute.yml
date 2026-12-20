@@ -1,5 +1,6 @@
 x-yantr:
   name: Transmute
+  tags: ["Productivity"]
   description: Self-hosted file converter and compressor for images, video, audio, and documents.
   website: https://transmute.sh
   notes:

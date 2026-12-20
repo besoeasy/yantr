@@ -1,5 +1,6 @@
 x-yantr:
   name: Snapdrop
+  tags: ["Sharing"]
   description: Local network file sharing inspired by Apple AirDrop.
   website: https://github.com/RobinLinus/snapdrop
   ports:

@@ -1,5 +1,6 @@
 x-yantr:
   name: PrivateBin
+  tags: ["Utility"]
   description: Minimalist open-source pastebin with zero-knowledge server design using client-side AES encryption.
   website: https://github.com/PrivateBin/PrivateBin
   notes:

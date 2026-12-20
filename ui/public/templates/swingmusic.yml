@@ -1,5 +1,6 @@
 x-yantr:
   name: SwingMusic
+  tags: ["Media"]
   description: Modern self-hosted music player with clean interface and audio visualization.
   website: https://swingmusic.vercel.app/
   notes:

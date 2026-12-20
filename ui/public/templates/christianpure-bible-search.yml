@@ -1,5 +1,6 @@
 x-yantr:
   name: Christian Pure Bible Search
+  tags: ["Self-Hosted"]
   description: Search Bible passages, topics, and prayers locally with a self-hosted study tool.
   website: https://github.com/christianpure/bible-search
   ports:

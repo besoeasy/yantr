@@ -1,5 +1,6 @@
 x-yantr:
   name: Rabta
+  tags: ["Storage"]
   description: Self-healing sync relay for local-first apps with signed events and encrypted blobs.
   website: https://github.com/besoeasy/rabta
   notes:

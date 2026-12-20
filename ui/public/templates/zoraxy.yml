@@ -1,5 +1,6 @@
 x-yantr:
   name: Zoraxy
+  tags: ["Proxy"]
   description: Reverse proxy manager with automated SSL certificate handling.
   website: https://zoraxy.aroz.org/
   notes:

@@ -1,5 +1,6 @@
 x-yantr:
   name: Flatnotes
+  tags: ["Notes"]
   description: Self-hosted Markdown notes with search, tags, and WYSIWYG editing.
   website: https://github.com/dullage/flatnotes
   env_generators:
