@@ -30,12 +30,12 @@ test('keeps a stable hue for custom stacks', () => {
 })
 
 test('matches the bundled catalog for template-deployed stacks', () => {
-  const files = JSON.parse(
+  const slugs = JSON.parse(
     readFileSync(new URL('../public/templates/index.json', import.meta.url), 'utf8'),
   )
-  const bundled = files.map((file) => {
-    const doc = parse(readFileSync(new URL(`../public/templates/${file}`, import.meta.url), 'utf8'))
-    return { slug: file.replace(/\.yml$/, ''), name: doc['x-yantr']?.name || '' }
+  const bundled = slugs.map((slug) => {
+    const doc = parse(readFileSync(new URL(`../public/templates/${slug}.yml`, import.meta.url), 'utf8'))
+    return { slug, name: doc['x-yantr']?.name || '' }
   })
   const cases = [
     { id: 'actual-budget-x1', metadata: { name: 'Actual Budget' } },

@@ -9,14 +9,14 @@ const uiDir = path.dirname(fileURLToPath(import.meta.url))
 const templatesDir = path.resolve(uiDir, '..', 'public', 'templates')
 const index = JSON.parse(readFileSync(path.join(templatesDir, 'index.json'), 'utf8'))
 
-test('index.json is a flat array of unique compose filenames', () => {
+test('index.json is a flat array of unique template slugs', () => {
   assert.ok(Array.isArray(index) && index.length > 0)
   const seen = new Set()
-  for (const file of index) {
-    assert.equal(typeof file, 'string', `expected string filename, got ${typeof file}`)
-    assert.match(file, /^[a-z0-9-]+\.yml$/, `invalid filename ${file}`)
-    assert.ok(!seen.has(file), `duplicate file ${file}`)
-    seen.add(file)
+  for (const slug of index) {
+    assert.equal(typeof slug, 'string', `expected string slug, got ${typeof slug}`)
+    assert.match(slug, /^[a-z0-9-]+$/, `invalid slug ${slug}`)
+    assert.ok(!seen.has(slug), `duplicate slug ${slug}`)
+    seen.add(slug)
   }
 })
 
@@ -24,8 +24,9 @@ test('every indexed template has a compose file and every file is indexed', () =
   const files = readdirSync(templatesDir)
     .filter((file) => file.endsWith('.yml'))
     .sort()
-  assert.deepEqual(files, [...index].sort())
-  for (const file of index) {
+  assert.deepEqual(files, index.map((slug) => `${slug}.yml`).sort())
+  for (const slug of index) {
+    const file = `${slug}.yml`
     const content = readFileSync(path.join(templatesDir, file), 'utf8')
     assert.match(content, /^services:/m, `${file} has no services block`)
     assert.match(content, /^x-yantr:/m, `${file} has no x-yantr block`)
@@ -33,9 +34,8 @@ test('every indexed template has a compose file and every file is indexed', () =
 })
 
 test('every template compose file has valid x-yantr catalog metadata', () => {
-  for (const file of index) {
-    const slug = file.replace(/\.yml$/, '')
-    const doc = parse(readFileSync(path.join(templatesDir, file), 'utf8'))
+  for (const slug of index) {
+    const doc = parse(readFileSync(path.join(templatesDir, `${slug}.yml`), 'utf8'))
     const meta = doc['x-yantr'] || {}
     for (const key of ['name', 'description', 'website']) {
       assert.equal(typeof meta[key], 'string', `${slug} is missing x-yantr.${key}`)
@@ -69,9 +69,8 @@ function coversPort(target, port) {
 }
 
 test('every service has an image and every x-yantr port is published', () => {
-  for (const file of index) {
-    const slug = file.replace(/\.yml$/, '')
-    const doc = parse(readFileSync(path.join(templatesDir, file), 'utf8'))
+  for (const slug of index) {
+    const doc = parse(readFileSync(path.join(templatesDir, `${slug}.yml`), 'utf8'))
     const services = doc.services || {}
     for (const [name, service] of Object.entries(services)) {
       assert.ok(service?.image, `${slug}: service ${name} has no image`)
@@ -89,7 +88,8 @@ test('every service has an image and every x-yantr port is published', () => {
 })
 
 test('template env generators reference keys the compose file declares', () => {
-  for (const file of index) {
+  for (const slug of index) {
+    const file = `${slug}.yml`
     const content = readFileSync(path.join(templatesDir, file), 'utf8')
     const doc = parse(content)
     const generators = doc['x-yantr']?.env_generators

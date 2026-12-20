@@ -1,7 +1,7 @@
 // Templates live under public/templates as runtime assets: index.json lists
-// the compose filenames, and each YAML file's x-yantr block is the single
-// source of truth for catalog metadata. Raw YAML is cached on load so opening
-// a template on the deploy screen requires no extra fetch.
+// the template slugs (<slug>.yml), and each YAML file's x-yantr block is the
+// single source of truth for catalog metadata. Raw YAML is cached on load so
+// opening a template on the deploy screen requires no extra fetch.
 import { ref } from 'vue'
 import { parse } from 'yaml'
 
@@ -24,8 +24,8 @@ function templateURL(path) {
   return `${base}templates/${path}`
 }
 
-function entryFromYaml(file, content) {
-  const slug = file.replace(/\.ya?ml$/i, '')
+function entryFromYaml(slug, content) {
+  const file = `${slug}.yml`
   const doc = parse(content) || {}
   const meta = doc['x-yantr'] || {}
   return {
@@ -63,15 +63,16 @@ export function loadTemplates(force = false) {
   if (pending && !force) return pending
   pending = (async () => {
     try {
-      const files = JSON.parse(await fetchText(templateURL('index.json')))
-      if (!Array.isArray(files)) throw new Error('templates/index.json must be an array of filenames')
-      const loaded = await mapLimit(files, FETCH_CONCURRENCY, async (file) => {
+      const slugs = JSON.parse(await fetchText(templateURL('index.json')))
+      if (!Array.isArray(slugs)) throw new Error('templates/index.json must be an array of template slugs')
+      const loaded = await mapLimit(slugs, FETCH_CONCURRENCY, async (slug) => {
+        const file = `${slug}.yml`
         try {
           const content = !force && contentCache.has(file)
             ? contentCache.get(file)
             : await fetchText(templateURL(file))
           contentCache.set(file, content)
-          return entryFromYaml(file, content)
+          return entryFromYaml(slug, content)
         } catch {
           return null
         }

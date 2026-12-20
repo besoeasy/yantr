@@ -13,12 +13,12 @@ Guidelines for contributors and AI agents working on Yantr.
 
 ## Adding App Templates
 
-All app templates live in **[`ui/public/templates/`](https://github.com/besoeasy/yantr/tree/main/ui/public/templates)** as flat `<slug>.yml` files listed in `ui/public/templates/index.json` (a JSON array of filenames). Each compose file's `x-yantr` block is the single source of truth for catalog metadata.
+All app templates live in **[`ui/public/templates/`](https://github.com/besoeasy/yantr/tree/main/ui/public/templates)** as flat `<slug>.yml` files listed in `ui/public/templates/index.json` (a JSON array of slugs without `.yml`). Each compose file's `x-yantr` block is the single source of truth for catalog metadata.
 
 To add a template, you must update **both** files:
 
 1. Create `ui/public/templates/<slug>.yml` (`slug` matches `/^[a-z0-9-]+$/`).
-2. Add `"<slug>.yml"` to `ui/public/templates/index.json`.
+2. Add `"<slug>"` to `ui/public/templates/index.json`.
 
 ### `x-yantr` Metadata (inside `<slug>.yml`)
 
@@ -77,11 +77,11 @@ volumes:
   actual_data:
 ```
 
-And add `"actual-budget.yml"` to `ui/public/templates/index.json`:
+And add `"actual-budget"` to `ui/public/templates/index.json`:
 
 ```json
 [
-  "actual-budget.yml"
+  "actual-budget"
 ]
 ```
 
@@ -93,4 +93,4 @@ After adding or editing templates (or any UI/i18n change), run:
 cd ui && npm test && npm run build
 ```
 
-This validates every template's YAML syntax, compose lint rules, `x-yantr` fields, `index.json` filename parity, published ports, and `env_generators` references.
+This validates every template's YAML syntax, compose lint rules, `x-yantr` fields, `index.json` slug parity, published ports, and `env_generators` references.
