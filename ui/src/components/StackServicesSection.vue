@@ -4,7 +4,7 @@ import { RouterLink, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { RotateCw, Terminal } from '@lucide/vue'
 import { formatBytes } from '../lib/machineMetrics.js'
-import { containerPath } from '../lib/stacks.js'
+import { containerPath } from '../lib/routes.js'
 
 const { t } = useI18n()
 const router = useRouter()

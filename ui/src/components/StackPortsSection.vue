@@ -1,15 +1,29 @@
 <script setup>
 import { computed, onBeforeUnmount, ref } from 'vue'
+import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { Check, Copy, ExternalLink, Globe } from '@lucide/vue'
 import { copyText } from '../lib/clipboard.js'
+import { containerPath } from '../lib/routes.js'
 import { openablePortCount, publishedPortCount } from '../lib/stackPorts.js'
 
 const { t } = useI18n()
 
 const props = defineProps({
   ports: { type: Array, default: () => [] },
+  containers: { type: Array, default: () => [] },
+  machineId: { type: String, default: '' },
 })
+
+function portContainerTo(port) {
+  if (!props.machineId || !props.containers.length) return ''
+  const match = props.containers.find(
+    (c) =>
+      (port.containerName && c.name === port.containerName) ||
+      (port.service && c.service === port.service),
+  )
+  return match?.id ? containerPath(props.machineId, match.id) : ''
+}
 
 const openCount = computed(() => openablePortCount(props.ports))
 const publishedCount = computed(() => publishedPortCount(props.ports))
@@ -115,7 +129,15 @@ onBeforeUnmount(() => {
         </span>
 
         <footer class="mv-stack-foot stack-port-foot">
-          <span v-if="port.service" class="chip stack-port-service" :title="port.containerName || port.service">
+          <RouterLink
+            v-if="port.service && portContainerTo(port)"
+            :to="portContainerTo(port)"
+            class="chip stack-port-service stack-port-service-link"
+            :title="port.containerName || port.service"
+          >
+            {{ port.service }}
+          </RouterLink>
+          <span v-else-if="port.service" class="chip stack-port-service" :title="port.containerName || port.service">
             {{ port.service }}
           </span>
           <div class="stack-port-actions">

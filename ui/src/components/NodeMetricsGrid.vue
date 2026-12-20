@@ -10,6 +10,7 @@ import {
   memoryUsedKb,
   seriesForMetric,
 } from '../lib/machineMetrics.js'
+import { nodeMetricPath } from '../lib/routes.js'
 import MachineSpark from './MachineSpark.vue'
 
 const DOMAIN_HUES = {
@@ -118,7 +119,7 @@ const cards = computed(() =>
   <RouterLink
     v-for="(card, index) in cards"
     :key="card.id"
-    :to="`/nodes/${machineId}/metrics/${card.id}`"
+    :to="nodeMetricPath(machineId, card.id)"
     :class="['metric-widget', 'mv-card', { 'is-wide': card.wide }]"
     :style="{ '--i': index, '--app-hue': card.hue }"
   >

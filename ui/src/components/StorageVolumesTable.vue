@@ -8,7 +8,7 @@ import {
   Trash2,
 } from '@lucide/vue'
 import { formatBytes } from '../lib/machineMetrics.js'
-import { containerPath } from '../lib/stacks.js'
+import { containerPath, nodeBrowsersPath } from '../lib/routes.js'
 import { isResourceRemovable } from '../lib/storage.js'
 
 const { t, locale } = useI18n()
@@ -159,6 +159,13 @@ function isSelected(v) {
                 <Trash2 :size="11" />
                 {{ t('volumes.remove') }}
               </button>
+              <RouterLink
+                v-else-if="v.is_browsing && machineId"
+                :to="nodeBrowsersPath(machineId)"
+                class="chip storage-browser-link"
+              >
+                {{ t('volumes.browsers') }}
+              </RouterLink>
               <span v-else class="storage-no-action">—</span>
             </div>
           </td>

@@ -3,6 +3,13 @@ import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ChevronRight, Search, X } from '@lucide/vue'
+import {
+  nodeBrowsersPath,
+  nodeContainersPath,
+  nodeDeployPath,
+  nodeSharingPath,
+  nodeStoragePath,
+} from '../lib/routes.js'
 import MachineStackCard from './MachineStackCard.vue'
 import { state } from '../composables/useDashboard.js'
 import { useMachineOps } from '../composables/useMachineOps.js'
@@ -95,7 +102,7 @@ const browserCount = computed(() =>
     <p v-if="notice" class="banner notice-banner">{{ notice }}</p>
 
     <div class="mv-stack-grid">
-      <RouterLink :to="`/nodes/${machine.id}/deploy`" class="mv-stack mv-stack-create">
+      <RouterLink :to="nodeDeployPath(machine.id)" class="mv-stack mv-stack-create">
         <div class="mv-stack-create-inner">
           <strong>{{ t('overview.newStack') }}</strong>
           <span class="muted">{{ t('overview.deployStack') }}</span>
@@ -114,7 +121,7 @@ const browserCount = computed(() =>
       />
 
       <RouterLink
-        :to="`/nodes/${machine.id}/containers`"
+        :to="nodeContainersPath(machine.id)"
         class="mv-stack mv-stack-clickable mv-nav-card"
         :data-tone="containerCounts.tone"
         style="--app-hue: 215"
@@ -145,7 +152,7 @@ const browserCount = computed(() =>
       </RouterLink>
 
       <RouterLink
-        :to="`/nodes/${machine.id}/storage`"
+        :to="nodeStoragePath(machine.id)"
         class="mv-stack mv-stack-clickable mv-nav-card"
         style="--app-hue: 262"
       >
@@ -171,7 +178,7 @@ const browserCount = computed(() =>
       </RouterLink>
 
       <RouterLink
-        :to="`/nodes/${machine.id}/browsers`"
+        :to="nodeBrowsersPath(machine.id)"
         class="mv-stack mv-stack-clickable mv-nav-card"
         :data-tone="browserCount > 0 ? 'ok' : 'muted'"
         style="--app-hue: 38"
@@ -197,7 +204,7 @@ const browserCount = computed(() =>
       </RouterLink>
 
       <RouterLink
-        :to="`/nodes/${machine.id}/sharing`"
+        :to="nodeSharingPath(machine.id)"
         class="mv-stack mv-stack-clickable mv-nav-card"
         :data-tone="stats.shared > 0 ? 'ok' : 'muted'"
         style="--app-hue: 158"

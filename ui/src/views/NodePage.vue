@@ -8,6 +8,7 @@ import { relayRevisionDrift } from '../lib/relaySync.js'
 import { state, syncRelaysNow } from '../composables/useDashboard.js'
 import { useMachineOps } from '../composables/useMachineOps.js'
 import { compactDuration } from '../lib/time.js'
+import { nodeContainersPath, nodePath, nodesPath, stackPath } from '../lib/routes.js'
 
 const route = useRoute()
 const { t } = useI18n()
@@ -45,23 +46,22 @@ const currentContainer = computed(() => {
 
 const breadcrumbs = computed(() => {
   if (!machine.value) return []
-  const base = `/nodes/${machine.value.id}`
   const items = [
-    { label: t('app.nodes'), to: '/nodes' },
-    { label: machine.value.name, to: activeTab.value === 'overview' ? null : base },
+    { label: t('app.nodes'), to: nodesPath() },
+    { label: machine.value.name, to: activeTab.value === 'overview' ? null : nodePath(machine.value.id) },
   ]
   if (route.name === 'stack') {
-    items.push({ label: t('overview.stacks'), to: base })
+    items.push({ label: t('overview.stacks'), to: nodePath(machine.value.id) })
     items.push({
       label: currentStack.value?.metadata?.name || String(route.params.stackId || ''),
       to: null,
     })
   } else if (route.name === 'stack-files') {
     const stackId = String(route.params.stackId || '')
-    items.push({ label: t('overview.stacks'), to: base })
+    items.push({ label: t('overview.stacks'), to: nodePath(machine.value.id) })
     items.push({
       label: currentStack.value?.metadata?.name || stackId,
-      to: `${base}/stacks/${encodeURIComponent(stackId)}`,
+      to: stackPath(machine.value.id, stackId),
     })
     items.push({ label: t('stack.auto.6ce6c512'), to: null })
   }
@@ -69,7 +69,7 @@ const breadcrumbs = computed(() => {
     case 'containers':
       if (route.name === 'container') {
         const containerId = String(route.params.containerId || '')
-        items.push({ label: t('nodePage.tabContainers'), to: `${base}/containers` })
+        items.push({ label: t('nodePage.tabContainers'), to: nodeContainersPath(machine.value.id) })
         items.push({
           label: currentContainer.value?.name || containerId.slice(0, 12),
           to: null,

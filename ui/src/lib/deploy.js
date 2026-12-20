@@ -1,4 +1,4 @@
-import { stackPath } from './stacks.js'
+import { nodePath, nodesPath, stackPath } from './routes.js'
 import { kvDelete, kvGet, kvSet } from './idb.js'
 import { MAX_PERSISTED_AGE_MS } from './persistence.js'
 
@@ -252,7 +252,7 @@ export function parseEnv(text) {
 // ports and services are immediately visible. Fall back to the machine page if
 // the node did not return an id.
 export function deployDestination(machineId, info) {
-  if (!machineId) return '/nodes'
+  if (!machineId) return nodesPath()
   if (info?.id) return `${stackPath(machineId, info.id)}?deployed=1`
-  return `/nodes/${encodeURIComponent(machineId)}`
+  return nodePath(machineId)
 }

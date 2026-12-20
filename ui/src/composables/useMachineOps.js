@@ -31,18 +31,6 @@ export function useMachineOps(getMachine, options = {}) {
   let logsRequestSeq = 0
   const LOG_REFRESH_MS = 2000
 
-  const statsOpen = ref(false)
-  const statsTitle = ref('')
-  const statsData = ref(null)
-  const statsError = ref('')
-  const statsLoading = ref(false)
-
-  const inspectOpen = ref(false)
-  const inspectTitle = ref('')
-  const inspectData = ref(null)
-  const inspectError = ref('')
-  const inspectLoading = ref(false)
-
   // Silent background refresh for the page that owns this composable: no busy
   // indicator, no error banner, no overlapping requests, nothing while the tab
   // is hidden.
@@ -107,8 +95,6 @@ export function useMachineOps(getMachine, options = {}) {
 
   function closeTransientModals() {
     closeLogs()
-    statsOpen.value = false
-    inspectOpen.value = false
   }
 
   function resetTransient() {
@@ -248,40 +234,6 @@ export function useMachineOps(getMachine, options = {}) {
     if (logsTarget) return fetchLogs(logsTarget, false)
   }
 
-  async function openInspect(c) {
-    const machine = getMachine()
-    if (!machine) return
-    inspectOpen.value = true
-    inspectTitle.value = c.name
-    inspectData.value = null
-    inspectError.value = ''
-    inspectLoading.value = true
-    try {
-      inspectData.value = await runCommand(machine, 'container.inspect', { id: c.id })
-    } catch (err) {
-      inspectError.value = err?.message || String(err)
-    } finally {
-      inspectLoading.value = false
-    }
-  }
-
-  async function openStats(c) {
-    const machine = getMachine()
-    if (!machine) return
-    statsOpen.value = true
-    statsTitle.value = c.name
-    statsData.value = null
-    statsError.value = ''
-    statsLoading.value = true
-    try {
-      statsData.value = await runCommand(machine, 'container.stats', { id: c.id })
-    } catch (err) {
-      statsError.value = err?.message || String(err)
-    } finally {
-      statsLoading.value = false
-    }
-  }
-
   return {
     busy,
     error,
@@ -294,16 +246,6 @@ export function useMachineOps(getMachine, options = {}) {
     logsError,
     logsLive,
     logsTimestamps,
-    statsOpen,
-    statsTitle,
-    statsData,
-    statsError,
-    statsLoading,
-    inspectOpen,
-    inspectTitle,
-    inspectData,
-    inspectError,
-    inspectLoading,
     resetMessages,
     resetTransient,
     closeTransientModals,
@@ -316,7 +258,5 @@ export function useMachineOps(getMachine, options = {}) {
     refreshLogs,
     toggleLogsLive,
     toggleLogsTimestamps,
-    openStats,
-    openInspect,
   }
 }

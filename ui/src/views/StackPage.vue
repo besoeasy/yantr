@@ -16,7 +16,7 @@ import { effectiveTunnelStatus, remainingLabel } from '../lib/access.js'
 import { stackAppearance } from '../lib/stackAppearance.js'
 import { templates } from '../lib/templates.js'
 import { timeAgo } from '../lib/time.js'
-import { stackFilesPath, stackPath } from '../lib/stacks.js'
+import { nodePath, nodeSharingPath, nodesPath, stackFilesPath, stackPath } from '../lib/routes.js'
 import {
   containersForStack,
   resolveStackPorts,
@@ -126,7 +126,7 @@ async function onStackAction(action) {
     notice.value = t('stackPage.pulledRedeployed', { name: stack.value.metadata.name })
   }
   if (res && action === 'stack.delete') {
-    router.push(`/nodes/${machineId}`)
+    router.push(nodePath(machineId))
   }
 }
 
@@ -292,14 +292,14 @@ onBeforeUnmount(() => {
         </a>
         <template v-if="proxyRemaining"> · {{ proxyRemaining }}</template>
         ·
-        <RouterLink :to="`/nodes/${machine.id}/sharing`">{{ t('stack.auto.a86dd530') }}</RouterLink>
+        <RouterLink :to="nodeSharingPath(machine.id, stack.id)">{{ t('stack.auto.a86dd530') }}</RouterLink>
       </p>
       <p v-else-if="stack.proxy && proxyStatus === 'expired'" class="banner error-banner">
         {{ t('stack.auto.24564cf6') }}
-        <RouterLink :to="`/nodes/${machine.id}/sharing`">{{ t('stack.auto.99d55ed2') }}</RouterLink>
+        <RouterLink :to="nodeSharingPath(machine.id, stack.id)">{{ t('stack.auto.99d55ed2') }}</RouterLink>
       </p>
 
-      <StackPortsSection :ports="ports" />
+      <StackPortsSection :ports="ports" :containers="containers" :machine-id="machine.id" />
 
       <StackServicesSection
         :containers="containers"
@@ -343,7 +343,7 @@ onBeforeUnmount(() => {
       }}
     </p>
     <RouterLink
-      :to="machine ? `/nodes/${machine.id}` : '/nodes'"
+      :to="machine ? nodePath(machine.id) : nodesPath()"
       class="ghost small link-button"
     >
       {{ machine ? t('overview.stacks') : t('stackPage.backToNodes') }}

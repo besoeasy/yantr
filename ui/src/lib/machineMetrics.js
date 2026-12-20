@@ -532,6 +532,7 @@ export function attentionItems(snapshot, online = true) {
       tone: 'warn',
       title: `${partial.length} stack${partial.length === 1 ? '' : 's'} partially running`,
       detail: partial.map((s) => s.metadata?.name || s.id).join(', '),
+      link: { kind: 'stacks' },
     })
   }
   const diskPct = num(host.disk_total_bytes) > 0 ? (num(host.disk_used_bytes) / num(host.disk_total_bytes)) * 100 : 0
@@ -540,6 +541,7 @@ export function attentionItems(snapshot, online = true) {
       tone: 'warn',
       title: 'Disk usage is high',
       detail: `${Math.round(diskPct)}% of ${formatBytes(host.disk_total_bytes)} is used.`,
+      link: { kind: 'metric', domain: 'disk' },
     })
   }
   const memPct =
@@ -551,6 +553,7 @@ export function attentionItems(snapshot, online = true) {
       tone: 'warn',
       title: 'Memory usage is high',
       detail: `${Math.round(memPct)}% of host memory is in use.`,
+      link: { kind: 'metric', domain: 'memory' },
     })
   }
   if (host.temp_c != null && Number(host.temp_c) >= 85) {
@@ -558,6 +561,7 @@ export function attentionItems(snapshot, online = true) {
       tone: 'warn',
       title: 'Host temperature is high',
       detail: `Hottest sensor reads ${formatTemperature(host.temp_c, 1)}.`,
+      link: { kind: 'metric', domain: 'thermal' },
     })
   }
   const fullDisks = (host.disks || []).filter(
@@ -570,6 +574,7 @@ export function attentionItems(snapshot, online = true) {
       detail: fullDisks
         .map((d) => `${d.mount} at ${Math.round(Number(d.used_pct))}%`)
         .join(', '),
+      link: { kind: 'metric', domain: 'disk' },
     })
   }
   const pressure = host.pressure?.ready ? host.pressure : null
@@ -589,6 +594,7 @@ export function attentionItems(snapshot, online = true) {
         detail: stalled
           .map(([label, entry]) => `${label} ${Number(entry.full_avg10).toFixed(2)}%`)
           .join(' · '),
+        link: { kind: 'metric', domain: 'pressure' },
       })
     }
   }
@@ -600,6 +606,7 @@ export function attentionItems(snapshot, online = true) {
         tone: 'warn',
         title: 'Host is swapping',
         detail: `In ${formatRate(swapIn)} · out ${formatRate(swapOut)}.`,
+        link: { kind: 'metric', domain: 'memory' },
       })
     }
   }

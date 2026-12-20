@@ -12,7 +12,7 @@ import {
   TriangleAlert,
 } from '@lucide/vue'
 import { copyText } from '../lib/clipboard.js'
-import { stackPath } from '../lib/stacks.js'
+import { stackPath } from '../lib/routes.js'
 import { nodeNetworkHosts, resolveStackPorts } from '../lib/stackPorts.js'
 import {
   MAX_TTL_HOURS,
@@ -38,6 +38,20 @@ const machine = computed(() => state.machines.find((m) => m.id === route.params.
 const snapshot = computed(() =>
   machine.value ? state.snapshots[machine.value.publicKey] || null : null,
 )
+const highlightedStack = computed(() => String(route.query.stack || ''))
+
+watch(
+  highlightedStack,
+  async (stackId) => {
+    if (!stackId) return
+    await nextTick()
+    document
+      .querySelector(`[data-stack-row="${CSS.escape(stackId)}"]`)
+      ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  },
+  { immediate: true },
+)
+
 const cloudflaredOK = computed(() => !!snapshot.value?.cloudflared_ok)
 const nodeLinks = computed(() => {
   const hosts = nodeNetworkHosts(snapshot.value)
@@ -400,7 +414,13 @@ async function copyUrl(url) {
       </p>
 
       <div v-else class="port-list">
-        <article v-for="row in rows" :key="row.stack.id" class="port-row" :class="{ openable: row.status === 'active' }">
+        <article
+          v-for="row in rows"
+          :key="row.stack.id"
+          :data-stack-row="row.stack.id"
+          class="port-row"
+          :class="{ openable: row.status === 'active', 'is-focused': highlightedStack === row.stack.id }"
+        >
           <div class="tile"><Globe :size="15" /></div>
           <div class="port-info">
             <div class="stack-title">

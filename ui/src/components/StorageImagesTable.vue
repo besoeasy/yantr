@@ -3,7 +3,7 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import { ArrowDown, ArrowUp, ArrowUpDown, Trash2 } from '@lucide/vue'
 import { formatBytes } from '../lib/machineMetrics.js'
-import { containerPath } from '../lib/stacks.js'
+import { containerPath } from '../lib/routes.js'
 import {
   imagePrimaryName,
   imageTagsLabel,

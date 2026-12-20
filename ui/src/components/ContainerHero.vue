@@ -16,7 +16,7 @@ import {
   Trash2,
 } from '@lucide/vue'
 import { copyText } from '../lib/clipboard.js'
-import { stackPath } from '../lib/stacks.js'
+import { stackPath } from '../lib/routes.js'
 
 const { t } = useI18n()
 

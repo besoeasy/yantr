@@ -17,6 +17,7 @@ import { timeAgo } from '../lib/time.js'
 import { diskPercent, formatPercent, memoryPercent } from '../lib/machineMetrics.js'
 import { relaySyncState } from '../lib/relaySync.js'
 import { imageStatus } from '../lib/buildInfo.js'
+import { nodePath } from '../lib/routes.js'
 import MachineSpark from '../components/MachineSpark.vue'
 import CommunityRepoCard from '../components/CommunityRepoCard.vue'
 
@@ -312,7 +313,7 @@ onBeforeUnmount(() => {
         <RouterLink
           v-for="machine in filteredMachines"
           :key="machine.id"
-          :to="`/nodes/${machine.id}`"
+          :to="nodePath(machine.id)"
           :class="['node-card', { offline: !isOnline(machine) }]"
         >
           <div class="node-top">

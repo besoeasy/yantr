@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { LoaderCircle, RefreshCw, Search, ShieldCheck, Trash2 } from '@lucide/vue'
 import {
@@ -26,6 +26,7 @@ const props = defineProps({
 
 const { t } = useI18n()
 const route = useRoute()
+const router = useRouter()
 const targetId = computed(() => props.machineId || route.params.id)
 
 const machine = computed(() => state.machines.find((m) => m.id === targetId.value) || null)
@@ -39,7 +40,8 @@ const loadError = ref('')
 const images = ref([])
 const imagesLoading = ref(false)
 const imagesError = ref('')
-const resourceTab = ref('images')
+const initialTab = String(route.query.tab || '')
+const resourceTab = ref(initialTab === 'volumes' ? 'volumes' : 'images')
 const resourceFilter = ref('all')
 const query = ref('')
 const sortKey = ref('')
@@ -149,6 +151,9 @@ function setResourceTab(tab) {
   sortDir.value = 'asc'
   danglingOnly.value = false
   clearSelection()
+  if (!props.machineId) {
+    router.replace({ query: { ...route.query, tab } })
+  }
 }
 function toggleSort(key) {
   if (sortKey.value === key) {
@@ -227,12 +232,22 @@ const va = useVolumeActions({
 
 watch([resourceFilter, query, danglingOnly], clearSelection)
 watch(
+  () => route.query.tab,
+  (raw) => {
+    if (props.machineId) return
+    const next = raw === 'volumes' ? 'volumes' : 'images'
+    if (next !== resourceTab.value) setResourceTab(next)
+  },
+)
+
+watch(
   targetId,
   (id) => {
     if (!id) return
     volumes.value = []
     images.value = []
-    resourceTab.value = 'images'
+    const qTab = String(route.query.tab || '')
+    resourceTab.value = !props.machineId && qTab === 'volumes' ? 'volumes' : 'images'
     resourceFilter.value = 'all'
     query.value = ''
     sortKey.value = ''

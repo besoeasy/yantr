@@ -9,6 +9,7 @@ import {
   publishedPortCount,
 } from '../lib/stackPorts.js'
 import { compactDuration } from '../lib/time.js'
+import { nodeContainersPath, nodesPath } from '../lib/routes.js'
 import { runCommand, state } from '../composables/useDashboard.js'
 import { useMachineOps } from '../composables/useMachineOps.js'
 import ContainerHero from '../components/ContainerHero.vue'
@@ -189,7 +190,7 @@ async function onAction(action) {
   const res = await containerAction(c, action)
   if (!res) return
   if (action === 'container.remove') {
-    router.push(`/nodes/${encodeURIComponent(machine.value.id)}/containers`)
+    router.push(nodeContainersPath(machine.value.id))
     return
   }
   await loadInspect({ silent: true })
@@ -351,7 +352,7 @@ onBeforeUnmount(() => {
       }}
     </p>
     <RouterLink
-      :to="machine ? `/nodes/${encodeURIComponent(machine.id)}/containers` : '/nodes'"
+      :to="machine ? nodeContainersPath(machine.id) : nodesPath()"
       class="ghost small link-button"
     >
       {{ machine ? t('containerPage.backToContainers') : t('stackPage.backToNodes') }}

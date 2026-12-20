@@ -20,7 +20,7 @@ import {
   formatBytes,
   formatPercent,
 } from '../lib/machineMetrics.js'
-import { containerPath, stackPath } from '../lib/stacks.js'
+import { containerPath, stackPath } from '../lib/routes.js'
 import { containerPorts as resolveContainerPorts } from '../lib/stackPorts.js'
 import ContainerPorts from './ContainerPorts.vue'
 const { t } = useI18n()
@@ -31,7 +31,7 @@ const props = defineProps({
   busy: { type: String, default: '' },
 })
 
-const emit = defineEmits(['container-action', 'logs', 'stats', 'inspect'])
+const emit = defineEmits(['container-action'])
 const router = useRouter()
 
 const query = ref('')
@@ -92,11 +92,6 @@ function closeMenu() {
 function runMenuAction(c, action) {
   closeMenu()
   emit('container-action', c, action)
-}
-
-function runMenuEmit(event, c) {
-  closeMenu()
-  emit(event, c)
 }
 
 function onKeydown(event) {
@@ -266,15 +261,15 @@ onBeforeUnmount(() => {
             >
               <Square :size="12" />
             </button>
-            <button
-              type="button"
+            <RouterLink
+              :to="containerPath(machineId, c.id, 'logs')"
               class="icon-btn"
               :title="t('machine.auto.126dd3b7')"
               :aria-label="t('machine.auto.573d337f')"
-              @click="emit('logs', c)"
+              @click.stop
             >
               <Terminal :size="12" />
-            </button>
+            </RouterLink>
             <button
               type="button"
               class="icon-btn"
@@ -302,23 +297,25 @@ onBeforeUnmount(() => {
                 role="menu"
                 :class="['stack-menu-pop', 'row-menu-pop', 'mv-ct-menu-pop', { 'is-up': filtered.length > 1 && index >= filtered.length - 1 }]"
               >
-                <button
+                <RouterLink
                   v-if="isRunning(c)"
-                  type="button"
                   role="menuitem"
-                  @click="runMenuEmit('stats', c)"
+                  class="ct-menu-link"
+                  :to="containerPath(machineId, c.id, 'stats')"
+                  @click="closeMenu"
                 >
                   <Activity :size="12" />
                   <span>{{ t('machine.auto.be763e9a') }}</span>
-                </button>
-                <button
-                  type="button"
+                </RouterLink>
+                <RouterLink
                   role="menuitem"
-                  @click="runMenuEmit('inspect', c)"
+                  class="ct-menu-link"
+                  :to="containerPath(machineId, c.id, 'details')"
+                  @click="closeMenu"
                 >
                   <Info :size="12" />
                   <span>{{ t('machine.auto.dc3decbb') }}</span>
-                </button>
+                </RouterLink>
                 <div class="stack-menu-sep" role="separator" />
                 <button
                   type="button"

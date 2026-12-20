@@ -15,7 +15,7 @@ import {
 } from '@lucide/vue'
 import { compactDiff, diffSummary, envRowsToMap, previewStackDiff } from '../lib/diff.js'
 import { lintEnvEntries } from '../lib/deploy.js'
-import { stackPath } from '../lib/stacks.js'
+import { nodePath, nodesPath, stackPath } from '../lib/routes.js'
 import { runCommand, state } from '../composables/useDashboard.js'
 import { useMachineOps } from '../composables/useMachineOps.js'
 import ComposeEditor from '../components/ComposeEditor.vue'
@@ -394,7 +394,7 @@ async function saveEnv() {
           : t('stackFiles.installFirst')
       }}
     </p>
-    <RouterLink :to="machine ? `/nodes/${machine.id}` : '/nodes'" class="ghost small link-button">
+    <RouterLink :to="machine ? nodePath(machine.id) : nodesPath()" class="ghost small link-button">
       {{ machine ? t('overview.stacks') : t('stackFiles.auto.18d7ef2a') }}
     </RouterLink>
   </div>

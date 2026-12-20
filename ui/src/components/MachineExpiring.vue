@@ -4,7 +4,7 @@ import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { Hourglass, Timer } from '@lucide/vue'
 import { expiringStacks } from '../lib/expiry.js'
-import { stackPath } from '../lib/stacks.js'
+import { stackPath } from '../lib/routes.js'
 
 const { t } = useI18n()
 

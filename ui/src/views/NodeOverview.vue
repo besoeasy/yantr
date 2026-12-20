@@ -1,11 +1,12 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Check, Copy, TriangleAlert } from '@lucide/vue'
+import { Check, ChevronRight, Copy, TriangleAlert } from '@lucide/vue'
 import { attentionItems } from '../lib/machineMetrics.js'
 import { imageStatus } from '../lib/buildInfo.js'
 import { copyText } from '../lib/clipboard.js'
+import { nodeMetricPath, nodePath } from '../lib/routes.js'
 import MachineRelay from '../components/MachineRelay.vue'
 import MachineNetwork from '../components/MachineNetwork.vue'
 import MachineExpiring from '../components/MachineExpiring.vue'
@@ -67,6 +68,17 @@ async function copyUpdateCmd() {
     clearTimeout(updateCopyTimer)
     updateCopyTimer = setTimeout(() => (updateCmdCopied.value = false), 1500)
   }
+}
+
+function attentionTo(item) {
+  if (!machine.value || !item?.link) return null
+  if (item.link.kind === 'metric' && item.link.domain) {
+    return nodeMetricPath(machine.value.id, item.link.domain)
+  }
+  if (item.link.kind === 'stacks') {
+    return { path: nodePath(machine.value.id), hash: '#stacks' }
+  }
+  return null
 }
 
 function translateAttention(item) {
@@ -158,7 +170,14 @@ onBeforeUnmount(() => clearTimeout(updateCopyTimer))
           <ul class="mv-attn-list">
             <li v-for="(item, index) in attention" :key="index" :class="`tone-${item.tone}`">
               <span class="mv-attn-dot" />
-              <span>
+              <RouterLink v-if="attentionTo(item)" :to="attentionTo(item)" class="mv-attn-link">
+                <span>
+                  <strong v-if="attention.length > 1">{{ item.title }}:</strong>
+                  {{ item.detail }}
+                </span>
+                <ChevronRight :size="12" aria-hidden="true" />
+              </RouterLink>
+              <span v-else>
                 <strong v-if="attention.length > 1">{{ item.title }}:</strong>
                 {{ item.detail }}
               </span>

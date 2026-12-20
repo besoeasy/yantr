@@ -4,7 +4,7 @@ import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { Check, Copy, ExternalLink, LoaderCircle, Lock, Unlock } from '@lucide/vue'
 import { copyText } from '../lib/clipboard.js'
-import { containerPath } from '../lib/stacks.js'
+import { containerPath } from '../lib/routes.js'
 import { browserUrl } from '../lib/volumes.js'
 
 const { t } = useI18n()

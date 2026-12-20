@@ -572,6 +572,41 @@
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+.storage-browser-link {
+  text-decoration: none;
+  color: var(--accent-strong);
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+.storage-browser-link:hover {
+  border-color: var(--accent);
+}
+.mv-attn-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: inherit;
+  text-decoration: none;
+  transition: color 0.14s ease;
+}
+.mv-attn-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.stack-port-service-link {
+  text-decoration: none;
+  color: var(--text);
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+.stack-port-service-link:hover {
+  border-color: var(--border-strong);
+  background: var(--panel-2);
+}
+.port-row.is-focused {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
 .mv-consumer-value { font-family: var(--font-ui); font-size: 0.75rem; font-weight: 500; flex: none; }
 .mv-consumer-bar { height: 5px; background: var(--panel-2); border-radius: var(--radius); overflow: hidden; }
 .mv-bar-fill {

@@ -4,7 +4,7 @@ import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { MemoryStick } from '@lucide/vue'
 import { formatBytes, formatPercent, topConsumers } from '../lib/machineMetrics.js'
-import { containerPath } from '../lib/stacks.js'
+import { containerPath } from '../lib/routes.js'
 const { t } = useI18n()
 
 const props = defineProps({

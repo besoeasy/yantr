@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { nodeDeployPath } from '../lib/routes.js'
 import {
   AlertCircle,
   ArrowLeft,
@@ -231,14 +232,14 @@ async function deployStack() {
     <div class="tile big"><AlertCircle :size="22" /></div>
     <h2>{{ t('deploy.auto.a2d38583') }}</h2>
     <p class="muted">“{{ slug }}{{ t('deploy.auto.0ba7e613') }}</p>
-    <RouterLink :to="`/nodes/${machine.id}/deploy`" class="primary small">
+    <RouterLink :to="nodeDeployPath(machine.id)" class="primary small">
       {{ t('deploy.auto.b65c748e') }}
     </RouterLink>
   </div>
 
   <div v-else class="deploy-studio-wrap">
     <div class="deploy-studio-top">
-      <RouterLink :to="`/nodes/${machine.id}/deploy`" class="ghost small">
+      <RouterLink :to="nodeDeployPath(machine.id)" class="ghost small">
         <ArrowLeft :size="12" />
         {{ t('deploy.auto.19b4d546') }}
       </RouterLink>

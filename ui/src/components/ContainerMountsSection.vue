@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ExternalLink, FolderOpen, HardDrive, LoaderCircle } from '@lucide/vue'
+import { nodeStoragePath } from '../lib/routes.js'
 import { hostFor } from '../lib/stackPorts.js'
 import { browserUrl } from '../lib/volumes.js'
 import { useVolumeBrowse } from '../composables/useVolumeBrowse.js'
@@ -82,7 +83,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         <span class="count">{{ mounts.length }}</span>
       </div>
       <RouterLink
-        :to="`/nodes/${encodeURIComponent(machine.id)}/storage`"
+        :to="nodeStoragePath(machine.id, 'volumes')"
         class="ghost small link-button"
       >
         <HardDrive :size="12" />

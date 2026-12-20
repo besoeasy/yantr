@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import TemplateCatalog from './TemplateCatalog.vue'
+import { nodeDeployPath } from '../lib/routes.js'
 import { state } from '../composables/useDashboard.js'
 
 const { t } = useI18n()
@@ -25,11 +26,11 @@ const installedIds = computed(() => {
 })
 
 function startBlank() {
-  router.push(`/nodes/${props.machine.id}/deploy/blank`)
+  router.push(nodeDeployPath(props.machine.id, 'blank'))
 }
 
 function chooseTemplate(template) {
-  router.push(`/nodes/${props.machine.id}/deploy/${template.slug}`)
+  router.push(nodeDeployPath(props.machine.id, template.slug))
 }
 </script>
 

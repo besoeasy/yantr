@@ -14,7 +14,7 @@ import { computed } from 'vue'
 import { effectiveTunnelStatus } from '../lib/access.js'
 import { expiryProgress } from '../lib/expiry.js'
 import { stackAppearance } from '../lib/stackAppearance.js'
-import { stackPath } from '../lib/stacks.js'
+import { stackPath } from '../lib/routes.js'
 import { templates } from '../lib/templates.js'
 
 const { t } = useI18n()
