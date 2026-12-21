@@ -238,6 +238,11 @@ onBeforeUnmount(() => clearTimeout(updateCopyTimer))
       </section>
 
       <section class="no-section" :aria-label="t('nodePage.networkCard')">
+        <header class="no-section-head">
+          <div class="no-section-title">
+            <h3>{{ t('nodePage.networkCard') }}</h3>
+          </div>
+        </header>
         <MachineNetwork :snapshot="snapshot" :machine="machine" />
       </section>
 
