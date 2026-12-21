@@ -27,12 +27,14 @@ test('imageStatus flags stale images after two days', () => {
   assert.equal(stale.days, 2)
 })
 
-test('imageStatus marks a recent image outdated when the panel is newer', () => {
+test('imageStatus marks a node outdated only when panel drift exceeds two days', () => {
   const built = Date.UTC(2026, 11, 18, 0, 0, 0)
-  const panel = built + 2 * 60 * 60 * 1000
+  // Within 2 days of drift: not outdated yet.
+  assert.equal(imageStatus(built / 1000, built + DAY_MS, built + 2 * 60 * 60 * 1000).level, 'ok')
+  assert.equal(imageStatus(built / 1000, built + DAY_MS, built + 2 * DAY_MS).level, 'ok')
+  // Drifted past 2 days: outdated.
+  const panel = built + 2 * DAY_MS + 1000
   assert.equal(imageStatus(built / 1000, built + DAY_MS, panel).level, 'outdated')
-  // The panel is newer by less than the rollout grace: not outdated yet.
-  assert.equal(imageStatus(built / 1000, built + DAY_MS, built + 10 * 60 * 1000).level, 'ok')
 })
 
 test('imageStatus reports unknown for unstamped builds', () => {

@@ -9,8 +9,8 @@ export const DAY_MS = 24 * 60 * 60 * 1000
 // timer or the registry pull is failing.
 export const STALE_IMAGE_MS = 2 * DAY_MS
 
-// Releases roll out over minutes; don't call a node outdated within this.
-const UPDATE_GRACE_MS = 60 * 60 * 1000
+// Only flag a node as outdated once the UI and node builds have drifted by more than 2 days.
+const UPDATE_GRACE_MS = 2 * DAY_MS
 
 // The panel's own build stamp, injected by vite's define.
 export function panelBuildTime() {
@@ -47,7 +47,7 @@ function secondsOrMillis(n) {
 // level is one of:
 //   unknown  - development build without a stamp
 //   ok       - recent image, nothing to do
-//   outdated - the panel is newer than the node image, but it is recent
+//   outdated - the panel is newer than the node image by more than 2 days
 //   stale    - older than STALE_IMAGE_MS: auto-update is probably broken
 export function imageStatus(buildTime, now = Date.now(), panelTime = panelBuildTime()) {
   const built = parseBuildTimestamp(buildTime)
