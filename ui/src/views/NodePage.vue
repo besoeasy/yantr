@@ -150,7 +150,6 @@ watch(
         :machine="machine"
         :snapshot="snapshot"
         :online="online"
-        :active-tab="activeTab"
       />
 
       <div v-if="revDrift.drifted" class="relay-warning" role="alert">

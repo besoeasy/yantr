@@ -1,9 +1,9 @@
-/* ── Node Shell Hero & Sub-Nav (/nodes/:id/*) ─────────────────────────── */
+/* ── Node Shell Hero (/nodes/:id/*) ───────────────────────────────────── */
 .nshell-header {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 20px 20px 0;
+  gap: 12px;
+  padding: 18px 20px;
   border: 1px solid var(--border-card);
   border-radius: var(--radius-lg);
   background: var(--surface-card);
@@ -21,7 +21,7 @@
 .nshell-identity {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
   flex: 1;
 }
@@ -122,79 +122,9 @@
   gap: 6px;
 }
 
-/* Horizontal Node Sub-Navigation Tabs */
-.nshell-tabs {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
-  margin: 2px -20px 0;
-  padding: 0 14px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.nshell-tabs::-webkit-scrollbar {
-  display: none;
-}
-
-.nshell-tab {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 11px 12px;
-  color: var(--muted);
-  text-decoration: none;
-  font-size: 0.75rem;
-  font-weight: 500;
-  white-space: nowrap;
-  border-bottom: 2px solid transparent;
-  transition: color 0.15s ease, border-color 0.15s ease;
-}
-
-.nshell-tab:hover {
-  color: var(--text);
-}
-
-.nshell-tab.active {
-  color: var(--text);
-  font-weight: 600;
-  border-bottom-color: var(--accent);
-}
-
-.nshell-tab-count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 19px;
-  padding: 0 6px;
-  height: 17px;
-  border-radius: 999px;
-  background: var(--surface-inset);
-  color: var(--muted);
-  font-size: max(9.5px, 0.53125rem);
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-}
-
-.nshell-tab.active .nshell-tab-count {
-  background: var(--accent-soft);
-  color: var(--accent-strong);
-}
-
-.nshell-tab-count.warn {
-  background: var(--warn-bg);
-  color: var(--warn);
-}
-
 @media (max-width: 640px) {
   .nshell-header {
-    padding: 16px 16px 0;
-  }
-  .nshell-tabs {
-    margin: 2px -16px 0;
-    padding: 0 10px;
+    padding: 16px;
   }
   .nshell-actions {
     width: 100%;

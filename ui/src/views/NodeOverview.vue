@@ -11,6 +11,7 @@ import MachineRelay from '../components/MachineRelay.vue'
 import MachineNetwork from '../components/MachineNetwork.vue'
 import MachineExpiring from '../components/MachineExpiring.vue'
 import NodeVitalsStrip from '../components/NodeVitalsStrip.vue'
+import NodeResourcesSection from '../components/NodeResourcesSection.vue'
 import NodeMetricsGrid from '../components/NodeMetricsGrid.vue'
 import NodeStacksSection from '../components/NodeStacksSection.vue'
 import { isOnline, state, ensureNodeHistory } from '../composables/useDashboard.js'
@@ -208,6 +209,8 @@ onBeforeUnmount(() => clearTimeout(updateCopyTimer))
       <MachineExpiring :machine-id="machine.id" :snapshot="snapshot" :now="state.now" />
 
       <NodeStacksSection :machine="machine" :snapshot="snapshot" />
+
+      <NodeResourcesSection :machine-id="machine.id" :snapshot="snapshot" />
 
       <section class="no-section" :aria-label="t('overview.systemTelemetry')">
         <header class="no-section-head">

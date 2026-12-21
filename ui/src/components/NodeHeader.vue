@@ -2,26 +2,10 @@
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import {
-  Box,
-  ExternalLink,
-  FolderOpen,
-  HardDrive,
-  LayoutDashboard,
-  Plus,
-  RefreshCw,
-  Share2,
-} from '@lucide/vue'
+import { ExternalLink, Plus, RefreshCw } from '@lucide/vue'
 import { hostFor } from '../lib/stackPorts.js'
 import { nodeHealth, nodeHostLabel } from '../lib/fleet.js'
-import {
-  nodeBrowsersPath,
-  nodeContainersPath,
-  nodeDeployPath,
-  nodePath,
-  nodeSharingPath,
-  nodeStoragePath,
-} from '../lib/routes.js'
+import { nodeDeployPath } from '../lib/routes.js'
 import { relaySyncState } from '../lib/relaySync.js'
 import { imageStatus } from '../lib/buildInfo.js'
 import { timeAgo } from '../lib/time.js'
@@ -34,7 +18,6 @@ const props = defineProps({
   machine: { type: Object, required: true },
   snapshot: { type: Object, default: null },
   online: { type: Boolean, default: false },
-  activeTab: { type: String, default: 'overview' },
 })
 
 const { busy, error, refresh } = useMachineOps(() => props.machine, { autoRefresh: false })
@@ -84,55 +67,6 @@ const nodePageUrl = computed(() => {
   const host = hostFor(props.snapshot || { host: hostObj.value })
   return host ? `http://${host}:2468/` : ''
 })
-
-const tabs = computed(() => {
-  const stacks = props.snapshot?.stacks || []
-  const containers = props.snapshot?.containers || []
-  const browsers = Array.isArray(props.snapshot?.browsers) ? props.snapshot.browsers : []
-  const shared = stacks.filter((s) => s.proxy).length
-  const runningContainers = containers.filter(
-    (c) => String(c.state || '').toLowerCase() === 'running',
-  ).length
-  return [
-    {
-      key: 'overview',
-      label: t('nodePage.tabOverview'),
-      to: nodePath(props.machine.id),
-      icon: LayoutDashboard,
-      count: stacks.length || null,
-    },
-    {
-      key: 'containers',
-      label: t('nodePage.tabContainers'),
-      to: nodeContainersPath(props.machine.id),
-      icon: Box,
-      count: containers.length ? `${runningContainers}/${containers.length}` : null,
-      warn: containers.length > 0 && runningContainers < containers.length,
-    },
-    {
-      key: 'storage',
-      label: t('nodePage.tabStorage'),
-      to: nodeStoragePath(props.machine.id),
-      icon: HardDrive,
-      count: hostObj.value?.podman_info?.images ?? null,
-    },
-    {
-      key: 'browsers',
-      label: t('volumes.browsers'),
-      to: nodeBrowsersPath(props.machine.id),
-      icon: FolderOpen,
-      count: browsers.length || null,
-    },
-    {
-      key: 'sharing',
-      label: t('nodePage.tabSharing'),
-      to: nodeSharingPath(props.machine.id),
-      icon: Share2,
-      count: shared || null,
-    },
-  ]
-})
-
 </script>
 
 <template>
@@ -171,24 +105,6 @@ const tabs = computed(() => {
         </RouterLink>
       </div>
     </div>
-
-    <nav class="nshell-tabs" :aria-label="machine.name">
-      <RouterLink
-        v-for="tab in tabs"
-        :key="tab.key"
-        :to="tab.to"
-        :class="['nshell-tab', { active: activeTab === tab.key }]"
-      >
-        <component :is="tab.icon" :size="13" aria-hidden="true" />
-        <span>{{ tab.label }}</span>
-        <span
-          v-if="tab.count != null"
-          :class="['nshell-tab-count', { warn: tab.warn }]"
-        >
-          {{ tab.count }}
-        </span>
-      </RouterLink>
-    </nav>
   </header>
 
   <p v-if="error" class="banner error-banner">{{ error }}</p>
