@@ -9,7 +9,6 @@ import {
   nodeSharingPath,
   nodeStoragePath,
 } from '../lib/routes.js'
-import ResourceCardArt from './ResourceCardArt.vue'
 
 const props = defineProps({
   machineId: { type: String, required: true },
@@ -59,9 +58,9 @@ const sharingStats = computed(() => {
         :to="nodeContainersPath(machineId)"
         :class="['no-vital', 'nr-card', containerStats.tone]"
       >
+        <Box class="nr-watermark" :size="88" :stroke-width="1.15" aria-hidden="true" />
         <div class="nr-top">
-          <div class="nr-icon"><Box :size="16" aria-hidden="true" /></div>
-          <ResourceCardArt kind="containers" :active="containerStats.running > 0" />
+          <div class="nr-icon"><Box :size="15" aria-hidden="true" /></div>
           <ArrowUpRight :size="14" class="no-vital-go nr-go" aria-hidden="true" />
         </div>
         <div class="nr-copy">
@@ -81,9 +80,9 @@ const sharingStats = computed(() => {
       </RouterLink>
 
       <RouterLink :to="nodeStoragePath(machineId)" class="no-vital nr-card">
+        <HardDrive class="nr-watermark" :size="88" :stroke-width="1.15" aria-hidden="true" />
         <div class="nr-top">
-          <div class="nr-icon"><HardDrive :size="16" aria-hidden="true" /></div>
-          <ResourceCardArt kind="storage" :active="storageStats.images > 0" />
+          <div class="nr-icon"><HardDrive :size="15" aria-hidden="true" /></div>
           <ArrowUpRight :size="14" class="no-vital-go nr-go" aria-hidden="true" />
         </div>
         <div class="nr-copy">
@@ -101,9 +100,9 @@ const sharingStats = computed(() => {
       </RouterLink>
 
       <RouterLink :to="nodeBrowsersPath(machineId)" class="no-vital nr-card">
+        <FolderOpen class="nr-watermark" :size="88" :stroke-width="1.15" aria-hidden="true" />
         <div class="nr-top">
-          <div class="nr-icon"><FolderOpen :size="16" aria-hidden="true" /></div>
-          <ResourceCardArt kind="browsers" :active="browserCount > 0" />
+          <div class="nr-icon"><FolderOpen :size="15" aria-hidden="true" /></div>
           <ArrowUpRight :size="14" class="no-vital-go nr-go" aria-hidden="true" />
         </div>
         <div class="nr-copy">
@@ -125,9 +124,9 @@ const sharingStats = computed(() => {
       </RouterLink>
 
       <RouterLink :to="nodeSharingPath(machineId)" class="no-vital nr-card">
+        <Share2 class="nr-watermark" :size="88" :stroke-width="1.15" aria-hidden="true" />
         <div class="nr-top">
-          <div class="nr-icon"><Share2 :size="16" aria-hidden="true" /></div>
-          <ResourceCardArt kind="sharing" :active="sharingStats.shared > 0" />
+          <div class="nr-icon"><Share2 :size="15" aria-hidden="true" /></div>
           <ArrowUpRight :size="14" class="no-vital-go nr-go" aria-hidden="true" />
         </div>
         <div class="nr-copy">
