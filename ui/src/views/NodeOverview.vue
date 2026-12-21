@@ -247,6 +247,11 @@ onBeforeUnmount(() => clearTimeout(updateCopyTimer))
       </section>
 
       <section class="no-section" :aria-label="t('nodePage.relayCard')">
+        <header class="no-section-head">
+          <div class="no-section-title">
+            <h3>{{ t('nodePage.relayCard') }}</h3>
+          </div>
+        </header>
         <div class="no-config-grid">
           <MachineRelay :snapshot="snapshot" />
         </div>
