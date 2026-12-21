@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RefreshCw, TriangleAlert } from '@lucide/vue'
+import { Check, Clock, RadioTower, RefreshCw, TriangleAlert } from '@lucide/vue'
 import {
   formatRelayRevisionTitle,
   relayRevisionDrift,
@@ -65,34 +65,35 @@ const statusLabel = computed(() => {
 
 <template>
   <section
-    class="mv-card mv-relay mv-reveal"
+    class="relay-card"
     :class="`is-${syncStatus}`"
-    style="--i: 7"
     :aria-label="t('nodePage.relayCard')"
   >
-    <header class="mv-card-head">
-      <h3 class="mv-eyebrow mv-relay-title">
+    <div class="relay-card-head">
+      <span class="relay-card-label">
+        <RadioTower :size="12" aria-hidden="true" />
         {{ t('nodePage.relayCard') }}
-      </h3>
-      <span :class="['mv-relay-status', `is-${syncStatus}`]">
-        <RefreshCw :size="10" :class="{ spin: syncStatus === 'pending' }" />
-        {{ statusLabel }}
       </span>
-    </header>
-
-    <div class="mv-relay-main">
-      <strong class="mv-relay-primary mono" :title="activeUrl || t('nodePage.relayUnknown')">
-        {{ activeLabel }}
-      </strong>
-      <span class="muted tiny" :title="relays.join(', ') || t('nodePage.relayUnknown')">
-        {{ relays.length }} · {{ t('nodePage.relayList') }}
+      <span :class="['fcard-status-pill', syncStatus === 'synced' ? 'healthy' : syncStatus === 'pending' ? 'warn' : 'offline']">
+        <Check v-if="syncStatus === 'synced'" :size="10" aria-hidden="true" />
+        <RefreshCw v-else :size="10" :class="{ spin: syncStatus === 'pending' }" aria-hidden="true" />
+        {{ statusLabel }}
       </span>
     </div>
 
-    <div class="mv-relay-actions">
+    <div class="relay-card-value-row">
+      <strong class="relay-card-value mono" :title="activeUrl || t('nodePage.relayUnknown')">
+        {{ activeLabel }}
+      </strong>
+    </div>
+
+    <div class="relay-card-foot">
+      <span class="relay-card-meta" :title="relays.join(', ') || t('nodePage.relayUnknown')">
+        {{ relays.length }} · {{ t('nodePage.relayList') }}
+      </span>
       <button
         type="button"
-        class="ghost small"
+        class="ghost small relay-sync-btn"
         :disabled="state.relaySyncing"
         @click="syncRelaysNow"
       >
@@ -103,118 +104,141 @@ const statusLabel = computed(() => {
   </section>
 
   <section
-    class="mv-card mv-relay mv-reveal"
+    class="relay-card"
     :class="`is-${revState}`"
-    style="--i: 8"
     :aria-label="t('nodePage.relayRevision')"
   >
-    <header class="mv-card-head">
-      <h3 class="mv-eyebrow mv-relay-title">
+    <div class="relay-card-head">
+      <span class="relay-card-label">
+        <Clock :size="12" aria-hidden="true" />
         {{ t('nodePage.relayRevision') }}
-      </h3>
-      <span :class="['mv-relay-status', `is-${revState}`]">
-        <TriangleAlert v-if="revDrift.drifted" :size="10" />
-        <RefreshCw v-else :size="10" />
+      </span>
+      <span :class="['fcard-status-pill', revState === 'synced' ? 'healthy' : revState === 'pending' ? 'warn' : 'offline']">
+        <TriangleAlert v-if="revDrift.drifted" :size="10" aria-hidden="true" />
+        <Check v-else-if="revState === 'synced'" :size="10" aria-hidden="true" />
+        <RefreshCw v-else :size="10" aria-hidden="true" />
         {{ revStateLabel }}
       </span>
-    </header>
+    </div>
 
-    <div class="mv-relay-main">
-      <strong class="mv-relay-primary mv-num" :title="`${t('nodePage.relayRevisionNode')}: ${nodeRevTitle}\n${t('nodePage.relayRevisionPanel')}: ${panelRevTitle}`">
+    <div class="relay-card-value-row">
+      <strong
+        class="relay-card-value mv-num"
+        :title="`${t('nodePage.relayRevisionNode')}: ${nodeRevTitle}\n${t('nodePage.relayRevisionPanel')}: ${panelRevTitle}`"
+      >
         {{ nodeRevLabel }} / {{ panelRevLabel }}
       </strong>
-      <span class="muted tiny">
-        {{ t('nodePage.relayRevisionNode') }} / {{ t('nodePage.relayRevisionPanel') }}
-      </span>
     </div>
 
     <div v-if="revDrift.drifted" class="relay-warning" role="alert">
       <TriangleAlert :size="13" />
       <span>{{ revDriftMessage }}</span>
     </div>
+    <div v-else class="relay-card-foot">
+      <span class="relay-card-meta">
+        {{ t('nodePage.relayRevisionNode') }} / {{ t('nodePage.relayRevisionPanel') }}
+      </span>
+    </div>
   </section>
 </template>
 
 <style scoped>
-.mv-relay {
-  --app-hue: 215;
-  position: relative;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  overflow: hidden;
-  transition: background 0.18s ease, transform 0.18s ease;
-}
-.mv-relay.is-synced { --app-hue: 158; }
-.mv-relay.is-pending { --app-hue: 38; }
-.mv-relay::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto;
-  height: 2px;
-  background: hsl(var(--app-hue, 158) 65% 48%);
-  opacity: 0.65;
-  transition: opacity 0.18s ease;
-}
-.mv-relay:hover {
-  border-color: transparent;
-  background: var(--panel);
-  transform: translateY(-1px);
-}
-.mv-relay:hover::before { opacity: 1; }
-.mv-relay-title { display: inline-flex; align-items: center; gap: 6px; }
-.mv-relay-title svg { color: var(--accent-strong); }
-.mv-relay-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 8px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  font-size: 0.65625rem;
-  font-weight: 600;
-  color: var(--muted);
-  background: transparent;
-  flex: none;
-  transition: color 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
-}
-.mv-relay-status.is-synced {
-  color: var(--ok);
-  border-color: color-mix(in srgb, var(--ok) 45%, var(--border));
-  background: color-mix(in srgb, var(--ok) 8%, transparent);
-}
-.mv-relay-status.is-pending {
-  color: var(--warn);
-  border-color: color-mix(in srgb, var(--warn) 45%, var(--border));
-  background: color-mix(in srgb, var(--warn) 8%, transparent);
-}
-.mv-relay-status svg { flex: none; }
-.mv-relay-status .spin,
-.mv-relay-actions .spin { animation: mv-relay-spin 1.1s linear infinite; }
-.mv-relay-main {
+.relay-card {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-lg);
+  background: var(--surface-card);
+  box-shadow: var(--card-sheen), var(--shadow-card);
   min-width: 0;
-  margin-top: auto;
+  transition: border-color 0.2s ease, box-shadow 0.22s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.mv-relay-primary {
+
+.relay-card:hover {
+  border-color: var(--border-card-hover);
+  box-shadow: var(--card-sheen), var(--shadow-card-hover);
+  transform: translateY(-2px);
+}
+
+.relay-card.is-pending {
+  border-color: color-mix(in srgb, var(--warn) 32%, var(--border-card));
+}
+
+.relay-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.relay-card-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: max(11px, 0.625rem);
+  font-weight: 600;
+  color: var(--muted);
+  min-width: 0;
+}
+
+.relay-card-label svg {
+  flex: none;
+}
+
+.relay-card-head .fcard-status-pill {
+  gap: 4px;
+  flex: none;
+}
+
+.relay-card-value-row {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+}
+
+.relay-card-value {
+  font-size: 1.25rem;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  color: var(--text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 0.9375rem;
-  font-weight: 650;
-  letter-spacing: -0.025em;
-  color: var(--text);
 }
-.mv-relay-actions {
+
+.relay-card-foot {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
 }
-.mv-relay-actions button {
+
+.relay-card-meta {
+  font-size: max(10.5px, 0.59375rem);
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.relay-sync-btn {
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  flex: none;
 }
-@keyframes mv-relay-spin { to { transform: rotate(360deg); } }
+
+.spin {
+  animation: relay-spin 1.1s linear infinite;
+}
+
+@keyframes relay-spin {
+  to { transform: rotate(360deg); }
+}
 </style>
