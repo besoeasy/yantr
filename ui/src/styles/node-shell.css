@@ -12,7 +12,7 @@
 
 .nshell-top {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
@@ -105,50 +105,6 @@
 .nshell-status small {
   font-weight: 500;
   opacity: 0.85;
-}
-
-.nshell-meta {
-  display: flex;
-  align-items: center;
-  gap: 6px 10px;
-  flex-wrap: wrap;
-  font-size: max(10.5px, 0.625rem);
-  color: var(--muted);
-}
-
-.nshell-chip-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 9px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--surface-inset);
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: max(10px, 0.5625rem);
-  cursor: pointer;
-  transition: color 0.16s ease, background-color 0.16s ease;
-}
-
-.nshell-chip-btn:hover {
-  color: var(--text);
-  background: var(--panel-2);
-}
-
-.nshell-chip-btn svg { flex: none; }
-
-.nshell-spec-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  white-space: nowrap;
-}
-
-.nshell-spec-item + .nshell-spec-item::before {
-  content: '·';
-  color: var(--subtle);
-  margin-inline-end: 5px;
 }
 
 .nshell-actions {

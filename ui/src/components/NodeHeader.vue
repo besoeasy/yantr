@@ -1,11 +1,9 @@
 <script setup>
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import {
   Box,
-  Check,
-  Copy,
   ExternalLink,
   FolderOpen,
   HardDrive,
@@ -14,16 +12,8 @@ import {
   RefreshCw,
   Share2,
 } from '@lucide/vue'
-import { copyText } from '../lib/clipboard.js'
 import { hostFor } from '../lib/stackPorts.js'
-import { formatUptime } from '../lib/machineMetrics.js'
-import {
-  nodeCapacityParts,
-  nodeHealth,
-  nodeHostLabel,
-  nodeIpLabel,
-  nodeOsLabel,
-} from '../lib/fleet.js'
+import { nodeHealth, nodeHostLabel } from '../lib/fleet.js'
 import {
   nodeBrowsersPath,
   nodeContainersPath,
@@ -52,9 +42,6 @@ const { busy, error, refresh } = useMachineOps(() => props.machine, { autoRefres
 const summary = computed(() => props.machine?.summary || null)
 const hostObj = computed(() => props.snapshot?.host || summary.value?.host || null)
 const hostLabel = computed(() => nodeHostLabel(props.snapshot, summary.value))
-const ipLabel = computed(() => nodeIpLabel(props.snapshot, summary.value))
-const osLabel = computed(() => nodeOsLabel(props.snapshot, summary.value))
-const capacity = computed(() => nodeCapacityParts(props.snapshot, summary.value))
 
 const healthStatus = computed(() => {
   const relayStatus = props.snapshot
@@ -91,21 +78,6 @@ const statusLabel = computed(() => {
 const lastSeenShort = computed(() =>
   props.machine?.lastSeen ? timeAgo(props.machine.lastSeen, state.now) : t('nodePage.never'),
 )
-
-const specs = computed(() => {
-  const items = []
-  const h = hostObj.value
-  if (osLabel.value) items.push(osLabel.value)
-  if (h?.arch) items.push(h.arch)
-  if (h?.podman_ok && h?.podman_version) {
-    items.push(t('nodes.podmanVersion', { version: h.podman_version }))
-  }
-  if (props.online && Number(h?.uptime_sec) > 0) {
-    items.push(t('nodes.uptimeShort', { uptime: formatUptime(h.uptime_sec) }))
-  }
-  if (capacity.value.length) items.push(capacity.value.join(' / '))
-  return items
-})
 
 const nodePageUrl = computed(() => {
   if (!props.snapshot && !hostObj.value) return ''
@@ -161,19 +133,6 @@ const tabs = computed(() => {
   ]
 })
 
-const copiedKind = ref('')
-let copyTimer = null
-
-async function copyValue(kind, value) {
-  if (!value) return
-  if (await copyText(value)) {
-    copiedKind.value = kind
-    clearTimeout(copyTimer)
-    copyTimer = setTimeout(() => (copiedKind.value = ''), 1500)
-  }
-}
-
-onBeforeUnmount(() => clearTimeout(copyTimer))
 </script>
 
 <template>
@@ -187,35 +146,6 @@ onBeforeUnmount(() => clearTimeout(copyTimer))
           <span :class="['nshell-status', statusClass]">
             {{ statusLabel }}
             <small v-if="machine.lastSeen">· {{ lastSeenShort }}</small>
-          </span>
-        </div>
-
-        <div class="nshell-meta">
-          <button
-            type="button"
-            class="nshell-chip-btn"
-            :title="t('nodePage.copyKeyTitle', { key: machine.publicKey })"
-            @click="copyValue('key', machine.publicKey)"
-          >
-            <Check v-if="copiedKind === 'key'" :size="10" />
-            <Copy v-else :size="10" />
-            <span>{{ copiedKind === 'key' ? t('nodePage.copied') : `${machine.publicKey.slice(0, 8)}…${machine.publicKey.slice(-5)}` }}</span>
-          </button>
-
-          <button
-            v-if="ipLabel"
-            type="button"
-            class="nshell-chip-btn"
-            :title="t('nodes.copyIp')"
-            @click="copyValue('ip', ipLabel)"
-          >
-            <Check v-if="copiedKind === 'ip'" :size="10" />
-            <Copy v-else :size="10" />
-            <span>{{ copiedKind === 'ip' ? t('nodePage.copied') : ipLabel }}</span>
-          </button>
-
-          <span v-for="(spec, idx) in specs" :key="idx" class="nshell-spec-item">
-            {{ spec }}
           </span>
         </div>
       </div>
