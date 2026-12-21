@@ -21,7 +21,6 @@ import { metricFacts } from '../lib/metricFacts.js'
 import { diskPercent, memoryUsedKb, seriesForMetric } from '../lib/machineMetrics.js'
 import { nodeMetricPath } from '../lib/routes.js'
 import MachineSpark from './MachineSpark.vue'
-import TelemetryCardArt from './TelemetryCardArt.vue'
 
 const DOMAIN_ICONS = {
   cpu: Cpu,
@@ -127,23 +126,20 @@ const cards = computed(() =>
     v-for="card in cards"
     :key="card.id"
     :to="nodeMetricPath(machineId, card.id)"
-    :class="['no-vital', 'nr-card', { offline: !online }]"
+    :class="['no-vital', { offline: !online }]"
   >
-    <div class="nr-top">
-      <div class="nr-icon">
-        <component :is="card.icon" :size="16" aria-hidden="true" />
-      </div>
-      <TelemetryCardArt :kind="card.id" :active="online" />
-      <ArrowUpRight :size="14" class="no-vital-go nr-go" aria-hidden="true" />
+    <div class="no-vital-head">
+      <span class="no-vital-label">
+        <component :is="card.icon" :size="12" aria-hidden="true" />
+        {{ card.title }}
+      </span>
+      <ArrowUpRight :size="13" class="no-vital-go" aria-hidden="true" />
     </div>
 
-    <div class="nr-copy">
-      <span class="nr-title">{{ card.title }}</span>
-      <div class="no-vital-value-row">
-        <strong class="no-vital-value">{{ card.value }}</strong>
-        <span v-if="card.note" class="no-vital-sub">{{ card.note }}</span>
-        <span v-else class="no-vital-sub">{{ card.label }}</span>
-      </div>
+    <div class="no-vital-value-row">
+      <strong class="no-vital-value">{{ card.value }}</strong>
+      <span v-if="card.note" class="no-vital-sub">{{ card.note }}</span>
+      <span v-else class="no-vital-sub">{{ card.label }}</span>
     </div>
 
     <div v-if="card.spark && card.spark.points.length" class="no-vital-spark">
