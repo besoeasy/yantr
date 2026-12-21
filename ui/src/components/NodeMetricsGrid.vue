@@ -2,31 +2,38 @@
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { ArrowUpRight } from '@lucide/vue'
+import {
+  Activity,
+  ArrowLeftRight,
+  ArrowUpRight,
+  Box,
+  Cpu,
+  Gauge,
+  HardDrive,
+  MemoryStick,
+  Monitor,
+  Network,
+  Server,
+  Thermometer,
+} from '@lucide/vue'
 import { METRIC_DOMAINS } from '../lib/metricDomains.js'
 import { metricFacts } from '../lib/metricFacts.js'
-import {
-  diskPercent,
-  memoryUsedKb,
-  seriesForMetric,
-} from '../lib/machineMetrics.js'
+import { diskPercent, memoryUsedKb, seriesForMetric } from '../lib/machineMetrics.js'
 import { nodeMetricPath } from '../lib/routes.js'
 import MachineSpark from './MachineSpark.vue'
 
-const DOMAIN_HUES = {
-  cpu: 262,
-  memory: 346,
-  network: 200,
-  disk: 158,
-  thermal: 24,
-  pressure: 38,
-  gpu: 280,
-  swap: 215,
-  podman: 192,
-  host: 158,
+const DOMAIN_ICONS = {
+  cpu: Cpu,
+  memory: MemoryStick,
+  network: Network,
+  disk: HardDrive,
+  thermal: Thermometer,
+  pressure: Gauge,
+  gpu: Monitor,
+  swap: ArrowLeftRight,
+  podman: Box,
+  host: Server,
 }
-
-const WIDE_DOMAINS = new Set(['host', 'swap'])
 
 const SPARK_METRICS = {
   cpu: { metric: 'cpu', min: 0, max: 100 },
@@ -79,15 +86,15 @@ const cards = computed(() =>
       : []
     const [headline, ...rest] = facts
     const sparkSpec = SPARK_METRICS[domain.id]
-    const spark = sparkSpec && props.samples.length
+    const spark = sparkSpec
       ? {
-          points: seriesForMetric(props.samples, sparkSpec.metric, { now: props.now }),
+          points: props.samples.length
+            ? seriesForMetric(props.samples, sparkSpec.metric, { now: props.now })
+            : [],
           min: sparkSpec.min,
           max: sparkSpec.max,
         }
-      : sparkSpec
-        ? { points: [], min: sparkSpec.min, max: sparkSpec.max }
-        : null
+      : null
 
     let bar = null
     if (domain.id === 'memory' && props.snapshot) {
@@ -99,16 +106,14 @@ const cards = computed(() =>
       bar = { segments: [{ key: 'disk', pct, kind: 'used' }], tone: barTone(pct) }
     }
 
-    const wide = !props.domains && WIDE_DOMAINS.has(domain.id)
     return {
       id: domain.id,
-      wide,
-      hue: DOMAIN_HUES[domain.id] ?? 158,
+      icon: DOMAIN_ICONS[domain.id] || Activity,
       title: t(`metrics.${domain.id}.title`),
       label: headline ? headline.label : t('common.unknown'),
       value: headline ? headline.value : '—',
       note: headline?.note || '',
-      rows: rest.slice(0, wide ? 6 : 3),
+      rows: rest.slice(0, 3),
       spark,
       bar,
     }
@@ -118,59 +123,53 @@ const cards = computed(() =>
 
 <template>
   <RouterLink
-    v-for="(card, index) in cards"
+    v-for="card in cards"
     :key="card.id"
     :to="nodeMetricPath(machineId, card.id)"
-    :class="['metric-widget', 'mv-card', { 'is-wide': card.wide }]"
-    :style="{ '--i': index, '--app-hue': card.hue }"
+    :class="['no-vital', { offline: !online }]"
   >
-    <header class="metric-widget-head">
-      <div class="metric-widget-heading">
-        <h3>{{ card.title }}</h3>
-        <span :class="['metric-widget-state', { 'is-off': !online }]">
-          <span :class="online ? 'dot-live' : 'dot-idle'" />
-          {{ online ? t('metrics.live') : t('nodePage.offline') }}
-        </span>
-      </div>
-      <ArrowUpRight class="metric-widget-go" :size="14" aria-hidden="true" />
-    </header>
-
-    <div :class="['metric-widget-body', { 'is-offline': !online }]">
-      <div class="metric-widget-headline">
-        <span class="metric-widget-label">{{ card.label }}</span>
-        <strong class="metric-widget-value mv-num">{{ card.value }}</strong>
-      </div>
-      <span v-if="card.note" class="metric-widget-note mv-num">{{ card.note }}</span>
-
-      <div v-if="card.spark" class="metric-widget-spark">
-        <MachineSpark
-          :points="card.spark.points"
-          :min="card.spark.min"
-          :max="card.spark.max"
-          :height="38"
-          :aria-label="card.title"
-        />
-      </div>
-      <div
-        v-else-if="card.bar"
-        :class="['metric-widget-bar', card.bar.tone ? `is-${card.bar.tone}` : '']"
-        role="presentation"
-      >
-        <i
-          v-for="seg in card.bar.segments"
-          :key="seg.key"
-          :class="`seg-${seg.kind}`"
-          :style="{ width: `${seg.pct}%` }"
-        />
-      </div>
-
-      <dl v-if="card.rows.length" class="metric-widget-rows">
-        <div v-for="row in card.rows" :key="row.key" class="metric-widget-row">
-          <dt>{{ row.label }}</dt>
-          <dd class="mv-num">{{ row.value }}</dd>
-        </div>
-      </dl>
-      <p v-else class="metric-widget-hint">{{ t(`metrics.${card.id}.hint`) }}</p>
+    <div class="no-vital-head">
+      <span class="no-vital-label">
+        <component :is="card.icon" :size="12" aria-hidden="true" />
+        {{ card.title }}
+      </span>
+      <ArrowUpRight :size="13" class="no-vital-go" aria-hidden="true" />
     </div>
+
+    <div class="no-vital-value-row">
+      <strong class="no-vital-value">{{ card.value }}</strong>
+      <span v-if="card.note" class="no-vital-sub">{{ card.note }}</span>
+      <span v-else class="no-vital-sub">{{ card.label }}</span>
+    </div>
+
+    <div v-if="card.spark && card.spark.points.length" class="no-vital-spark">
+      <MachineSpark
+        :points="card.spark.points"
+        :min="card.spark.min"
+        :max="card.spark.max"
+        :height="32"
+        :aria-label="card.title"
+      />
+    </div>
+    <div
+      v-else-if="card.bar"
+      :class="['no-vital-bar', card.bar.tone]"
+      role="presentation"
+    >
+      <i
+        v-for="seg in card.bar.segments"
+        :key="seg.key"
+        :class="`seg-${seg.kind}`"
+        :style="{ width: `${seg.pct}%` }"
+      />
+    </div>
+
+    <dl v-if="card.rows.length" class="no-vital-rows">
+      <div v-for="row in card.rows" :key="row.key" class="no-vital-row">
+        <dt>{{ row.label }}</dt>
+        <dd>{{ row.value }}</dd>
+      </div>
+    </dl>
+    <p v-else class="no-vital-hint">{{ t(`metrics.${card.id}.hint`) }}</p>
   </RouterLink>
 </template>
