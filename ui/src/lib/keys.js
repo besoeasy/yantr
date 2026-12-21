@@ -34,14 +34,11 @@ export function fingerprint(publicHex) {
   return hex.slice(0, 8).match(/.{1,4}/g)?.join(' ') ?? ''
 }
 
-// Formats a node's display name from its Network identity (hostname override,
-// falling back to node_name/hostname) plus the last 4 hex chars of its public key.
-export function nodeDisplayName({ hostnameOverride = '', nodeName = '', hostname = '', publicKey = '' } = {}) {
-  const base = String(hostnameOverride || nodeName || hostname || '').trim() || 'node'
+// Derives a node's display name from the last 5 hex chars of its public key.
+export function nodeDisplayName(publicKey = '') {
   const key = String(publicKey || '').trim().toLowerCase().replace(/^ed25519:/, '')
-  if (key.length < 4) return base
-  const suffix = key.slice(-4)
-  return base.toLowerCase().endsWith(`-${suffix}`) ? base : `${base}-${suffix}`
+  if (!key) return 'node'
+  return key.slice(-5)
 }
 
 export async function generateIdentity() {

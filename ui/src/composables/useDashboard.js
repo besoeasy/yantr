@@ -82,7 +82,7 @@ function normalizeMachines(raw, now = Date.now()) {
     )
     .map((machine) => {
       const publicKey = normalizeHex(machine.publicKey)
-      return { ...machine, publicKey, id: publicKey }
+      return { ...machine, publicKey, id: publicKey, name: nodeDisplayName(publicKey) }
     })
 }
 
@@ -721,12 +721,7 @@ export async function pollStates() {
         const snapshot = JSON.parse(token.decode(plain))
         if (normalizeHex(snapshot.node_id) !== nodeKey) continue
         const { machine } = recordMachine({
-          name: nodeDisplayName({
-            hostnameOverride: snapshot.host?.hostname_override,
-            nodeName: snapshot.node_name,
-            hostname: snapshot.host?.hostname,
-            publicKey: nodeKey,
-          }),
+          name: nodeDisplayName(nodeKey),
           publicKey: nodeKey,
           lastSeen: Date.now(),
         })
@@ -873,12 +868,7 @@ export async function refreshSnapshot(machine, options = {}) {
     }
     rememberSummary(machine, result)
     recordMachine({
-      name: nodeDisplayName({
-        hostnameOverride: result.host?.hostname_override,
-        nodeName: result.node_name,
-        hostname: result.host?.hostname,
-        publicKey: machine.publicKey,
-      }),
+      name: nodeDisplayName(machine.publicKey),
       publicKey: machine.publicKey,
       lastSeen: Date.now(),
     })

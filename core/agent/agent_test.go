@@ -709,7 +709,7 @@ func TestDeployPingWatermarkAndState(t *testing.T) {
 	if err := json.Unmarshal(plain, &st); err != nil {
 		t.Fatal(err)
 	}
-	wantName := nodeDisplayName("", "test-node", e.agent.ID.PubHex)
+	wantName := nodeDisplayName(e.agent.ID.PubHex)
 	if st.NodeID != e.agent.ID.PubHex || st.NodeName != wantName {
 		t.Errorf("state identity = %+v, want NodeName=%q", st, wantName)
 	}
@@ -728,7 +728,7 @@ func TestDeployPingWatermarkAndState(t *testing.T) {
 		t.Fatalf("page status = %d", rec.Code)
 	}
 	body := rec.Body.String()
-	for _, want := range []string{e.agent.ID.PubHex, "Web UI", "http://example.com:8080", "test-node"} {
+	for _, want := range []string{e.agent.ID.PubHex, "Web UI", "http://example.com:8080", wantName} {
 		if !strings.Contains(body, want) {
 			t.Errorf("page missing %q", want)
 		}

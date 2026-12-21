@@ -54,11 +54,10 @@ test('decryptBackup rejects tampered Argon2id parameters and unknown KDFs', asyn
   )
 })
 
-test('nodeDisplayName combines network identity with last 4 public key chars', () => {
+test('nodeDisplayName uses the last 5 hex chars of the public key', () => {
   const pk = 'd14d173071102bc2200f742264de195c2c2c4d9f31fe6d3cfd936d2690af49aa'
-  assert.equal(nodeDisplayName({ hostnameOverride: 'nas.local', nodeName: 'vps1', publicKey: pk }), 'nas.local-49aa')
-  assert.equal(nodeDisplayName({ nodeName: 'homelab', publicKey: pk }), 'homelab-49aa')
-  assert.equal(nodeDisplayName({ nodeName: 'homelab-49aa', publicKey: pk }), 'homelab-49aa')
-  assert.equal(nodeDisplayName({ hostname: 'pi', publicKey: `ed25519:${pk}` }), 'pi-49aa')
-  assert.equal(nodeDisplayName({ publicKey: pk }), 'node-49aa')
+  assert.equal(nodeDisplayName(pk), 'f49aa')
+  assert.equal(nodeDisplayName(`ED25519:${pk.toUpperCase()}`), 'f49aa')
+  assert.equal(nodeDisplayName('abc'), 'abc')
+  assert.equal(nodeDisplayName(''), 'node')
 })
