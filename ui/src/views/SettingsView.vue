@@ -51,82 +51,87 @@ onBeforeUnmount(() => clearTimeout(copyTimer))
 
 <template>
   <div class="page settings-page">
-    <header class="page-head">
-      <div>
-        <h2>{{ t('settings.title') }}</h2>
-        <p class="page-sub">{{ t('settings.subtitle') }}</p>
-      </div>
+    <header class="settings-hero">
+      <h2>{{ t('settings.title') }}</h2>
+      <p>{{ t('settings.subtitle') }}</p>
     </header>
 
-    <div class="settings-stack">
+    <section class="settings-group" :aria-label="t('settings.relay')">
+      <div class="settings-group-body">
         <SettingsRelayCard />
         <SettingsLocalRabtaCard />
+      </div>
+    </section>
 
-        <section id="settings-appearance" class="card settings-card">
-          <div class="card-head settings-card-head">
-            <div class="settings-card-title">
-              <span class="tile"><Palette :size="15" /></span>
-              <div>
-                <h3>{{ t('settings.appearance') }}</h3>
-                <p class="muted tiny">{{ t('settings.appearanceDesc') }}</p>
-              </div>
+    <section class="settings-group" :aria-label="t('settings.appearance')">
+      <div id="settings-appearance" class="card settings-card">
+        <div class="card-head settings-card-head">
+          <div class="settings-card-title">
+            <span class="tile"><Palette :size="15" /></span>
+            <div>
+              <h3>{{ t('settings.appearance') }}</h3>
+              <p class="muted tiny">{{ t('settings.appearanceDesc') }}</p>
             </div>
           </div>
+        </div>
 
-          <div class="theme-choice" role="group" :aria-label="t('settings.themeAria')">
-            <button
-              type="button"
-              :class="['theme-option', { active: theme === 'light' }]"
-              @click="setTheme('light')"
-            >
-              <Sun :size="15" />
-              <span>
-                <strong>{{ t('settings.themeLight') }}</strong>
-                <small>{{ t('settings.themeLightSub') }}</small>
-              </span>
-              <Check v-if="theme === 'light'" :size="13" />
-            </button>
-            <button
-              type="button"
-              :class="['theme-option', { active: theme === 'dark' }]"
-              @click="setTheme('dark')"
-            >
-              <Moon :size="15" />
-              <span>
-                <strong>{{ t('settings.themeDark') }}</strong>
-                <small>{{ t('settings.themeDarkSub') }}</small>
-              </span>
-              <Check v-if="theme === 'dark'" :size="13" />
-            </button>
-          </div>
+        <div class="theme-choice" role="group" :aria-label="t('settings.themeAria')">
+          <button
+            type="button"
+            :class="['theme-option', { active: theme === 'light' }]"
+            @click="setTheme('light')"
+          >
+            <Sun :size="15" />
+            <span>
+              <strong>{{ t('settings.themeLight') }}</strong>
+              <small>{{ t('settings.themeLightSub') }}</small>
+            </span>
+            <Check v-if="theme === 'light'" :size="13" />
+          </button>
+          <button
+            type="button"
+            :class="['theme-option', { active: theme === 'dark' }]"
+            @click="setTheme('dark')"
+          >
+            <Moon :size="15" />
+            <span>
+              <strong>{{ t('settings.themeDark') }}</strong>
+              <small>{{ t('settings.themeDarkSub') }}</small>
+            </span>
+            <Check v-if="theme === 'dark'" :size="13" />
+          </button>
+        </div>
 
-          <div class="settings-divider" />
+        <div class="settings-divider" />
 
-          <div class="settings-subhead">
-            <strong>{{ t('language.title') }}</strong>
-            <p class="muted tiny">{{ t('language.description') }}</p>
-          </div>
-          <div class="language-grid" role="radiogroup" :aria-label="t('language.label')">
-            <button
-              v-for="item in SUPPORTED_LOCALES"
-              :key="item.code"
-              type="button"
-              role="radio"
-              :aria-checked="item.code === locale"
-              :class="['language-option', { active: item.code === locale }]"
-              :lang="item.code"
-              @click="setLocale(item.code)"
-            >
-              <span class="language-option-meta">
-                <span class="language-option-native">{{ item.native }}</span>
-                <span class="language-option-english">{{ item.english }}</span>
-              </span>
-              <Check v-if="item.code === locale" :size="13" class="language-option-check" />
-            </button>
-          </div>
-        </section>
+        <div class="settings-subhead">
+          <strong>{{ t('language.title') }}</strong>
+          <p class="muted tiny">{{ t('language.description') }}</p>
+        </div>
+        <div class="language-grid" role="radiogroup" :aria-label="t('language.label')">
+          <button
+            v-for="item in SUPPORTED_LOCALES"
+            :key="item.code"
+            type="button"
+            role="radio"
+            :aria-checked="item.code === locale"
+            :class="['language-option', { active: item.code === locale }]"
+            :lang="item.code"
+            @click="setLocale(item.code)"
+          >
+            <span class="language-option-meta">
+              <span class="language-option-native">{{ item.native }}</span>
+              <span class="language-option-english">{{ item.english }}</span>
+            </span>
+            <Check v-if="item.code === locale" :size="13" class="language-option-check" />
+          </button>
+        </div>
+      </div>
+    </section>
 
-        <section id="settings-key" class="card settings-card">
+    <section class="settings-group" :aria-label="t('settings.panelKey')">
+      <div class="settings-group-body">
+        <div id="settings-key" class="card settings-card">
           <div class="card-head settings-card-head">
             <div class="settings-card-title">
               <span class="tile"><KeyRound :size="15" /></span>
@@ -152,9 +157,9 @@ onBeforeUnmount(() => clearTimeout(copyTimer))
           </div>
           <p class="muted">{{ t('settings.panelKeyCopy') }}</p>
           <pre class="key-block">{{ state.identity.publicHex }}</pre>
-        </section>
+        </div>
 
-        <section id="settings-hidden" class="card settings-card">
+        <div id="settings-hidden" class="card settings-card">
           <div class="card-head settings-card-head">
             <div class="settings-card-title">
               <span class="tile"><EyeOff :size="15" /></span>
@@ -182,23 +187,26 @@ onBeforeUnmount(() => clearTimeout(copyTimer))
               </button>
             </li>
           </ul>
-        </section>
+        </div>
+      </div>
+    </section>
 
-        <section id="settings-browser" class="card settings-card settings-danger-card">
-          <div class="card-head settings-card-head">
-            <div class="settings-card-title">
-              <span class="tile settings-danger-tile"><LogOut :size="15" /></span>
-              <div>
-                <h3>{{ t('settings.thisBrowser') }}</h3>
-                <p class="muted tiny">{{ t('settings.thisBrowserCopy') }}</p>
-              </div>
+    <section class="settings-group" :aria-label="t('settings.thisBrowser')">
+      <div id="settings-browser" class="card settings-card settings-danger-card">
+        <div class="card-head settings-card-head">
+          <div class="settings-card-title">
+            <span class="tile settings-danger-tile"><LogOut :size="15" /></span>
+            <div>
+              <h3>{{ t('settings.thisBrowser') }}</h3>
+              <p class="muted tiny">{{ t('settings.thisBrowserCopy') }}</p>
             </div>
-            <button type="button" class="ghost small danger" @click="signOut">
-              <LogOut :size="12" />
-              {{ t('settings.signOutClear') }}
-            </button>
           </div>
-        </section>
-    </div>
+          <button type="button" class="ghost small danger" @click="signOut">
+            <LogOut :size="12" />
+            {{ t('settings.signOutClear') }}
+          </button>
+        </div>
+      </div>
+    </section>
   </div>
 </template>

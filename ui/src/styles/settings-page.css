@@ -1,0 +1,224 @@
+/* ── Settings Page (/settings) ────────────────────────────────────────── */
+.settings-page {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+}
+
+.settings-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 4px 2px 18px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+}
+
+.settings-hero h2 {
+  font-size: clamp(1.65rem, 1.4rem + 0.7vw, 2.1rem);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+  color: var(--text);
+}
+
+.settings-hero p {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.settings-group-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.settings-card {
+  scroll-margin-top: 20px;
+  padding: 20px;
+  gap: 16px;
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-lg);
+  background: var(--surface-card);
+  box-shadow: var(--card-sheen), var(--shadow-card);
+  transition: border-color 0.2s ease, box-shadow 0.22s ease;
+}
+
+.settings-card:hover {
+  border-color: var(--border-card-hover);
+  box-shadow: var(--card-sheen), var(--shadow-card-hover);
+}
+
+.settings-card .tile {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--surface-inset);
+  color: var(--text);
+}
+
+.settings-card .settings-danger-tile {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.settings-card-head {
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.settings-card-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.settings-card-title h3 {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  text-transform: none;
+  color: var(--text);
+}
+
+.settings-card-title p {
+  margin: 2px 0 0;
+}
+
+.settings-divider {
+  height: 1px;
+  background: color-mix(in srgb, var(--border) 60%, transparent);
+  margin: 2px 0;
+}
+
+/* Theme & Language Pickers */
+.settings-page .theme-choice {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.settings-page .theme-option {
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: var(--surface-inset);
+  padding: 12px 14px;
+  transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.18s ease;
+}
+
+.settings-page .theme-option:hover {
+  border-color: var(--border-card-hover);
+  transform: translateY(-1px);
+}
+
+.settings-page .theme-option.active {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+}
+
+.settings-page .language-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.settings-page .language-option {
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--surface-inset);
+  padding: 10px 12px;
+  transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.16s ease;
+}
+
+.settings-page .language-option:hover {
+  border-color: var(--border-card-hover);
+  transform: translateY(-1px);
+}
+
+.settings-page .language-option.active {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+}
+
+/* Panel Key & Relay Insets */
+.settings-page .key-block {
+  border: 0;
+  border-radius: 10px;
+  background: var(--surface-inset);
+  padding: 12px 14px;
+}
+
+.settings-page .relay-chart,
+.settings-page .relay-transition {
+  border: 0;
+  border-radius: 10px;
+  background: var(--surface-inset);
+  padding: 12px 14px;
+}
+
+.settings-page .relay-transition-item {
+  border: 1px solid var(--border-card);
+  border-radius: 9px;
+  background: var(--surface-card);
+}
+
+.settings-page .relay-chart-track {
+  height: 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--border) 75%, transparent);
+}
+
+.settings-page .relay-chart-track i {
+  border-radius: 999px;
+}
+
+/* Hidden Nodes List */
+.settings-page .ignored-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.settings-page .ignored-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--surface-inset);
+}
+
+.settings-page .settings-danger-card {
+  border-color: color-mix(in srgb, var(--danger) 28%, var(--border-card));
+}
+
+.settings-page .settings-danger-card:hover {
+  border-color: color-mix(in srgb, var(--danger) 48%, var(--border-card));
+}
+
+@media (max-width: 820px) {
+  .settings-page .language-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .settings-page .theme-choice {
+    grid-template-columns: 1fr;
+  }
+}
