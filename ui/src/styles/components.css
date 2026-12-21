@@ -1,16 +1,18 @@
 /* ── Cards, tiles, status ──────────────────────────────────────────────── */
 .card {
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--bg);
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-lg);
+  background: var(--surface-card);
+  box-shadow: var(--card-sheen), var(--shadow-card);
   padding: 20px;
   display: flex;
   flex-direction: column;
   gap: 14px;
-  transition: border-color 0.18s ease;
+  transition: border-color 0.2s ease, box-shadow 0.22s ease, background-color 0.2s ease;
 }
 .card:hover {
-  border-color: var(--border-strong);
+  border-color: var(--border-card-hover);
+  box-shadow: var(--card-sheen), var(--shadow-card-hover);
 }
 .card p { font-size: 0.75rem; line-height: 1.55; }
 .card-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }

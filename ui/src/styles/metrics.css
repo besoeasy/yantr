@@ -34,14 +34,16 @@
 .metric-widget {
   position: relative;
   gap: 14px;
-  min-height: 204px;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
+  min-height: 190px;
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-lg);
+  background: var(--surface-card);
+  box-shadow: var(--card-sheen), var(--shadow-card);
+  padding: 16px;
   overflow: hidden;
   color: inherit;
   text-decoration: none;
-  transition: transform 0.18s ease, background 0.18s ease;
+  transition: transform 0.2s var(--mv-ease, ease), border-color 0.2s ease, box-shadow 0.22s ease;
   animation: mv-reveal 0.45s var(--mv-ease, ease) both;
   animation-delay: calc(var(--i, 0) * 35ms);
 }
@@ -51,15 +53,15 @@
   inset: 0 0 auto;
   height: 2px;
   background: hsl(var(--app-hue, 158) 65% 48%);
-  opacity: 0.65;
-  transition: opacity 0.18s ease;
+  opacity: 0;
+  transition: opacity 0.2s ease;
 }
 .metric-widget:hover {
-  border-color: transparent;
-  background: var(--panel);
-  transform: translateY(-1px);
+  border-color: var(--border-card-hover);
+  box-shadow: var(--card-sheen), var(--shadow-card-hover);
+  transform: translateY(-2px);
 }
-.metric-widget:hover::before { opacity: 1; }
+.metric-widget:hover::before { opacity: 0.75; }
 .metric-widget.is-wide { grid-column: span 2; }
 .metric-widget.is-wide .metric-widget-rows {
   display: grid;

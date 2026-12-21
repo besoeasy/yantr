@@ -24,13 +24,18 @@
   --inverse-text: #ffffff;
   --focus-ring: rgba(10, 10, 10, 0.12);
   --card-sheen: none;
-  --shadow: none;
-  --shadow-card: none;
-  --shadow-card-hover: none;
-  --shadow-modal: none;
-  --radius: 2px;
-  --radius-sm: 2px;
-  --radius-lg: 4px;
+  --surface-card: #ffffff;
+  --surface-inset: #f6f7f8;
+  --border-card: rgba(15, 23, 42, 0.08);
+  --border-card-hover: rgba(15, 23, 42, 0.16);
+  --shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.03), 0 4px 14px -6px rgba(15, 23, 42, 0.08);
+  --shadow-card-hover: 0 2px 6px rgba(15, 23, 42, 0.05), 0 12px 28px -10px rgba(15, 23, 42, 0.14);
+  --shadow-modal: 0 18px 48px -12px rgba(15, 23, 42, 0.2);
+  --shadow-popover: 0 10px 30px -8px rgba(15, 23, 42, 0.18), 0 2px 6px rgba(15, 23, 42, 0.06);
+  --radius: 8px;
+  --radius-sm: 6px;
+  --radius-lg: 14px;
   /* One content column shared by the shell and .page */
   --page-max: 1080px;
   --page-pad: 34px;
@@ -67,11 +72,16 @@
   --inverse-bg: #fafafa;
   --inverse-text: #0a0a0a;
   --focus-ring: rgba(250, 250, 250, 0.16);
-  --card-sheen: none;
-  --shadow: none;
-  --shadow-card: none;
-  --shadow-card-hover: none;
-  --shadow-modal: none;
+  --card-sheen: inset 0 1px 0 rgba(255, 255, 255, 0.045);
+  --surface-card: #111113;
+  --surface-inset: #18181b;
+  --border-card: rgba(255, 255, 255, 0.08);
+  --border-card-hover: rgba(255, 255, 255, 0.18);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 20px -10px rgba(0, 0, 0, 0.55);
+  --shadow-card-hover: 0 4px 10px rgba(0, 0, 0, 0.4), 0 16px 34px -12px rgba(0, 0, 0, 0.7);
+  --shadow-modal: 0 24px 60px -16px rgba(0, 0, 0, 0.8);
+  --shadow-popover: 0 14px 36px -8px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.08);
   color-scheme: dark;
 }
 

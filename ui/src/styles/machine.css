@@ -315,18 +315,20 @@
 
 /* Shared card + headings + segmented controls */
 .mv-card {
-  border: 1px solid var(--border);
-  border-radius: var(--mv-radius);
-  background: var(--bg);
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-lg);
+  background: var(--surface-card);
+  box-shadow: var(--card-sheen), var(--shadow-card);
   padding: var(--mv-pad);
   display: flex;
   flex-direction: column;
   gap: 14px;
   min-width: 0;
-  transition: border-color 0.18s ease, box-shadow 0.2s ease;
+  transition: border-color 0.2s ease, box-shadow 0.22s ease, transform 0.2s var(--mv-ease, ease);
 }
 .mv-card:hover {
-  border-color: var(--accent-border);
+  border-color: var(--border-card-hover);
+  box-shadow: var(--card-sheen), var(--shadow-card-hover);
 }
 .mv-card-head {
   display: flex;
@@ -714,16 +716,17 @@
 .mv-nav-card .mv-stack-meter { margin-top: 0; height: 5px; }
 .mv-stack {
   position: relative;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  padding: 15px 15px 12px;
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-lg);
+  background: var(--surface-card);
+  box-shadow: var(--card-sheen), var(--shadow-card);
+  padding: 16px 16px 14px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   min-width: 0;
   overflow: hidden;
-  transition: background 0.18s ease, transform 0.18s ease;
+  transition: border-color 0.2s ease, box-shadow 0.22s ease, transform 0.2s var(--mv-ease, ease);
 }
 .mv-stack::before {
   content: '';
@@ -731,15 +734,16 @@
   inset: 0 0 auto;
   height: 2px;
   background: hsl(var(--app-hue, 158) 65% 48%);
-  opacity: 0.65;
-  transition: opacity 0.18s ease;
+  opacity: 0;
+  transition: opacity 0.2s ease;
 }
 .mv-stack-clickable { cursor: pointer; }
 .mv-stack:hover {
-  background: var(--panel);
-  transform: translateY(-1px);
+  border-color: var(--border-card-hover);
+  box-shadow: var(--card-sheen), var(--shadow-card-hover);
+  transform: translateY(-2px);
 }
-.mv-stack:hover::before { opacity: 1; }
+.mv-stack:hover::before { opacity: 0.75; }
 .mv-stack:hover .mv-stack-open { color: var(--text); transform: translateX(2px); }
 
 .mv-stack-create {

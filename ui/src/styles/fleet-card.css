@@ -1,38 +1,46 @@
-/* Node Cards Grid */
+/* ── Elevated Node Cards (/nodes) ─────────────────────────────────────── */
 .fleet-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(336px, 1fr));
+  gap: 14px;
 }
 
 .fcard {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 16px 16px 14px;
-  border: 1px solid var(--border);
-  border-inline-start: 3px solid var(--ok);
-  border-radius: var(--radius);
-  background: var(--bg);
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-lg);
+  background: var(--surface-card);
+  box-shadow: var(--card-sheen), var(--shadow-card);
   color: inherit;
   text-decoration: none;
-  transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.18s ease;
+  transition: border-color 0.2s ease, box-shadow 0.22s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .fcard:hover {
-  border-color: var(--border-strong);
-  border-inline-start-color: var(--ok);
-  background: var(--panel);
-  transform: translateY(-1px);
+  border-color: var(--border-card-hover);
+  box-shadow: var(--card-sheen), var(--shadow-card-hover);
+  transform: translateY(-2px);
 }
 
-.fcard.warn { border-inline-start-color: var(--warn); }
-.fcard.warn:hover { border-inline-start-color: var(--warn); }
-.fcard.critical { border-inline-start-color: var(--danger); }
-.fcard.critical:hover { border-inline-start-color: var(--danger); }
-.fcard.offline { border-inline-start-color: var(--subtle); background: var(--panel); }
-.fcard.offline:hover { border-inline-start-color: var(--subtle); background: var(--bg); }
+.fcard.critical {
+  border-color: color-mix(in srgb, var(--danger) 30%, var(--border-card));
+}
+
+.fcard.warn {
+  border-color: color-mix(in srgb, var(--warn) 28%, var(--border-card));
+}
+
+.fcard.offline {
+  opacity: 0.8;
+}
+
+.fcard.offline:hover {
+  opacity: 1;
+}
 
 .fcard-head {
   display: flex;
@@ -51,26 +59,26 @@
 .fcard-title-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   min-width: 0;
 }
 
 .fcard-dot {
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
   border-radius: 999px;
   flex: none;
   background: var(--ok);
 }
 
-.fcard-dot.healthy { background: var(--ok); box-shadow: 0 0 0 3px var(--accent-soft); }
-.fcard-dot.warn { background: var(--warn); box-shadow: 0 0 0 3px var(--warn-bg); }
-.fcard-dot.critical { background: var(--danger); box-shadow: 0 0 0 3px var(--danger-bg); }
+.fcard-dot.healthy { background: var(--ok); box-shadow: 0 0 0 4px var(--accent-soft); }
+.fcard-dot.warn { background: var(--warn); box-shadow: 0 0 0 4px var(--warn-bg); }
+.fcard-dot.critical { background: var(--danger); box-shadow: 0 0 0 4px var(--danger-bg); }
 .fcard-dot.offline { background: var(--subtle); }
 
 .fcard-name {
   font-family: var(--font-mono);
-  font-size: 1.15rem;
+  font-size: 1.125rem;
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.1;
@@ -79,7 +87,7 @@
 }
 
 .fcard-host {
-  font-size: 0.71875rem;
+  font-size: 0.75rem;
   font-weight: 500;
   color: var(--muted);
   overflow: hidden;
@@ -92,9 +100,9 @@
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
-  font-size: max(10.5px, 0.59375rem);
+  font-size: max(10.5px, 0.625rem);
   color: var(--muted);
-  line-height: 1.35;
+  line-height: 1.4;
 }
 
 .fcard-ip {
@@ -112,45 +120,39 @@
 .fcard-status-pill {
   display: inline-flex;
   align-items: center;
-  padding: 2px 7px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  font-size: max(10px, 0.53125rem);
-  font-weight: 650;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: max(10px, 0.5625rem);
+  font-weight: 600;
+  letter-spacing: 0.01em;
   white-space: nowrap;
 }
 
 .fcard-status-pill.healthy {
   color: var(--accent-strong);
-  border-color: var(--accent-border);
   background: var(--accent-soft);
 }
 
 .fcard-status-pill.warn {
   color: var(--warn);
-  border-color: var(--warn-border);
   background: var(--warn-bg);
 }
 
 .fcard-status-pill.critical {
   color: var(--danger);
-  border-color: var(--danger-border);
   background: var(--danger-bg);
 }
 
 .fcard-status-pill.offline {
   color: var(--muted);
-  border-color: var(--border);
-  background: var(--panel-2);
+  background: var(--surface-inset);
 }
 
-/* Signal Chips Row */
+/* Signal Chips Row (borderless soft pills) */
 .fcard-chips {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   flex-wrap: wrap;
 }
 
@@ -158,11 +160,10 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  max-width: 170px;
-  padding: 2px 6px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--panel);
+  max-width: 175px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--surface-inset);
   color: var(--muted);
   font-size: max(10px, 0.5625rem);
   font-weight: 600;
@@ -173,22 +174,19 @@
 }
 
 .fchip svg { flex: none; }
-.fchip.synced { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, var(--border)); }
-.fchip.warn { color: var(--warn); border-color: var(--warn-border); background: var(--warn-bg); }
-.fchip.danger { color: var(--danger); border-color: var(--danger-border); background: var(--danger-bg); }
-.fchip.info { color: var(--accent-strong); border-color: var(--accent-border); background: var(--accent-soft); }
-.fchip.copy { cursor: pointer; font-family: var(--font-mono); }
-.fchip.copy:hover { border-color: var(--border-strong); color: var(--text); }
+.fchip.synced { color: var(--ok); background: var(--accent-soft); }
+.fchip.warn { color: var(--warn); background: var(--warn-bg); }
+.fchip.danger { color: var(--danger); background: var(--danger-bg); }
+.fchip.info { color: var(--accent-strong); background: var(--accent-soft); }
 
-/* Telemetry Block */
+/* Borderless Tonal Telemetry Inset */
 .fcard-telemetry {
   display: flex;
   flex-direction: column;
-  gap: 9px;
-  padding: 10px 11px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--panel);
+  gap: 10px;
+  padding: 12px 13px;
+  border-radius: 10px;
+  background: var(--surface-inset);
 }
 
 .fcard.offline .fcard-telemetry { opacity: 0.72; }
@@ -200,15 +198,15 @@
   font-size: max(10px, 0.5625rem);
   font-weight: 600;
   color: var(--muted);
-  padding-bottom: 4px;
-  border-bottom: 1px dashed var(--border);
+  padding-bottom: 6px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
 }
 
 .fcard-spark {
   height: 28px;
   width: 100%;
-  border-bottom: 1px dashed var(--border);
-  padding-bottom: 4px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
 }
 
 .fcard-spark.warn .mv-spark-line { stroke: var(--warn); }
@@ -221,34 +219,33 @@
 .fcard-meter-list {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 8px;
 }
 
 .fcard-meter {
   display: grid;
   grid-template-columns: 38px 1fr auto;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   font-size: max(10.5px, 0.59375rem);
 }
 
 .fcard-meter-label {
-  font-weight: 650;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--subtle);
+  font-weight: 600;
+  color: var(--muted);
 }
 
 .fcard-meter-track {
   height: 5px;
-  border-radius: var(--radius);
-  background: var(--panel-2);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--border) 75%, transparent);
   overflow: hidden;
 }
 
 .fcard-meter-track i {
   display: block;
   height: 100%;
+  border-radius: 999px;
   background: var(--accent);
   transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -293,16 +290,14 @@
   grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
   align-items: end;
   gap: 10px;
-  padding-top: 10px;
-  border-top: 1px solid var(--border);
+  padding-top: 12px;
+  border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
   margin-top: auto;
 }
 
 .fcard-stat-k {
-  font-size: max(10px, 0.5rem);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: max(10px, 0.5625rem);
+  font-weight: 500;
   color: var(--subtle);
 }
 
@@ -326,9 +321,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
-  border-radius: var(--radius);
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
   color: var(--subtle);
   transition: transform 0.18s ease, color 0.18s ease, background-color 0.18s ease;
 }

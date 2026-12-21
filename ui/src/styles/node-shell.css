@@ -3,10 +3,11 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 16px 18px 0;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--bg);
+  padding: 20px 20px 0;
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-lg);
+  background: var(--surface-card);
+  box-shadow: var(--card-sheen), var(--shadow-card);
 }
 
 .nshell-top {
@@ -20,7 +21,7 @@
 .nshell-identity {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
   min-width: 0;
   flex: 1;
 }
@@ -57,7 +58,7 @@
 
 .nshell-name {
   font-family: var(--font-mono);
-  font-size: clamp(1.4rem, 1.2rem + 0.5vw, 1.75rem);
+  font-size: clamp(1.35rem, 1.15rem + 0.5vw, 1.65rem);
   font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1;
@@ -65,7 +66,7 @@
 }
 
 .nshell-host {
-  font-size: 0.9rem;
+  font-size: 0.875rem;
   font-weight: 500;
   color: var(--muted);
   overflow: hidden;
@@ -77,40 +78,32 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 2px 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  font-size: max(10px, 0.53125rem);
-  font-weight: 650;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: max(10px, 0.5625rem);
+  font-weight: 600;
   white-space: nowrap;
   color: var(--muted);
-  background: var(--panel);
+  background: var(--surface-inset);
 }
 
 .nshell-status.online {
   color: var(--accent-strong);
-  border-color: var(--accent-border);
   background: var(--accent-soft);
 }
 
 .nshell-status.warn {
   color: var(--warn);
-  border-color: var(--warn-border);
   background: var(--warn-bg);
 }
 
 .nshell-status.critical {
   color: var(--danger);
-  border-color: var(--danger-border);
   background: var(--danger-bg);
 }
 
 .nshell-status small {
   font-weight: 500;
-  letter-spacing: 0;
-  text-transform: none;
   opacity: 0.85;
 }
 
@@ -127,21 +120,20 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 2px 7px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--panel);
+  padding: 3px 9px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface-inset);
   color: var(--muted);
   font-family: var(--font-mono);
   font-size: max(10px, 0.5625rem);
   cursor: pointer;
-  transition: border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease;
+  transition: color 0.16s ease, background-color 0.16s ease;
 }
 
 .nshell-chip-btn:hover {
-  border-color: var(--border-strong);
   color: var(--text);
-  background: var(--bg);
+  background: var(--panel-2);
 }
 
 .nshell-chip-btn svg { flex: none; }
@@ -162,7 +154,7 @@
 .nshell-actions {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   flex-wrap: wrap;
   flex: none;
 }
@@ -178,10 +170,10 @@
 .nshell-tabs {
   display: flex;
   align-items: center;
-  gap: 2px;
-  border-top: 1px solid var(--border);
-  margin: 2px -18px 0;
-  padding: 0 12px;
+  gap: 4px;
+  border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+  margin: 2px -20px 0;
+  padding: 0 14px;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -195,10 +187,10 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 10px 12px;
+  padding: 11px 12px;
   color: var(--muted);
   text-decoration: none;
-  font-size: 0.71875rem;
+  font-size: 0.75rem;
   font-weight: 500;
   white-space: nowrap;
   border-bottom: 2px solid transparent;
@@ -219,11 +211,11 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 18px;
-  padding: 0 5px;
-  height: 16px;
+  min-width: 19px;
+  padding: 0 6px;
+  height: 17px;
   border-radius: 999px;
-  background: var(--panel-2);
+  background: var(--surface-inset);
   color: var(--muted);
   font-size: max(9.5px, 0.53125rem);
   font-weight: 650;
@@ -242,11 +234,11 @@
 
 @media (max-width: 640px) {
   .nshell-header {
-    padding: 14px 14px 0;
+    padding: 16px 16px 0;
   }
   .nshell-tabs {
-    margin: 2px -14px 0;
-    padding: 0 8px;
+    margin: 2px -16px 0;
+    padding: 0 10px;
   }
   .nshell-actions {
     width: 100%;

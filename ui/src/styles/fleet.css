@@ -2,14 +2,14 @@
 .fleet-page {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 20px;
 }
 
 /* Header & Actions */
 .fleet-header {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 
 .fleet-header-row {
@@ -31,9 +31,9 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-size: max(10.5px, 0.5625rem);
+  font-size: max(10.5px, 0.59375rem);
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--muted);
 }
@@ -55,22 +55,23 @@
 .fleet-health-wrap {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 8px;
 }
 
 .fleet-health-bar {
   display: flex;
-  height: 5px;
+  height: 6px;
   width: 100%;
-  border-radius: var(--radius);
-  background: var(--panel-2);
+  border-radius: 999px;
+  background: var(--surface-inset);
   overflow: hidden;
   gap: 2px;
 }
 
 .fleet-health-seg {
   height: 100%;
-  min-width: 4px;
+  min-width: 6px;
+  border-radius: 999px;
   transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -84,20 +85,20 @@
   align-items: center;
   gap: 14px;
   flex-wrap: wrap;
-  font-size: max(10.5px, 0.59375rem);
+  font-size: max(10.5px, 0.625rem);
   color: var(--muted);
 }
 
 .fleet-legend-item {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   font-variant-numeric: tabular-nums;
 }
 
 .fleet-legend-dot {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
   border-radius: 999px;
   flex: none;
 }
@@ -107,41 +108,41 @@
 .fleet-legend-dot.critical { background: var(--danger); }
 .fleet-legend-dot.offline { background: var(--subtle); }
 
-/* 4-KPI Strip */
+/* 4-KPI Elevated Cards */
 .fleet-kpi-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
+  gap: 12px;
 }
 
 .fleet-kpi {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 13px 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--bg);
+  gap: 10px;
+  padding: 16px 18px;
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-lg);
+  background: var(--surface-card);
+  box-shadow: var(--card-sheen), var(--shadow-card);
   min-width: 0;
-  transition: border-color 0.18s ease, background-color 0.18s ease;
+  transition: border-color 0.2s ease, box-shadow 0.22s ease, transform 0.2s ease;
 }
 
 .fleet-kpi:hover {
-  border-color: var(--border-strong);
-  background: var(--panel);
+  border-color: var(--border-card-hover);
+  box-shadow: var(--card-sheen), var(--shadow-card-hover);
+  transform: translateY(-1px);
 }
 
 .fleet-kpi-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 8px;
   color: var(--muted);
-  font-size: max(10.5px, 0.5625rem);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: max(11px, 0.625rem);
+  font-weight: 500;
 }
 
 .fleet-kpi-head svg {
@@ -153,7 +154,7 @@
   display: flex;
   align-items: baseline;
   gap: 5px;
-  font-size: 1.35rem;
+  font-size: 1.45rem;
   font-weight: 650;
   letter-spacing: -0.04em;
   line-height: 1;
@@ -162,7 +163,7 @@
 }
 
 .fleet-kpi-value small {
-  font-size: 0.71875rem;
+  font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: -0.01em;
   color: var(--muted);
@@ -173,7 +174,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: max(10.5px, 0.59375rem);
+  font-size: max(10.5px, 0.625rem);
   color: var(--muted);
   min-height: 14px;
 }
@@ -182,16 +183,17 @@
 .fleet-kpi-danger { color: var(--danger); font-weight: 600; }
 
 .fleet-kpi-bar {
-  height: 3px;
+  height: 4px;
   width: 100%;
-  border-radius: var(--radius);
-  background: var(--panel-2);
+  border-radius: 999px;
+  background: var(--surface-inset);
   overflow: hidden;
 }
 
 .fleet-kpi-bar i {
   display: block;
   height: 100%;
+  border-radius: 999px;
   background: var(--accent);
   transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -225,17 +227,19 @@
   min-width: 220px;
   max-width: 340px;
   flex: 1;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-card);
   border-radius: var(--radius);
-  background: var(--bg);
-  padding: 0 8px;
-  height: 32px;
-  gap: 6px;
-  transition: border-color 0.16s ease;
+  background: var(--surface-card);
+  box-shadow: var(--shadow);
+  padding: 0 10px;
+  height: 34px;
+  gap: 7px;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .fleet-search-box:focus-within {
-  border-color: var(--border-strong);
+  border-color: var(--accent-border);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .fleet-search-box > svg {
@@ -249,7 +253,7 @@
   border: 0;
   background: transparent;
   outline: none;
-  font-size: 0.71875rem;
+  font-size: 0.75rem;
   color: var(--text);
 }
 
@@ -258,11 +262,11 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   padding: 0;
   border: 0;
-  border-radius: var(--radius);
+  border-radius: 999px;
   background: transparent;
   color: var(--subtle);
   cursor: pointer;
@@ -270,26 +274,27 @@
 
 .fleet-search-clear:hover {
   color: var(--text);
-  background: var(--panel-2);
+  background: var(--surface-inset);
 }
 
 .fleet-sort {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 32px;
-  padding: 0 8px;
-  border: 1px solid var(--border);
+  gap: 6px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--border-card);
   border-radius: var(--radius);
-  background: var(--bg);
+  background: var(--surface-card);
+  box-shadow: var(--shadow);
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: 0.71875rem;
   transition: border-color 0.16s ease;
 }
 
 .fleet-sort:focus-within,
 .fleet-sort:hover {
-  border-color: var(--border-strong);
+  border-color: var(--border-card-hover);
 }
 
 .fleet-sort select {
@@ -306,11 +311,12 @@
 .fleet-view-toggle {
   display: inline-flex;
   align-items: center;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-card);
   border-radius: var(--radius);
-  background: var(--bg);
-  padding: 2px;
-  height: 32px;
+  background: var(--surface-card);
+  box-shadow: var(--shadow);
+  padding: 3px;
+  height: 34px;
   gap: 2px;
 }
 
@@ -322,7 +328,7 @@
   height: 26px;
   padding: 0;
   border: 0;
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--muted);
   cursor: pointer;
@@ -331,7 +337,7 @@
 
 .fleet-view-toggle button:hover { color: var(--text); }
 .fleet-view-toggle button.active {
-  background: var(--panel-2);
+  background: var(--surface-inset);
   color: var(--text);
 }
 
@@ -343,4 +349,3 @@
   background: var(--warn);
   flex: none;
 }
-

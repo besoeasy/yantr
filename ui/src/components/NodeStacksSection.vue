@@ -1,9 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Layers, Plus, Search, X } from '@lucide/vue'
-import { nodeDeployPath } from '../lib/routes.js'
+import { Layers, Search, X } from '@lucide/vue'
 import MachineStackCard from './MachineStackCard.vue'
 import { state } from '../composables/useDashboard.js'
 import { useMachineOps } from '../composables/useMachineOps.js'
@@ -49,8 +47,8 @@ const filteredStacks = computed(() => {
         </span>
       </div>
 
-      <div class="no-section-actions">
-        <label v-if="stacks.length > 2" class="no-stacks-search">
+      <div v-if="stacks.length > 2" class="no-section-actions">
+        <label class="no-stacks-search">
           <Search :size="12" />
           <input
             v-model="query"
@@ -68,11 +66,6 @@ const filteredStacks = computed(() => {
             <X :size="10" />
           </button>
         </label>
-
-        <RouterLink :to="nodeDeployPath(machine.id)" class="ghost small link-button">
-          <Plus :size="12" />
-          {{ t('overview.deployStack') }}
-        </RouterLink>
       </div>
     </header>
 
@@ -103,10 +96,6 @@ const filteredStacks = computed(() => {
     <div v-else class="no-stacks-empty">
       <Layers :size="20" class="muted" />
       <p class="muted">{{ t('overview.noStacksCopy') }}</p>
-      <RouterLink :to="nodeDeployPath(machine.id)" class="primary small link-button">
-        <Plus :size="13" />
-        {{ t('overview.deployStack') }}
-      </RouterLink>
     </div>
   </section>
 </template>
