@@ -218,14 +218,14 @@ onBeforeUnmount(() => clearTimeout(updateCopyTimer))
             <h3>{{ t('overview.systemTelemetry') }}</h3>
           </div>
         </header>
-        <NodeVitalsStrip
-          :machine-id="machine.id"
-          :snapshot="snapshot"
-          :samples="historySamples"
-          :now="state.now"
-          :online="online"
-        />
         <div class="no-telemetry-grid">
+          <NodeVitalsStrip
+            :machine-id="machine.id"
+            :snapshot="snapshot"
+            :samples="historySamples"
+            :now="state.now"
+            :online="online"
+          />
           <NodeMetricsGrid
             :machine-id="machine.id"
             :snapshot="snapshot"

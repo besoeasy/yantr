@@ -18,6 +18,7 @@ import {
 import { meterTone } from '../lib/fleet.js'
 import { nodeMetricPath } from '../lib/routes.js'
 import MachineSpark from './MachineSpark.vue'
+import TelemetryCardArt from './TelemetryCardArt.vue'
 
 const props = defineProps({
   machineId: { type: String, required: true },
@@ -65,109 +66,123 @@ const ifaceCount = computed(() => (host.value.net_interfaces || []).length)
 </script>
 
 <template>
-  <div class="no-vitals-grid">
-      <RouterLink
-        :to="nodeMetricPath(machineId, 'cpu')"
-        :class="['no-vital', cpuTone, { offline: !online }]"
-      >
-        <div class="no-vital-head">
-          <span class="no-vital-label"><Cpu :size="12" />{{ t('machine.vitals.cpu') }}</span>
-          <ArrowUpRight :size="13" class="no-vital-go" aria-hidden="true" />
-        </div>
+    <RouterLink
+      :to="nodeMetricPath(machineId, 'cpu')"
+      :class="['no-vital', 'nr-card', cpuTone, { offline: !online }]"
+    >
+      <div class="nr-top">
+        <div class="nr-icon"><Cpu :size="16" aria-hidden="true" /></div>
+        <TelemetryCardArt kind="cpu" :active="online" :tone="cpuTone" />
+        <ArrowUpRight :size="14" class="no-vital-go nr-go" aria-hidden="true" />
+      </div>
+      <div class="nr-copy">
+        <span class="nr-title">{{ t('machine.vitals.cpu') }}</span>
         <div class="no-vital-value-row">
           <strong class="no-vital-value">{{ formatPercent(host.cpu_percent, 0) }}</strong>
           <span class="no-vital-sub">load {{ formatLoad(host.load1) }}</span>
         </div>
-        <div class="no-vital-spark">
-          <MachineSpark
-            :points="cpuPoints"
-            :min="0"
-            :max="100"
-            :height="32"
-            :aria-label="t('machine.vitals.cpu')"
-          />
-        </div>
-        <div class="no-vital-foot">
-          <span>{{ host.cpus ? `${host.cpus}c` : '—' }}</span>
-          <span>{{ formatLoad(host.load5) }} / {{ formatLoad(host.load15) }}</span>
-        </div>
-      </RouterLink>
+      </div>
+      <div class="no-vital-spark">
+        <MachineSpark
+          :points="cpuPoints"
+          :min="0"
+          :max="100"
+          :height="32"
+          :aria-label="t('machine.vitals.cpu')"
+        />
+      </div>
+      <div class="no-vital-foot">
+        <span>{{ host.cpus ? `${host.cpus}c` : '—' }}</span>
+        <span>{{ formatLoad(host.load5) }} / {{ formatLoad(host.load15) }}</span>
+      </div>
+    </RouterLink>
 
-      <RouterLink
-        :to="nodeMetricPath(machineId, 'memory')"
-        :class="['no-vital', memTone, { offline: !online }]"
-      >
-        <div class="no-vital-head">
-          <span class="no-vital-label"><MemoryStick :size="12" />{{ t('machine.vitals.memory') }}</span>
-          <ArrowUpRight :size="13" class="no-vital-go" aria-hidden="true" />
-        </div>
+    <RouterLink
+      :to="nodeMetricPath(machineId, 'memory')"
+      :class="['no-vital', 'nr-card', memTone, { offline: !online }]"
+    >
+      <div class="nr-top">
+        <div class="nr-icon"><MemoryStick :size="16" aria-hidden="true" /></div>
+        <TelemetryCardArt kind="memory" :active="online" :tone="memTone" />
+        <ArrowUpRight :size="14" class="no-vital-go nr-go" aria-hidden="true" />
+      </div>
+      <div class="nr-copy">
+        <span class="nr-title">{{ t('machine.vitals.memory') }}</span>
         <div class="no-vital-value-row">
           <strong class="no-vital-value">{{ formatPercent(memPct, 0) }}</strong>
           <span class="no-vital-sub">
             {{ formatKb(memoryUsedKb(snapshot), 1) }} / {{ formatKb(host.mem_total_kb, 0) }}
           </span>
         </div>
-        <div :class="['no-vital-bar', memTone]" role="presentation">
-          <i
-            v-for="seg in memSegments"
-            :key="seg.key"
-            :class="`seg-${seg.key}`"
-            :style="{ width: `${seg.pct}%` }"
-          />
-        </div>
-        <div class="no-vital-foot">
-          <span>{{ t('metrics.labels.available') }}: {{ formatKb(host.mem_available_kb, 1) }}</span>
-          <span v-if="host.cached_kb">{{ t('metrics.labels.cached') }}: {{ formatKb(host.cached_kb, 1) }}</span>
-        </div>
-      </RouterLink>
+      </div>
+      <div :class="['no-vital-bar', memTone]" role="presentation">
+        <i
+          v-for="seg in memSegments"
+          :key="seg.key"
+          :class="`seg-${seg.key}`"
+          :style="{ width: `${seg.pct}%` }"
+        />
+      </div>
+      <div class="no-vital-foot">
+        <span>{{ t('metrics.labels.available') }}: {{ formatKb(host.mem_available_kb, 1) }}</span>
+        <span v-if="host.cached_kb">{{ t('metrics.labels.cached') }}: {{ formatKb(host.cached_kb, 1) }}</span>
+      </div>
+    </RouterLink>
 
-      <RouterLink
-        :to="nodeMetricPath(machineId, 'disk')"
-        :class="['no-vital', diskTone, { offline: !online }]"
-      >
-        <div class="no-vital-head">
-          <span class="no-vital-label"><HardDrive :size="12" />{{ t('machine.vitals.disk') }}</span>
-          <ArrowUpRight :size="13" class="no-vital-go" aria-hidden="true" />
-        </div>
+    <RouterLink
+      :to="nodeMetricPath(machineId, 'disk')"
+      :class="['no-vital', 'nr-card', diskTone, { offline: !online }]"
+    >
+      <div class="nr-top">
+        <div class="nr-icon"><HardDrive :size="16" aria-hidden="true" /></div>
+        <TelemetryCardArt kind="disk" :active="online" :tone="diskTone" />
+        <ArrowUpRight :size="14" class="no-vital-go nr-go" aria-hidden="true" />
+      </div>
+      <div class="nr-copy">
+        <span class="nr-title">{{ t('machine.vitals.disk') }}</span>
         <div class="no-vital-value-row">
           <strong class="no-vital-value">{{ formatPercent(diskPct, 0) }}</strong>
           <span class="no-vital-sub">
             {{ formatBytes(host.disk_used_bytes, 1) }} / {{ formatBytes(host.disk_total_bytes, 0) }}
           </span>
         </div>
-        <div :class="['no-vital-bar', diskTone]" role="presentation">
-          <i class="seg-used" :style="{ width: `${diskPct}%` }" />
-        </div>
-        <div class="no-vital-foot">
-          <span class="mono">{{ host.disk_mount || '/' }}</span>
-          <span>R {{ formatRate(rates.diskReadBps) }} · W {{ formatRate(rates.diskWriteBps) }}</span>
-        </div>
-      </RouterLink>
+      </div>
+      <div :class="['no-vital-bar', diskTone]" role="presentation">
+        <i class="seg-used" :style="{ width: `${diskPct}%` }" />
+      </div>
+      <div class="no-vital-foot">
+        <span class="mono">{{ host.disk_mount || '/' }}</span>
+        <span>R {{ formatRate(rates.diskReadBps) }} · W {{ formatRate(rates.diskWriteBps) }}</span>
+      </div>
+    </RouterLink>
 
-      <RouterLink
-        :to="nodeMetricPath(machineId, 'network')"
-        :class="['no-vital', { offline: !online }]"
-      >
-        <div class="no-vital-head">
-          <span class="no-vital-label"><Network :size="12" />{{ t('metrics.network.title') }}</span>
-          <ArrowUpRight :size="13" class="no-vital-go" aria-hidden="true" />
-        </div>
+    <RouterLink
+      :to="nodeMetricPath(machineId, 'network')"
+      :class="['no-vital', 'nr-card', { offline: !online }]"
+    >
+      <div class="nr-top">
+        <div class="nr-icon"><Network :size="16" aria-hidden="true" /></div>
+        <TelemetryCardArt kind="network" :active="online" />
+        <ArrowUpRight :size="14" class="no-vital-go nr-go" aria-hidden="true" />
+      </div>
+      <div class="nr-copy">
+        <span class="nr-title">{{ t('metrics.network.title') }}</span>
         <div class="no-vital-value-row">
           <strong class="no-vital-value">{{ formatRate(rates.netRxBps) }}</strong>
           <span class="no-vital-sub">↓ rx</span>
         </div>
-        <div class="no-vital-spark">
-          <MachineSpark
-            :points="netPoints"
-            :min="0"
-            :height="32"
-            :aria-label="t('metrics.network.title')"
-          />
-        </div>
-        <div class="no-vital-foot">
-          <span>↑ {{ formatRate(rates.netTxBps) }}</span>
-          <span>{{ ifaceCount }} {{ t('metrics.labels.interfaces').toLowerCase() }}</span>
-        </div>
-      </RouterLink>
-  </div>
+      </div>
+      <div class="no-vital-spark">
+        <MachineSpark
+          :points="netPoints"
+          :min="0"
+          :height="32"
+          :aria-label="t('metrics.network.title')"
+        />
+      </div>
+      <div class="no-vital-foot">
+        <span>↑ {{ formatRate(rates.netTxBps) }}</span>
+        <span>{{ ifaceCount }} {{ t('metrics.labels.interfaces').toLowerCase() }}</span>
+      </div>
+    </RouterLink>
 </template>
