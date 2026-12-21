@@ -10,6 +10,7 @@
 @import './styles/fleet-table.css';
 @import './styles/node-shell.css';
 @import './styles/node-overview.css';
+@import './styles/node-resources.css';
 @import './styles/containers-grid.css';
 @import './styles/metrics.css';
 @import './styles/github.css';

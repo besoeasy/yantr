@@ -9,6 +9,7 @@ import {
   nodeSharingPath,
   nodeStoragePath,
 } from '../lib/routes.js'
+import ResourceCardArt from './ResourceCardArt.vue'
 
 const props = defineProps({
   machineId: { type: String, required: true },
@@ -51,18 +52,19 @@ const sharingStats = computed(() => {
     <div class="no-vitals-grid">
       <RouterLink
         :to="nodeContainersPath(machineId)"
-        :class="['no-vital', containerStats.tone]"
+        :class="['no-vital', 'nr-card', containerStats.tone]"
       >
-        <div class="no-vital-head">
-          <span class="no-vital-label">
-            <Box :size="12" aria-hidden="true" />
-            {{ t('nodePage.tabContainers') }}
-          </span>
-          <ArrowUpRight :size="13" class="no-vital-go" aria-hidden="true" />
+        <div class="nr-top">
+          <div class="nr-icon"><Box :size="16" aria-hidden="true" /></div>
+          <ResourceCardArt kind="containers" :active="containerStats.running > 0" />
+          <ArrowUpRight :size="14" class="no-vital-go nr-go" aria-hidden="true" />
         </div>
-        <div class="no-vital-value-row">
-          <strong class="no-vital-value">{{ containerStats.running }}</strong>
-          <span class="no-vital-sub">/ {{ containerStats.total }}</span>
+        <div class="nr-copy">
+          <span class="nr-title">{{ t('nodePage.tabContainers') }}</span>
+          <div class="no-vital-value-row">
+            <strong class="no-vital-value">{{ containerStats.running }}</strong>
+            <span class="no-vital-sub">/ {{ containerStats.total }}</span>
+          </div>
         </div>
         <div :class="['no-vital-bar', containerStats.tone]" role="presentation">
           <i class="seg-used" :style="{ width: `${containerStats.ratio}%` }" />
@@ -73,36 +75,38 @@ const sharingStats = computed(() => {
         </div>
       </RouterLink>
 
-      <RouterLink :to="nodeStoragePath(machineId)" class="no-vital">
-        <div class="no-vital-head">
-          <span class="no-vital-label">
-            <HardDrive :size="12" aria-hidden="true" />
-            {{ t('nodePage.tabStorage') }}
-          </span>
-          <ArrowUpRight :size="13" class="no-vital-go" aria-hidden="true" />
+      <RouterLink :to="nodeStoragePath(machineId)" class="no-vital nr-card">
+        <div class="nr-top">
+          <div class="nr-icon"><HardDrive :size="16" aria-hidden="true" /></div>
+          <ResourceCardArt kind="storage" :active="storageStats.images > 0" />
+          <ArrowUpRight :size="14" class="no-vital-go nr-go" aria-hidden="true" />
         </div>
-        <div class="no-vital-value-row">
-          <strong class="no-vital-value">
-            {{ storageStats.images != null ? storageStats.images : '—' }}
-          </strong>
-          <span class="no-vital-sub">{{ t('volumes.images') }}</span>
+        <div class="nr-copy">
+          <span class="nr-title">{{ t('nodePage.tabStorage') }}</span>
+          <div class="no-vital-value-row">
+            <strong class="no-vital-value">
+              {{ storageStats.images != null ? storageStats.images : '—' }}
+            </strong>
+            <span class="no-vital-sub">{{ t('volumes.images') }}</span>
+          </div>
         </div>
         <div class="no-vital-foot">
           <span>{{ storageStats.driver || `${t('volumes.images')} · ${t('volumes.volumes')}` }}</span>
         </div>
       </RouterLink>
 
-      <RouterLink :to="nodeBrowsersPath(machineId)" class="no-vital">
-        <div class="no-vital-head">
-          <span class="no-vital-label">
-            <FolderOpen :size="12" aria-hidden="true" />
-            {{ t('volumes.browsers') }}
-          </span>
-          <ArrowUpRight :size="13" class="no-vital-go" aria-hidden="true" />
+      <RouterLink :to="nodeBrowsersPath(machineId)" class="no-vital nr-card">
+        <div class="nr-top">
+          <div class="nr-icon"><FolderOpen :size="16" aria-hidden="true" /></div>
+          <ResourceCardArt kind="browsers" :active="browserCount > 0" />
+          <ArrowUpRight :size="14" class="no-vital-go nr-go" aria-hidden="true" />
         </div>
-        <div class="no-vital-value-row">
-          <strong class="no-vital-value">{{ browserCount }}</strong>
-          <span class="no-vital-sub">dufs</span>
+        <div class="nr-copy">
+          <span class="nr-title">{{ t('volumes.browsers') }}</span>
+          <div class="no-vital-value-row">
+            <strong class="no-vital-value">{{ browserCount }}</strong>
+            <span class="no-vital-sub">dufs</span>
+          </div>
         </div>
         <div class="no-vital-foot">
           <span>
@@ -115,17 +119,18 @@ const sharingStats = computed(() => {
         </div>
       </RouterLink>
 
-      <RouterLink :to="nodeSharingPath(machineId)" class="no-vital">
-        <div class="no-vital-head">
-          <span class="no-vital-label">
-            <Share2 :size="12" aria-hidden="true" />
-            {{ t('nodePage.tabSharing') }}
-          </span>
-          <ArrowUpRight :size="13" class="no-vital-go" aria-hidden="true" />
+      <RouterLink :to="nodeSharingPath(machineId)" class="no-vital nr-card">
+        <div class="nr-top">
+          <div class="nr-icon"><Share2 :size="16" aria-hidden="true" /></div>
+          <ResourceCardArt kind="sharing" :active="sharingStats.shared > 0" />
+          <ArrowUpRight :size="14" class="no-vital-go nr-go" aria-hidden="true" />
         </div>
-        <div class="no-vital-value-row">
-          <strong class="no-vital-value">{{ sharingStats.shared }}</strong>
-          <span class="no-vital-sub">/ {{ sharingStats.total }}</span>
+        <div class="nr-copy">
+          <span class="nr-title">{{ t('nodePage.tabSharing') }}</span>
+          <div class="no-vital-value-row">
+            <strong class="no-vital-value">{{ sharingStats.shared }}</strong>
+            <span class="no-vital-sub">/ {{ sharingStats.total }}</span>
+          </div>
         </div>
         <div class="no-vital-bar" role="presentation">
           <i class="seg-used" :style="{ width: `${sharingStats.ratio}%` }" />
