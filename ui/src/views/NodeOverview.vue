@@ -207,14 +207,6 @@ onBeforeUnmount(() => clearTimeout(updateCopyTimer))
 
       <MachineExpiring :machine-id="machine.id" :snapshot="snapshot" :now="state.now" />
 
-      <NodeVitalsStrip
-        :machine-id="machine.id"
-        :snapshot="snapshot"
-        :samples="historySamples"
-        :now="state.now"
-        :online="online"
-      />
-
       <NodeStacksSection :machine="machine" :snapshot="snapshot" />
 
       <section class="no-section" :aria-label="t('overview.systemTelemetry')">
@@ -223,6 +215,13 @@ onBeforeUnmount(() => clearTimeout(updateCopyTimer))
             <h3>{{ t('overview.systemTelemetry') }}</h3>
           </div>
         </header>
+        <NodeVitalsStrip
+          :machine-id="machine.id"
+          :snapshot="snapshot"
+          :samples="historySamples"
+          :now="state.now"
+          :online="online"
+        />
         <div class="no-telemetry-grid">
           <NodeMetricsGrid
             :machine-id="machine.id"

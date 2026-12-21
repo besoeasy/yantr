@@ -65,14 +65,7 @@ const ifaceCount = computed(() => (host.value.net_interfaces || []).length)
 </script>
 
 <template>
-  <section class="no-section" :aria-label="t('overview.primaryVitals')">
-    <header class="no-section-head">
-      <div class="no-section-title">
-        <h3>{{ t('overview.primaryVitals') }}</h3>
-      </div>
-    </header>
-
-    <div class="no-vitals-grid">
+  <div class="no-vitals-grid">
       <RouterLink
         :to="nodeMetricPath(machineId, 'cpu')"
         :class="['no-vital', cpuTone, { offline: !online }]"
@@ -176,6 +169,5 @@ const ifaceCount = computed(() => (host.value.net_interfaces || []).length)
           <span>{{ ifaceCount }} {{ t('metrics.labels.interfaces').toLowerCase() }}</span>
         </div>
       </RouterLink>
-    </div>
-  </section>
+  </div>
 </template>
