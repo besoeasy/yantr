@@ -1032,7 +1032,8 @@
     "filterStacks": "Filter stacks…",
     "noStacksCopy": "No stacks deployed on this node yet.",
     "systemTelemetry": "System telemetry",
-    "hostAndRelay": "Host & relay"
+    "hostAndRelay": "Host & relay",
+    "resources": "Resources"
   },
   "ports": {
     "auto": {

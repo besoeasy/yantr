@@ -48,7 +48,12 @@ const sharingStats = computed(() => {
 </script>
 
 <template>
-  <section class="no-section" :aria-label="t('nodes.yourNodes')">
+  <section class="no-section" :aria-label="t('overview.resources')">
+    <header class="no-section-head">
+      <div class="no-section-title">
+        <h3>{{ t('overview.resources') }}</h3>
+      </div>
+    </header>
     <div class="no-vitals-grid">
       <RouterLink
         :to="nodeContainersPath(machineId)"

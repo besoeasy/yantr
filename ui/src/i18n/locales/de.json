@@ -1032,7 +1032,8 @@
     "filterStacks": "Stacks filtern…",
     "noStacksCopy": "Auf diesem Knoten sind noch keine Stacks bereitgestellt.",
     "systemTelemetry": "Systemtelemetrie",
-    "hostAndRelay": "Host & Relay"
+    "hostAndRelay": "Host & Relay",
+    "resources": "Ressourcen"
   },
   "ports": {
     "auto": {

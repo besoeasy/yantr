@@ -1032,7 +1032,8 @@
     "filterStacks": "筛选堆栈…",
     "noStacksCopy": "此节点尚未部署堆栈。",
     "systemTelemetry": "系统遥测",
-    "hostAndRelay": "主机与中继"
+    "hostAndRelay": "主机与中继",
+    "resources": "资源"
   },
   "ports": {
     "auto": {

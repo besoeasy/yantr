@@ -1032,7 +1032,8 @@
     "filterStacks": "Filtrer les stacks…",
     "noStacksCopy": "Aucun stack déployé sur ce nœud pour le moment.",
     "systemTelemetry": "Télémétrie système",
-    "hostAndRelay": "Hôte et relais"
+    "hostAndRelay": "Hôte et relais",
+    "resources": "Ressources"
   },
   "ports": {
     "auto": {

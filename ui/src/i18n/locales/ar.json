@@ -1032,7 +1032,8 @@
     "filterStacks": "تصفية المكدسات…",
     "noStacksCopy": "لا توجد مكدسات منشورة على هذه العقدة بعد.",
     "systemTelemetry": "قياسات النظام",
-    "hostAndRelay": "المضيف والمرحل"
+    "hostAndRelay": "المضيف والمرحل",
+    "resources": "الموارد"
   },
   "ports": {
     "auto": {

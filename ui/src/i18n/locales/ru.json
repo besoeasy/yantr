@@ -1032,7 +1032,8 @@
     "filterStacks": "Фильтр стеков…",
     "noStacksCopy": "На этом узле пока нет развернутых стеков.",
     "systemTelemetry": "Системная телеметрия",
-    "hostAndRelay": "Хост и релей"
+    "hostAndRelay": "Хост и релей",
+    "resources": "Ресурсы"
   },
   "ports": {
     "auto": {

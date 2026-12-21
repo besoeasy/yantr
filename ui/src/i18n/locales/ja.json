@@ -1032,7 +1032,8 @@
     "filterStacks": "スタックを絞り込み…",
     "noStacksCopy": "このノードにはまだスタックがデプロイされていません。",
     "systemTelemetry": "システムテレメトリ",
-    "hostAndRelay": "ホストとリレー"
+    "hostAndRelay": "ホストとリレー",
+    "resources": "リソース"
   },
   "ports": {
     "auto": {
