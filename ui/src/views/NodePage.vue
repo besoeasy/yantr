@@ -5,10 +5,11 @@ import { useI18n } from 'vue-i18n'
 import { ChevronRight, RefreshCw, Server, TriangleAlert } from '@lucide/vue'
 import { metricDomain } from '../lib/metricDomains.js'
 import { relayRevisionDrift } from '../lib/relaySync.js'
-import { state, syncRelaysNow } from '../composables/useDashboard.js'
+import { isOnline, state, syncRelaysNow } from '../composables/useDashboard.js'
 import { useMachineOps } from '../composables/useMachineOps.js'
 import { compactDuration } from '../lib/time.js'
 import { nodeContainersPath, nodePath, nodesPath, stackPath } from '../lib/routes.js'
+import NodeHeader from '../components/NodeHeader.vue'
 
 const route = useRoute()
 const { t } = useI18n()
@@ -17,6 +18,7 @@ const machine = computed(() => state.machines.find((m) => m.id === route.params.
 const snapshot = computed(() =>
   machine.value ? state.snapshots[machine.value.publicKey] || null : null,
 )
+const online = computed(() => (machine.value ? isOnline(machine.value) : false))
 const revDrift = computed(() =>
   relayRevisionDrift(snapshot.value?.relay_rev, state.relayRev),
 )
@@ -143,6 +145,13 @@ watch(
           <b v-else>{{ item.label }}</b>
         </template>
       </nav>
+
+      <NodeHeader
+        :machine="machine"
+        :snapshot="snapshot"
+        :online="online"
+        :active-tab="activeTab"
+      />
 
       <div v-if="revDrift.drifted" class="relay-warning" role="alert">
         <TriangleAlert :size="13" />

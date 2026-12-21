@@ -827,7 +827,7 @@
     "relaySyncNow": "مزامنة الآن",
     "secondsAgo": "منذ {n} ث",
     "tabContainers": "حاويات",
-    "tabOverview": "ملخص",
+    "tabOverview": "نظرة عامة",
     "tabSharing": "مشاركة",
     "tabStorage": "تخزين الحاويات",
     "threads": "المواضيع {n}",
@@ -914,7 +914,61 @@
     "updateStaleBadge": "صورة قديمة",
     "updateStaleBadgeTitle": "عمر صورة العقدة {days} يوم - قد يفشل التحديث التلقائي",
     "updateBadge": "تحديث معلّق",
-    "updateBadgeTitle": "يتوفر إصدار أحدث من yantr"
+    "updateBadgeTitle": "يتوفر إصدار أحدث من yantr",
+    "fleetEyebrow": "لوحة العقد",
+    "healthDistribution": "توزيع حالة العقد",
+    "kpiAvailability": "التوفر",
+    "kpiWorkloads": "الأحمال",
+    "kpiAvgCpu": "متوسط المعالج",
+    "kpiMemory": "ذاكرة الأسطول",
+    "kpiCritical": "{n} حرج",
+    "kpiAttention": "{n} تحتاج انتباه",
+    "kpiStacksCount": "{n} مكدسات",
+    "allHealthy": "جميع الأنظمة مستقرة",
+    "coresTotal": "{n} أنوية متصلة",
+    "noTelemetryYet": "بانتظار قياسات المضيف",
+    "filterAttention": "تحتاج انتباه",
+    "sortLabel": "ترتيب العقد",
+    "viewLabel": "طريقة العرض",
+    "viewCards": "عرض البطاقات",
+    "viewTable": "عرض الجدول",
+    "clearFilters": "مسح التصفية",
+    "emptyStatusFilter": "لا توجد عقد تطابق التصفية المحددة.",
+    "uptimeShort": "يعمل {uptime}",
+    "lastSnapshot": "آخر لقطة {age}",
+    "actionsAria": "إجراءات {name}",
+    "openNode": "فتح العقدة",
+    "copyKey": "نسخ المفتاح العام",
+    "copyIp": "نسخ عنوان IP",
+    "copied": "تم النسخ",
+    "removeShort": "إزالة العقدة",
+    "colNode": "العقدة",
+    "colEnv": "البيئة",
+    "colWorkloads": "الأحمال",
+    "colStatus": "الحالة",
+    "health": {
+      "healthy": "سليم",
+      "warn": "تحذير",
+      "critical": "حرج",
+      "offline": "غير متصل"
+    },
+    "sort": {
+      "lastSeen": "آخر ظهور",
+      "health": "المشاكل أولاً",
+      "cpu": "المعالج %",
+      "memory": "الذاكرة %",
+      "disk": "القرص %",
+      "containers": "الحاويات",
+      "name": "الاسم"
+    },
+    "issue": {
+      "podmanDown": "Podman متوقف",
+      "disk": "القرص {n}%",
+      "memory": "الذاكرة {n}%",
+      "cpu": "المعالج {n}%",
+      "temp": "الحرارة {n}°C",
+      "stackPartial": "جزئي {n}"
+    }
   },
   "op": {
     "auto": {
@@ -973,7 +1027,12 @@
     "threads": "المواضيع {count}",
     "unavailable": "غير متاح",
     "uptime": "الجهوزية",
-    "uptimeTitle": "وقت التشغيل: {value} · {note}"
+    "uptimeTitle": "وقت التشغيل: {value} · {note}",
+    "primaryVitals": "المؤشرات الأساسية",
+    "filterStacks": "تصفية المكدسات…",
+    "noStacksCopy": "لا توجد مكدسات منشورة على هذه العقدة بعد.",
+    "systemTelemetry": "قياسات النظام",
+    "hostAndRelay": "المضيف والمرحل"
   },
   "ports": {
     "auto": {

@@ -5,6 +5,11 @@
 @import './styles/machine.css';
 @import './styles/telemetry.css';
 @import './styles/stacks.css';
+@import './styles/fleet.css';
+@import './styles/fleet-card.css';
+@import './styles/fleet-table.css';
+@import './styles/node-shell.css';
+@import './styles/node-overview.css';
 @import './styles/metrics.css';
 @import './styles/github.css';
 @import './styles/localRabta.css';

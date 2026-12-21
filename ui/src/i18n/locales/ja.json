@@ -914,7 +914,61 @@
     "updateStaleBadge": "古いイメージ",
     "updateStaleBadgeTitle": "ノードイメージは {days} 日前のものです - 自動更新が失敗している可能性があります",
     "updateBadge": "更新待ち",
-    "updateBadgeTitle": "新しい yantr リリースがあります"
+    "updateBadgeTitle": "新しい yantr リリースがあります",
+    "fleetEyebrow": "フリートコンソール",
+    "healthDistribution": "ノード健全性の内訳",
+    "kpiAvailability": "稼働状況",
+    "kpiWorkloads": "ワークロード",
+    "kpiAvgCpu": "平均 CPU",
+    "kpiMemory": "全体メモリ",
+    "kpiCritical": "重大 {n} 件",
+    "kpiAttention": "要注意 {n} 件",
+    "kpiStacksCount": "{n} スタック",
+    "allHealthy": "すべて正常",
+    "coresTotal": "オンライン {n} コア",
+    "noTelemetryYet": "ホストメトリクス待機中",
+    "filterAttention": "要注意",
+    "sortLabel": "並び替え",
+    "viewLabel": "表示モード",
+    "viewCards": "カード表示",
+    "viewTable": "テーブル表示",
+    "clearFilters": "フィルタ解除",
+    "emptyStatusFilter": "選択したフィルタに一致するノードはありません。",
+    "uptimeShort": "稼働 {uptime}",
+    "lastSnapshot": "最終スナップショット {age}",
+    "actionsAria": "{name} の操作",
+    "openNode": "ノードを開く",
+    "copyKey": "公開鍵をコピー",
+    "copyIp": "IPアドレスをコピー",
+    "copied": "コピーしました",
+    "removeShort": "ノードを削除",
+    "colNode": "ノード",
+    "colEnv": "環境",
+    "colWorkloads": "ワークロード",
+    "colStatus": "状態",
+    "health": {
+      "healthy": "正常",
+      "warn": "警告",
+      "critical": "重大",
+      "offline": "オフライン"
+    },
+    "sort": {
+      "lastSeen": "最終確認",
+      "health": "問題優先",
+      "cpu": "CPU %",
+      "memory": "メモリ %",
+      "disk": "ディスク %",
+      "containers": "コンテナ数",
+      "name": "名前"
+    },
+    "issue": {
+      "podmanDown": "Podman 停止",
+      "disk": "ディスク {n}%",
+      "memory": "RAM {n}%",
+      "cpu": "CPU {n}%",
+      "temp": "温度 {n}°C",
+      "stackPartial": "一部稼働 {n}"
+    }
   },
   "op": {
     "auto": {
@@ -973,7 +1027,12 @@
     "threads": "{count} スレッド",
     "unavailable": "利用不可",
     "uptime": "稼働時間",
-    "uptimeTitle": "稼働時間: {value} · {note}"
+    "uptimeTitle": "稼働時間: {value} · {note}",
+    "primaryVitals": "主要メトリクス",
+    "filterStacks": "スタックを絞り込み…",
+    "noStacksCopy": "このノードにはまだスタックがデプロイされていません。",
+    "systemTelemetry": "システムテレメトリ",
+    "hostAndRelay": "ホストとリレー"
   },
   "ports": {
     "auto": {

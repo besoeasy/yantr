@@ -42,6 +42,7 @@ const props = defineProps({
   samples: { type: Array, default: () => [] },
   now: { type: Number, default: () => Date.now() },
   online: { type: Boolean, default: false },
+  domains: { type: Array, default: null },
 })
 
 const { t } = useI18n()
@@ -67,7 +68,7 @@ function memorySegments(snapshot) {
 }
 
 const cards = computed(() =>
-  METRIC_DOMAINS.map((domain) => {
+  METRIC_DOMAINS.filter((domain) => !props.domains || props.domains.includes(domain.id)).map((domain) => {
     const facts = props.snapshot
       ? metricFacts(domain.id, {
           snapshot: props.snapshot,
@@ -98,7 +99,7 @@ const cards = computed(() =>
       bar = { segments: [{ key: 'disk', pct, kind: 'used' }], tone: barTone(pct) }
     }
 
-    const wide = WIDE_DOMAINS.has(domain.id)
+    const wide = !props.domains && WIDE_DOMAINS.has(domain.id)
     return {
       id: domain.id,
       wide,

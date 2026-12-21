@@ -1,0 +1,331 @@
+/* ── Fleet Table, Action Menu & Empty States ─────────────────────────── */
+.fleet-table-wrap {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  overflow-x: auto;
+}
+
+.fleet-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 780px;
+  font-size: 0.71875rem;
+}
+
+.fleet-table th {
+  padding: 9px 12px;
+  text-align: start;
+  font-size: max(10px, 0.53125rem);
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--subtle);
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.fleet-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.fleet-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.fleet-row {
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+}
+
+.fleet-row:hover {
+  background: var(--panel);
+}
+
+.fleet-row.offline {
+  opacity: 0.78;
+}
+
+.fleet-row.offline:hover {
+  opacity: 1;
+}
+
+.fleet-row-node {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 150px;
+}
+
+.fleet-row-id {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.fleet-row-name {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.2;
+}
+
+.fleet-row-host {
+  font-size: max(10.5px, 0.59375rem);
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 180px;
+}
+
+.fleet-row-env {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.fleet-row-env small {
+  font-size: max(10px, 0.5625rem);
+  color: var(--muted);
+}
+
+.fleet-row-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 82px;
+}
+
+.fleet-row-metric-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.fleet-row-metric-head.warn { color: var(--warn); }
+.fleet-row-metric-head.danger { color: var(--danger); }
+
+.fleet-row-bar {
+  height: 4px;
+  border-radius: var(--radius);
+  background: var(--panel-2);
+  overflow: hidden;
+}
+
+.fleet-row-bar i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fleet-row-bar i.warn { background: var(--warn); }
+.fleet-row-bar i.danger { background: var(--danger); }
+.fleet-row.offline .fleet-row-bar i { background: var(--subtle); }
+
+.fleet-row-spark {
+  width: 64px;
+  height: 20px;
+}
+
+.fleet-row-cpu-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fleet-row-workloads {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.fleet-row-workloads small {
+  color: var(--muted);
+  font-size: max(10px, 0.5625rem);
+}
+
+.fleet-row-badges {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.fleet-row-seen {
+  color: var(--muted);
+  font-size: max(10.5px, 0.59375rem);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Action Popover Menu */
+.fmenu {
+  position: relative;
+  display: inline-flex;
+}
+
+.fmenu-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.fmenu-trigger:hover,
+.fmenu-trigger[aria-expanded='true'] {
+  background: var(--panel-2);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+.fmenu-panel {
+  position: absolute;
+  top: calc(100% + 4px);
+  inset-inline-end: 0;
+  min-width: 158px;
+  padding: 4px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--bg);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fmenu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text);
+  font-size: 0.71875rem;
+  font-weight: 500;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.fmenu-item:hover {
+  background: var(--panel-2);
+}
+
+.fmenu-item.danger {
+  color: var(--danger);
+}
+
+.fmenu-item.danger:hover {
+  background: var(--danger-bg);
+}
+
+.fmenu-sep {
+  height: 1px;
+  margin: 2px 4px;
+  background: var(--border);
+}
+
+/* Empty & Filter Empty States */
+.fleet-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  padding: 44px 24px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.fleet-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.fleet-empty p {
+  max-width: 420px;
+}
+
+.fleet-hidden-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel);
+  font-size: 0.6875rem;
+  color: var(--muted);
+}
+
+/* Demote community card slightly beneath primary fleet console */
+.fleet-community {
+  margin-top: 8px;
+  opacity: 0.92;
+  transition: opacity 0.18s ease;
+}
+
+.fleet-community:hover {
+  opacity: 1;
+}
+
+@media (max-width: 900px) {
+  .fleet-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .fleet-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+  .fleet-grid {
+    grid-template-columns: 1fr;
+  }
+  .fleet-search-box {
+    max-width: none;
+    width: 100%;
+    flex-basis: 100%;
+  }
+  .fleet-controls-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .fcard-meter-detail {
+    display: none;
+  }
+}

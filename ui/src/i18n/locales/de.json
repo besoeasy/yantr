@@ -827,7 +827,7 @@
     "relaySyncNow": "Jetzt synchronisieren",
     "secondsAgo": "vor {n}s",
     "tabContainers": "Container",
-    "tabOverview": "Überblick",
+    "tabOverview": "Übersicht",
     "tabSharing": "Teilen",
     "tabStorage": "Container-Speicher",
     "threads": "{n}-Threads",
@@ -914,7 +914,61 @@
     "updateStaleBadge": "Veraltetes Image",
     "updateStaleBadgeTitle": "Node-Image ist {days} Tage alt - Auto-Update könnte fehlschlagen",
     "updateBadge": "Update ausstehend",
-    "updateBadgeTitle": "Eine neuere yantr-Version ist verfügbar"
+    "updateBadgeTitle": "Eine neuere yantr-Version ist verfügbar",
+    "fleetEyebrow": "Knotenkonsole",
+    "healthDistribution": "Statusverteilung der Knoten",
+    "kpiAvailability": "Verfügbarkeit",
+    "kpiWorkloads": "Workloads",
+    "kpiAvgCpu": "Ø CPU",
+    "kpiMemory": "Gesamt-RAM",
+    "kpiCritical": "{n} kritisch",
+    "kpiAttention": "{n} auffällig",
+    "kpiStacksCount": "{n} Stacks",
+    "allHealthy": "Alles im Normalbereich",
+    "coresTotal": "{n} Kerne online",
+    "noTelemetryYet": "Warte auf Host-Metriken",
+    "filterAttention": "Auffällig",
+    "sortLabel": "Knoten sortieren",
+    "viewLabel": "Ansicht",
+    "viewCards": "Kartenansicht",
+    "viewTable": "Tabellenansicht",
+    "clearFilters": "Filter zurücksetzen",
+    "emptyStatusFilter": "Keine Knoten entsprechen dem ausgewählten Filter.",
+    "uptimeShort": "aktiv {uptime}",
+    "lastSnapshot": "Letzter Snapshot {age}",
+    "actionsAria": "Aktionen für {name}",
+    "openNode": "Knoten öffnen",
+    "copyKey": "Öffentlichen Schlüssel kopieren",
+    "copyIp": "IP-Adresse kopieren",
+    "copied": "Kopiert",
+    "removeShort": "Knoten entfernen",
+    "colNode": "Knoten",
+    "colEnv": "Umgebung",
+    "colWorkloads": "Workloads",
+    "colStatus": "Status",
+    "health": {
+      "healthy": "Gesund",
+      "warn": "Warnung",
+      "critical": "Kritisch",
+      "offline": "Offline"
+    },
+    "sort": {
+      "lastSeen": "Zuletzt gesehen",
+      "health": "Probleme zuerst",
+      "cpu": "CPU %",
+      "memory": "RAM %",
+      "disk": "Speicher %",
+      "containers": "Container",
+      "name": "Name"
+    },
+    "issue": {
+      "podmanDown": "Podman ausgefallen",
+      "disk": "Speicher {n}%",
+      "memory": "RAM {n}%",
+      "cpu": "CPU {n}%",
+      "temp": "Temp {n}°C",
+      "stackPartial": "{n} teilweise"
+    }
   },
   "op": {
     "auto": {
@@ -973,7 +1027,12 @@
     "threads": "{count}-Threads",
     "unavailable": "Nicht verfügbar",
     "uptime": "Betriebszeit",
-    "uptimeTitle": "Betriebszeit: {value} · {note}"
+    "uptimeTitle": "Betriebszeit: {value} · {note}",
+    "primaryVitals": "Kernmetriken",
+    "filterStacks": "Stacks filtern…",
+    "noStacksCopy": "Auf diesem Knoten sind noch keine Stacks bereitgestellt.",
+    "systemTelemetry": "Systemtelemetrie",
+    "hostAndRelay": "Host & Relay"
   },
   "ports": {
     "auto": {

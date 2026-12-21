@@ -914,7 +914,61 @@
     "updateStaleBadge": "Image obsolète",
     "updateStaleBadgeTitle": "L'image du nœud a {days} jours - la mise à jour automatique peut échouer",
     "updateBadge": "Mise à jour en attente",
-    "updateBadgeTitle": "Une nouvelle version de yantr est disponible"
+    "updateBadgeTitle": "Une nouvelle version de yantr est disponible",
+    "fleetEyebrow": "Console des nœuds",
+    "healthDistribution": "Répartition de l’état des nœuds",
+    "kpiAvailability": "Disponibilité",
+    "kpiWorkloads": "Charges",
+    "kpiAvgCpu": "CPU moy.",
+    "kpiMemory": "RAM globale",
+    "kpiCritical": "{n} critiques",
+    "kpiAttention": "{n} à surveiller",
+    "kpiStacksCount": "{n} stacks",
+    "allHealthy": "Tous les systèmes sont normaux",
+    "coresTotal": "{n} cœurs en ligne",
+    "noTelemetryYet": "En attente des métriques",
+    "filterAttention": "À surveiller",
+    "sortLabel": "Trier les nœuds",
+    "viewLabel": "Mode d’affichage",
+    "viewCards": "Vue cartes",
+    "viewTable": "Vue tableau",
+    "clearFilters": "Effacer les filtres",
+    "emptyStatusFilter": "Aucun nœud ne correspond au filtre sélectionné.",
+    "uptimeShort": "actif {uptime}",
+    "lastSnapshot": "Dernier relevé {age}",
+    "actionsAria": "Actions pour {name}",
+    "openNode": "Ouvrir le nœud",
+    "copyKey": "Copier la clé publique",
+    "copyIp": "Copier l’adresse IP",
+    "copied": "Copié",
+    "removeShort": "Retirer le nœud",
+    "colNode": "Nœud",
+    "colEnv": "Environnement",
+    "colWorkloads": "Charges",
+    "colStatus": "État",
+    "health": {
+      "healthy": "Sain",
+      "warn": "Alerte",
+      "critical": "Critique",
+      "offline": "Hors ligne"
+    },
+    "sort": {
+      "lastSeen": "Dernière activité",
+      "health": "Problèmes d’abord",
+      "cpu": "CPU %",
+      "memory": "Mémoire %",
+      "disk": "Disque %",
+      "containers": "Conteneurs",
+      "name": "Nom"
+    },
+    "issue": {
+      "podmanDown": "Podman arrêté",
+      "disk": "Disque {n}%",
+      "memory": "RAM {n}%",
+      "cpu": "CPU {n}%",
+      "temp": "Temp {n}°C",
+      "stackPartial": "{n} partiel"
+    }
   },
   "op": {
     "auto": {
@@ -973,7 +1027,12 @@
     "threads": "Sujets {count}",
     "unavailable": "Indisponible",
     "uptime": "Temps de disponibilité",
-    "uptimeTitle": "Temps de disponibilité : {value} · {note}"
+    "uptimeTitle": "Temps de disponibilité : {value} · {note}",
+    "primaryVitals": "Indicateurs clés",
+    "filterStacks": "Filtrer les stacks…",
+    "noStacksCopy": "Aucun stack déployé sur ce nœud pour le moment.",
+    "systemTelemetry": "Télémétrie système",
+    "hostAndRelay": "Hôte et relais"
   },
   "ports": {
     "auto": {

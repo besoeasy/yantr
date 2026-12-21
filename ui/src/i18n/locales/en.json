@@ -914,7 +914,61 @@
     "updateStaleBadge": "Stale image",
     "updateStaleBadgeTitle": "Node image is {days} days old - auto-update may be failing",
     "updateBadge": "Update pending",
-    "updateBadgeTitle": "A newer yantr release is available"
+    "updateBadgeTitle": "A newer yantr release is available",
+    "fleetEyebrow": "Fleet console",
+    "healthDistribution": "Fleet health distribution",
+    "kpiAvailability": "Availability",
+    "kpiWorkloads": "Workloads",
+    "kpiAvgCpu": "Avg CPU",
+    "kpiMemory": "Fleet RAM",
+    "kpiCritical": "{n} critical",
+    "kpiAttention": "{n} need attention",
+    "kpiStacksCount": "{n} stacks",
+    "allHealthy": "All systems nominal",
+    "coresTotal": "{n} cores online",
+    "noTelemetryYet": "Waiting for host metrics",
+    "filterAttention": "Attention",
+    "sortLabel": "Sort nodes",
+    "viewLabel": "View mode",
+    "viewCards": "Card view",
+    "viewTable": "Table view",
+    "clearFilters": "Clear filters",
+    "emptyStatusFilter": "No nodes match the selected filter.",
+    "uptimeShort": "up {uptime}",
+    "lastSnapshot": "Last snapshot {age}",
+    "actionsAria": "Actions for {name}",
+    "openNode": "Open node",
+    "copyKey": "Copy public key",
+    "copyIp": "Copy IP address",
+    "copied": "Copied",
+    "removeShort": "Remove node",
+    "colNode": "Node",
+    "colEnv": "Environment",
+    "colWorkloads": "Workloads",
+    "colStatus": "Status",
+    "health": {
+      "healthy": "Healthy",
+      "warn": "Warning",
+      "critical": "Critical",
+      "offline": "Offline"
+    },
+    "sort": {
+      "lastSeen": "Last seen",
+      "health": "Issues first",
+      "cpu": "CPU %",
+      "memory": "Memory %",
+      "disk": "Disk %",
+      "containers": "Containers",
+      "name": "Name"
+    },
+    "issue": {
+      "podmanDown": "Podman down",
+      "disk": "Disk {n}%",
+      "memory": "RAM {n}%",
+      "cpu": "CPU {n}%",
+      "temp": "Temp {n}°C",
+      "stackPartial": "{n} partial"
+    }
   },
   "op": {
     "auto": {
@@ -973,7 +1027,12 @@
     "threads": "{count} threads",
     "unavailable": "Unavailable",
     "uptime": "Uptime",
-    "uptimeTitle": "Uptime: {value} · {note}"
+    "uptimeTitle": "Uptime: {value} · {note}",
+    "primaryVitals": "Primary vitals",
+    "filterStacks": "Filter stacks…",
+    "noStacksCopy": "No stacks deployed on this node yet.",
+    "systemTelemetry": "System telemetry",
+    "hostAndRelay": "Host & relay"
   },
   "ports": {
     "auto": {

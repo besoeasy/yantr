@@ -914,7 +914,61 @@
     "updateStaleBadge": "Устаревший образ",
     "updateStaleBadgeTitle": "Образ узла старше {days} дней - автообновление может не работать",
     "updateBadge": "Ожидается обновление",
-    "updateBadgeTitle": "Доступна более новая версия yantr"
+    "updateBadgeTitle": "Доступна более новая версия yantr",
+    "fleetEyebrow": "Консоль узлов",
+    "healthDistribution": "Распределение состояния узлов",
+    "kpiAvailability": "Доступность",
+    "kpiWorkloads": "Нагрузки",
+    "kpiAvgCpu": "Средний CPU",
+    "kpiMemory": "Память парка",
+    "kpiCritical": "Критично: {n}",
+    "kpiAttention": "Требуют внимания: {n}",
+    "kpiStacksCount": "Стеков: {n}",
+    "allHealthy": "Все системы в норме",
+    "coresTotal": "Ядер онлайн: {n}",
+    "noTelemetryYet": "Ожидание метрик хоста",
+    "filterAttention": "Внимание",
+    "sortLabel": "Сортировка узлов",
+    "viewLabel": "Режим отображения",
+    "viewCards": "Карточки",
+    "viewTable": "Таблица",
+    "clearFilters": "Сбросить фильтры",
+    "emptyStatusFilter": "Нет узлов, подходящих под выбранный фильтр.",
+    "uptimeShort": "аптайм {uptime}",
+    "lastSnapshot": "Последний снимок {age}",
+    "actionsAria": "Действия для {name}",
+    "openNode": "Открыть узел",
+    "copyKey": "Копировать публичный ключ",
+    "copyIp": "Копировать IP",
+    "copied": "Скопировано",
+    "removeShort": "Удалить узел",
+    "colNode": "Узел",
+    "colEnv": "Среда",
+    "colWorkloads": "Нагрузки",
+    "colStatus": "Статус",
+    "health": {
+      "healthy": "В норме",
+      "warn": "Предупреждение",
+      "critical": "Критично",
+      "offline": "Офлайн"
+    },
+    "sort": {
+      "lastSeen": "Последняя активность",
+      "health": "Сначала проблемы",
+      "cpu": "CPU %",
+      "memory": "Память %",
+      "disk": "Диск %",
+      "containers": "Контейнеры",
+      "name": "Имя"
+    },
+    "issue": {
+      "podmanDown": "Podman недоступен",
+      "disk": "Диск {n}%",
+      "memory": "RAM {n}%",
+      "cpu": "CPU {n}%",
+      "temp": "Темп. {n}°C",
+      "stackPartial": "Частично: {n}"
+    }
   },
   "op": {
     "auto": {
@@ -973,7 +1027,12 @@
     "threads": "Темы {count}",
     "unavailable": "Недоступно",
     "uptime": "Время работы",
-    "uptimeTitle": "Время работы: {value} · {note}"
+    "uptimeTitle": "Время работы: {value} · {note}",
+    "primaryVitals": "Основные показатели",
+    "filterStacks": "Фильтр стеков…",
+    "noStacksCopy": "На этом узле пока нет развернутых стеков.",
+    "systemTelemetry": "Системная телеметрия",
+    "hostAndRelay": "Хост и релей"
   },
   "ports": {
     "auto": {

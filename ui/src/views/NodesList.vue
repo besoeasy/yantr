@@ -1,37 +1,73 @@
 <script setup>
-import { computed, onBeforeUnmount, ref } from 'vue'
-import { RouterLink, useRouter } from 'vue-router'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { ArrowUpRight, Plus, RadioTower, RefreshCw, Search, Server, Trash2 } from '@lucide/vue'
+import { ArrowUpDown, LayoutGrid, List, Plus, Search, Server, X } from '@lucide/vue'
 import {
-  fingerprint,
   isExpired,
   isOnline,
   OFFLINE_RETENTION_MS,
+  pollStates,
   removeMachine,
   restoreMachine,
   state,
   summaryFor,
 } from '../composables/useDashboard.js'
+import { kvGet, kvSet } from '../lib/idb.js'
 import { timeAgo } from '../lib/time.js'
-import { diskPercent, formatPercent, memoryPercent } from '../lib/machineMetrics.js'
 import { relaySyncState } from '../lib/relaySync.js'
 import { imageStatus } from '../lib/buildInfo.js'
 import { nodePath } from '../lib/routes.js'
-import MachineSpark from '../components/MachineSpark.vue'
+import {
+  computeFleetSummary,
+  filterFleetEntries,
+  FLEET_SORT_OPTIONS,
+  FLEET_VIEW_MODES,
+  nodeCapacityParts,
+  nodeHealth,
+  nodeHostLabel,
+  nodeIpLabel,
+  nodeMeters,
+  nodeOsLabel,
+  sortFleetEntries,
+} from '../lib/fleet.js'
+import FleetHeader from '../components/FleetHeader.vue'
+import FleetNodeCard from '../components/FleetNodeCard.vue'
+import FleetNodeTable from '../components/FleetNodeTable.vue'
 import CommunityRepoCard from '../components/CommunityRepoCard.vue'
+
+const VIEW_MODE_KEY = 'yantr-fleet-view'
+const SORT_KEY = 'yantr-fleet-sort'
 
 const { t } = useI18n()
 const router = useRouter()
 const filter = ref('')
 const statusFilter = ref('all')
 const showHidden = ref(false)
+const sortBy = ref('lastSeen')
+const viewMode = ref('cards')
+const refreshing = ref(false)
+
+const RETENTION_DAYS = Math.round(OFFLINE_RETENTION_MS / (24 * 60 * 60 * 1000))
 
 function openInstallPage() {
   router.push({ name: 'node-add' })
 }
 
-const RETENTION_DAYS = Math.round(OFFLINE_RETENTION_MS / (24 * 60 * 60 * 1000))
+function openNode(machine) {
+  if (!machine?.id) return
+  router.push(nodePath(machine.id))
+}
+
+async function handleRefresh() {
+  if (refreshing.value) return
+  refreshing.value = true
+  try {
+    await pollStates()
+  } finally {
+    refreshing.value = false
+  }
+}
 
 function statFor(machine) {
   const snap = state.snapshots[machine.publicKey]
@@ -66,72 +102,6 @@ function relayBadge(machine) {
   }
 }
 
-function lastSeen(machine) {
-  return machine.lastSeen ? timeAgo(machine.lastSeen, state.now) : t('nodes.never')
-}
-
-const updateBadges = computed(() => {
-  const badges = {}
-  for (const machine of state.machines) {
-    const snap = state.snapshots[machine.publicKey]
-    const buildTime = snap?.build_time || summaryFor(machine)?.buildTime
-    const status = imageStatus(buildTime, state.now)
-    if (status.level !== 'stale' && status.level !== 'outdated') continue
-    badges[machine.id] = {
-      tone: status.level,
-      label: t(status.level === 'stale' ? 'nodes.updateStaleBadge' : 'nodes.updateBadge'),
-      title: t(
-        status.level === 'stale' ? 'nodes.updateStaleBadgeTitle' : 'nodes.updateBadgeTitle',
-        { days: Math.max(status.days, 1) },
-      ),
-    }
-  }
-  return badges
-})
-
-function metaLine(machine) {
-  const stat = statFor(machine)
-  if (!stat?.host) {
-    return machine.lastSeen ? t('nodes.waitingCheckin') : t('nodes.notConnected')
-  }
-  const host = stat.host
-  const parts = []
-  if (host.os) parts.push(host.os)
-  if (host.arch) parts.push(host.arch)
-  if (host.podman_ok && host.podman_version) {
-    parts.push(t('nodes.podmanVersion', { version: host.podman_version }))
-  }
-  return parts.join(' · ') || host.hostname || t('nodes.unknownHost')
-}
-
-function runningCount(machine) {
-  return statFor(machine)?.running || 0
-}
-
-function clampPercent(value) {
-  if (value == null || !Number.isFinite(Number(value))) return null
-  return Math.max(0, Math.min(100, Number(value)))
-}
-
-function hostMeters(machine) {
-  const snap = state.snapshots[machine.publicKey]
-  const host = snap?.host
-  if (!host) return []
-  return [
-    { key: 'cpu', label: t('machine.vitals.cpu'), value: clampPercent(host.cpu_percent) },
-    {
-      key: 'memory',
-      label: t('machine.vitals.memory'),
-      value: Number(host.mem_total_kb) > 0 ? clampPercent(memoryPercent(snap)) : null,
-    },
-    {
-      key: 'disk',
-      label: t('machine.vitals.disk'),
-      value: Number(host.disk_total_bytes) > 0 ? clampPercent(diskPercent(snap)) : null,
-    },
-  ].filter((meter) => meter.value != null)
-}
-
 function cpuSparkPoints(machine) {
   const hist = state.history[machine.publicKey]
   if (!Array.isArray(hist) || hist.length < 2) return []
@@ -141,60 +111,75 @@ function cpuSparkPoints(machine) {
     .filter((v) => Number.isFinite(v))
 }
 
-function meterTone(value) {
-  if (value >= 90) return 'danger'
-  if (value >= 75) return 'warn'
-  return ''
-}
-
 const hiddenMachines = computed(() => state.machines.filter(isExpired))
 
-const activeMachines = computed(() => {
-  const list = showHidden.value ? state.machines : state.machines.filter((m) => !isExpired(m))
-  return [...list].sort(
-    (a, b) => (b.lastSeen || 0) - (a.lastSeen || 0) || (b.addedAt || 0) - (a.addedAt || 0),
-  )
-})
+const activeMachines = computed(() =>
+  showHidden.value ? state.machines : state.machines.filter((m) => !isExpired(m)),
+)
 
-const onlineCount = computed(() => activeMachines.value.filter(isOnline).length)
-const offlineCount = computed(() => Math.max(0, activeMachines.value.length - onlineCount.value))
+const fleetEntries = computed(() =>
+  activeMachines.value.map((machine) => {
+    const snapshot = state.snapshots[machine.publicKey] || null
+    const summary = summaryFor(machine)
+    const online = isOnline(machine)
+    const relay = relayBadge(machine)
+    const buildTime = snapshot?.build_time || summary?.buildTime
+    const buildStatus = imageStatus(buildTime, state.now)
+    const updateLevel =
+      buildStatus.level === 'stale' || buildStatus.level === 'outdated' ? buildStatus.level : ''
+    const updateBadge = updateLevel
+      ? {
+          tone: updateLevel,
+          title: t(
+            updateLevel === 'stale' ? 'nodes.updateStaleBadgeTitle' : 'nodes.updateBadgeTitle',
+            { days: Math.max(buildStatus.days, 1) },
+          ),
+        }
+      : null
+    const health = nodeHealth({
+      online,
+      snapshot,
+      summary,
+      relayStatus: relay?.status || 'unknown',
+      updateLevel,
+    })
 
-const fleetStats = computed(() => {
-  let stacks = 0
-  let containers = 0
-  let running = 0
-  const cpuValues = []
-  for (const m of activeMachines.value) {
-    const stat = statFor(m)
-    stacks += Number(stat?.stacks) || 0
-    containers += Number(stat?.containers) || 0
-    running += Number(stat?.running) || 0
-    if (isOnline(m)) {
-      const cpu = clampPercent(state.snapshots[m.publicKey]?.host?.cpu_percent)
-      if (cpu != null) cpuValues.push(cpu)
+    return {
+      machine,
+      snapshot,
+      summary,
+      online,
+      stat: statFor(machine),
+      hostLabel: nodeHostLabel(snapshot, summary),
+      ip: nodeIpLabel(snapshot, summary),
+      osLabel: nodeOsLabel(snapshot, summary),
+      capacity: nodeCapacityParts(snapshot, summary),
+      meters: nodeMeters(snapshot, summary),
+      sparkPoints: cpuSparkPoints(machine),
+      relay,
+      updateBadge,
+      health,
+      lastSeenLabel: machine.lastSeen ? timeAgo(machine.lastSeen, state.now) : t('nodes.never'),
     }
-  }
-  const avgCpu = cpuValues.length
-    ? cpuValues.reduce((sum, v) => sum + v, 0) / cpuValues.length
-    : null
-  return { stacks, containers, running, avgCpu }
+  }),
+)
+
+const fleetSummary = computed(() => computeFleetSummary(fleetEntries.value))
+
+const visibleEntries = computed(() => {
+  const filtered = filterFleetEntries(fleetEntries.value, {
+    query: filter.value,
+    status: statusFilter.value,
+  })
+  return sortFleetEntries(filtered, sortBy.value)
 })
 
-const filteredMachines = computed(() => {
-  const q = filter.value.trim().toLowerCase()
-  return activeMachines.value.filter((m) => {
-    if (statusFilter.value === 'online' && !isOnline(m)) return false
-    if (statusFilter.value === 'offline' && isOnline(m)) return false
-    if (!q) return true
-    const stat = statFor(m)
-    return (
-      m.name?.toLowerCase().includes(q) ||
-      m.publicKey?.toLowerCase().includes(q) ||
-      stat?.host?.hostname?.toLowerCase().includes(q) ||
-      stat?.host?.os?.toLowerCase().includes(q)
-    )
-  })
-})
+const hasActiveFilter = computed(() => Boolean(filter.value.trim()) || statusFilter.value !== 'all')
+
+function clearFilters() {
+  filter.value = ''
+  statusFilter.value = 'all'
+}
 
 const removed = ref(null)
 let undoTimer = null
@@ -218,6 +203,24 @@ function undoRemove() {
   clearUndo()
 }
 
+watch(viewMode, (mode) => {
+  if (FLEET_VIEW_MODES.includes(mode)) void kvSet(VIEW_MODE_KEY, mode)
+})
+
+watch(sortBy, (sort) => {
+  if (FLEET_SORT_OPTIONS.includes(sort)) void kvSet(SORT_KEY, sort)
+})
+
+onMounted(async () => {
+  const [savedView, savedSort] = await Promise.all([kvGet(VIEW_MODE_KEY), kvGet(SORT_KEY)])
+  if (typeof savedView === 'string' && FLEET_VIEW_MODES.includes(savedView)) {
+    viewMode.value = savedView
+  }
+  if (typeof savedSort === 'string' && FLEET_SORT_OPTIONS.includes(savedSort)) {
+    sortBy.value = savedSort
+  }
+})
+
 onBeforeUnmount(() => {
   if (undoTimer) clearTimeout(undoTimer)
 })
@@ -225,34 +228,25 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="page fleet-page">
-    <div v-if="!state.machines.length" class="card empty-card">
-      <div class="tile big"><Server :size="22" /></div>
+    <div v-if="!state.machines.length" class="fleet-empty">
+      <div class="fleet-empty-icon"><Server :size="22" /></div>
       <h2>{{ t('nodes.emptyTitle') }}</h2>
       <p class="muted">{{ t('nodes.emptyCopy') }}</p>
-      <button class="primary" @click="openInstallPage">
+      <button type="button" class="primary" @click="openInstallPage">
         <Plus :size="14" />
         {{ t('nodes.addNode') }}
       </button>
     </div>
 
     <template v-else>
-      <header class="page-head fleet-head">
-        <div>
-          <h2>{{ t('nodes.yourNodes') }}</h2>
-          <p class="page-sub">
-            {{ onlineCount }} / {{ activeMachines.length }} {{ t('nodes.online').toLowerCase() }}
-            <template v-if="fleetStats.containers">
-              · {{ fleetStats.running }}/{{ fleetStats.containers }} {{ t('nodes.containers').toLowerCase() }}
-            </template>
-          </p>
-        </div>
-        <button type="button" class="primary small" @click="openInstallPage">
-          <Plus :size="13" />
-          {{ t('nodes.addNode') }}
-        </button>
-      </header>
+      <FleetHeader
+        :summary="fleetSummary"
+        :refreshing="refreshing"
+        @add="openInstallPage"
+        @refresh="handleRefresh"
+      />
 
-      <div class="fleet-toolbar">
+      <div class="fleet-controls">
         <div class="mv-seg mv-seg-mini" role="tablist" :aria-label="t('nodes.yourNodes')">
           <button
             type="button"
@@ -261,7 +255,8 @@ onBeforeUnmount(() => {
             :class="{ active: statusFilter === 'all' }"
             @click="statusFilter = 'all'"
           >
-            {{ t('volumes.filterAll') }} <span class="mv-seg-count">{{ activeMachines.length }}</span>
+            {{ t('volumes.filterAll') }}
+            <span class="mv-seg-count">{{ fleetSummary.total }}</span>
           </button>
           <button
             type="button"
@@ -270,7 +265,8 @@ onBeforeUnmount(() => {
             :class="{ active: statusFilter === 'online' }"
             @click="statusFilter = 'online'"
           >
-            {{ t('nodes.online') }} <span class="mv-seg-count">{{ onlineCount }}</span>
+            {{ t('nodes.online') }}
+            <span class="mv-seg-count">{{ fleetSummary.online }}</span>
           </button>
           <button
             type="button"
@@ -279,26 +275,83 @@ onBeforeUnmount(() => {
             :class="{ active: statusFilter === 'offline' }"
             @click="statusFilter = 'offline'"
           >
-            {{ t('nodes.offline') }} <span class="mv-seg-count">{{ offlineCount }}</span>
+            {{ t('nodes.offline') }}
+            <span class="mv-seg-count">{{ fleetSummary.offline }}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="statusFilter === 'attention'"
+            :class="{ active: statusFilter === 'attention' }"
+            @click="statusFilter = 'attention'"
+          >
+            <span v-if="fleetSummary.attention > 0" class="fleet-seg-dot" aria-hidden="true" />
+            {{ t('nodes.filterAttention') }}
+            <span class="mv-seg-count">{{ fleetSummary.attention }}</span>
           </button>
         </div>
 
-        <label class="search fleet-search">
-          <Search :size="11" />
-          <input
-            v-model="filter"
-            :placeholder="t('nodes.filterPlaceholder')"
-            :aria-label="t('nodes.filterAria')"
-          />
-        </label>
+        <div class="fleet-controls-right">
+          <label class="fleet-search-box">
+            <Search :size="12" />
+            <input
+              v-model="filter"
+              :placeholder="t('nodes.filterPlaceholder')"
+              :aria-label="t('nodes.filterAria')"
+            />
+            <button
+              v-if="filter"
+              type="button"
+              class="fleet-search-clear"
+              :aria-label="t('nodes.clearFilters')"
+              @click="filter = ''"
+            >
+              <X :size="12" />
+            </button>
+          </label>
+
+          <label class="fleet-sort" :title="t('nodes.sortLabel')">
+            <ArrowUpDown :size="12" />
+            <select v-model="sortBy" :aria-label="t('nodes.sortLabel')">
+              <option v-for="opt in FLEET_SORT_OPTIONS" :key="opt" :value="opt">
+                {{ t(`nodes.sort.${opt}`) }}
+              </option>
+            </select>
+          </label>
+
+          <div class="fleet-view-toggle" role="group" :aria-label="t('nodes.viewLabel')">
+            <button
+              type="button"
+              :class="{ active: viewMode === 'cards' }"
+              :aria-pressed="viewMode === 'cards'"
+              :title="t('nodes.viewCards')"
+              :aria-label="t('nodes.viewCards')"
+              @click="viewMode = 'cards'"
+            >
+              <LayoutGrid :size="13" />
+            </button>
+            <button
+              type="button"
+              :class="{ active: viewMode === 'table' }"
+              :aria-pressed="viewMode === 'table'"
+              :title="t('nodes.viewTable')"
+              :aria-label="t('nodes.viewTable')"
+              @click="viewMode = 'table'"
+            >
+              <List :size="13" />
+            </button>
+          </div>
+        </div>
       </div>
 
-      <p v-if="hiddenMachines.length" class="muted hidden-note">
-        {{
-          hiddenMachines.length === 1
-            ? t('nodes.hiddenOne', { n: hiddenMachines.length, days: RETENTION_DAYS })
-            : t('nodes.hiddenMany', { n: hiddenMachines.length, days: RETENTION_DAYS })
-        }}
+      <div v-if="hiddenMachines.length" class="fleet-hidden-bar">
+        <span>
+          {{
+            hiddenMachines.length === 1
+              ? t('nodes.hiddenOne', { n: hiddenMachines.length, days: RETENTION_DAYS })
+              : t('nodes.hiddenMany', { n: hiddenMachines.length, days: RETENTION_DAYS })
+          }}
+        </span>
         <button
           type="button"
           class="ghost small"
@@ -307,121 +360,51 @@ onBeforeUnmount(() => {
         >
           {{ showHidden ? t('nodes.hideAgain') : t('nodes.show') }}
         </button>
-      </p>
-
-      <div v-if="filteredMachines.length" class="grid machines">
-        <RouterLink
-          v-for="machine in filteredMachines"
-          :key="machine.id"
-          :to="nodePath(machine.id)"
-          :class="['node-card', { offline: !isOnline(machine) }]"
-        >
-          <div class="node-top">
-            <div class="tile"><Server :size="17" /></div>
-            <div class="node-top-right">
-              <span :class="['status', { off: !isOnline(machine) }]">
-                <span :class="isOnline(machine) ? 'dot-live' : 'dot-idle'" />
-                {{ isOnline(machine) ? t('nodes.online') : t('nodes.offline') }}
-              </span>
-              <button
-                type="button"
-                class="icon-btn danger"
-                :title="t('nodes.removeTitle', { name: machine.name })"
-                :aria-label="t('nodes.removeAria', { name: machine.name })"
-                @click.prevent.stop="remove(machine)"
-              >
-                <Trash2 :size="12" />
-              </button>
-            </div>
-          </div>
-
-          <div class="node-title-block">
-            <div class="node-name-row">
-              <h3>{{ machine.name }}</h3>
-              <ArrowUpRight :size="14" class="node-open-arrow" aria-hidden="true" />
-            </div>
-            <div class="fp-row">
-              <span class="fp" :title="machine.publicKey">{{ fingerprint(machine.publicKey) }}</span>
-              <span
-                v-if="relayBadge(machine)"
-                :class="['node-relay-badge', relayBadge(machine).status]"
-                :title="relayBadge(machine).title"
-              >
-                <RadioTower :size="10" />
-                {{ relayBadge(machine).label }}
-              </span>
-              <span
-                v-if="updateBadges[machine.id]"
-                :class="['node-update-badge', updateBadges[machine.id].tone]"
-                :title="updateBadges[machine.id].title"
-              >
-                <RefreshCw :size="10" />
-                {{ updateBadges[machine.id].label }}
-              </span>
-            </div>
-          </div>
-
-          <div class="node-meta">{{ metaLine(machine) }}</div>
-
-          <div v-if="cpuSparkPoints(machine).length" class="node-spark">
-            <MachineSpark
-              :points="cpuSparkPoints(machine)"
-              :min="0"
-              :max="100"
-              :height="30"
-              :aria-label="t('machine.vitals.cpu')"
-            />
-          </div>
-
-          <div
-            v-if="hostMeters(machine).length"
-            class="node-meters"
-            role="group"
-            :aria-label="isOnline(machine) ? t('machine.auto.07e7bb5d') : undefined"
-          >
-            <div
-              v-for="meter in hostMeters(machine)"
-              :key="meter.key"
-              :class="['node-meter', meterTone(meter.value)]"
-            >
-              <div class="node-meter-head">
-                <span>{{ meter.label }}</span>
-                <strong>{{ formatPercent(meter.value, 0) }}</strong>
-              </div>
-              <div class="node-meter-track">
-                <i :style="{ '--w': `${meter.value}%` }" />
-              </div>
-            </div>
-          </div>
-
-          <div class="node-stats">
-            <div>
-              <div class="ns-k">{{ t('nodes.stacks') }}</div>
-              <div class="ns-v">{{ statFor(machine)?.stacks ?? '—' }}</div>
-            </div>
-            <div>
-              <div class="ns-k">{{ t('nodes.containers') }}</div>
-              <div class="ns-v">
-                {{ statFor(machine)?.containers ?? '—' }}
-                <small v-if="statFor(machine)?.running">· {{ t('nodes.up', { n: runningCount(machine) }) }}</small>
-              </div>
-            </div>
-            <div>
-              <div class="ns-k">{{ t('nodes.lastSeen') }}</div>
-              <div class="ns-v">{{ lastSeen(machine) }}</div>
-            </div>
-          </div>
-        </RouterLink>
       </div>
-      <p v-else-if="activeMachines.length" class="muted empty-filter">{{ t('nodes.emptyFilter', { filter }) }}</p>
-      <div v-else class="card empty-card">
+
+      <template v-if="visibleEntries.length">
+        <div v-if="viewMode === 'cards'" class="fleet-grid">
+          <FleetNodeCard
+            v-for="entry in visibleEntries"
+            :key="entry.machine.id"
+            :entry="entry"
+            @open="openNode"
+            @remove="remove"
+          />
+        </div>
+        <FleetNodeTable
+          v-else
+          :entries="visibleEntries"
+          @open="openNode"
+          @remove="remove"
+        />
+      </template>
+
+      <div v-else-if="activeMachines.length" class="fleet-empty">
+        <p class="muted">
+          {{
+            filter.trim()
+              ? t('nodes.emptyFilter', { filter: filter.trim() })
+              : t('nodes.emptyStatusFilter')
+          }}
+        </p>
+        <button v-if="hasActiveFilter" type="button" class="ghost small" @click="clearFilters">
+          {{ t('nodes.clearFilters') }}
+        </button>
+      </div>
+
+      <div v-else class="fleet-empty">
         <h2>{{ t('nodes.noActive') }}</h2>
         <p class="muted">{{ t('nodes.allOffline', { days: RETENTION_DAYS }) }}</p>
-        <button class="ghost small" @click="showHidden = true">{{ t('nodes.showHidden') }}</button>
+        <button type="button" class="ghost small" @click="showHidden = true">
+          {{ t('nodes.showHidden') }}
+        </button>
       </div>
     </template>
 
-    <CommunityRepoCard />
+    <div class="fleet-community">
+      <CommunityRepoCard />
+    </div>
 
     <div v-if="removed" class="toast" role="status" aria-live="polite">
       <span>

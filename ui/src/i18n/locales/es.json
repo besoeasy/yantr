@@ -827,7 +827,7 @@
     "relaySyncNow": "Sincronizar ahora",
     "secondsAgo": "hace {n}s",
     "tabContainers": "Contenedores",
-    "tabOverview": "Descripción general",
+    "tabOverview": "Resumen",
     "tabSharing": "Intercambio",
     "tabStorage": "Almacenamiento de contenedores",
     "threads": "Hilos {n}",
@@ -914,7 +914,61 @@
     "updateStaleBadge": "Imagen desactualizada",
     "updateStaleBadgeTitle": "La imagen del nodo tiene {days} días: la actualización automática puede estar fallando",
     "updateBadge": "Actualización pendiente",
-    "updateBadgeTitle": "Hay una versión más reciente de yantr"
+    "updateBadgeTitle": "Hay una versión más reciente de yantr",
+    "fleetEyebrow": "Consola de nodos",
+    "healthDistribution": "Distribución de salud de nodos",
+    "kpiAvailability": "Disponibilidad",
+    "kpiWorkloads": "Cargas",
+    "kpiAvgCpu": "CPU prom.",
+    "kpiMemory": "RAM global",
+    "kpiCritical": "{n} críticos",
+    "kpiAttention": "{n} requieren atención",
+    "kpiStacksCount": "{n} stacks",
+    "allHealthy": "Todo operativo",
+    "coresTotal": "{n} núcleos en línea",
+    "noTelemetryYet": "Esperando métricas del host",
+    "filterAttention": "Atención",
+    "sortLabel": "Ordenar nodos",
+    "viewLabel": "Modo de vista",
+    "viewCards": "Vista de tarjetas",
+    "viewTable": "Vista de tabla",
+    "clearFilters": "Limpiar filtros",
+    "emptyStatusFilter": "Ningún nodo coincide con el filtro seleccionado.",
+    "uptimeShort": "activo {uptime}",
+    "lastSnapshot": "Última captura {age}",
+    "actionsAria": "Acciones para {name}",
+    "openNode": "Abrir nodo",
+    "copyKey": "Copiar clave pública",
+    "copyIp": "Copiar dirección IP",
+    "copied": "Copiado",
+    "removeShort": "Quitar nodo",
+    "colNode": "Nodo",
+    "colEnv": "Entorno",
+    "colWorkloads": "Cargas",
+    "colStatus": "Estado",
+    "health": {
+      "healthy": "Saludable",
+      "warn": "Aviso",
+      "critical": "Crítico",
+      "offline": "Sin conexión"
+    },
+    "sort": {
+      "lastSeen": "Última vez",
+      "health": "Problemas primero",
+      "cpu": "CPU %",
+      "memory": "Memoria %",
+      "disk": "Disco %",
+      "containers": "Contenedores",
+      "name": "Nombre"
+    },
+    "issue": {
+      "podmanDown": "Podman caído",
+      "disk": "Disco {n}%",
+      "memory": "RAM {n}%",
+      "cpu": "CPU {n}%",
+      "temp": "Temp {n}°C",
+      "stackPartial": "{n} parcial"
+    }
   },
   "op": {
     "auto": {
@@ -973,7 +1027,12 @@
     "threads": "Hilos {count}",
     "unavailable": "Indisponible",
     "uptime": "tiempo de actividad",
-    "uptimeTitle": "Tiempo de actividad: {value} · {note}"
+    "uptimeTitle": "Tiempo de actividad: {value} · {note}",
+    "primaryVitals": "Métricas principales",
+    "filterStacks": "Filtrar stacks…",
+    "noStacksCopy": "Aún no hay stacks desplegados en este nodo.",
+    "systemTelemetry": "Telemetría del sistema",
+    "hostAndRelay": "Host y relay"
   },
   "ports": {
     "auto": {

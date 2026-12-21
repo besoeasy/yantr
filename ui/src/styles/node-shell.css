@@ -1,0 +1,254 @@
+/* ── Node Shell Hero & Sub-Nav (/nodes/:id/*) ─────────────────────────── */
+.nshell-header {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 18px 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+
+.nshell-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.nshell-identity {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.nshell-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.nshell-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  flex: none;
+  background: var(--subtle);
+}
+
+.nshell-dot.online {
+  background: var(--ok);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+
+.nshell-dot.warn {
+  background: var(--warn);
+  box-shadow: 0 0 0 4px var(--warn-bg);
+}
+
+.nshell-dot.critical {
+  background: var(--danger);
+  box-shadow: 0 0 0 4px var(--danger-bg);
+}
+
+.nshell-name {
+  font-family: var(--font-mono);
+  font-size: clamp(1.4rem, 1.2rem + 0.5vw, 1.75rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: var(--text);
+}
+
+.nshell-host {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nshell-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: max(10px, 0.53125rem);
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--muted);
+  background: var(--panel);
+}
+
+.nshell-status.online {
+  color: var(--accent-strong);
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+}
+
+.nshell-status.warn {
+  color: var(--warn);
+  border-color: var(--warn-border);
+  background: var(--warn-bg);
+}
+
+.nshell-status.critical {
+  color: var(--danger);
+  border-color: var(--danger-border);
+  background: var(--danger-bg);
+}
+
+.nshell-status small {
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  opacity: 0.85;
+}
+
+.nshell-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px 10px;
+  flex-wrap: wrap;
+  font-size: max(10.5px, 0.625rem);
+  color: var(--muted);
+}
+
+.nshell-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: max(10px, 0.5625rem);
+  cursor: pointer;
+  transition: border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease;
+}
+
+.nshell-chip-btn:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+  background: var(--bg);
+}
+
+.nshell-chip-btn svg { flex: none; }
+
+.nshell-spec-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.nshell-spec-item + .nshell-spec-item::before {
+  content: '·';
+  color: var(--subtle);
+  margin-inline-end: 5px;
+}
+
+.nshell-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  flex: none;
+}
+
+.nshell-actions .primary,
+.nshell-actions .ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Horizontal Node Sub-Navigation Tabs */
+.nshell-tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-top: 1px solid var(--border);
+  margin: 2px -18px 0;
+  padding: 0 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.nshell-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.nshell-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px;
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 0.71875rem;
+  font-weight: 500;
+  white-space: nowrap;
+  border-bottom: 2px solid transparent;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.nshell-tab:hover {
+  color: var(--text);
+}
+
+.nshell-tab.active {
+  color: var(--text);
+  font-weight: 600;
+  border-bottom-color: var(--accent);
+}
+
+.nshell-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  padding: 0 5px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  color: var(--muted);
+  font-size: max(9.5px, 0.53125rem);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.nshell-tab.active .nshell-tab-count {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.nshell-tab-count.warn {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+
+@media (max-width: 640px) {
+  .nshell-header {
+    padding: 14px 14px 0;
+  }
+  .nshell-tabs {
+    margin: 2px -14px 0;
+    padding: 0 8px;
+  }
+  .nshell-actions {
+    width: 100%;
+  }
+}

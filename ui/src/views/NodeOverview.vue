@@ -10,10 +10,12 @@ import { nodeMetricPath, nodePath } from '../lib/routes.js'
 import MachineRelay from '../components/MachineRelay.vue'
 import MachineNetwork from '../components/MachineNetwork.vue'
 import MachineExpiring from '../components/MachineExpiring.vue'
-import NodeHeader from '../components/NodeHeader.vue'
+import NodeVitalsStrip from '../components/NodeVitalsStrip.vue'
 import NodeMetricsGrid from '../components/NodeMetricsGrid.vue'
 import NodeStacksSection from '../components/NodeStacksSection.vue'
 import { isOnline, state, ensureNodeHistory } from '../composables/useDashboard.js'
+
+const SECONDARY_DOMAINS = ['thermal', 'pressure', 'gpu', 'swap', 'podman', 'host']
 
 const route = useRoute()
 const { t } = useI18n()
@@ -32,9 +34,6 @@ const attention = computed(() =>
   attentionItems(snapshot.value, online.value).map(translateAttention),
 )
 
-// The node stamps its image build time; the panel knows its own. A recent
-// image with a newer panel build is just a pending auto-update, but an image
-// older than two days means the auto-update timer is not doing its job.
 const updateNotice = computed(() => {
   const status = imageStatus(snapshot.value?.build_time, state.now)
   if (status.level === 'stale') {
@@ -157,63 +156,46 @@ onBeforeUnmount(() => clearTimeout(updateCopyTimer))
 </script>
 
 <template>
-  <div v-if="machine" class="node-tab">
-    <NodeHeader :machine="machine" :snapshot="snapshot" :online="online" />
-
+  <div v-if="machine" class="no-page">
     <template v-if="snapshot">
-      <section v-if="attention.length" class="mv-attn" role="status">
-        <div class="mv-attn-icon"><TriangleAlert :size="17" /></div>
-        <div class="mv-attn-body">
-          <strong>
-            {{ attention.length === 1 ? attention[0].title : t('overview.thingsNeedAttention', { count: attention.length }) }}
-          </strong>
-          <ul class="mv-attn-list">
-            <li v-for="(item, index) in attention" :key="index" :class="`tone-${item.tone}`">
-              <span class="mv-attn-dot" />
-              <RouterLink v-if="attentionTo(item)" :to="attentionTo(item)" class="mv-attn-link">
-                <span>
+      <div v-if="attention.length || updateNotice" class="no-alerts">
+        <section v-if="attention.length" class="mv-attn" role="status">
+          <div class="mv-attn-icon"><TriangleAlert :size="17" /></div>
+          <div class="mv-attn-body">
+            <strong>
+              {{ attention.length === 1 ? attention[0].title : t('overview.thingsNeedAttention', { count: attention.length }) }}
+            </strong>
+            <ul class="mv-attn-list">
+              <li v-for="(item, index) in attention" :key="index" :class="`tone-${item.tone}`">
+                <span class="mv-attn-dot" />
+                <RouterLink v-if="attentionTo(item)" :to="attentionTo(item)" class="mv-attn-link">
+                  <span>
+                    <strong v-if="attention.length > 1">{{ item.title }}:</strong>
+                    {{ item.detail }}
+                  </span>
+                  <ChevronRight :size="12" aria-hidden="true" />
+                </RouterLink>
+                <span v-else>
                   <strong v-if="attention.length > 1">{{ item.title }}:</strong>
                   {{ item.detail }}
                 </span>
-                <ChevronRight :size="12" aria-hidden="true" />
-              </RouterLink>
-              <span v-else>
-                <strong v-if="attention.length > 1">{{ item.title }}:</strong>
-                {{ item.detail }}
-              </span>
-            </li>
-          </ul>
-        </div>
-      </section>
+              </li>
+            </ul>
+          </div>
+        </section>
 
-      <NodeStacksSection :machine="machine" :snapshot="snapshot">
-        <MachineNetwork :snapshot="snapshot" :machine="machine" />
-        <NodeMetricsGrid
-          :machine-id="machine.id"
-          :snapshot="snapshot"
-          :samples="historySamples"
-          :now="state.now"
-          :online="online"
-        />
-        <MachineRelay :snapshot="snapshot" />
         <section
           v-if="updateNotice"
-          :class="['mv-card', 'mv-update-card', 'mv-reveal', `tone-${updateNotice.tone}`]"
-          style="--i: 8"
+          :class="['no-update-bar', `tone-${updateNotice.tone}`]"
           role="status"
           :aria-label="updateNotice.title"
         >
-          <header class="mv-card-head">
-            <h3 class="mv-eyebrow mv-update-title">{{ updateNotice.title }}</h3>
-            <span :class="['pill', 'mv-update-pill', `tone-${updateNotice.tone}`]">
-              {{ updateNotice.badge }}
-            </span>
-          </header>
-
-          <p class="mv-card-sub">{{ updateNotice.detail }}</p>
-
-          <div class="mv-update-cmd-row">
-            <code class="mv-update-cmd">{{ updateNotice.command }}</code>
+          <div class="no-update-copy">
+            <strong>{{ updateNotice.title }}</strong>
+            <span>{{ updateNotice.detail }}</span>
+          </div>
+          <div class="no-update-actions">
+            <code class="no-update-cmd">{{ updateNotice.command }}</code>
             <button type="button" class="ghost small" @click="copyUpdateCmd">
               <Check v-if="updateCmdCopied" :size="12" />
               <Copy v-else :size="12" />
@@ -221,9 +203,49 @@ onBeforeUnmount(() => clearTimeout(updateCopyTimer))
             </button>
           </div>
         </section>
-      </NodeStacksSection>
+      </div>
 
       <MachineExpiring :machine-id="machine.id" :snapshot="snapshot" :now="state.now" />
+
+      <NodeVitalsStrip
+        :machine-id="machine.id"
+        :snapshot="snapshot"
+        :samples="historySamples"
+        :now="state.now"
+        :online="online"
+      />
+
+      <NodeStacksSection :machine="machine" :snapshot="snapshot" />
+
+      <section class="no-section" :aria-label="t('overview.systemTelemetry')">
+        <header class="no-section-head">
+          <div class="no-section-title">
+            <h3>{{ t('overview.systemTelemetry') }}</h3>
+          </div>
+        </header>
+        <div class="no-telemetry-grid">
+          <NodeMetricsGrid
+            :machine-id="machine.id"
+            :snapshot="snapshot"
+            :samples="historySamples"
+            :now="state.now"
+            :online="online"
+            :domains="SECONDARY_DOMAINS"
+          />
+        </div>
+      </section>
+
+      <section class="no-section" :aria-label="t('overview.hostAndRelay')">
+        <header class="no-section-head">
+          <div class="no-section-title">
+            <h3>{{ t('overview.hostAndRelay') }}</h3>
+          </div>
+        </header>
+        <div class="no-config-grid">
+          <MachineNetwork :snapshot="snapshot" :machine="machine" />
+          <MachineRelay :snapshot="snapshot" />
+        </div>
+      </section>
     </template>
 
     <p v-else class="empty-inline">

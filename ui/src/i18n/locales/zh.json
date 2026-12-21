@@ -827,7 +827,7 @@
     "relaySyncNow": "立即同步",
     "secondsAgo": "{n}秒前",
     "tabContainers": "集装箱",
-    "tabOverview": "概述",
+    "tabOverview": "概览",
     "tabSharing": "分享",
     "tabStorage": "容器存储",
     "threads": "{n} 线程",
@@ -914,7 +914,61 @@
     "updateStaleBadge": "镜像过旧",
     "updateStaleBadgeTitle": "节点镜像已 {days} 天未更新，自动更新可能失败",
     "updateBadge": "更新待处理",
-    "updateBadgeTitle": "有新的 yantr 版本可用"
+    "updateBadgeTitle": "有新的 yantr 版本可用",
+    "fleetEyebrow": "节点总览台",
+    "healthDistribution": "节点健康分布",
+    "kpiAvailability": "可用性",
+    "kpiWorkloads": "工作负载",
+    "kpiAvgCpu": "平均 CPU",
+    "kpiMemory": "集群内存",
+    "kpiCritical": "{n} 个严重",
+    "kpiAttention": "{n} 个需关注",
+    "kpiStacksCount": "{n} 个堆栈",
+    "allHealthy": "全部正常",
+    "coresTotal": "{n} 个在线核心",
+    "noTelemetryYet": "等待主机指标",
+    "filterAttention": "需关注",
+    "sortLabel": "排序方式",
+    "viewLabel": "视图模式",
+    "viewCards": "卡片视图",
+    "viewTable": "表格视图",
+    "clearFilters": "清除筛选",
+    "emptyStatusFilter": "没有符合当前筛选条件的节点。",
+    "uptimeShort": "运行 {uptime}",
+    "lastSnapshot": "上次快照 {age}",
+    "actionsAria": "{name} 的操作",
+    "openNode": "打开节点",
+    "copyKey": "复制公钥",
+    "copyIp": "复制 IP 地址",
+    "copied": "已复制",
+    "removeShort": "移除节点",
+    "colNode": "节点",
+    "colEnv": "环境",
+    "colWorkloads": "工作负载",
+    "colStatus": "状态",
+    "health": {
+      "healthy": "正常",
+      "warn": "警告",
+      "critical": "严重",
+      "offline": "离线"
+    },
+    "sort": {
+      "lastSeen": "最近在线",
+      "health": "问题优先",
+      "cpu": "CPU %",
+      "memory": "内存 %",
+      "disk": "磁盘 %",
+      "containers": "容器数",
+      "name": "名称"
+    },
+    "issue": {
+      "podmanDown": "Podman 不可用",
+      "disk": "磁盘 {n}%",
+      "memory": "内存 {n}%",
+      "cpu": "CPU {n}%",
+      "temp": "温度 {n}°C",
+      "stackPartial": "{n} 个部分运行"
+    }
   },
   "op": {
     "auto": {
@@ -973,7 +1027,12 @@
     "threads": "{count} 线程",
     "unavailable": "不可用",
     "uptime": "正常运行时间",
-    "uptimeTitle": "正常运行时间：{value} · {note}"
+    "uptimeTitle": "正常运行时间：{value} · {note}",
+    "primaryVitals": "核心指标",
+    "filterStacks": "筛选堆栈…",
+    "noStacksCopy": "此节点尚未部署堆栈。",
+    "systemTelemetry": "系统遥测",
+    "hostAndRelay": "主机与中继"
   },
   "ports": {
     "auto": {
