@@ -1,21 +1,20 @@
 <script setup>
+import { computed } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import {
-  ChevronRight,
+  ArrowUpRight,
   Globe,
+  Layers,
   Play,
   RotateCw,
   Square,
   Timer,
   Trash2,
 } from '@lucide/vue'
-import { computed } from 'vue'
 import { effectiveTunnelStatus } from '../lib/access.js'
 import { expiryProgress } from '../lib/expiry.js'
-import { stackAppearance } from '../lib/stackAppearance.js'
 import { stackPath } from '../lib/routes.js'
-import { templates } from '../lib/templates.js'
 
 const { t } = useI18n()
 
@@ -30,22 +29,27 @@ const props = defineProps({
 const emit = defineEmits(['stack-action'])
 const router = useRouter()
 
-const appearance = computed(() => stackAppearance(props.stack, templates.value))
 const statusRaw = computed(() => String(props.stack.status || '').toLowerCase())
 
 const statusTone = computed(() => {
   switch (statusRaw.value) {
     case 'running':
-      return 'ok'
+      return 'healthy'
     case 'partial':
     case 'restarting':
     case 'paused':
       return 'warn'
     case 'dead':
-      return 'danger'
+      return 'critical'
     default:
-      return 'muted'
+      return 'offline'
   }
+})
+
+const barTone = computed(() => {
+  if (statusTone.value === 'critical') return 'danger'
+  if (statusTone.value === 'warn') return 'warn'
+  return ''
 })
 
 const containerRatio = computed(() => {
@@ -67,7 +71,7 @@ const proxyBadge = computed(() => {
   if (!props.stack.proxy || !proxyStatus.value || proxyStatus.value === 'expired') return null
   if (proxyStatus.value === 'active') {
     return {
-      tone: 'ok',
+      tone: 'synced',
       label: t('access.statusShared'),
       url: props.stack.proxy.public_url || '',
     }
@@ -112,82 +116,78 @@ function expiryText(info) {
 
 <template>
   <article
-    class="mv-stack mv-reveal mv-stack-clickable"
-    :data-tone="statusTone"
-    :style="{ '--i': Math.min(index + 6, 12), '--app-hue': appearance.hue }"
+    :class="['no-vital', 'nr-card', 'st-card', barTone]"
     @click="openStack"
   >
-    <header class="mv-stack-head">
-      <div class="mv-stack-title">
-        <div class="mv-stack-name-row">
-          <RouterLink
-            class="mv-stack-link"
-            :to="stackPath(machineId, stack.id)"
-            :title="t('machine.stack.openStackTitle', { name: stack.metadata.name })"
-          >
-            <strong>{{ stack.metadata.name }}</strong>
-          </RouterLink>
-        </div>
-        <div class="mv-stack-sub-row">
-          <span class="muted tiny mv-stack-id" :title="t('machine.stack.stackId', { id: stack.id })">
-            {{ stack.id }}
-          </span>
-          <a
-            v-if="proxyBadge && proxyBadge.url"
-            class="mv-stack-badge"
-            :data-tone="proxyBadge.tone"
-            :href="proxyBadge.url"
-            target="_blank"
-            rel="noopener noreferrer"
-            :title="t('machine.stack.openUrl', { url: proxyBadge.url })"
-          >
-            <Globe :size="9" aria-hidden="true" />
-            {{ proxyBadge.label }}
-          </a>
-          <span
-            v-else-if="proxyBadge"
-            class="mv-stack-badge"
-            :data-tone="proxyBadge.tone"
-          >
-            <Globe :size="9" aria-hidden="true" />
-            {{ proxyBadge.label }}
-          </span>
-          <span
-            v-if="expiry"
-            class="mv-stack-badge mv-stack-expiry"
-            :data-tone="expiry.tone"
-            :title="t('machine.stack.temporaryExpires', { date: expiry.date })"
-          >
-            <Timer :size="9" aria-hidden="true" />
-            {{ expiryText(expiry) }}
-          </span>
-        </div>
-      </div>
+    <Layers class="nr-watermark" :size="88" :stroke-width="1.15" aria-hidden="true" />
 
-      <div class="mv-stack-head-end">
-        <span :class="['pill', 'mv-stack-status', { ok: statusTone === 'ok' }]" :data-tone="statusTone">
+    <div class="nr-top">
+      <div class="nr-icon"><Layers :size="15" aria-hidden="true" /></div>
+      <div class="st-head-right">
+        <span :class="['fcard-status-pill', statusTone]">
           {{ statusLabel(stack.status) }}
         </span>
-        <span class="mv-stack-open" aria-hidden="true">
-          <ChevronRight :size="15" />
-        </span>
+        <ArrowUpRight :size="14" class="no-vital-go nr-go" aria-hidden="true" />
       </div>
-    </header>
-
-    <p v-if="stack.metadata.description" class="mv-stack-desc" :title="stack.metadata.description">
-      {{ stack.metadata.description }}
-    </p>
-    <p v-else class="mv-stack-desc mv-stack-desc-empty" aria-hidden="true" />
-
-    <div class="mv-stack-meter" role="presentation" :title="t('machine.stack.containers', { running: stack.running, total: stack.containers })">
-      <i :data-tone="statusTone" :style="{ width: `${containerRatio}%` }" />
     </div>
 
-    <footer class="mv-stack-foot">
-      <span class="muted tiny mv-num mv-stack-meta">
+    <div class="nr-copy">
+      <RouterLink
+        class="nr-title st-title-link"
+        :to="stackPath(machineId, stack.id)"
+        :title="t('machine.stack.openStackTitle', { name: stack.metadata.name })"
+      >
+        {{ stack.metadata.name }}
+      </RouterLink>
+      <div class="st-meta-row">
+        <span class="st-id mono" :title="t('machine.stack.stackId', { id: stack.id })">
+          {{ stack.id }}
+        </span>
+        <a
+          v-if="proxyBadge && proxyBadge.url"
+          :class="['fchip', proxyBadge.tone, 'st-chip-link']"
+          :href="proxyBadge.url"
+          target="_blank"
+          rel="noopener noreferrer"
+          :title="t('machine.stack.openUrl', { url: proxyBadge.url })"
+        >
+          <Globe :size="10" aria-hidden="true" />
+          {{ proxyBadge.label }}
+        </a>
+        <span
+          v-else-if="proxyBadge"
+          :class="['fchip', proxyBadge.tone]"
+        >
+          <Globe :size="10" aria-hidden="true" />
+          {{ proxyBadge.label }}
+        </span>
+        <span
+          v-if="expiry"
+          :class="['fchip', expiry.tone === 'danger' ? 'danger' : expiry.tone === 'warn' ? 'warn' : '']"
+          :title="t('machine.stack.temporaryExpires', { date: expiry.date })"
+        >
+          <Timer :size="10" aria-hidden="true" />
+          {{ expiryText(expiry) }}
+        </span>
+      </div>
+      <p v-if="stack.metadata.description" class="st-desc" :title="stack.metadata.description">
+        {{ stack.metadata.description }}
+      </p>
+    </div>
+
+    <div
+      :class="['no-vital-bar', barTone]"
+      role="presentation"
+      :title="t('machine.stack.containers', { running: stack.running, total: stack.containers })"
+    >
+      <i class="seg-used" :style="{ width: `${containerRatio}%` }" />
+    </div>
+
+    <div class="st-foot">
+      <span class="st-count">
         {{ t('machine.stack.containers', { running: stack.running, total: stack.containers }) }}
       </span>
-      <div class="mv-stack-actions">
+      <div class="st-actions" @click.stop>
         <button
           v-if="canStart"
           type="button"
@@ -231,6 +231,82 @@ function expiryText(info) {
           <Trash2 :size="12" />
         </button>
       </div>
-    </footer>
+    </div>
   </article>
 </template>
+
+<style scoped>
+.st-card {
+  cursor: pointer;
+}
+
+.st-head-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.st-title-link {
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.st-title-link:hover {
+  color: var(--accent-strong);
+}
+
+.st-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.st-id {
+  font-size: max(10px, 0.5625rem);
+  color: var(--subtle);
+}
+
+.st-chip-link {
+  text-decoration: none;
+}
+
+.st-chip-link:hover {
+  opacity: 0.85;
+}
+
+.st-desc {
+  margin: 2px 0 0;
+  font-size: max(10.5px, 0.625rem);
+  line-height: 1.45;
+  color: var(--muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.st-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+}
+
+.st-count {
+  font-size: max(10.5px, 0.59375rem);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.st-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+</style>
