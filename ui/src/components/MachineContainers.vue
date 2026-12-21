@@ -1,11 +1,13 @@
 <script setup>
 import { useI18n } from 'vue-i18n'
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import {
   Activity,
   Ellipsis,
   Info,
+  LayoutGrid,
+  List,
   Play,
   RotateCw,
   Search,
@@ -20,10 +22,15 @@ import {
   formatBytes,
   formatPercent,
 } from '../lib/machineMetrics.js'
+import { kvGet, kvSet } from '../lib/idb.js'
 import { containerPath, stackPath } from '../lib/routes.js'
 import { containerPorts as resolveContainerPorts } from '../lib/stackPorts.js'
 import ContainerPorts from './ContainerPorts.vue'
+import ContainerCard from './ContainerCard.vue'
 const { t } = useI18n()
+
+const VIEW_MODE_KEY = 'yantr-containers-view'
+const VIEW_MODES = ['cards', 'table']
 
 const props = defineProps({
   snapshot: { type: Object, default: null },
@@ -37,6 +44,7 @@ const router = useRouter()
 const query = ref('')
 const status = ref('all')
 const rowMenu = ref('')
+const viewMode = ref('cards')
 
 const containers = computed(() => props.snapshot?.containers || [])
 const counts = computed(() => containerCounts(containers.value))
@@ -103,9 +111,17 @@ function openContainer(event, c) {
   router.push(containerPath(props.machineId, c.id))
 }
 
-onMounted(() => {
+watch(viewMode, (mode) => {
+  if (VIEW_MODES.includes(mode)) void kvSet(VIEW_MODE_KEY, mode)
+})
+
+onMounted(async () => {
   window.addEventListener('keydown', onKeydown)
   document.addEventListener('click', closeMenu)
+  const saved = await kvGet(VIEW_MODE_KEY)
+  if (typeof saved === 'string' && VIEW_MODES.includes(saved)) {
+    viewMode.value = saved
+  }
 })
 
 onBeforeUnmount(() => {
@@ -168,6 +184,29 @@ onBeforeUnmount(() => {
           > {{ t('machine.auto.51e9111b') }} <span class="mv-seg-count">{{ counts.stopped }}</span>
           </button>
         </div>
+
+        <div class="fleet-view-toggle" role="group" :aria-label="t('nodes.viewLabel')">
+          <button
+            type="button"
+            :class="{ active: viewMode === 'cards' }"
+            :aria-pressed="viewMode === 'cards'"
+            :title="t('nodes.viewCards')"
+            :aria-label="t('nodes.viewCards')"
+            @click="viewMode = 'cards'"
+          >
+            <LayoutGrid :size="13" />
+          </button>
+          <button
+            type="button"
+            :class="{ active: viewMode === 'table' }"
+            :aria-pressed="viewMode === 'table'"
+            :title="t('nodes.viewTable')"
+            :aria-label="t('nodes.viewTable')"
+            @click="viewMode = 'table'"
+          >
+            <List :size="13" />
+          </button>
+        </div>
       </div>
     </header>
 
@@ -179,6 +218,22 @@ onBeforeUnmount(() => {
       <Search :size="16" />
       <p>{{ t('machine.auto.54f6de51') }}</p>
       <button type="button" class="ghost small" @click="clearFilters">{{ t('machine.auto.41222671') }}</button>
+    </div>
+    <div v-else-if="viewMode === 'cards'" class="ct-grid">
+      <ContainerCard
+        v-for="c in filtered"
+        :key="c.id"
+        :container="c"
+        :snapshot="snapshot"
+        :machine-id="machineId"
+        :stack-id="stackIdFor(c)"
+        :busy="busy"
+        :menu-open="rowMenu === c.id"
+        @open="openContainer"
+        @action="runMenuAction"
+        @toggle-menu="toggleRowMenu"
+        @close-menu="closeMenu"
+      />
     </div>
     <div v-else class="mv-ct-wrap">
       <div class="mv-ct-head" aria-hidden="true">
