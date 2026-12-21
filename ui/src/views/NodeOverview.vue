@@ -234,14 +234,12 @@ onBeforeUnmount(() => clearTimeout(updateCopyTimer))
         </div>
       </section>
 
-      <section class="no-section" :aria-label="t('overview.hostAndRelay')">
-        <header class="no-section-head">
-          <div class="no-section-title">
-            <h3>{{ t('overview.hostAndRelay') }}</h3>
-          </div>
-        </header>
+      <section class="no-section" :aria-label="t('nodePage.networkCard')">
+        <MachineNetwork :snapshot="snapshot" :machine="machine" />
+      </section>
+
+      <section class="no-section" :aria-label="t('nodePage.relayCard')">
         <div class="no-config-grid">
-          <MachineNetwork :snapshot="snapshot" :machine="machine" />
           <MachineRelay :snapshot="snapshot" />
         </div>
       </section>
