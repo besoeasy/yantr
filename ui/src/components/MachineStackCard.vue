@@ -122,7 +122,13 @@ function expiryText(info) {
     <Layers class="nr-watermark" :size="88" :stroke-width="1.15" aria-hidden="true" />
 
     <div class="nr-top">
-      <div class="nr-icon"><Layers :size="15" aria-hidden="true" /></div>
+      <RouterLink
+        class="nr-title st-title-link"
+        :to="stackPath(machineId, stack.id)"
+        :title="t('machine.stack.openStackTitle', { name: stack.metadata.name })"
+      >
+        {{ stack.metadata.name }}
+      </RouterLink>
       <div class="st-head-right">
         <span :class="['fcard-status-pill', statusTone]">
           {{ statusLabel(stack.status) }}
@@ -132,13 +138,6 @@ function expiryText(info) {
     </div>
 
     <div class="nr-copy">
-      <RouterLink
-        class="nr-title st-title-link"
-        :to="stackPath(machineId, stack.id)"
-        :title="t('machine.stack.openStackTitle', { name: stack.metadata.name })"
-      >
-        {{ stack.metadata.name }}
-      </RouterLink>
       <div class="st-meta-row">
         <span class="st-id mono" :title="t('machine.stack.stackId', { id: stack.id })">
           {{ stack.id }}
