@@ -33,7 +33,7 @@ watch(
   () => {
     if (!dirty.value && !busy.value) syncFromHost()
   },
-  { immediate: true, deep: true },
+  { immediate: true },
 )
 
 function markDirty() {

@@ -79,7 +79,7 @@ curl -fsSL https://yantr.org/install.sh | bash -s -- --uninstall
 - **Containers** — start, stop, restart, inspect, live resource stats, log streaming, and shell console.
 - **Storage** — manage images and volumes, filter used/unused/dangling, bulk purge, and launch an on-demand **volume file browser** (`dufs`) with optional sign-in credentials.
 - **Built-in node page (`:2468`)** — each node also serves a fast, minimal local status page with published app links, live metrics, and host facts.
-- **6-hour in-memory vitals ring** — per node, served on demand via `history.get`: CPU, load, memory, swap traffic, disk I/O, network throughput, temperatures, fan speeds, and PSI pressure stalls.
+- **7-day vitals history** — disk-backed one-minute rollups (plus a six-hour in-memory 5-second ring) served in paginated chunks via `history.get`: CPU, load, memory, swap traffic, disk I/O, network throughput, temperatures, fan speeds, and PSI pressure stalls. The UI caches fetched ranges in IndexedDB for 30 days.
 - **Relay-light by design** — raw DEFLATE compression packs a full 6 hours (360 minute-bucketed points) from ~115 KB down to ~20 KB encrypted, comfortably under Rabta's 100 KB event limit while keeping state TTLs short (30 minutes).
 
 ### Share an app publicly in seconds, auto-expiring

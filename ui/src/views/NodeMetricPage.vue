@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import {
@@ -27,6 +27,7 @@ import MachineVmCard from '../components/MachineVmCard.vue'
 import MetricCard from '../components/MetricCard.vue'
 import MetricFactsCard from '../components/MetricFactsCard.vue'
 import { isOnline, state, ensureNodeHistory } from '../composables/useDashboard.js'
+import { HISTORY_RANGES } from '../lib/machineMetrics.js'
 import { metricFacts } from '../lib/metricFacts.js'
 
 const route = useRoute()
@@ -49,6 +50,7 @@ const online = computed(() => (machine.value ? isOnline(machine.value) : false))
 const host = computed(() => snapshot.value?.host || {})
 
 const domainId = computed(() => String(route.meta?.domain || route.params.domain || ''))
+const chartRange = ref('6h')
 
 const ICONS = {
   cpu: Cpu,
@@ -115,6 +117,8 @@ const sections = computed(() => {
           error: historyError.value,
           title: t('machine.auto.81c0d915'),
           subtitle: t(`metrics.${domainId.value}.hint`),
+          rangeKey: chartRange.value,
+          onSelectRange: selectChartRange,
         },
       }
     : null
@@ -185,9 +189,15 @@ const sections = computed(() => {
   }
 })
 
+function selectChartRange(key) {
+  if (!HISTORY_RANGES.some((range) => range.key === key)) return
+  chartRange.value = key
+  loadMetricsHistory()
+}
+
 function loadMetricsHistory() {
   if (!state.identity || !machine.value) return
-  ensureNodeHistory(machine.value).catch(() => {})
+  ensureNodeHistory(machine.value, { range: chartRange.value }).catch(() => {})
 }
 
 watch(() => route.params.id, loadMetricsHistory)

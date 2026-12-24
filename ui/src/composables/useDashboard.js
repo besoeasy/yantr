@@ -27,7 +27,21 @@ import {
   STATE_TTL_SECONDS,
   verifyEvent,
 } from '../lib/rabta.js'
-import { compactSample, HISTORY_WINDOW_MS, mergeHistory } from '../lib/machineMetrics.js'
+import {
+  compactSample,
+  HISTORY_MAX_POINTS,
+  HISTORY_MAX_WINDOW_MS,
+  historyRange,
+  mergeHistory,
+} from '../lib/machineMetrics.js'
+import {
+  clearHistoryCache,
+  deleteHistoryCache,
+  loadCachedHistory,
+  missingTimeRanges,
+  pruneExpiredHistoryCache,
+  saveHistoryChunk,
+} from '../lib/historyCache.js'
 import { buildInstallCommand, effectiveRelay } from '../lib/relay.js'
 import {
   commandRelays,
@@ -69,6 +83,18 @@ const HISTORY_SEEN_LIMIT = 12000
 // Charts and relative times only need a coarse clock. Updating the reactive
 // clock on every poll re-rendered every page every two seconds.
 const CLOCK_TICK_MS = 10_000
+// Polling used to persist and sweep IndexedDB on every tick. Node summaries
+// only need to survive a reload; structural edits still flush immediately.
+const MACHINES_PERSIST_MIN_MS = 8_000
+const KV_PRUNE_INTERVAL_MS = 60_000
+const SHARED_SECRET_CACHE_LIMIT = 512
+
+let machinesPersistTimer = null
+let machinesPersistedAt = 0
+let machinesDirty = false
+let lastKvPruneAt = 0
+let seedCache = { key: '', seed: null }
+const sharedSecretCache = new Map()
 
 function normalizeMachines(raw, now = Date.now()) {
   if (!Array.isArray(raw)) return []
@@ -135,10 +161,52 @@ export const state = reactive({
   now: Date.now(),
 })
 
+function persistMachinesNow() {
+  if (machinesPersistTimer) {
+    clearTimeout(machinesPersistTimer)
+    machinesPersistTimer = null
+  }
+  machinesDirty = false
+  machinesPersistedAt = Date.now()
+  void kvSet(MACHINES_KEY, toPlain(state.machines))
+}
+
+function scheduleMachinesPersist() {
+  machinesDirty = true
+  if (machinesPersistTimer) return
+  const wait = Math.max(0, MACHINES_PERSIST_MIN_MS - (Date.now() - machinesPersistedAt))
+  machinesPersistTimer = setTimeout(() => {
+    machinesPersistTimer = null
+    if (machinesDirty) persistMachinesNow()
+  }, wait)
+}
+
+// Event payloads are encrypted with a cached X25519 shared secret and AES-GCM;
+// deriving the same seed/shared secret from the curve every poll is wasted CPU.
+function panelSeed(identity) {
+  const key = `${identity?.publicHex || ''}:${identity?.privateB64 || ''}`
+  if (seedCache.key === key && seedCache.seed) return seedCache.seed
+  const seed = deriveSeed(identity)
+  seedCache = { key, seed }
+  sharedSecretCache.clear()
+  return seed
+}
+
+function sharedSecretFor(seed, nodeKey) {
+  const cached = sharedSecretCache.get(nodeKey)
+  if (cached) return cached
+  if (sharedSecretCache.size >= SHARED_SECRET_CACHE_LIMIT) sharedSecretCache.clear()
+  const secret = sharedSecret(seed, nodeKey)
+  sharedSecretCache.set(nodeKey, secret)
+  return secret
+}
+
 // Load everything except the bootstrap localStorage values from IndexedDB.
 // main.js awaits this before mounting so components see the saved state.
 export async function hydrateState(now = Date.now()) {
   await pruneExpiredKv(now)
+  void pruneExpiredHistoryCache(now)
+  lastKvPruneAt = now
   const [machinesRaw, selectedRaw, revRaw, discoveryRaw, ignoredRaw] = await Promise.all([
     kvGet(MACHINES_KEY, now),
     kvGet(SELECTED_KEY, now),
@@ -160,17 +228,12 @@ export async function hydrateState(now = Date.now()) {
   )
   state.ignored = normalizeIgnored(ignoredRaw, now)
   state.now = now
+  if (machines.length) scheduleMachinesPersist()
 }
 
 watch(
   () => state.ignored,
   (ignored) => void kvSet(IGNORED_KEY, toPlain(ignored)),
-  { deep: true },
-)
-
-watch(
-  () => state.machines,
-  (machines) => void kvSet(MACHINES_KEY, toPlain(machines)),
   { deep: true },
 )
 
@@ -258,6 +321,7 @@ function rememberSummary(machine, snapshot) {
     buildTime: Number(snapshot.build_time) || 0,
     at: Date.now(),
   }
+  scheduleMachinesPersist()
 }
 
 export function summaryFor(machine) {
@@ -285,17 +349,23 @@ export function pruneExpiredBrowserState(now = Date.now()) {
       delete state.historyLoading[machine.publicKey]
       delete state.historyError[machine.publicKey]
       void kvDelete(emailStorageKey(machine.id))
+      void deleteHistoryCache(machine.publicKey)
     }
     state.machines = state.machines.filter((machine) => !expiredKeys.has(machine.publicKey))
     if (expiredIds.has(state.selectedId)) {
       state.selectedId = state.machines[0]?.id || ''
     }
+    persistMachinesNow()
   }
   const nextIgnored = pruneIgnoredEntries(state.ignored, now)
   if (nextIgnored.length !== state.ignored.length) {
     state.ignored = nextIgnored
   }
-  void pruneExpiredKv(now)
+  if (now - lastKvPruneAt >= KV_PRUNE_INTERVAL_MS) {
+    lastKvPruneAt = now
+    void pruneExpiredKv(now)
+    void pruneExpiredHistoryCache(now)
+  }
 }
 
 export async function createIdentity() {
@@ -335,9 +405,12 @@ export function forgetIdentity() {
   state.historyError = {}
   historySeen.clear()
   historyEtags.clear()
+  seedCache = { key: '', seed: null }
+  sharedSecretCache.clear()
   lastStateCreatedAt = 0
   coldBootExhausted = false
   resetRelayLatency()
+  void clearHistoryCache()
   clearIdentity()
 }
 
@@ -350,6 +423,7 @@ export function recordMachine({ name, publicKey, lastSeen = Date.now() }) {
   if (existing) {
     existing.name = name?.trim() || existing.name
     existing.lastSeen = lastSeen
+    scheduleMachinesPersist()
     return { machine: existing }
   }
   const machine = {
@@ -361,6 +435,7 @@ export function recordMachine({ name, publicKey, lastSeen = Date.now() }) {
   }
   state.machines.push(machine)
   state.selectedId = machine.id
+  persistMachinesNow()
   return { machine }
 }
 
@@ -381,11 +456,13 @@ export function removeMachine(id) {
       })
     }
     void kvDelete(emailStorageKey(target.id))
+    void deleteHistoryCache(target.publicKey)
   }
   state.machines = state.machines.filter((m) => m.id !== id)
   if (state.selectedId === id) {
     state.selectedId = state.machines[0]?.id || ''
   }
+  persistMachinesNow()
 }
 
 export function restoreMachine(publicKey) {
@@ -407,6 +484,7 @@ export function restoreMachine(publicKey) {
       addedAt: Date.now(),
       lastSeen: entry.lastSeen || 0,
     })
+    persistMachinesNow()
   }
   pollStates()
 }
@@ -427,14 +505,16 @@ const historyEtags = new Map()
 const relaySyncBookkeeping = new Map()
 const POLL_BASE_MS = 2000
 const STATE_SINCE_OVERLAP_SEC = 120
-const HISTORY_REFRESH_COOLDOWN_MS = 60_000
-const HISTORY_WINDOW_MINUTES = Math.round(HISTORY_WINDOW_MS / 60_000)
+const HISTORY_CHUNK_LIMIT = 400
+const HISTORY_SYNC_TIMEOUT_MS = 20_000
+const HISTORY_MAX_PAGES = 64
 const RELAY_SYNC_BASE_MS = 5000
 const RELAY_SYNC_MAX_MS = 5 * 60 * 1000
 const RELAY_SYNC_TIMEOUT_MS = 15000
 const seenStateEvents = new Set()
 const historySeen = new Set()
 const historyLoadingKeys = new Set()
+const historySyncChains = new Map()
 let lastStateCreatedAt = 0
 let coldBootExhausted = false
 let latencySamples = []
@@ -466,13 +546,41 @@ function markHistoryEventSeen(id) {
   }
 }
 
+function mergeNodeHistory(nodeKey, incoming, now = Date.now()) {
+  const merged = mergeHistory(state.history[nodeKey] || [], incoming || [], {
+    now,
+    windowMs: HISTORY_MAX_WINDOW_MS,
+    maxPoints: HISTORY_MAX_POINTS,
+  })
+  state.history[nodeKey] = merged
+  return merged
+}
+
 function pushHistorySample(nodeKey, snapshot, t) {
   if (!nodeKey || !snapshot) return
   const sample = compactSample(snapshot, t != null ? { t } : {})
   if (!sample) return
-  state.history[nodeKey] = mergeHistory(state.history[nodeKey] || [], [sample], {
-    now: Date.now(),
-  })
+  const now = Date.now()
+  let history = state.history[nodeKey]
+  if (!Array.isArray(history)) {
+    state.history[nodeKey] = [sample]
+    return
+  }
+  const last = history[history.length - 1]
+  if (last && sample.t < last.t) {
+    mergeNodeHistory(nodeKey, [sample], now)
+    return
+  }
+  if (last && sample.t === last.t) {
+    history[history.length - 1] = sample
+  } else {
+    history.push(sample)
+  }
+  const cutoff = now - HISTORY_MAX_WINDOW_MS
+  let drop = 0
+  while (drop < history.length && history[drop].t < cutoff) drop++
+  if (history.length - drop > HISTORY_MAX_POINTS) drop = history.length - HISTORY_MAX_POINTS
+  if (drop > 0) history.splice(0, drop)
 }
 
 function stopRelay() {
@@ -647,7 +755,7 @@ export async function pollStates() {
   const admin = normalizeHex(identity.publicHex)
   polling = true
   try {
-    const seed = deriveSeed(identity)
+    const seed = panelSeed(identity)
     const nowSec = Math.floor(Date.now() / 1000)
     const pruneStateEtags = (target) => {
       for (const url of stateEtags.keys()) {
@@ -687,7 +795,6 @@ export async function pollStates() {
       return ta - tb || String(a.id || '').localeCompare(String(b.id || ''))
     })
     const ignoredKeys = new Set(state.ignored.map((entry) => entry.key))
-    const sharedByNode = new Map()
     const token = new TextDecoder()
     let fresh = 0
     for (const ev of ordered) {
@@ -712,11 +819,7 @@ export async function pollStates() {
       const evCreatedAt = Number(ev.created_at) || 0
       if (evCreatedAt > lastStateCreatedAt) lastStateCreatedAt = evCreatedAt
       try {
-        let shared = sharedByNode.get(nodeKey)
-        if (!shared) {
-          shared = sharedSecret(seed, nodeKey)
-          sharedByNode.set(nodeKey, shared)
-        }
+        const shared = sharedSecretFor(seed, nodeKey)
         const plain = await decryptEnvelope(shared, ev.data)
         const snapshot = JSON.parse(token.decode(plain))
         if (normalizeHex(snapshot.node_id) !== nodeKey) continue
@@ -819,9 +922,9 @@ export async function sendCommand(machine, cmd, args = undefined, options = {}) 
     state.discoveryRelays,
   )
   const identity = state.identity
-  const seed = deriveSeed(identity)
+  const seed = panelSeed(identity)
   const admin = normalizeHex(identity.publicHex)
-  const shared = sharedSecret(seed, machineKey)
+  const shared = sharedSecretFor(seed, machineKey)
   const cmdId = `cmd-${crypto.randomUUID()}`
   const now = Math.floor(Date.now() / 1000)
   const payloadCmd = {
@@ -909,8 +1012,8 @@ export async function loadHistory(machine, options = {}) {
       },
       { maxPages: 6, etagCache: historyEtags },
     )
-    const seed = deriveSeed(identity)
-    const shared = sharedSecret(seed, nodeKey)
+    const seed = panelSeed(identity)
+    const shared = sharedSecretFor(seed, nodeKey)
     const token = new TextDecoder()
     const samples = []
     for (const ev of events) {
@@ -936,10 +1039,7 @@ export async function loadHistory(machine, options = {}) {
       }
     }
     const now = Date.now()
-    state.history[nodeKey] = mergeHistory(state.history[nodeKey] || [], samples, {
-      now,
-      windowMs: STATE_TTL_SECONDS * 1000,
-    })
+    mergeNodeHistory(nodeKey, samples, now)
     state.historyAt[nodeKey] = now
     return state.history[nodeKey]
   } catch (err) {
@@ -951,77 +1051,97 @@ export async function loadHistory(machine, options = {}) {
   }
 }
 
-// Fetches the node's own in-memory vitals ring (history.get) and merges it
-// into the chart history. Unlike loadHistory this does not depend on state
-// events still being retained by the relay.
-export async function loadNodeHistory(machine, options = {}) {
-  if (!state.identity || !machine?.publicKey) return []
-  const nodeKey = normalizeHex(machine.publicKey)
-  try {
-    const result = await runCommand(
+async function fetchHistoryRange(machine, from, to, step) {
+  const samples = []
+  let cursor = 0
+  for (let page = 0; page < HISTORY_MAX_PAGES; page++) {
+    const chunk = await runCommand(
       machine,
       'history.get',
-      { minutes: options.minutes ?? HISTORY_WINDOW_MINUTES },
-      { timeoutMs: 15000 },
+      { from, to, step, cursor, limit: HISTORY_CHUNK_LIMIT },
+      { timeoutMs: HISTORY_SYNC_TIMEOUT_MS },
     )
-    const samples = Array.isArray(result) ? result : []
-    const now = Date.now()
-    state.history[nodeKey] = mergeHistory(state.history[nodeKey] || [], samples, { now })
-    state.historyAt[nodeKey] = now
-    return state.history[nodeKey]
-  } catch (err) {
-    state.historyError[nodeKey] = err?.message || 'Could not load node history'
-    return state.history[nodeKey] || []
+    const list = Array.isArray(chunk?.samples) ? chunk.samples : []
+    for (const sample of list) {
+      if (sample && Number.isFinite(Number(sample.t))) samples.push(sample)
+    }
+    if (!chunk || chunk.complete || !list.length) break
+    const next = Number(chunk.next) || 0
+    if (!next || next <= cursor) break
+    cursor = next
   }
+  return samples
 }
 
-// Loads history from the node's own in-memory ring first (with a cooldown so
-// switching between overview and metric pages does not re-fetch every time).
-// Falls back to the relay's retained state events only when history.get fails
-// or returns no samples.
-export async function ensureNodeHistory(machine, options = {}) {
-  if (!state.identity || !machine?.publicKey) return []
-  const nodeKey = normalizeHex(machine.publicKey)
-  const existing = state.history[nodeKey] || []
-  const lastAt = Number(state.historyAt[nodeKey]) || 0
-  if (
-    !options.force &&
-    existing.length > 0 &&
-    lastAt > 0 &&
-    Date.now() - lastAt < HISTORY_REFRESH_COOLDOWN_MS
-  ) {
-    return existing
+async function syncNodeHistory(machine, nodeKey, options = {}) {
+  const range = historyRange(options.range)
+  const now = Date.now()
+  const to = Number(options.to) > 0 ? Number(options.to) : now
+  const requestedFrom =
+    Number(options.from) > 0 ? Number(options.from) : to - range.windowMs
+  const from = Math.max(requestedFrom, to - HISTORY_MAX_WINDOW_MS)
+  const step = Number(options.step) > 0 ? Math.floor(Number(options.step)) : range.stepSec
+  const cached = await loadCachedHistory(nodeKey, from, to, step, now)
+  if (cached.samples.length) mergeNodeHistory(nodeKey, cached.samples, now)
+  const missing = missingTimeRanges(cached.coverage, from, to)
+  if (!missing.length) {
+    state.historyError[nodeKey] = ''
+    return state.history[nodeKey] || []
   }
-  if (historyLoadingKeys.has(nodeKey) && !options.force) return existing
   historyLoadingKeys.add(nodeKey)
   state.historyLoading[nodeKey] = true
   state.historyError[nodeKey] = ''
   try {
-    const result = await runCommand(
-      machine,
-      'history.get',
-      { minutes: options.minutes ?? HISTORY_WINDOW_MINUTES },
-      { timeoutMs: 15000 },
-    )
-    const samples = Array.isArray(result) ? result : []
-    if (samples.length > 0) {
-      const now = Date.now()
-      state.history[nodeKey] = mergeHistory(state.history[nodeKey] || [], samples, { now })
-      state.historyAt[nodeKey] = now
-      return state.history[nodeKey]
+    for (const [missingFrom, missingTo] of missing) {
+      const samples = await fetchHistoryRange(machine, missingFrom, missingTo, step)
+      await saveHistoryChunk(nodeKey, missingFrom, missingTo, step, samples, Date.now())
+      if (samples.length) mergeNodeHistory(nodeKey, samples, Date.now())
     }
-  } catch {
-    // Fall back to relay-retained state events below.
+    state.historyAt[nodeKey] = Date.now()
+    return state.history[nodeKey] || []
+  } catch (err) {
+    state.historyError[nodeKey] = err?.message || 'Could not load node history'
+    if (!(state.history[nodeKey] || []).length) {
+      return await loadHistory(machine, { force: true })
+    }
+    return state.history[nodeKey] || []
   } finally {
     historyLoadingKeys.delete(nodeKey)
     state.historyLoading[nodeKey] = false
   }
-  return loadHistory(machine, { force: true })
+}
+
+// Loads cached range coverage from IndexedDB, then asks the node only for the
+// missing time ranges. A failed request leaves coverage untouched so the next
+// visit heals the gap automatically.
+export function ensureNodeHistory(machine, options = {}) {
+  if (!state.identity || !machine?.publicKey) return Promise.resolve([])
+  const nodeKey = normalizeHex(machine.publicKey)
+  const previous = historySyncChains.get(nodeKey) || Promise.resolve()
+  const next = previous
+    .catch(() => {})
+    .then(() => syncNodeHistory(machine, nodeKey, options))
+  historySyncChains.set(nodeKey, next)
+  next
+    .finally(() => {
+      if (historySyncChains.get(nodeKey) === next) historySyncChains.delete(nodeKey)
+    })
+    .catch(() => {})
+  return next
 }
 
 if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && state.identity) pollStates()
+    if (document.visibilityState === 'visible') {
+      if (state.identity) pollStates()
+    } else if (machinesDirty) {
+      persistMachinesNow()
+    }
+  })
+}
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', () => {
+    if (machinesDirty) persistMachinesNow()
   })
 }
 
@@ -1030,7 +1150,7 @@ export async function startDashboard() {
   pruneExpiredBrowserState(state.now)
   if (state.identity) {
     try {
-      deriveSeed(state.identity)
+      panelSeed(state.identity)
     } catch (err) {
       state.identityError = err?.message || 'Stored key is invalid'
     }

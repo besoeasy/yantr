@@ -409,23 +409,44 @@ type HistorySample struct {
 	SwapOutBps *float64 `json:"swapOutBps,omitempty"`
 }
 
+// HistoryQuery asks for a time range, downsampled to step seconds. Cursor is
+// the timestamp of the last sample from the previous chunk (0 for the first).
+type HistoryQuery struct {
+	From   int64 `json:"from,omitempty"`
+	To     int64 `json:"to,omitempty"`
+	Step   int64 `json:"step,omitempty"`
+	Cursor int64 `json:"cursor,omitempty"`
+	Limit  int   `json:"limit,omitempty"`
+}
+
+// HistoryChunk keeps each command result comfortably below the relay event
+// size limit; callers page with Next until Complete is true.
+type HistoryChunk struct {
+	Samples  []HistorySample `json:"samples"`
+	Next     int64           `json:"next,omitempty"`
+	Complete bool            `json:"complete"`
+	From     int64           `json:"from"`
+	To       int64           `json:"to"`
+	Step     int64           `json:"step"`
+}
+
 type State struct {
-	RelayRev        int64                  `json:"relay_rev"`
-	Relays          []string               `json:"relays"`
-	ActiveRelay     string                 `json:"active_relay"`
-	NodeID          string                 `json:"node_id"`
-	NodeName        string                 `json:"node_name"`
-	Fingerprint     string                 `json:"fingerprint"`
-	Version         string                 `json:"version"`
-	BuildTime       int64                  `json:"build_time,omitempty"`
-	UpdatedAt       int64                  `json:"updated_at"`
-	Host            HostInfo               `json:"host"`
-	Containers      []ContainerInfo        `json:"containers"`
-	Stacks          []StackInfo            `json:"stacks"`
-	Browsers        []BrowserInfo          `json:"browsers,omitempty"`
-	Tunnels       []TunnelInfo `json:"tunnels,omitempty"`
-	CloudflaredOK bool         `json:"cloudflared_ok"`
-	Op            *StackOp     `json:"op,omitempty"`
+	RelayRev      int64           `json:"relay_rev"`
+	Relays        []string        `json:"relays"`
+	ActiveRelay   string          `json:"active_relay"`
+	NodeID        string          `json:"node_id"`
+	NodeName      string          `json:"node_name"`
+	Fingerprint   string          `json:"fingerprint"`
+	Version       string          `json:"version"`
+	BuildTime     int64           `json:"build_time,omitempty"`
+	UpdatedAt     int64           `json:"updated_at"`
+	Host          HostInfo        `json:"host"`
+	Containers    []ContainerInfo `json:"containers"`
+	Stacks        []StackInfo     `json:"stacks"`
+	Browsers      []BrowserInfo   `json:"browsers,omitempty"`
+	Tunnels       []TunnelInfo    `json:"tunnels,omitempty"`
+	CloudflaredOK bool            `json:"cloudflared_ok"`
+	Op            *StackOp        `json:"op,omitempty"`
 }
 
 func nowUnix() int64 { return time.Now().Unix() }

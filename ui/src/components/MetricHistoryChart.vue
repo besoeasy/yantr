@@ -4,7 +4,8 @@ import { useI18n } from 'vue-i18n'
 import {
   formatClock,
   formatMetricValue,
-  HISTORY_WINDOW_MS,
+  HISTORY_RANGES,
+  historyRange,
   linePath,
   areaPath,
   mapSeriesPoints,
@@ -20,7 +21,9 @@ const props = defineProps({
   error: { type: String, default: '' },
   title: { type: String, default: '' },
   subtitle: { type: String, default: '' },
+  rangeKey: { type: String, default: '6h' },
 })
+const emit = defineEmits(['select-range'])
 
 const { t } = useI18n()
 const hoverIndex = ref(-1)
@@ -29,10 +32,12 @@ const HEIGHT = 218
 const PAD_X = 40
 const PAD_Y = 12
 
+const rangeMs = computed(() => historyRange(props.rangeKey).windowMs)
+
 const series = computed(() =>
   seriesForMetric(props.samples, props.metric, {
     now: props.now,
-    windowMs: HISTORY_WINDOW_MS,
+    windowMs: rangeMs.value,
   }),
 )
 
@@ -55,8 +60,9 @@ const chart = computed(() => {
     padY: PAD_Y,
     min: 0,
     max: maxForMetric.value,
-    windowStart: props.now - HISTORY_WINDOW_MS,
+    windowStart: props.now - rangeMs.value,
     windowEnd: props.now,
+    maxPoints: 320,
   })
   return {
     ...mapped,
@@ -78,9 +84,10 @@ const yTicks = computed(() => {
 
 const xTicks = computed(() => {
   const now = props.now
+  const windowMs = rangeMs.value
   return [
-    { t: now - HISTORY_WINDOW_MS, label: formatClock(now - HISTORY_WINDOW_MS) },
-    { t: now - HISTORY_WINDOW_MS / 2, label: formatClock(now - HISTORY_WINDOW_MS / 2) },
+    { t: now - windowMs, label: formatClock(now - windowMs) },
+    { t: now - windowMs / 2, label: formatClock(now - windowMs / 2) },
     { t: now, label: t('machine.chart.now') },
   ].map((tick, i) => ({
     ...tick,
@@ -135,7 +142,19 @@ const summaryItems = computed(() => [
         <h3 class="mv-eyebrow">{{ title || t('machine.auto.81c0d915') }}</h3>
         <p v-if="subtitle" class="mv-card-sub">{{ subtitle }}</p>
       </div>
-      <span class="mv-chart-ttl">{{ t('machine.auto.cbbe3a8b') }}</span>
+      <div class="mv-seg mv-seg-mini" role="tablist" :aria-label="t('machine.chart.rangeAria')">
+        <button
+          v-for="range in HISTORY_RANGES"
+          :key="range.key"
+          type="button"
+          role="tab"
+          :aria-selected="range.key === rangeKey"
+          :class="{ active: range.key === rangeKey }"
+          @click="emit('select-range', range.key)"
+        >
+          {{ range.key }}
+        </button>
+      </div>
     </header>
 
     <div class="mv-chart-summary">

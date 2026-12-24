@@ -22,6 +22,7 @@ const chart = computed(() => {
     padY: 4,
     min: props.min,
     max: props.max,
+    maxPoints: 120,
   })
   return {
     ...mapped,

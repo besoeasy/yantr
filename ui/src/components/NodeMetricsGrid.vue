@@ -89,7 +89,10 @@ const cards = computed(() =>
     const spark = sparkSpec
       ? {
           points: props.samples.length
-            ? seriesForMetric(props.samples, sparkSpec.metric, { now: props.now })
+            ? seriesForMetric(props.samples, sparkSpec.metric, {
+                now: props.now,
+                maxPoints: 120,
+              })
             : [],
           min: sparkSpec.min,
           max: sparkSpec.max,

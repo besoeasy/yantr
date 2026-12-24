@@ -34,13 +34,10 @@ const (
 	// current CPU reading instead of an average since the last request. This
 	// never publishes anything.
 	metricsSampleInterval = 5 * time.Second
-	// The in-memory vitals ring covers six hours, the same window as the
-	// panel's history chart.
-	historyWindow = 6 * time.Hour
 	// Keep published events short-lived so Rabta pressure eviction
 	// (reclaimable_bytes * remaining_hours) does not target them first, while
-	// staying safely above the relay's >60s minimum TTL. The node keeps its own
-	// six-hour vitals ring in memory for history.get.
+	// staying safely above the relay's >60s minimum TTL. The node persists its
+	// own seven-day vitals rollups on disk for history.get.
 	DefaultStateTTL = 30 * time.Minute
 	ResultTTL       = 5 * time.Minute
 	StackResultTTL  = 15 * time.Minute
@@ -121,9 +118,11 @@ type Agent struct {
 	mutQueue   []Command
 	mutRunning bool
 
-	// In-memory vitals ring served to the panel by history.get.
-	histMu sync.Mutex
-	hist   []HistorySample
+	// Vitals history served by history.get: recent 5s samples in memory and
+	// seven days of one-minute rollups restored from disk on boot.
+	histMu     sync.Mutex
+	hist       []HistorySample
+	histRollup []HistorySample
 
 	// Internet sharing (see proxy.go).
 	proxyMu       sync.Mutex
@@ -156,21 +155,21 @@ func New(cfg Config) (*Agent, error) {
 		return nil, err
 	}
 	a := &Agent{
-		ID:            id,
-		Name:          cfg.Name,
-		Version:       cfg.Version,
-		BuildTime:     cfg.BuildTime,
-		DataDir:       cfg.DataDir,
-		Relays:        cfg.Relays,
+		ID:        id,
+		Name:      cfg.Name,
+		Version:   cfg.Version,
+		BuildTime: cfg.BuildTime,
+		DataDir:   cfg.DataDir,
+		Relays:    cfg.Relays,
 		Podman:    cfg.Podman,
 		Compose:   cfg.Compose,
 		StateTTL:  cfg.StateTTL,
-		stateKick:     make(chan struct{}, 1),
-		seen:          map[string]bool{},
-		browsers:      newBrowserRegistry(),
-		logf:          cfg.Logf,
-		metrics:       newHostMetricsCollector(),
-		stats:         newStatsCache(),
+		stateKick: make(chan struct{}, 1),
+		seen:      map[string]bool{},
+		browsers:  newBrowserRegistry(),
+		logf:      cfg.Logf,
+		metrics:   newHostMetricsCollector(),
+		stats:     newStatsCache(),
 	}
 	if a.Name == "" {
 		a.Name = hostHostname()
@@ -236,6 +235,7 @@ func New(cfg Config) (*Agent, error) {
 		a.Shared = shared
 	}
 	a.loadWatermark()
+	a.initHistory(time.Now())
 	if a.Relays != nil && len(a.Relays.Relays()) > 0 {
 		if err := a.persistRelayConfig(); err != nil {
 			a.logf("yantr: persist relay config: %v", err)
@@ -473,92 +473,6 @@ func (a *Agent) metricsLoop(ctx context.Context) {
 	}
 }
 
-// recordHistory appends one reading to the ring, keeping the last six hours.
-func (a *Agent) recordHistory(m hostSample) {
-	sample := HistorySample{
-		T:          time.Now().UnixMilli(),
-		CPU:        m.CPUPercent,
-		Load1:      m.Load1,
-		MemTotalKb: m.MemTotalKB,
-		MemAvailKb: m.MemAvailableKB,
-		DiskTotal:  m.DiskTotalBytes,
-		DiskUsed:   m.DiskUsedBytes,
-		NetRx:      m.NetRxBytes,
-		NetTx:      m.NetTxBytes,
-		DiskRead:   m.DiskReadBytes,
-		DiskWrite:  m.DiskWriteBytes,
-		TempC:      m.TempC,
-		FanRPM:     m.FanRPM,
-	}
-	if m.Pressure != nil && m.Pressure.Ready {
-		if m.Pressure.CPU.Ready {
-			cpu := m.Pressure.CPU.SomeAvg10
-			sample.PsiCpu = &cpu
-		}
-		if m.Pressure.Mem.Ready {
-			mem := m.Pressure.Mem.SomeAvg10
-			sample.PsiMem = &mem
-		}
-		if m.Pressure.IO.Ready {
-			io := m.Pressure.IO.SomeAvg10
-			sample.PsiIo = &io
-		}
-	}
-	if m.VM != nil && m.VM.Ready {
-		in := m.VM.SwapInBps
-		out := m.VM.SwapOutBps
-		sample.SwapInBps = &in
-		sample.SwapOutBps = &out
-	}
-	limit := int(historyWindow / metricsSampleInterval)
-	a.histMu.Lock()
-	a.hist = append(a.hist, sample)
-	if len(a.hist) > limit {
-		a.hist = a.hist[len(a.hist)-limit:]
-	}
-	a.histMu.Unlock()
-}
-
-// historySnapshot returns the ring downsampled to one point per minute for at
-// most the last six hours.
-func (a *Agent) historySnapshot(minutes int) []HistorySample {
-	maxMinutes := int(historyWindow / time.Minute)
-	if minutes <= 0 || minutes > maxMinutes {
-		minutes = maxMinutes
-	}
-	cutoff := time.Now().Add(-time.Duration(minutes) * time.Minute).UnixMilli()
-	a.histMu.Lock()
-	recent := make([]HistorySample, 0, len(a.hist))
-	for _, sample := range a.hist {
-		if sample.T >= cutoff {
-			recent = append(recent, sample)
-		}
-	}
-	a.histMu.Unlock()
-	return downsampleHistory(recent, time.Minute)
-}
-
-// downsampleHistory keeps the newest sample of each bucket so the panel gets
-// six hours at minute resolution instead of 4320 raw readings.
-func downsampleHistory(samples []HistorySample, step time.Duration) []HistorySample {
-	stepMs := step.Milliseconds()
-	if stepMs <= 0 {
-		return samples
-	}
-	out := make([]HistorySample, 0, len(samples))
-	bucket := int64(-1)
-	for _, sample := range samples {
-		b := sample.T / stepMs
-		if b == bucket && len(out) > 0 {
-			out[len(out)-1] = sample
-			continue
-		}
-		bucket = b
-		out = append(out, sample)
-	}
-	return out
-}
-
 func (a *Agent) pollLoop(ctx context.Context) {
 	for {
 		commands, err := a.pollOnce(ctx)
@@ -649,19 +563,19 @@ func (a *Agent) Snapshot(ctx context.Context) *State {
 		activeRelay = a.Relays.ActiveRelay()
 	}
 	state := &State{
-		RelayRev:        relayRev,
-		Relays:          relays,
-		ActiveRelay:     activeRelay,
-		NodeID:          a.ID.PubHex,
-		NodeName:        nodeDisplayName(a.ID.PubHex),
-		Fingerprint:     a.ID.Fingerprint(),
-		Version:         a.Version,
-		BuildTime:       a.BuildTime,
-		UpdatedAt:       nowUnix(),
-		Host:            host,
-		Containers:      containers,
-		Stacks:          stacks,
-		Browsers:        a.reconcileBrowsers(ctx),
+		RelayRev:      relayRev,
+		Relays:        relays,
+		ActiveRelay:   activeRelay,
+		NodeID:        a.ID.PubHex,
+		NodeName:      nodeDisplayName(a.ID.PubHex),
+		Fingerprint:   a.ID.Fingerprint(),
+		Version:       a.Version,
+		BuildTime:     a.BuildTime,
+		UpdatedAt:     nowUnix(),
+		Host:          host,
+		Containers:    containers,
+		Stacks:        stacks,
+		Browsers:      a.reconcileBrowsers(ctx),
 		Tunnels:       tunnels,
 		CloudflaredOK: a.cloudflaredOK,
 		Op:            a.opSnapshot(),
@@ -1228,15 +1142,13 @@ func (a *Agent) handleCommand(ctx context.Context, cmd Command) (any, error) {
 		return a.Snapshot(ctx), nil
 
 	case "history.get":
-		var args struct {
-			Minutes int `json:"minutes"`
-		}
+		var args HistoryQuery
 		if hasOptionalArgs(cmd.Args) {
 			if err := decodeArgs(cmd.Args, &args); err != nil {
 				return nil, err
 			}
 		}
-		return a.historySnapshot(args.Minutes), nil
+		return a.historySnapshot(args), nil
 
 	case "containers.list":
 		list, err := a.Podman.Containers(ctx)

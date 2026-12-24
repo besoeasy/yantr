@@ -568,6 +568,7 @@
       "current": "Current",
       "now": "now",
       "peak": "Peak",
+      "rangeAria": "Chart range",
       "tabCpu": "CPU",
       "tabDisk": "Disk",
       "tabFan": "Fan",

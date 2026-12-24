@@ -1030,7 +1030,7 @@ func TestHistoryCommand(t *testing.T) {
 	e := newTestEnv(t)
 	ctx := context.Background()
 	e.agent.recordHistory(hostSample{CPUPercent: 12.5, MemTotalKB: 100, MemAvailableKB: 40})
-	e.sendCommand(500, "cmd-history", "history.get", map[string]any{"minutes": 360})
+	e.sendCommand(500, "cmd-history", "history.get", nil)
 	if err := e.agent.PollOnce(ctx); err != nil {
 		t.Fatal(err)
 	}
@@ -1042,13 +1042,68 @@ func TestHistoryCommand(t *testing.T) {
 	if !res.OK {
 		t.Fatalf("history.get failed: %s", res.Error)
 	}
-	samples, ok := res.Result.([]any)
+	chunk, ok := res.Result.(map[string]any)
+	if !ok {
+		t.Fatalf("history chunk = %#v", res.Result)
+	}
+	samples, ok := chunk["samples"].([]any)
 	if !ok || len(samples) != 1 {
-		t.Fatalf("history = %#v", res.Result)
+		t.Fatalf("history samples = %#v", chunk["samples"])
 	}
 	one, _ := samples[0].(map[string]any)
 	if one["cpu"] != 12.5 {
 		t.Errorf("cpu = %v", one["cpu"])
+	}
+	if complete, _ := chunk["complete"].(bool); !complete {
+		t.Errorf("complete = %v, want true", chunk["complete"])
+	}
+}
+
+func TestHistoryChunkPaging(t *testing.T) {
+	now := time.Now().UnixMilli()
+	minute := int64(time.Minute / time.Millisecond)
+	base := (now / minute) * minute
+	a := &Agent{DataDir: t.TempDir(), logf: func(string, ...any) {}}
+	for i := 0; i < 350; i++ {
+		a.histRollup = append(a.histRollup, HistorySample{
+			T:   base - int64(350-i)*minute,
+			CPU: float64(i%100) + 0.5,
+		})
+	}
+	from := base - 350*minute
+	first := a.historySnapshot(HistoryQuery{From: from, To: now, Step: 60, Limit: 120})
+	if first.Complete || len(first.Samples) != 120 || first.Next != first.Samples[len(first.Samples)-1].T {
+		t.Fatalf("first chunk = len %d next %d complete %v", len(first.Samples), first.Next, first.Complete)
+	}
+	second := a.historySnapshot(HistoryQuery{From: from, To: now, Step: 60, Cursor: first.Next, Limit: 400})
+	if !second.Complete || len(second.Samples) != 230 {
+		t.Fatalf("second chunk = len %d complete %v", len(second.Samples), second.Complete)
+	}
+	if second.Samples[0].T <= first.Next {
+		t.Fatalf("cursor overlap: first next %d second starts %d", first.Next, second.Samples[0].T)
+	}
+}
+
+func TestHistoryPersistsRollups(t *testing.T) {
+	dir := t.TempDir()
+	now := time.Now()
+	sample := historySampleFrom(hostSample{CPUPercent: 42.5}, now.Add(-2*time.Minute).UnixMilli())
+	writer := &Agent{DataDir: dir, logf: func(string, ...any) {}}
+	writer.appendHistoryRollup(sample)
+
+	// An old sample outside the seven-day window is ignored on load.
+	old := historySampleFrom(hostSample{CPUPercent: 1}, now.Add(-8*24*time.Hour).UnixMilli())
+	writer.appendHistoryRollup(old)
+
+	reader := &Agent{DataDir: dir, logf: func(string, ...any) {}}
+	reader.initHistory(now)
+	chunk := reader.historySnapshot(HistoryQuery{
+		From: now.Add(-10 * time.Minute).UnixMilli(),
+		To:   now.UnixMilli(),
+		Step: 60,
+	})
+	if len(chunk.Samples) != 1 || chunk.Samples[0].CPU != 42.5 {
+		t.Fatalf("loaded history = %+v", chunk.Samples)
 	}
 }
 

@@ -568,6 +568,7 @@
       "current": "Actual",
       "now": "ahora",
       "peak": "Máximo",
+      "rangeAria": "Rango del gráfico",
       "tabCpu": "CPU",
       "tabDisk": "Disco",
       "tabFan": "Admirador",

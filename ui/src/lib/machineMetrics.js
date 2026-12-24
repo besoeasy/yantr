@@ -4,7 +4,20 @@ import { activeLocale } from '../i18n/translate.js'
 import { compactUnit } from './time.js'
 
 export const HISTORY_WINDOW_MS = 6 * 60 * 60 * 1000
+export const HISTORY_MAX_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
 export const MAX_HISTORY_POINTS = 900
+export const HISTORY_MAX_POINTS = 12000
+// Range views share one cache; each uses the coarsest step that still fits a
+// readable chart, so the daemon returns only the resolution the UI needs.
+export const HISTORY_RANGES = Object.freeze([
+  Object.freeze({ key: '6h', windowMs: 6 * 60 * 60 * 1000, stepSec: 60 }),
+  Object.freeze({ key: '24h', windowMs: 24 * 60 * 60 * 1000, stepSec: 300 }),
+  Object.freeze({ key: '7d', windowMs: 7 * 24 * 60 * 60 * 1000, stepSec: 900 }),
+])
+
+export function historyRange(key) {
+  return HISTORY_RANGES.find((range) => range.key === key) || HISTORY_RANGES[0]
+}
 
 function num(v) {
   const n = Number(v)
@@ -249,6 +262,41 @@ export function currentRates(samples) {
   }
 }
 
+// Reduce a dense series before rendering it. The first/last samples and the
+// min/max of each time bucket are kept, so spikes survive while SVG paths and
+// DOM attribute updates stay small. Charts refresh every couple of seconds, so
+// a full 900-point smooth path per spark adds up quickly.
+export function downsampleSeries(points, maxPoints) {
+  const list = (points || []).filter((p) => p && Number.isFinite(p.value))
+  const limit = Math.floor(Number(maxPoints) || 0)
+  if (limit < 3 || list.length <= limit) return list
+  if (limit < 4) return [list[0], list[list.length - 1]]
+  const buckets = Math.floor((limit - 2) / 2)
+  const step = (list.length - 2) / buckets
+  const out = [list[0]]
+  let lastIndex = 0
+  for (let b = 0; b < buckets; b++) {
+    const start = 1 + Math.floor(b * step)
+    const end = Math.min(list.length - 1, 1 + Math.floor((b + 1) * step))
+    if (start >= list.length - 1) break
+    let lo = start
+    let hi = start
+    for (let i = start; i < end; i++) {
+      if (list[i].value < list[lo].value) lo = i
+      if (list[i].value > list[hi].value) hi = i
+    }
+    const first = Math.min(lo, hi)
+    const second = Math.max(lo, hi)
+    for (const index of [first, second]) {
+      if (index <= lastIndex || index >= list.length - 1) continue
+      out.push(list[index])
+      lastIndex = index
+    }
+  }
+  if (lastIndex < list.length - 1) out.push(list[list.length - 1])
+  return out
+}
+
 export function seriesForMetric(samples, metric, options = {}) {
   const now = options.now ?? Date.now()
   const windowMs = options.windowMs ?? HISTORY_WINDOW_MS
@@ -287,7 +335,7 @@ export function seriesForMetric(samples, metric, options = {}) {
       .filter((s) => s.swapInBps != null || s.swapOutBps != null)
       .map((s) => ({ t: s.t, value: num(s.swapInBps) + num(s.swapOutBps) }))
   }
-  return points
+  return options.maxPoints ? downsampleSeries(points, options.maxPoints) : points
 }
 
 export function mapSeriesPoints(points, options = {}) {
@@ -295,7 +343,7 @@ export function mapSeriesPoints(points, options = {}) {
   const height = options.height ?? 60
   const padX = options.padX ?? 0
   const padY = options.padY ?? 4
-  const list = (points || []).filter((p) => p && Number.isFinite(p.value))
+  const list = downsampleSeries(points, options.maxPoints)
   if (!list.length) {
     return { coords: [], min: 0, max: 1, width, height }
   }

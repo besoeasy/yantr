@@ -34,7 +34,9 @@ const rates = computed(() => currentRates(props.samples))
 
 const cpuPct = computed(() => Number(host.value.cpu_percent))
 const cpuPoints = computed(() =>
-  props.samples.length ? seriesForMetric(props.samples, 'cpu', { now: props.now }) : [],
+  props.samples.length
+    ? seriesForMetric(props.samples, 'cpu', { now: props.now, maxPoints: 120 })
+    : [],
 )
 const cpuTone = computed(() =>
   Number.isFinite(cpuPct.value) ? meterTone(cpuPct.value, 80, 90) : '',
@@ -59,7 +61,9 @@ const diskPct = computed(() => diskPercent(props.snapshot))
 const diskTone = computed(() => meterTone(diskPct.value, 75, 90))
 
 const netPoints = computed(() =>
-  props.samples.length ? seriesForMetric(props.samples, 'network', { now: props.now }) : [],
+  props.samples.length
+    ? seriesForMetric(props.samples, 'network', { now: props.now, maxPoints: 120 })
+    : [],
 )
 const ifaceCount = computed(() => (host.value.net_interfaces || []).length)
 </script>

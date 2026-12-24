@@ -568,6 +568,7 @@
       "current": "Actuel",
       "now": "maintenant",
       "peak": "Pic",
+      "rangeAria": "Plage du graphique",
       "tabCpu": "CPU",
       "tabDisk": "Disque",
       "tabFan": "Ventilateur",

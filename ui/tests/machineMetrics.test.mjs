@@ -7,6 +7,7 @@ import {
   currentRates,
   deriveActivity,
   diskPercent,
+  downsampleSeries,
   filterContainers,
   formatBytes,
   formatKb,
@@ -200,6 +201,22 @@ test('compactSample and seriesForMetric carry thermal, pressure and VM telemetry
   assert.deepEqual(seriesForMetric(history, 'fan', { now }).map((p) => p.value), [900, 1200])
   assert.deepEqual(seriesForMetric(history, 'pressure', { now }).map((p) => p.value), [0.5, 3.4])
   assert.deepEqual(seriesForMetric(history, 'swap', { now }).map((p) => p.value), [100, 1200])
+})
+
+test('downsampleSeries bounds point count while keeping endpoints and spikes', () => {
+  const points = Array.from({ length: 900 }, (_, i) => ({
+    t: i * 1000,
+    value: i === 451 ? 100 : Math.sin(i / 20) * 10,
+  }))
+  const down = downsampleSeries(points, 120)
+  assert.ok(down.length <= 120 && down.length > 80)
+  assert.equal(down[0], points[0])
+  assert.equal(down[down.length - 1], points[points.length - 1])
+  assert.ok(down.some((p) => p.value === 100))
+  // Sorted by timestamp with no duplicates.
+  for (let i = 1; i < down.length; i++) assert.ok(down[i].t > down[i - 1].t)
+  assert.equal(downsampleSeries(points.slice(0, 10), 120).length, 10)
+  assert.deepEqual(downsampleSeries(points, 3), [points[0], points[points.length - 1]])
 })
 
 test('mapSeriesPoints keeps coordinates in bounds and summary computes stats', () => {
