@@ -213,13 +213,15 @@ func TestPressureParsingAndCollect(t *testing.T) {
 	root := t.TempDir()
 	writeTempFileAt(t, filepath.Join(root, "proc", "pressure", "cpu"), raw)
 	writeTempFileAt(t, filepath.Join(root, "proc", "pressure", "memory"), raw)
+	// Keep the test isolated from the host's /proc/pressure/io fallback.
+	writeTempFileAt(t, filepath.Join(root, "proc", "pressure", "io"), "")
 	c := &hostMetricsCollector{hostRoot: root}
 	var out hostSample
 	c.collectPressure(&out)
 	if out.Pressure == nil || !out.Pressure.Ready {
 		t.Fatal("expected pressure to be collected")
 	}
-	if out.Pressure.CPU.SomeAvg10 != 1.5 || out.Pressure.IO.SomeAvg10 != 0 {
+	if out.Pressure.CPU.SomeAvg10 != 1.5 || out.Pressure.IO.Ready || out.Pressure.IO.SomeAvg10 != 0 {
 		t.Fatalf("pressure = %+v", out.Pressure)
 	}
 }
