@@ -16,6 +16,7 @@ import (
 	dockectr "github.com/docker/docker/api/types/container"
 	"github.com/docker/docker/pkg/stdcopy"
 
+	"github.com/besoeasy/yantr/daemon/compose"
 	"github.com/besoeasy/yantr/daemon/podman"
 )
 
@@ -90,6 +91,16 @@ func (p *SystemPodman) Containers(ctx context.Context) ([]ContainerInfo, error) 
 		if service == "" {
 			service = c.Labels["io.podman.compose.service"]
 		}
+		if c.Labels[compose.StackManagedLabel] == "true" && c.Labels[compose.StackIDLabel] != "" {
+			stack = ProjectName(c.Labels[compose.StackIDLabel])
+			if svc := c.Labels[compose.StackServiceLabel]; svc != "" {
+				service = svc
+			}
+		}
+		labels := make(map[string]string, len(c.Labels))
+		for key, value := range c.Labels {
+			labels[key] = value
+		}
 		out = append(out, ContainerInfo{
 			ID:      c.ID,
 			Name:    name,
@@ -101,6 +112,7 @@ func (p *SystemPodman) Containers(ctx context.Context) ([]ContainerInfo, error) 
 			Ports:   ports,
 			Stack:   stack,
 			Service: service,
+			Labels:  labels,
 		})
 	}
 	return out, nil
@@ -181,6 +193,16 @@ func (p *SystemPodman) Inspect(ctx context.Context, id string) (ContainerDetail,
 		out.Env = append([]string(nil), info.Config.Env...)
 		out.Stack = firstNonEmpty(info.Config.Labels["com.docker.compose.project"], info.Config.Labels["io.podman.compose.project"])
 		out.Service = firstNonEmpty(info.Config.Labels["com.docker.compose.service"], info.Config.Labels["io.podman.compose.service"])
+		if info.Config.Labels[compose.StackManagedLabel] == "true" && info.Config.Labels[compose.StackIDLabel] != "" {
+			out.Stack = ProjectName(info.Config.Labels[compose.StackIDLabel])
+			if svc := info.Config.Labels[compose.StackServiceLabel]; svc != "" {
+				out.Service = svc
+			}
+		}
+		out.Labels = make(map[string]string, len(info.Config.Labels))
+		for key, value := range info.Config.Labels {
+			out.Labels[key] = value
+		}
 	}
 	if info.State != nil {
 		out.State = string(info.State.Status)

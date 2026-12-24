@@ -9,6 +9,7 @@ Guidelines for contributors and AI agents working on Yantr.
 4. **Use icons** to clarify actions, statuses, and sections.
 5. **Add smooth hover and transition animations** for interactive states.
 6. **Keep files under 500 lines.** Split larger views or modules into focused components/helpers.
+7. **Yantr is stateless: Podman container labels are the source of truth.** Every deployed service container carries backend-injected `yantr.*` identity labels (`yantr.managed`, `yantr.stack.id`, `yantr.service`, `yantr.schema`, `yantr.stack.record`). Files under `/data` — including `/data/stacks` — are a disposable cache and must be reconstructible from those labels. A fresh agent with an empty `/data` must rediscover existing stacks as stacks, not plain containers. App recipes never author `yantr.*` labels; the backend injects them at deploy time.
 
 ## Adding App Templates
 

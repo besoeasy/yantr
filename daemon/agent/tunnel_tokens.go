@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 // Named Cloudflare tunnels authenticate with a tunnel token. The token is a
@@ -49,19 +50,34 @@ func (a *Agent) setTunnelToken(stackID, token string) error {
 }
 
 // tunnelToken returns the stored token for a stack, "" when there is none.
+// The token file is primary; the per-stack cache file rehydrated from the
+// container label record is the fallback after a reinstall.
 func (a *Agent) tunnelToken(stackID string) string {
-	return a.readTunnelTokens()[stackID]
+	if token := strings.TrimSpace(a.readTunnelTokens()[stackID]); token != "" {
+		return token
+	}
+	dir, err := a.Stacks.stackPath(stackID)
+	if err != nil {
+		return ""
+	}
+	data, err := os.ReadFile(filepath.Join(dir, ".tunnel-token"))
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(data))
 }
 
 // dropTunnelToken forgets a token once sharing is removed or the stack is
 // deleted, so a copy of the data volume does not keep a live tunnel secret.
 func (a *Agent) dropTunnelToken(stackID string) {
 	tokens := a.readTunnelTokens()
-	if _, ok := tokens[stackID]; !ok {
-		return
+	if _, ok := tokens[stackID]; ok {
+		delete(tokens, stackID)
+		_ = a.writeTunnelTokens(tokens)
 	}
-	delete(tokens, stackID)
-	_ = a.writeTunnelTokens(tokens)
+	if dir, err := a.Stacks.stackPath(stackID); err == nil {
+		_ = os.Remove(filepath.Join(dir, ".tunnel-token"))
+	}
 }
 
 var errNoTunnelToken = errors.New("this named tunnel has no stored token on the node; paste the token again")

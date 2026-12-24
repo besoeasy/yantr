@@ -198,17 +198,18 @@ type PortMapping struct {
 }
 
 type ContainerInfo struct {
-	ID      string          `json:"id"`
-	Name    string          `json:"name"`
-	Image   string          `json:"image"`
-	ImageID string          `json:"image_id,omitempty"`
-	State   string          `json:"state"`
-	Status  string          `json:"status"`
-	Created int64           `json:"created"`
-	Ports   []PortMapping   `json:"ports"`
-	Stack   string          `json:"stack,omitempty"`
-	Service string          `json:"service,omitempty"`
-	Stats   *ContainerStats `json:"stats,omitempty"`
+	ID      string            `json:"id"`
+	Name    string            `json:"name"`
+	Image   string            `json:"image"`
+	ImageID string            `json:"image_id,omitempty"`
+	State   string            `json:"state"`
+	Status  string            `json:"status"`
+	Created int64             `json:"created"`
+	Ports   []PortMapping     `json:"ports"`
+	Stack   string            `json:"stack,omitempty"`
+	Service string            `json:"service,omitempty"`
+	Labels  map[string]string `json:"-"`
+	Stats   *ContainerStats   `json:"stats,omitempty"`
 }
 
 type ContainerMount struct {
@@ -222,26 +223,27 @@ type ContainerMount struct {
 // ContainerDetail is the panel-facing subset of `podman inspect` for one
 // container: health/process metadata, env, mounts and port bindings.
 type ContainerDetail struct {
-	ID           string           `json:"id"`
-	Name         string           `json:"name"`
-	Image        string           `json:"image"`
-	State        string           `json:"state"`
-	Health       string           `json:"health,omitempty"`
-	Created      string           `json:"created,omitempty"`
-	StartedAt    string           `json:"started_at,omitempty"`
-	FinishedAt   string           `json:"finished_at,omitempty"`
-	RestartCount int              `json:"restart_count"`
-	Pid          int              `json:"pid,omitempty"`
-	ExitCode     int              `json:"exit_code,omitempty"`
-	Entrypoint   []string         `json:"entrypoint,omitempty"`
-	Command      []string         `json:"command,omitempty"`
-	Env          []string         `json:"env,omitempty"`
-	Mounts       []ContainerMount `json:"mounts,omitempty"`
-	Ports        []PortMapping    `json:"ports,omitempty"`
-	NetworkMode  string           `json:"network_mode,omitempty"`
-	IPAddress    string           `json:"ip_address,omitempty"`
-	Stack        string           `json:"stack,omitempty"`
-	Service      string           `json:"service,omitempty"`
+	ID           string            `json:"id"`
+	Name         string            `json:"name"`
+	Image        string            `json:"image"`
+	State        string            `json:"state"`
+	Health       string            `json:"health,omitempty"`
+	Created      string            `json:"created,omitempty"`
+	StartedAt    string            `json:"started_at,omitempty"`
+	FinishedAt   string            `json:"finished_at,omitempty"`
+	RestartCount int               `json:"restart_count"`
+	Pid          int               `json:"pid,omitempty"`
+	ExitCode     int               `json:"exit_code,omitempty"`
+	Entrypoint   []string          `json:"entrypoint,omitempty"`
+	Command      []string          `json:"command,omitempty"`
+	Env          []string          `json:"env,omitempty"`
+	Mounts       []ContainerMount  `json:"mounts,omitempty"`
+	Ports        []PortMapping     `json:"ports,omitempty"`
+	NetworkMode  string            `json:"network_mode,omitempty"`
+	IPAddress    string            `json:"ip_address,omitempty"`
+	Stack        string            `json:"stack,omitempty"`
+	Service      string            `json:"service,omitempty"`
+	Labels       map[string]string `json:"-"`
 }
 
 type ContainerStats struct {
@@ -343,19 +345,20 @@ type BrowserInfo struct {
 }
 
 type StackInfo struct {
-	ID          string           `json:"id"`
-	Metadata    compose.Metadata `json:"metadata"`
-	Status      string           `json:"status"`
-	Containers  int              `json:"containers"`
-	Running     int              `json:"running"`
-	CreatedAt   int64            `json:"created_at"`
-	UpdatedAt   int64            `json:"updated_at"`
-	ExpiresAt   int64            `json:"expires_at,omitempty"`
-	Proxy       *TunnelInfo      `json:"proxy,omitempty"`
-	ComposePath string           `json:"-"`
-	Dir         string           `json:"-"`
-	ProjectName string           `json:"-"`
-	Raw         json.RawMessage  `json:"-"`
+	ID             string           `json:"id"`
+	Metadata       compose.Metadata `json:"metadata"`
+	Status         string           `json:"status"`
+	Containers     int              `json:"containers"`
+	Running        int              `json:"running"`
+	CreatedAt      int64            `json:"created_at"`
+	UpdatedAt      int64            `json:"updated_at"`
+	ExpiresAt      int64            `json:"expires_at,omitempty"`
+	Proxy          *TunnelInfo      `json:"proxy,omitempty"`
+	ComposePath    string           `json:"-"`
+	RunComposePath string           `json:"-"`
+	Dir            string           `json:"-"`
+	ProjectName    string           `json:"-"`
+	Raw            json.RawMessage  `json:"-"`
 }
 
 // StackValidation is the result of parsing and validating a compose file

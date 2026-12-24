@@ -264,6 +264,7 @@ func (a *Agent) saveProxyBinding(stackID string, b *ProxyBinding) error {
 	}
 	meta.Proxy = b
 	meta.UpdatedAt = time.Now().Unix()
+	meta.Revision++
 	return writeJSONAtomic(filepath.Join(dir, "meta.json"), meta)
 }
 
@@ -539,7 +540,7 @@ func (a *Agent) ensureLoopbackApplied(ctx context.Context, stackID string, b *Pr
 	_ = a.saveProxyBinding(stackID, b)
 	upCtx, cancel := context.WithTimeout(ctx, 5*time.Minute)
 	defer cancel()
-	if _, err := a.Stacks.Compose.Run(upCtx, info.Dir, info.ProjectName, info.ComposePath, "up", "-d"); err != nil {
+	if _, err := a.Stacks.Up(upCtx, stackID, nil); err != nil {
 		a.logf("yantr: compose up for tunnel %s: %v", stackID, err)
 		if cur, cerr := a.proxyBinding(stackID); cerr == nil && cur != nil {
 			cur.Status = tunnelStatusError
@@ -698,12 +699,6 @@ func (a *Agent) setProxy(ctx context.Context, args proxySetArgs) (*TunnelInfo, e
 		a.rollbackProxyLocked(info, origBytes, prevBinding)
 		return nil, err
 	}
-	if composeChanged {
-		if _, err := a.Stacks.Compose.Run(ctx, info.Dir, info.ProjectName, info.ComposePath, "up", "-d"); err != nil {
-			a.rollbackProxyLocked(info, origBytes, prevBinding)
-			return nil, fmt.Errorf("compose up: %w", err)
-		}
-	}
 	if mode == "named" {
 		if err := a.setTunnelToken(stackID, token); err != nil {
 			a.rollbackProxyLocked(info, origBytes, prevBinding)
@@ -711,6 +706,10 @@ func (a *Agent) setProxy(ctx context.Context, args proxySetArgs) (*TunnelInfo, e
 		}
 	} else {
 		a.dropTunnelToken(stackID)
+	}
+	if _, err := a.Stacks.Up(ctx, stackID, nil); err != nil {
+		a.rollbackProxyLocked(info, origBytes, prevBinding)
+		return nil, fmt.Errorf("compose up: %w", err)
 	}
 	if a.cloudflaredOK {
 		a.startTunnelForBinding(stackID, binding)
@@ -733,7 +732,7 @@ func (a *Agent) rollbackProxyLocked(info StackInfo, origBytes []byte, prevBindin
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
-	_, _ = a.Stacks.Compose.Run(ctx, info.Dir, info.ProjectName, info.ComposePath, "up", "-d")
+	_, _ = a.Stacks.Up(ctx, info.ID, nil)
 }
 
 func (a *Agent) removeProxy(ctx context.Context, stackID string) error {
@@ -768,10 +767,13 @@ func (a *Agent) removeProxy(ctx context.Context, stackID string) error {
 			return err
 		}
 	}
-	if _, err := a.Stacks.Compose.Run(ctx, info.Dir, info.ProjectName, info.ComposePath, "up", "-d"); err != nil {
+	if err := a.saveProxyBinding(stackID, nil); err != nil {
+		return err
+	}
+	if _, err := a.Stacks.Up(ctx, stackID, nil); err != nil {
 		return fmt.Errorf("compose up: %w", err)
 	}
-	return a.saveProxyBinding(stackID, nil)
+	return nil
 }
 
 func allocateUpstreamPort(used map[int]bool) (int, error) {

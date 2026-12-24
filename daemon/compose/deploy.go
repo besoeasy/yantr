@@ -3,6 +3,7 @@ package compose
 import (
 	"bytes"
 	"fmt"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -368,6 +369,14 @@ func ensureLabelsMap(svc *yaml.Node) *yaml.Node {
 const (
 	ExpireAtLabel  = "yantr.expireAt"
 	TemporaryLabel = "yantr.temporary"
+
+	// Runtime identity labels. These are injected by the node into the
+	// runtime compose file; app recipes never author them.
+	StackManagedLabel = "yantr.managed"
+	StackIDLabel      = "yantr.stack.id"
+	StackServiceLabel = "yantr.service"
+	StackSchemaLabel  = "yantr.schema"
+	StackRecordLabel  = "yantr.stack.record"
 )
 
 // setLabel writes a key/value label whether the compose file spells labels as
@@ -457,6 +466,47 @@ func removeMapKey(m *yaml.Node, key string) bool {
 		}
 	}
 	return false
+}
+
+// ApplyStackLabels stamps every service with the common runtime labels plus
+// its compose service name. The common map typically carries managed=true,
+// stack id, schema and the encoded stack record. Existing user labels are
+// preserved. Output is deterministic so rewriting a runtime compose file does
+// not churn unrelated labels.
+func ApplyStackLabels(content []byte, common map[string]string) ([]byte, error) {
+	doc, err := loadDoc(content)
+	if err != nil {
+		return nil, err
+	}
+	services := mapLookup(doc.Content[0], "services")
+	if services == nil || services.Kind != yaml.MappingNode {
+		return content, nil
+	}
+	keys := make([]string, 0, len(common))
+	for key := range common {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	changed := false
+	for i := 0; i+1 < len(services.Content); i += 2 {
+		serviceName := services.Content[i].Value
+		svc := services.Content[i+1]
+		if svc.Kind != yaml.MappingNode {
+			continue
+		}
+		for _, key := range keys {
+			if setLabel(svc, key, common[key]) {
+				changed = true
+			}
+		}
+		if setLabel(svc, StackServiceLabel, serviceName) {
+			changed = true
+		}
+	}
+	if !changed {
+		return content, nil
+	}
+	return encodeDoc(doc)
 }
 
 // ClearExpirationLabels strips the temporary-install labels, used when a stack

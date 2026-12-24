@@ -14,6 +14,7 @@ import (
 	dockernet "github.com/docker/docker/api/types/network"
 	"github.com/docker/docker/pkg/stdcopy"
 
+	"github.com/besoeasy/yantr/daemon/compose"
 	"github.com/besoeasy/yantr/daemon/podman"
 )
 
@@ -72,8 +73,8 @@ func tunnelContainerConfig(spec TunnelSpec) (*dockectr.Config, *dockectr.HostCon
 		Cmd:   args,
 		Env:   env,
 		Labels: map[string]string{
-			"yantr.system": "tunnel",
-			"yantr.stack":  spec.StackID,
+			"yantr.system":       "tunnel",
+			compose.StackIDLabel: spec.StackID,
 		},
 	}
 	hostConfig := &dockectr.HostConfig{

@@ -4,6 +4,8 @@ import (
 	"context"
 	"strings"
 	"testing"
+
+	"github.com/besoeasy/yantr/daemon/compose"
 )
 
 func TestTunnelContainerConfigQuick(t *testing.T) {
@@ -34,7 +36,7 @@ func TestTunnelContainerConfigQuick(t *testing.T) {
 	if hostConfig.NetworkMode != "host" {
 		t.Errorf("network = %q, want host so the loopback upstream is reachable", hostConfig.NetworkMode)
 	}
-	if config.Labels["yantr.system"] != "tunnel" || config.Labels["yantr.stack"] != "demo" {
+	if config.Labels["yantr.system"] != "tunnel" || config.Labels[compose.StackIDLabel] != "demo" {
 		t.Errorf("labels = %+v", config.Labels)
 	}
 }

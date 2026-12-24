@@ -207,6 +207,8 @@ func New(cfg Config) (*Agent, error) {
 		a.Compose = NewSystemCompose()
 	}
 	a.Stacks = NewStackStore(cfg.DataDir, a.Compose)
+	a.Stacks.Podman = a.Podman
+	a.Stacks.TunnelToken = a.tunnelToken
 
 	// Internet sharing setup: tunnels run as cloudflared containers through
 	// the node's Podman socket (see system_tunnel.go), so no binary ships in
@@ -604,8 +606,12 @@ func (a *Agent) LastState(ctx context.Context) *State {
 func annotateStacks(stacks []StackInfo, containers []ContainerInfo) {
 	byProject := map[string][]ContainerInfo{}
 	for _, c := range containers {
-		if c.Stack != "" {
-			byProject[c.Stack] = append(byProject[c.Stack], c)
+		project := c.Stack
+		if c.Labels != nil && c.Labels[compose.StackManagedLabel] == "true" && c.Labels[compose.StackIDLabel] != "" {
+			project = ProjectName(c.Labels[compose.StackIDLabel])
+		}
+		if project != "" {
+			byProject[project] = append(byProject[project], c)
 		}
 	}
 	for i := range stacks {

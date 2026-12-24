@@ -1069,9 +1069,9 @@ func TestStackCommandsAndErrors(t *testing.T) {
 	if !byID["cmd-up"].OK {
 		t.Errorf("up failed: %s", byID["cmd-up"].Error)
 	}
-	// restart + down + up add three compose calls after up.
+	// restart + down(stop) + up add three compose calls after up.
 	joined := strings.Join(e.compose.calls, "|")
-	for _, want := range []string{"up -d", "restart", "down"} {
+	for _, want := range []string{"up -d", "restart", "stop"} {
 		if !strings.Contains(joined, want) {
 			t.Errorf("compose calls missing %q: %s", want, joined)
 		}

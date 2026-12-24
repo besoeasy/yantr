@@ -10,7 +10,9 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/besoeasy/yantr/daemon/compose"
@@ -29,14 +31,23 @@ const (
 // stackRandRead is a variable so tests can force suffix collisions.
 var stackRandRead = rand.Read
 
-// StackStore owns the on-disk compose projects under <data>/stacks.
+// StackStore owns the stack cache under <data>/stacks and rehydrates it from
+// Podman container labels. The files are a disposable cache: container labels
+// are the durable source of truth.
 type StackStore struct {
 	Dir     string
 	Compose ComposeRunner
+	Podman  Podman
+	// TunnelToken resolves a stack's named-tunnel token when building the
+	// label record. Optional.
+	TunnelToken func(id string) string
+
+	syncMu sync.Mutex
 }
 
 type stackMetaFile struct {
 	ID        string           `json:"id"`
+	Revision  int64            `json:"revision,omitempty"`
 	Metadata  compose.Metadata `json:"metadata"`
 	Proxy     *ProxyBinding    `json:"proxy,omitempty"`
 	CreatedAt int64            `json:"created_at"`
@@ -150,20 +161,197 @@ func readMeta(dir string) (*stackMetaFile, error) {
 
 func (s *StackStore) toInfo(m *stackMetaFile, dir string) StackInfo {
 	return StackInfo{
-		ID:          m.ID,
-		Metadata:    m.Metadata,
-		Status:      "unknown",
-		CreatedAt:   m.CreatedAt,
-		UpdatedAt:   m.UpdatedAt,
-		ExpiresAt:   m.ExpiresAt,
-		ComposePath: filepath.Join(dir, "compose.yml"),
-		Dir:         dir,
-		ProjectName: ProjectName(m.ID),
+		ID:             m.ID,
+		Metadata:       m.Metadata,
+		Status:         "unknown",
+		CreatedAt:      m.CreatedAt,
+		UpdatedAt:      m.UpdatedAt,
+		ExpiresAt:      m.ExpiresAt,
+		ComposePath:    filepath.Join(dir, "compose.yml"),
+		RunComposePath: filepath.Join(dir, "compose.run.yml"),
+		Dir:            dir,
+		ProjectName:    ProjectName(m.ID),
 	}
+}
+
+func (s *StackStore) syncFromPodman(ctx context.Context) {
+	if s.Podman == nil {
+		return
+	}
+	containers, err := s.Podman.Containers(ctx)
+	if err != nil {
+		return
+	}
+	s.Sync(containers)
+}
+
+// Sync reconstructs any missing stack cache directories from the labels on
+// Podman containers. The highest-revision record wins when containers
+// disagree (for example while a redeploy is still rolling).
+func (s *StackStore) Sync(containers []ContainerInfo) {
+	s.syncMu.Lock()
+	defer s.syncMu.Unlock()
+
+	best := map[string]*stackRecord{}
+	for _, c := range containers {
+		if c.Labels == nil || c.Labels["yantr.system"] != "" {
+			continue
+		}
+		if c.Labels[compose.StackManagedLabel] != "true" {
+			continue
+		}
+		id := c.Labels[compose.StackIDLabel]
+		if !stackIDRe.MatchString(id) {
+			continue
+		}
+		encoded := c.Labels[compose.StackRecordLabel]
+		if encoded == "" {
+			continue
+		}
+		rec, err := decodeStackRecord(encoded)
+		if err != nil || rec.ID != id {
+			continue
+		}
+		if cur := best[id]; cur == nil || rec.Revision > cur.Revision {
+			best[id] = rec
+		}
+	}
+	ids := make([]string, 0, len(best))
+	for id := range best {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	for _, id := range ids {
+		rec := best[id]
+		dir := filepath.Join(s.Dir, id)
+		if existing, err := readMeta(dir); err == nil && existing.Revision >= rec.Revision {
+			if _, statErr := os.Stat(filepath.Join(dir, "compose.run.yml")); statErr != nil {
+				_, _ = s.writeRuntimeFromRecord(dir, rec)
+			}
+			continue
+		}
+		if err := s.writeRecordCache(dir, rec); err != nil {
+			continue
+		}
+	}
+}
+
+func (s *StackStore) writeRecordCache(dir string, rec *stackRecord) error {
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	meta := &stackMetaFile{
+		ID:        rec.ID,
+		Revision:  rec.Revision,
+		Metadata:  rec.Metadata,
+		Proxy:     rec.Proxy,
+		CreatedAt: rec.CreatedAt,
+		UpdatedAt: rec.UpdatedAt,
+		ExpiresAt: rec.ExpiresAt,
+	}
+	if err := writeJSONAtomic(filepath.Join(dir, "meta.json"), meta); err != nil {
+		return err
+	}
+	if err := writeFileAtomic(filepath.Join(dir, "compose.yml"), []byte(rec.Compose), 0o644); err != nil {
+		return err
+	}
+	if err := writeEnvFile(filepath.Join(dir, ".env"), rec.Env); err != nil {
+		return err
+	}
+	if _, err := s.writeRuntimeFromRecord(dir, rec); err != nil {
+		return err
+	}
+	tokenPath := filepath.Join(dir, ".tunnel-token")
+	if rec.TunnelToken != "" {
+		_ = writeFileAtomic(tokenPath, []byte(rec.TunnelToken), 0o600)
+	} else {
+		_ = os.Remove(tokenPath)
+	}
+	return nil
+}
+
+func writeEnvFile(path string, env map[string]string) error {
+	if len(env) == 0 {
+		_ = os.Remove(path)
+		return nil
+	}
+	keys := make([]string, 0, len(env))
+	for k := range env {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	var b strings.Builder
+	for _, k := range keys {
+		fmt.Fprintf(&b, "%s=%s\n", k, env[k])
+	}
+	return writeFileAtomic(path, []byte(b.String()), 0o600)
+}
+
+// writeRuntimeCompose materializes the compose file passed to the compose
+// runner. It carries the identity labels and the current stack record; the
+// user-facing compose.yml stays clean.
+func (s *StackStore) writeRuntimeCompose(id string) (string, error) {
+	dir, err := s.stackPath(id)
+	if err != nil {
+		return "", err
+	}
+	meta, err := readMeta(dir)
+	if err != nil {
+		return "", err
+	}
+	content, err := os.ReadFile(filepath.Join(dir, "compose.yml"))
+	if err != nil {
+		return "", err
+	}
+	env, err := readEnvFile(filepath.Join(dir, ".env"))
+	if err != nil {
+		return "", err
+	}
+	token := ""
+	if s.TunnelToken != nil {
+		token = s.TunnelToken(id)
+	}
+	rec := &stackRecord{
+		Schema:      stackRecordSchema,
+		Revision:    meta.Revision,
+		ID:          meta.ID,
+		Metadata:    meta.Metadata,
+		Compose:     string(content),
+		Env:         env,
+		Proxy:       meta.Proxy,
+		TunnelToken: token,
+		CreatedAt:   meta.CreatedAt,
+		UpdatedAt:   meta.UpdatedAt,
+		ExpiresAt:   meta.ExpiresAt,
+	}
+	return s.writeRuntimeFromRecord(dir, rec)
+}
+
+func (s *StackStore) writeRuntimeFromRecord(dir string, rec *stackRecord) (string, error) {
+	encoded, err := encodeStackRecord(rec)
+	if err != nil {
+		return "", err
+	}
+	common := map[string]string{
+		compose.StackManagedLabel: "true",
+		compose.StackIDLabel:      rec.ID,
+		compose.StackSchemaLabel:  strconv.Itoa(stackRecordSchema),
+		compose.StackRecordLabel:  encoded,
+	}
+	labeled, err := compose.ApplyStackLabels([]byte(rec.Compose), common)
+	if err != nil {
+		return "", err
+	}
+	path := filepath.Join(dir, "compose.run.yml")
+	if err := writeFileAtomic(path, labeled, 0o644); err != nil {
+		return "", err
+	}
+	return path, nil
 }
 
 // List returns all stacks with their x-yantr metadata.
 func (s *StackStore) List() ([]StackInfo, error) {
+	s.syncFromPodman(context.Background())
 	entries, err := os.ReadDir(s.Dir)
 	if errors.Is(err, os.ErrNotExist) {
 		return []StackInfo{}, nil
@@ -192,6 +380,7 @@ func (s *StackStore) List() ([]StackInfo, error) {
 
 // Get returns one stack.
 func (s *StackStore) Get(id string) (StackInfo, error) {
+	s.syncFromPodman(context.Background())
 	dir, err := s.stackPath(id)
 	if err != nil {
 		return StackInfo{}, err
@@ -237,6 +426,7 @@ func (s *StackStore) Deploy(ctx context.Context, id, content string, env map[str
 			return StackInfo{}, err
 		}
 	} else {
+		s.syncFromPodman(ctx)
 		dir, err = s.stackPath(id)
 		if err != nil {
 			return StackInfo{}, err
@@ -246,9 +436,10 @@ func (s *StackStore) Deploy(ctx context.Context, id, content string, env map[str
 		}
 	}
 	now := time.Now().Unix()
-	meta := &stackMetaFile{ID: id, Metadata: file.Metadata, CreatedAt: now, UpdatedAt: now}
+	meta := &stackMetaFile{ID: id, Revision: 1, Metadata: file.Metadata, CreatedAt: now, UpdatedAt: now}
 	if prev, err := readMeta(dir); err == nil {
 		meta.CreatedAt = prev.CreatedAt
+		meta.Revision = prev.Revision + 1
 		// Keep an internet-sharing binding and temporary expiry across
 		// redeploys unless the new deploy explicitly sets another lifetime.
 		meta.Proxy = prev.Proxy
@@ -281,31 +472,18 @@ func (s *StackStore) Deploy(ctx context.Context, id, content string, env map[str
 	if err := writeFileAtomic(composePath, []byte(content), 0o644); err != nil {
 		return StackInfo{}, err
 	}
-	envPath := filepath.Join(dir, ".env")
-	if len(env) > 0 {
-		var b strings.Builder
-		keys := make([]string, 0, len(env))
-		for k := range env {
-			keys = append(keys, k)
-		}
-		sort.Strings(keys)
-		for _, k := range keys {
-			fmt.Fprintf(&b, "%s=%s\n", k, env[k])
-		}
-		if err := writeFileAtomic(envPath, []byte(b.String()), 0o600); err != nil {
-			return StackInfo{}, err
-		}
-	} else {
-		_ = os.Remove(envPath)
+	if err := writeEnvFile(filepath.Join(dir, ".env"), env); err != nil {
+		return StackInfo{}, err
+	}
+	runtimePath, err := s.writeRuntimeCompose(id)
+	if err != nil {
+		return StackInfo{}, err
 	}
 	info := s.toInfo(meta, dir)
-	_, runErr := s.runCompose(ctx, dir, ProjectName(id), composePath, onLine, "up", "-d")
+	_, runErr := s.runCompose(ctx, dir, ProjectName(id), runtimePath, onLine, "up", "-d")
 	if runErr != nil {
 		return info, fmt.Errorf("compose up: %w", runErr)
 	}
-	meta.UpdatedAt = time.Now().Unix()
-	_ = writeJSONAtomic(metaPath, meta)
-	info.UpdatedAt = meta.UpdatedAt
 	return info, nil
 }
 
@@ -381,7 +559,9 @@ func (s *StackStore) Rename(id, name string) (StackInfo, error) {
 	if len(name) > 120 {
 		return StackInfo{}, errors.New("stack name must be 120 characters or fewer")
 	}
-	dir, err := s.stackPath(strings.TrimSpace(id))
+	id = strings.TrimSpace(id)
+	s.syncFromPodman(context.Background())
+	dir, err := s.stackPath(id)
 	if err != nil {
 		return StackInfo{}, err
 	}
@@ -392,10 +572,22 @@ func (s *StackStore) Rename(id, name string) (StackInfo, error) {
 		}
 		return StackInfo{}, err
 	}
+	prev := *m
 	m.Metadata.Name = name
 	m.UpdatedAt = time.Now().Unix()
+	m.Revision++
 	if err := writeJSONAtomic(filepath.Join(dir, "meta.json"), m); err != nil {
 		return StackInfo{}, err
+	}
+	runtimePath, err := s.writeRuntimeCompose(id)
+	if err != nil {
+		_ = writeJSONAtomic(filepath.Join(dir, "meta.json"), &prev)
+		return StackInfo{}, err
+	}
+	if _, err := s.runCompose(context.Background(), dir, ProjectName(id), runtimePath, nil, "up", "-d"); err != nil {
+		_ = writeJSONAtomic(filepath.Join(dir, "meta.json"), &prev)
+		_, _ = s.writeRuntimeCompose(id)
+		return StackInfo{}, fmt.Errorf("apply stack labels: %w", err)
 	}
 	return s.toInfo(m, dir), nil
 }
@@ -437,22 +629,33 @@ func (s *StackStore) runCompose(ctx context.Context, dir, project, composePath s
 	return s.Compose.Run(ctx, dir, project, composePath, action...)
 }
 
-// Up starts an existing stack again without rewriting its compose file.
+// Up starts an existing stack again and refreshes its container labels from
+// the current stack record.
 func (s *StackStore) Up(ctx context.Context, id string, onLine func(string)) (string, error) {
 	info, err := s.Get(id)
 	if err != nil {
 		return "", err
 	}
-	return s.runCompose(ctx, info.Dir, info.ProjectName, info.ComposePath, onLine, "up", "-d")
+	runtimePath, err := s.writeRuntimeCompose(id)
+	if err != nil {
+		return "", err
+	}
+	return s.runCompose(ctx, info.Dir, info.ProjectName, runtimePath, onLine, "up", "-d")
 }
 
-// Down stops and removes the stack's containers but keeps the compose file.
+// Down stops the stack's containers while keeping them (and their labels) so
+// the stack remains discoverable after a restart or reinstall. Delete removes
+// containers.
 func (s *StackStore) Down(ctx context.Context, id string, onLine func(string)) (string, error) {
 	info, err := s.Get(id)
 	if err != nil {
 		return "", err
 	}
-	return s.runCompose(ctx, info.Dir, info.ProjectName, info.ComposePath, onLine, "down")
+	runtimePath, err := s.writeRuntimeCompose(id)
+	if err != nil {
+		return "", err
+	}
+	return s.runCompose(ctx, info.Dir, info.ProjectName, runtimePath, onLine, "stop")
 }
 
 // Pull downloads the latest images referenced by the stack's compose file
@@ -462,7 +665,11 @@ func (s *StackStore) Pull(ctx context.Context, id string, onLine func(string)) (
 	if err != nil {
 		return "", err
 	}
-	return s.runCompose(ctx, info.Dir, info.ProjectName, info.ComposePath, onLine, "pull")
+	runtimePath, err := s.writeRuntimeCompose(id)
+	if err != nil {
+		return "", err
+	}
+	return s.runCompose(ctx, info.Dir, info.ProjectName, runtimePath, onLine, "pull")
 }
 
 // Restart restarts the stack's containers.
@@ -471,7 +678,11 @@ func (s *StackStore) Restart(ctx context.Context, id string, onLine func(string)
 	if err != nil {
 		return "", err
 	}
-	return s.runCompose(ctx, info.Dir, info.ProjectName, info.ComposePath, onLine, "restart")
+	runtimePath, err := s.writeRuntimeCompose(id)
+	if err != nil {
+		return "", err
+	}
+	return s.runCompose(ctx, info.Dir, info.ProjectName, runtimePath, onLine, "restart")
 }
 
 // Delete runs down and removes the stack directory.
@@ -480,15 +691,18 @@ func (s *StackStore) Delete(ctx context.Context, id string, onLine func(string))
 	if err != nil {
 		return "", err
 	}
-	out, downErr := s.runCompose(ctx, info.Dir, info.ProjectName, info.ComposePath, onLine, "down")
-	if err := os.RemoveAll(info.Dir); err != nil {
-		if downErr != nil {
-			return out, fmt.Errorf("compose down: %v; remove files: %w", downErr, err)
-		}
-		return out, err
+	runtimePath, err := s.writeRuntimeCompose(id)
+	if err != nil {
+		return "", err
 	}
+	out, downErr := s.runCompose(ctx, info.Dir, info.ProjectName, runtimePath, onLine, "down")
 	if downErr != nil {
+		// Keep the cache when containers could not be removed: their labels
+		// still describe a live stack and will rehydrate it anyway.
 		return out, fmt.Errorf("compose down: %w", downErr)
+	}
+	if err := os.RemoveAll(info.Dir); err != nil {
+		return out, err
 	}
 	return out, nil
 }
