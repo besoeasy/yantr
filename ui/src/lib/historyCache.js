@@ -49,6 +49,16 @@ function openDb() {
   return dbPromise
 }
 
+let writeQueue = Promise.resolve()
+function queueWrite(task) {
+  const run = writeQueue.then(task, task)
+  writeQueue = run.then(
+    () => {},
+    () => {},
+  )
+  return run
+}
+
 function bucketStartFor(ts) {
   return Math.floor(Number(ts) / HISTORY_BUCKET_MS) * HISTORY_BUCKET_MS
 }
@@ -235,14 +245,11 @@ export async function loadCachedHistory(nodeKey, from, to, step, now = Date.now(
 }
 
 // Persist a fetched range and mark its coverage for the given step tier.
-export async function saveHistoryChunk(
-  nodeKey,
-  from,
-  to,
-  step,
-  samples,
-  now = Date.now(),
-) {
+export function saveHistoryChunk(nodeKey, from, to, step, samples, now = Date.now()) {
+  return queueWrite(() => persistHistoryChunk(nodeKey, from, to, step, samples, now))
+}
+
+async function persistHistoryChunk(nodeKey, from, to, step, samples, now) {
   const key = String(nodeKey || '').toLowerCase()
   if (!key || !Number.isFinite(from) || !Number.isFinite(to) || from > to) return
   const startBucket = bucketStartFor(from)
@@ -293,62 +300,116 @@ export async function saveHistoryChunk(
   await putRecords(records)
 }
 
-export async function deleteHistoryCache(nodeKey) {
+// Merge live samples into their hour buckets without claiming full coverage;
+// the next sync still fetches missing daemon ranges and dedupes by timestamp.
+export function appendHistorySamples(nodeKey, samples, now = Date.now()) {
   const key = String(nodeKey || '').toLowerCase()
-  if (!key) return
-  const records = await readRecords(key, 0, Number.MAX_SAFE_INTEGER)
-  await deleteKeys(
-    records
-      .filter((record) => record?.nodeKey === key)
-      .map((record) => recordKey(record.nodeKey, record.bucketStart)),
-  )
+  if (!key || !Array.isArray(samples) || !samples.length) return Promise.resolve()
+  return queueWrite(() => persistSamples(key, samples, now))
 }
 
-export async function clearHistoryCache() {
-  memory.clear()
-  const db = await openDb()
-  if (!db) return
-  await new Promise((resolve) => {
-    try {
-      const tx = db.transaction(STORE, 'readwrite')
-      tx.objectStore(STORE).clear()
-      tx.oncomplete = () => resolve()
-      tx.onerror = () => resolve()
-      tx.onabort = () => resolve()
-    } catch {
-      resolve()
+async function persistSamples(key, samples, now) {
+  const byBucket = new Map()
+  for (const sample of samples) {
+    if (!sample || !Number.isFinite(Number(sample.t))) continue
+    const bucket = bucketStartFor(sample.t)
+    if (!byBucket.has(bucket)) byBucket.set(bucket, [])
+    byBucket.get(bucket).push(sample)
+  }
+  if (!byBucket.size) return
+  const buckets = [...byBucket.keys()].sort((a, b) => a - b)
+  const existing = await readRecords(key, buckets[0], buckets[buckets.length - 1])
+  const existingByBucket = new Map()
+  for (const record of existing) {
+    if (record && record.nodeKey === key && record.expiresAt > now) {
+      existingByBucket.set(record.bucketStart, record)
     }
+  }
+  const records = []
+  for (const bucket of buckets) {
+    const prev = existingByBucket.get(bucket)
+    const sampleByTime = new Map()
+    for (const sample of prev?.samples || []) {
+      if (sample && Number.isFinite(Number(sample.t))) sampleByTime.set(Number(sample.t), sample)
+    }
+    for (const sample of byBucket.get(bucket)) {
+      sampleByTime.set(Number(sample.t), sample)
+    }
+    records.push({
+      nodeKey: key,
+      bucketStart: bucket,
+      samples: [...sampleByTime.values()].sort((a, b) => a.t - b.t),
+      coverage: prev?.coverage || {},
+      fetchedAt: prev?.fetchedAt || 0,
+      expiresAt: now + HISTORY_CACHE_TTL_MS,
+    })
+  }
+  await putRecords(records)
+}
+
+export function deleteHistoryCache(nodeKey) {
+  const key = String(nodeKey || '').toLowerCase()
+  if (!key) return Promise.resolve()
+  return queueWrite(async () => {
+    const records = await readRecords(key, 0, Number.MAX_SAFE_INTEGER)
+    await deleteKeys(
+      records
+        .filter((record) => record?.nodeKey === key)
+        .map((record) => recordKey(record.nodeKey, record.bucketStart)),
+    )
   })
 }
 
-export async function pruneExpiredHistoryCache(now = Date.now()) {
-  for (const [key, record] of memory) {
-    if (record?.expiresAt && record.expiresAt <= now) memory.delete(key)
-  }
-  const db = await openDb()
-  if (!db) return
-  await new Promise((resolve) => {
-    try {
-      const tx = db.transaction(STORE, 'readwrite')
-      const index = tx.objectStore(STORE).index('expiresAt')
-      const range = IDBKeyRange.upperBound(now)
-      const cursorRequest = index.openCursor(range)
-      cursorRequest.onsuccess = () => {
-        const cursor = cursorRequest.result
-        if (!cursor) return
-        cursor.delete()
-        cursor.continue()
+export function clearHistoryCache() {
+  return queueWrite(async () => {
+    memory.clear()
+    const db = await openDb()
+    if (!db) return
+    await new Promise((resolve) => {
+      try {
+        const tx = db.transaction(STORE, 'readwrite')
+        tx.objectStore(STORE).clear()
+        tx.oncomplete = () => resolve()
+        tx.onerror = () => resolve()
+        tx.onabort = () => resolve()
+      } catch {
+        resolve()
       }
-      tx.oncomplete = () => resolve()
-      tx.onerror = () => resolve()
-      tx.onabort = () => resolve()
-    } catch {
-      resolve()
+    })
+  })
+}
+
+export function pruneExpiredHistoryCache(now = Date.now()) {
+  return queueWrite(async () => {
+    for (const [key, record] of memory) {
+      if (record?.expiresAt && record.expiresAt <= now) memory.delete(key)
     }
+    const db = await openDb()
+    if (!db) return
+    await new Promise((resolve) => {
+      try {
+        const tx = db.transaction(STORE, 'readwrite')
+        const index = tx.objectStore(STORE).index('expiresAt')
+        const range = IDBKeyRange.upperBound(now)
+        const cursorRequest = index.openCursor(range)
+        cursorRequest.onsuccess = () => {
+          const cursor = cursorRequest.result
+          if (!cursor) return
+          cursor.delete()
+          cursor.continue()
+        }
+        tx.oncomplete = () => resolve()
+        tx.onerror = () => resolve()
+        tx.onabort = () => resolve()
+      } catch {
+        resolve()
+      }
+    })
   })
 }
 
 export function resetHistoryCacheMemory() {
   memory.clear()
   dbPromise = null
+  writeQueue = Promise.resolve()
 }

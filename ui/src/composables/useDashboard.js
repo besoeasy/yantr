@@ -1,4 +1,4 @@
-import { reactive, computed, watch } from 'vue'
+import { nextTick, reactive, computed, watch } from 'vue'
 import {
   clearIdentity,
   generateIdentity,
@@ -35,6 +35,7 @@ import {
   mergeHistory,
 } from '../lib/machineMetrics.js'
 import {
+  appendHistorySamples,
   clearHistoryCache,
   deleteHistoryCache,
   loadCachedHistory,
@@ -42,6 +43,7 @@ import {
   pruneExpiredHistoryCache,
   saveHistoryChunk,
 } from '../lib/historyCache.js'
+import { createTabSync, tabSyncSupported } from '../lib/tabSync.js'
 import { buildInstallCommand, effectiveRelay } from '../lib/relay.js'
 import {
   commandRelays,
@@ -88,6 +90,7 @@ const CLOCK_TICK_MS = 10_000
 const MACHINES_PERSIST_MIN_MS = 8_000
 const KV_PRUNE_INTERVAL_MS = 60_000
 const SHARED_SECRET_CACHE_LIMIT = 512
+const LIVE_HISTORY_FLUSH_MS = 30_000
 
 let machinesPersistTimer = null
 let machinesPersistedAt = 0
@@ -95,6 +98,13 @@ let machinesDirty = false
 let lastKvPruneAt = 0
 let seedCache = { key: '', seed: null }
 const sharedSecretCache = new Map()
+
+let tabSync = null
+let tabLeader = true
+let remoteRelayApplying = false
+const pendingHistoryCache = new Map()
+let historyFlushTimer = null
+let historyCacheWriteChain = Promise.resolve()
 
 function normalizeMachines(raw, now = Date.now()) {
   if (!Array.isArray(raw)) return []
@@ -201,6 +211,44 @@ function sharedSecretFor(seed, nodeKey) {
   return secret
 }
 
+function dropPendingHistory(nodeKey) {
+  pendingHistoryCache.delete(nodeKey)
+}
+
+function flushPendingHistoryCache() {
+  if (!pendingHistoryCache.size) return historyCacheWriteChain
+  const entries = [...pendingHistoryCache.entries()]
+  pendingHistoryCache.clear()
+  if (historyFlushTimer) {
+    clearTimeout(historyFlushTimer)
+    historyFlushTimer = null
+  }
+  historyCacheWriteChain = historyCacheWriteChain
+    .then(async () => {
+      for (const [nodeKey, samples] of entries) {
+        if (samples.length) await appendHistorySamples(nodeKey, samples)
+      }
+    })
+    .catch(() => {})
+  return historyCacheWriteChain
+}
+
+function queueHistoryCacheSample(nodeKey, sample) {
+  if (!nodeKey || !sample) return
+  let samples = pendingHistoryCache.get(nodeKey)
+  if (!samples) {
+    samples = []
+    pendingHistoryCache.set(nodeKey, samples)
+  }
+  samples.push(sample)
+  if (!historyFlushTimer) {
+    historyFlushTimer = setTimeout(() => {
+      historyFlushTimer = null
+      void flushPendingHistoryCache()
+    }, LIVE_HISTORY_FLUSH_MS)
+  }
+}
+
 // Load everything except the bootstrap localStorage values from IndexedDB.
 // main.js awaits this before mounting so components see the saved state.
 export async function hydrateState(now = Date.now()) {
@@ -246,6 +294,11 @@ watch(
   () => state.relay,
   (relay, previous) => {
     localStorage.setItem(RELAY_KEY, relay)
+    if (remoteRelayApplying) {
+      resetRelayLatency()
+      restartRelay()
+      return
+    }
     const nextList = normalizeRelayList(relay)
     const previousList = normalizeRelayList(previous || '')
     if (!sameRelayList(previousList, nextList)) {
@@ -263,6 +316,12 @@ watch(
     }
     resetRelayLatency()
     restartRelay()
+    tabSync?.post({
+      type: 'relay',
+      relay: state.relay,
+      relayRev: state.relayRev,
+      discoveryRelays: toPlain(state.discoveryRelays),
+    })
   },
 )
 
@@ -281,7 +340,14 @@ export const relayEmpty = computed(() => parseRelays(state.relay).length === 0)
 watch(
   () => state.identity?.publicHex,
   (key, previous) => {
-    if (key && key !== previous) restartRelay()
+    if (!key || key === previous) return
+    ensureTabSync()
+    if (tabSync) {
+      tabSync.enable()
+      if (tabLeader) restartRelay()
+    } else {
+      restartRelay()
+    }
   },
 )
 
@@ -349,6 +415,7 @@ export function pruneExpiredBrowserState(now = Date.now()) {
       delete state.historyLoading[machine.publicKey]
       delete state.historyError[machine.publicKey]
       void kvDelete(emailStorageKey(machine.id))
+      dropPendingHistory(machine.publicKey)
       void deleteHistoryCache(machine.publicKey)
     }
     state.machines = state.machines.filter((machine) => !expiredKeys.has(machine.publicKey))
@@ -358,9 +425,11 @@ export function pruneExpiredBrowserState(now = Date.now()) {
     persistMachinesNow()
   }
   const nextIgnored = pruneIgnoredEntries(state.ignored, now)
-  if (nextIgnored.length !== state.ignored.length) {
+  const ignoredChanged = nextIgnored.length !== state.ignored.length
+  if (ignoredChanged) {
     state.ignored = nextIgnored
   }
+  if (expired.length || ignoredChanged) broadcastMachinesMeta()
   if (now - lastKvPruneAt >= KV_PRUNE_INTERVAL_MS) {
     lastKvPruneAt = now
     void pruneExpiredKv(now)
@@ -397,6 +466,7 @@ export async function recoverIdentity(privateB64, password = '') {
 
 export function forgetIdentity() {
   stopRelay()
+  tabSync?.disable()
   state.identity = null
   state.snapshots = {}
   state.history = {}
@@ -410,6 +480,11 @@ export function forgetIdentity() {
   lastStateCreatedAt = 0
   coldBootExhausted = false
   resetRelayLatency()
+  pendingHistoryCache.clear()
+  if (historyFlushTimer) {
+    clearTimeout(historyFlushTimer)
+    historyFlushTimer = null
+  }
   void clearHistoryCache()
   clearIdentity()
 }
@@ -456,6 +531,7 @@ export function removeMachine(id) {
       })
     }
     void kvDelete(emailStorageKey(target.id))
+    dropPendingHistory(target.publicKey)
     void deleteHistoryCache(target.publicKey)
   }
   state.machines = state.machines.filter((m) => m.id !== id)
@@ -463,6 +539,7 @@ export function removeMachine(id) {
     state.selectedId = state.machines[0]?.id || ''
   }
   persistMachinesNow()
+  broadcastMachinesMeta()
 }
 
 export function restoreMachine(publicKey) {
@@ -486,6 +563,7 @@ export function restoreMachine(publicKey) {
     })
     persistMachinesNow()
   }
+  broadcastMachinesMeta()
   pollStates()
 }
 
@@ -556,11 +634,8 @@ function mergeNodeHistory(nodeKey, incoming, now = Date.now()) {
   return merged
 }
 
-function pushHistorySample(nodeKey, snapshot, t) {
-  if (!nodeKey || !snapshot) return
-  const sample = compactSample(snapshot, t != null ? { t } : {})
-  if (!sample) return
-  const now = Date.now()
+function appendHistorySample(nodeKey, sample, now = Date.now()) {
+  if (!nodeKey || !sample) return
   let history = state.history[nodeKey]
   if (!Array.isArray(history)) {
     state.history[nodeKey] = [sample]
@@ -583,6 +658,217 @@ function pushHistorySample(nodeKey, snapshot, t) {
   if (drop > 0) history.splice(0, drop)
 }
 
+function pushHistorySample(nodeKey, snapshot, t) {
+  if (!nodeKey || !snapshot) return null
+  const sample = compactSample(snapshot, t != null ? { t } : {})
+  if (!sample) return null
+  appendHistorySample(nodeKey, sample)
+  queueHistoryCacheSample(nodeKey, sample)
+  return sample
+}
+
+function broadcastMachinesMeta() {
+  if (!tabSync) return
+  tabSync.post({
+    type: 'machines',
+    machines: toPlain(state.machines),
+    ignored: toPlain(state.ignored),
+  })
+}
+
+function pollStatusMessage() {
+  return {
+    now: state.now,
+    relayConnected: state.relayConnected,
+    relayError: state.relayError,
+    relayLatencyMs: state.relayLatencyMs,
+    relayLatencies: { ...state.relayLatencies },
+    relayRev: state.relayRev,
+  }
+}
+
+function broadcastDelta(message) {
+  if (!tabSync) return
+  tabSync.post({ type: 'delta', ...message })
+}
+
+function applyRelayStatus(message) {
+  if (typeof message.relayConnected === 'boolean') {
+    state.relayConnected = message.relayConnected
+  }
+  if (typeof message.relayError === 'string') state.relayError = message.relayError
+  if ('relayLatencyMs' in message) state.relayLatencyMs = message.relayLatencyMs
+  if (message.relayLatencies && typeof message.relayLatencies === 'object') {
+    state.relayLatencies = { ...message.relayLatencies }
+  }
+  const relayRev = Number(message.relayRev)
+  if (Number.isFinite(relayRev) && relayRev > 0) state.relayRev = relayRev
+  const now = Number(message.now)
+  if (Number.isFinite(now) && now > state.now) state.now = now
+}
+
+function applyMachineUpdates(list) {
+  if (!Array.isArray(list)) return
+  for (const incoming of list) {
+    if (!incoming || typeof incoming !== 'object') continue
+    let publicKey
+    try {
+      publicKey = normalizeHex(incoming.publicKey)
+    } catch {
+      continue
+    }
+    const existing = state.machines.find((machine) => machine.publicKey === publicKey)
+    if (existing) {
+      if (incoming.name !== undefined) existing.name = incoming.name
+      if (incoming.lastSeen !== undefined) existing.lastSeen = incoming.lastSeen
+      if (incoming.summary !== undefined) existing.summary = incoming.summary
+    } else {
+      state.machines.push({ ...incoming, id: publicKey, publicKey })
+    }
+  }
+}
+
+function applyTabDelta(message) {
+  if (Array.isArray(message.machines)) applyMachineUpdates(message.machines)
+  if (message.snapshots && typeof message.snapshots === 'object') {
+    for (const [key, snapshot] of Object.entries(message.snapshots)) {
+      if (snapshot && typeof snapshot === 'object') state.snapshots[key] = snapshot
+    }
+  }
+  if (Array.isArray(message.history)) {
+    for (const entry of message.history) {
+      if (!entry?.nodeKey || !Array.isArray(entry.samples)) continue
+      for (const sample of entry.samples) appendHistorySample(entry.nodeKey, sample)
+    }
+  }
+  applyRelayStatus(message)
+}
+
+function pruneMachineData(machines) {
+  const keep = new Set((machines || []).map((machine) => machine.publicKey))
+  const removed = new Set()
+  for (const key of Object.keys(state.snapshots)) {
+    if (!keep.has(key)) {
+      delete state.snapshots[key]
+      removed.add(key)
+    }
+  }
+  for (const collection of ['history', 'historyAt', 'historyLoading', 'historyError']) {
+    const bucket = state[collection]
+    if (!bucket || typeof bucket !== 'object') continue
+    for (const key of Object.keys(bucket)) {
+      if (!keep.has(key)) {
+        delete bucket[key]
+        removed.add(key)
+      }
+    }
+  }
+  for (const key of removed) {
+    dropPendingHistory(key)
+    void deleteHistoryCache(key)
+  }
+}
+
+function applyFullSync(message) {
+  if (Array.isArray(message.machines)) {
+    state.machines = normalizeMachines(message.machines, Date.now())
+    if (!state.machines.some((machine) => machine.id === state.selectedId)) {
+      state.selectedId = state.machines[0]?.id || ''
+    }
+    pruneMachineData(state.machines)
+  }
+  if (Array.isArray(message.ignored)) state.ignored = normalizeIgnored(message.ignored)
+  if (message.snapshots && typeof message.snapshots === 'object') {
+    for (const [key, snapshot] of Object.entries(message.snapshots)) {
+      if (snapshot && typeof snapshot === 'object') state.snapshots[key] = snapshot
+    }
+  }
+  applyRelayStatus(message)
+}
+
+function applyMachinesMeta(message) {
+  if (Array.isArray(message.machines)) {
+    state.machines = normalizeMachines(message.machines, Date.now())
+    if (!state.machines.some((machine) => machine.id === state.selectedId)) {
+      state.selectedId = state.machines[0]?.id || ''
+    }
+    pruneMachineData(state.machines)
+    scheduleMachinesPersist()
+  }
+  if (Array.isArray(message.ignored)) state.ignored = normalizeIgnored(message.ignored)
+}
+
+function applyRemoteRelay(message) {
+  if (typeof message.relay !== 'string' || message.relay === state.relay) return
+  remoteRelayApplying = true
+  state.relay = message.relay
+  const relayRev = Number(message.relayRev)
+  if (Number.isFinite(relayRev) && relayRev > 0) state.relayRev = relayRev
+  if (Array.isArray(message.discoveryRelays)) state.discoveryRelays = message.discoveryRelays
+  void nextTick(() => {
+    remoteRelayApplying = false
+  })
+}
+
+function sendFullSync() {
+  if (!tabSync || !tabLeader) return
+  tabSync.post({
+    type: 'full',
+    machines: toPlain(state.machines),
+    ignored: toPlain(state.ignored),
+    snapshots: toPlain(state.snapshots),
+    ...pollStatusMessage(),
+  })
+}
+
+function handleTabMessage(message) {
+  if (!message || typeof message !== 'object') return
+  switch (message.type) {
+    case 'hello':
+      if (tabLeader) sendFullSync()
+      break
+    case 'request-poll':
+      if (tabLeader) void pollStates()
+      break
+    case 'full':
+      applyFullSync(message)
+      break
+    case 'delta':
+      applyTabDelta(message)
+      break
+    case 'machines':
+      applyMachinesMeta(message)
+      break
+    case 'relay':
+      applyRemoteRelay(message)
+      break
+  }
+}
+
+function handleTabLeaderChange(leader) {
+  tabLeader = leader
+  if (leader) {
+    if (state.identity) {
+      restartRelay()
+      sendFullSync()
+    }
+  } else {
+    stopRelay()
+  }
+}
+
+function ensureTabSync() {
+  if (!tabSyncSupported()) return null
+  if (!tabSync) {
+    tabLeader = false
+    tabSync = createTabSync({
+      onMessage: handleTabMessage,
+      onLeaderChange: handleTabLeaderChange,
+    })
+  }
+  return tabSync
+}
+
 function stopRelay() {
   if (pollTimer) {
     clearTimeout(pollTimer)
@@ -598,6 +884,7 @@ function stopRelay() {
 function restartRelay() {
   stopRelay()
   if (!state.identity) return
+  if (tabSync && !tabLeader) return
   pollingKey = `${state.identity.publicHex}|${state.relay}`
   const generation = pollGeneration
   const tick = async () => {
@@ -743,11 +1030,16 @@ export async function pollStates() {
   ) {
     return
   }
+  if (tabSync && !tabLeader) {
+    tabSync.post({ type: 'request-poll' })
+    return
+  }
   const configured = parseRelays(state.relay)
   if (!configured.length) {
     state.relayError = 'No relay URL configured'
     state.relayConnected = false
     resetRelayLatency()
+    broadcastDelta(pollStatusMessage())
     return
   }
   const relays = pollRelays(state.relay, state.discoveryRelays)
@@ -796,6 +1088,9 @@ export async function pollStates() {
     })
     const ignoredKeys = new Set(state.ignored.map((entry) => entry.key))
     const token = new TextDecoder()
+    const updatedMachines = new Map()
+    const updatedSnapshots = {}
+    const updatedHistory = new Map()
     let fresh = 0
     for (const ev of ordered) {
       let nodeKey
@@ -828,25 +1123,45 @@ export async function pollStates() {
           publicKey: nodeKey,
           lastSeen: Date.now(),
         })
+        updatedMachines.set(machine.publicKey, machine)
         const current = state.snapshots[machine.publicKey]
         if (!current || Number(snapshot.updated_at) >= Number(current.updated_at)) {
-          state.snapshots[machine.publicKey] = { ...snapshot, receivedAt: Date.now() }
+          const nextSnapshot = { ...snapshot, receivedAt: Date.now() }
+          state.snapshots[machine.publicKey] = nextSnapshot
+          updatedSnapshots[machine.publicKey] = nextSnapshot
           rememberSummary(machine, snapshot)
         }
         markHistoryEventSeen(ev.id)
-        pushHistorySample(nodeKey, snapshot)
+        const sample = pushHistorySample(nodeKey, snapshot)
+        if (sample) {
+          if (!updatedHistory.has(nodeKey)) updatedHistory.set(nodeKey, [])
+          updatedHistory.get(nodeKey).push(sample)
+        }
       } catch {
         // Not addressed to us or malformed; ignore this event.
       }
     }
     state.relayError = ''
     state.relayConnected = true
+    const nowMs = Date.now()
+    if (nowMs - state.now >= CLOCK_TICK_MS) state.now = nowMs
     pruneDiscoveryNow()
     reconcileRelays()
+    const delta = pollStatusMessage()
+    if (updatedMachines.size) delta.machines = toPlain([...updatedMachines.values()])
+    if (Object.keys(updatedSnapshots).length) delta.snapshots = updatedSnapshots
+    if (updatedHistory.size) {
+      delta.history = [...updatedHistory.entries()].map(([nodeKey, samples]) => ({
+        nodeKey,
+        samples,
+      }))
+    }
+    broadcastDelta(delta)
     return fresh
   } catch (err) {
     state.relayConnected = false
     state.relayError = err?.message || 'Relay unreachable'
+    broadcastDelta(pollStatusMessage())
   } finally {
     polling = false
     const now = Date.now()
@@ -965,17 +1280,22 @@ export async function runCommand(machine, cmd, args = undefined, options = {}) {
 export async function refreshSnapshot(machine, options = {}) {
   const result = await runCommand(machine, 'state.get', undefined, options)
   if (result?.node_id) {
-    state.snapshots[machine.publicKey] = {
-      ...result,
-      receivedAt: Date.now(),
-    }
-    rememberSummary(machine, result)
-    recordMachine({
+    const receivedAt = Date.now()
+    const nextSnapshot = { ...result, receivedAt }
+    state.snapshots[machine.publicKey] = nextSnapshot
+    const { machine: updated } = recordMachine({
       name: nodeDisplayName(machine.publicKey),
       publicKey: machine.publicKey,
-      lastSeen: Date.now(),
+      lastSeen: receivedAt,
     })
-    pushHistorySample(normalizeHex(result.node_id), result)
+    rememberSummary(machine, result)
+    const nodeKey = normalizeHex(result.node_id)
+    const sample = pushHistorySample(nodeKey, result)
+    broadcastDelta({
+      machines: toPlain([updated]),
+      snapshots: { [updated.publicKey]: nextSnapshot },
+      history: sample ? [{ nodeKey, samples: [sample] }] : undefined,
+    })
   }
   return result
 }
@@ -1133,15 +1453,24 @@ export function ensureNodeHistory(machine, options = {}) {
 if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
-      if (state.identity) pollStates()
-    } else if (machinesDirty) {
-      persistMachinesNow()
+      if (!state.identity) return
+      if (tabSync) {
+        tabSync.enable()
+        if (tabLeader) pollStates()
+      } else {
+        pollStates()
+      }
+      return
     }
+    if (tabSync) tabSync.disable()
+    if (machinesDirty) persistMachinesNow()
+    void flushPendingHistoryCache()
   })
 }
 if (typeof window !== 'undefined') {
   window.addEventListener('pagehide', () => {
     if (machinesDirty) persistMachinesNow()
+    void flushPendingHistoryCache()
   })
 }
 
@@ -1154,7 +1483,13 @@ export async function startDashboard() {
     } catch (err) {
       state.identityError = err?.message || 'Stored key is invalid'
     }
-    restartRelay()
+    ensureTabSync()
+    if (tabSync) {
+      tabSync.enable()
+      if (tabLeader) restartRelay()
+    } else {
+      restartRelay()
+    }
   }
 }
 

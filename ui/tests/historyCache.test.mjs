@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  appendHistorySamples,
   HISTORY_BUCKET_MS,
   HISTORY_CACHE_TTL_MS,
   loadCachedHistory,
@@ -84,6 +85,29 @@ test('coarse coverage does not satisfy a finer step, finer satisfies coarser', a
   await saveHistoryChunk(node, to - 6 * HOUR, to, 60, [sample(to - HOUR, 5)], NOW)
   const coarser = await loadCachedHistory(node, to - 6 * HOUR, to, 900, NOW)
   assert.deepEqual(coarser.coverage, [[to - 6 * HOUR, to]])
+})
+
+test('live history append merges samples without claiming coverage', async () => {
+  resetHistoryCacheMemory()
+  const node = 'dd'.repeat(32)
+  const from = NOW - 2 * HOUR
+  const to = NOW - HOUR
+  await saveHistoryChunk(node, from, to, 60, [sample(from + 60_000, 1)], NOW)
+  const liveAt = to + 5_000
+  await appendHistorySamples(
+    node,
+    [sample(liveAt, 2), sample(from + 60_000, 9)],
+    NOW + 10_000,
+  )
+  const loaded = await loadCachedHistory(node, from, liveAt, 60, NOW + 10_000)
+  assert.deepEqual(
+    loaded.samples.map((s) => [s.t, s.cpu]),
+    [
+      [from + 60_000, 9],
+      [liveAt, 2],
+    ],
+  )
+  assert.deepEqual(loaded.coverage, [[from, to]])
 })
 
 test('history cache records span hour buckets and expire after 30 days', async () => {
