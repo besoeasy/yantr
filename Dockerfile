@@ -3,9 +3,9 @@
 FROM --platform=$BUILDPLATFORM docker.io/library/golang:1.26-alpine AS build
 
 WORKDIR /src
-COPY core/go.mod core/go.sum ./
+COPY daemon/go.mod daemon/go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod go mod download
-COPY core/ ./
+COPY daemon/ ./
 ARG VERSION=dev
 ARG BUILD_TIMESTAMP=""
 ARG TARGETARCH

@@ -6,7 +6,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/besoeasy/yantr/core/rabta"
+	"github.com/besoeasy/yantr/daemon/rabta"
 )
 
 func TestParseBootstrapNodes(t *testing.T) {

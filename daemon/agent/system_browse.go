@@ -17,7 +17,7 @@ import (
 	dockervol "github.com/docker/docker/api/types/volume"
 	dockernat "github.com/docker/go-connections/nat"
 
-	"github.com/besoeasy/yantr/core/podman"
+	"github.com/besoeasy/yantr/daemon/podman"
 )
 
 // Volumes lists named volumes with optional sizes and the containers mounting

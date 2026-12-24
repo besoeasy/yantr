@@ -1,4 +1,4 @@
-module github.com/besoeasy/yantr/core
+module github.com/besoeasy/yantr/daemon
 
 go 1.26.0
 

@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"sort"
 
-	"github.com/besoeasy/yantr/core/compose"
+	"github.com/besoeasy/yantr/daemon/compose"
 )
 
 const suggestedPortStart = 5255

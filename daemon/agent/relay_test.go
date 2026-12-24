@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/besoeasy/yantr/core/rabta"
+	"github.com/besoeasy/yantr/daemon/rabta"
 )
 
 func TestRelaySetCommandUpdatesStateAndPersists(t *testing.T) {

@@ -15,9 +15,9 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/besoeasy/yantr/core/agent"
-	"github.com/besoeasy/yantr/core/podman"
-	"github.com/besoeasy/yantr/core/rabta"
+	"github.com/besoeasy/yantr/daemon/agent"
+	"github.com/besoeasy/yantr/daemon/podman"
+	"github.com/besoeasy/yantr/daemon/rabta"
 )
 
 var (

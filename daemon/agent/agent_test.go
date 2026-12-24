@@ -16,9 +16,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/besoeasy/yantr/core/envelope"
-	"github.com/besoeasy/yantr/core/identity"
-	"github.com/besoeasy/yantr/core/rabta"
+	"github.com/besoeasy/yantr/daemon/envelope"
+	"github.com/besoeasy/yantr/daemon/identity"
+	"github.com/besoeasy/yantr/daemon/rabta"
 )
 
 // fakeRelay is an in-memory Rabta relay.

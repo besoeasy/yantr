@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/besoeasy/yantr/core/rabta"
+	"github.com/besoeasy/yantr/daemon/rabta"
 )
 
 func TestContainerExecCommand(t *testing.T) {

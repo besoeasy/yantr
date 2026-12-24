@@ -3,7 +3,7 @@ package agent
 import (
 	"testing"
 
-	"github.com/besoeasy/yantr/core/podman"
+	"github.com/besoeasy/yantr/daemon/podman"
 )
 
 func TestPodmanCLIEnvInjectsSocketAndHostSocket(t *testing.T) {

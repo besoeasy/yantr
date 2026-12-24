@@ -4,7 +4,7 @@ Guidelines for contributors and AI agents working on Yantr.
 
 ## Engineering Rules
 
-2. **Keep `core/` and `ui/` in sync.** Whenever a core protocol, API, or timing change is made, update the UI in the same change.
+2. **Keep `daemon/` and `ui/` in sync.** Whenever a daemon protocol, API, or timing change is made, update the UI in the same change.
 3. **Use charts where helpful** to explain metrics, trends, and distributions.
 4. **Use icons** to clarify actions, statuses, and sections.
 5. **Add smooth hover and transition animations** for interactive states.
@@ -21,7 +21,7 @@ To add a template, you must update **both** files:
 
 ### `x-yantr` Metadata (inside `<slug>.yml`)
 
-Checked by `ui/src/lib/compose.js` (mirrors `core/compose/compose.go`) and `ui/tests/templates.test.mjs`.
+Checked by `ui/src/lib/compose.js` (mirrors `daemon/compose/compose.go`) and `ui/tests/templates.test.mjs`.
 
 #### Required
 

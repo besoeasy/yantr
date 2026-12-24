@@ -1,6 +1,6 @@
 # Go
-/core/yantr
-/core/dist/
+/daemon/yantr
+/daemon/dist/
 *.test
 *.out
 

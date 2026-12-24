@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/besoeasy/yantr/core/compose"
+	"github.com/besoeasy/yantr/daemon/compose"
 )
 
 func TestSuggestPortsSkipsUsedAndKeepsAnonymous(t *testing.T) {

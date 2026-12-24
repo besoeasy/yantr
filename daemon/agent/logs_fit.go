@@ -5,7 +5,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/besoeasy/yantr/core/rabta"
+	"github.com/besoeasy/yantr/daemon/rabta"
 )
 
 const logsTruncatedPrefix = "[earlier output omitted to fit relay limit]\n"

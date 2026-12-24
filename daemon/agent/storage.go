@@ -11,7 +11,7 @@ import (
 	dockerimage "github.com/docker/docker/api/types/image"
 	dockervol "github.com/docker/docker/api/types/volume"
 
-	"github.com/besoeasy/yantr/core/podman"
+	"github.com/besoeasy/yantr/daemon/podman"
 )
 
 func shortImageID(id string) string {

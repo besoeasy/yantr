@@ -19,11 +19,11 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/besoeasy/yantr/core/compose"
-	"github.com/besoeasy/yantr/core/envelope"
-	"github.com/besoeasy/yantr/core/identity"
-	"github.com/besoeasy/yantr/core/podman"
-	"github.com/besoeasy/yantr/core/rabta"
+	"github.com/besoeasy/yantr/daemon/compose"
+	"github.com/besoeasy/yantr/daemon/envelope"
+	"github.com/besoeasy/yantr/daemon/identity"
+	"github.com/besoeasy/yantr/daemon/podman"
+	"github.com/besoeasy/yantr/daemon/rabta"
 )
 
 const (

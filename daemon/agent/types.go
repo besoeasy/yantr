@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"time"
 
-	"github.com/besoeasy/yantr/core/compose"
+	"github.com/besoeasy/yantr/daemon/compose"
 )
 
 // Protocol collection names and label helpers.

@@ -1,5 +1,5 @@
 // Parse the ports a compose file publishes so the deploy form can remap host
-// ports before the stack reaches the node. Mirrors core/compose/deploy.go's
+// ports before the stack reaches the node. Mirrors daemon/compose/deploy.go's
 // scalar/long syntax handling for single ports; ranges are left untouched.
 import { parseDocument } from 'yaml'
 

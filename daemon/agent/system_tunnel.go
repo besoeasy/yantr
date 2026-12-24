@@ -14,7 +14,7 @@ import (
 	dockernet "github.com/docker/docker/api/types/network"
 	"github.com/docker/docker/pkg/stdcopy"
 
-	"github.com/besoeasy/yantr/core/podman"
+	"github.com/besoeasy/yantr/daemon/podman"
 )
 
 // Internet sharing runs cloudflared as a short-lived container summoned

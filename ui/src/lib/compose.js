@@ -1,6 +1,6 @@
 // Compose lint and format helpers. These run in the panel so the editor can
 // point at the exact line before anything is sent to a node; the rules mirror
-// core/compose/compose.go so local lint and the node's stack.validate agree.
+// daemon/compose/compose.go so local lint and the node's stack.validate agree.
 import { isMap, isSeq, parseDocument } from 'yaml'
 
 const ENV_NAME_RE = /^[A-Za-z_][A-Za-z0-9_]*$/
@@ -69,7 +69,7 @@ function envRefsOf(value, out = new Set()) {
   return out
 }
 
-// Runtime variables injected automatically by core/agent/compose.go (podmanCLIEnv).
+// Runtime variables injected automatically by daemon/agent/compose.go (podmanCLIEnv).
 const AGENT_PROVIDED_ENV = new Set(['HOST_PODMAN_SOCKET', 'CONTAINER_HOST'])
 
 // Collect ${VAR} interpolations that require a value (bare ${VAR}, ${VAR:?err},

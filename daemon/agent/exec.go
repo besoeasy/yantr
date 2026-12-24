@@ -12,7 +12,7 @@ import (
 	dockectr "github.com/docker/docker/api/types/container"
 	"github.com/docker/docker/pkg/stdcopy"
 
-	"github.com/besoeasy/yantr/core/podman"
+	"github.com/besoeasy/yantr/daemon/podman"
 )
 
 const (

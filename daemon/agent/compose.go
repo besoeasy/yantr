@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/besoeasy/yantr/core/podman"
+	"github.com/besoeasy/yantr/daemon/podman"
 )
 
 // ComposeRunner runs compose project actions.

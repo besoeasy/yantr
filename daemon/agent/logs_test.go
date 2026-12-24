@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/besoeasy/yantr/core/rabta"
+	"github.com/besoeasy/yantr/daemon/rabta"
 )
 
 func TestContainerLogsTimestampsOption(t *testing.T) {

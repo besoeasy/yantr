@@ -16,7 +16,7 @@ import (
 	dockectr "github.com/docker/docker/api/types/container"
 	"github.com/docker/docker/pkg/stdcopy"
 
-	"github.com/besoeasy/yantr/core/podman"
+	"github.com/besoeasy/yantr/daemon/podman"
 )
 
 // Podman is the container surface the agent needs. It is an interface so tests
@@ -52,7 +52,7 @@ type containerCPUSample struct {
 	at     time.Time
 }
 
-// SystemPodman implements Podman on top of the ported core/podman client.
+// SystemPodman implements Podman on top of the ported daemon/podman client.
 type SystemPodman struct {
 	mu   sync.Mutex
 	prev map[string]containerCPUSample

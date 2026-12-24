@@ -1,5 +1,5 @@
 // Panel-side Rabta envelope: event signing, ECDH + AES-GCM payloads and relay
-// queries. Matches core/envelope and core/rabta byte for byte.
+// queries. Matches daemon/envelope and daemon/rabta byte for byte.
 import { ed25519, x25519 } from '@noble/curves/ed25519.js'
 import { sha256, sha512 } from '@noble/hashes/sha2.js'
 import { gcm } from '@noble/ciphers/aes.js'

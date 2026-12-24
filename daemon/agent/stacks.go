@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/besoeasy/yantr/core/compose"
+	"github.com/besoeasy/yantr/daemon/compose"
 )
 
 var stackIDRe = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,48}$`)
