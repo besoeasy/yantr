@@ -1,29 +1,53 @@
-/* ── Elevated Node Cards (/nodes) ─────────────────────────────────────── */
+/* ── 1U Server Rack Strips (/nodes) ───────────────────────────────────── */
 .fleet-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(336px, 1fr));
-  gap: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
 }
 
 .fcard {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 18px;
+  display: grid;
+  grid-template-columns: minmax(210px, 1.25fr) 92px minmax(230px, 1.35fr) minmax(96px, auto) minmax(112px, auto) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 13px 16px 13px 20px;
   border: 1px solid var(--border-card);
   border-radius: var(--radius-lg);
   background: var(--surface-card);
   box-shadow: var(--card-sheen), var(--shadow-card);
   color: inherit;
   text-decoration: none;
-  transition: border-color 0.2s ease, box-shadow 0.22s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  overflow: hidden;
+  transition: border-color 0.2s ease, box-shadow 0.22s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
 }
+
+.fcard::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--subtle);
+  transition: top 0.2s ease, bottom 0.2s ease, opacity 0.2s ease;
+}
+
+.fcard.healthy::before { background: var(--ok); }
+.fcard.warn::before { background: var(--warn); }
+.fcard.critical::before { background: var(--danger); }
+.fcard.offline::before { background: var(--subtle); opacity: 0.65; }
 
 .fcard:hover {
   border-color: var(--border-card-hover);
   box-shadow: var(--card-sheen), var(--shadow-card-hover);
-  transform: translateY(-2px);
+  transform: translateY(-1px);
+}
+
+.fcard:hover::before {
+  top: 6px;
+  bottom: 6px;
 }
 
 .fcard.critical {
@@ -35,32 +59,26 @@
 }
 
 .fcard.offline {
-  opacity: 0.8;
+  opacity: 0.7;
 }
 
 .fcard.offline:hover {
   opacity: 1;
 }
 
-.fcard-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
-}
-
 .fcard-id-block {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
   min-width: 0;
 }
 
 .fcard-title-row {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   min-width: 0;
+  flex-wrap: wrap;
 }
 
 .fcard-dot {
@@ -78,42 +96,47 @@
 
 .fcard-name {
   font-family: var(--font-mono);
-  font-size: 1.125rem;
+  font-size: 0.9375rem;
   font-weight: 700;
   letter-spacing: -0.02em;
-  line-height: 1.1;
+  line-height: 1.2;
   color: var(--text);
   text-transform: none;
+  white-space: nowrap;
 }
 
 .fcard-host {
-  font-size: 0.75rem;
+  font-size: max(10.5px, 0.625rem);
   font-weight: 500;
-  color: var(--muted);
+  color: var(--subtle);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  max-width: 140px;
 }
 
 .fcard-sub {
   display: flex;
   align-items: center;
   gap: 6px;
-  flex-wrap: wrap;
   font-size: max(10.5px, 0.625rem);
   color: var(--muted);
-  line-height: 1.4;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fcard-sub-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
 }
 
 .fcard-ip {
   font-family: var(--font-mono);
   color: var(--subtle);
-}
-
-.fcard-head-right {
-  display: flex;
-  align-items: center;
-  gap: 6px;
   flex: none;
 }
 
@@ -152,8 +175,9 @@
 .fcard-chips {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   flex-wrap: wrap;
+  margin-top: 2px;
 }
 
 .fchip {
@@ -161,7 +185,7 @@
   align-items: center;
   gap: 4px;
   max-width: 175px;
-  padding: 3px 8px;
+  padding: 2px 7px;
   border-radius: 999px;
   background: var(--surface-inset);
   color: var(--muted);
@@ -179,34 +203,18 @@
 .fchip.danger { color: var(--danger); background: var(--danger-bg); }
 .fchip.info { color: var(--accent-strong); background: var(--accent-soft); }
 
-/* Borderless Tonal Telemetry Inset */
-.fcard-telemetry {
+/* Inline Sparkline Cell */
+.fcard-spark-cell {
+  width: 92px;
+  height: 26px;
   display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px 13px;
-  border-radius: 10px;
-  background: var(--surface-inset);
-}
-
-.fcard.offline .fcard-telemetry { opacity: 0.72; }
-
-.fcard-stale-banner {
-  display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: max(10px, 0.5625rem);
-  font-weight: 600;
-  color: var(--muted);
-  padding-bottom: 6px;
-  border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+  min-width: 0;
 }
 
 .fcard-spark {
-  height: 28px;
+  height: 26px;
   width: 100%;
-  padding-bottom: 6px;
-  border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
 }
 
 .fcard-spark.warn .mv-spark-line { stroke: var(--warn); }
@@ -216,29 +224,63 @@
 .fcard-spark.offline .mv-spark-line { stroke: var(--subtle); }
 .fcard-spark.offline .mv-spark-area { fill: color-mix(in srgb, var(--subtle) 10%, transparent); }
 
-.fcard-meter-list {
+.fcard-spark-empty {
+  width: 100%;
+  height: 1px;
+  background: color-mix(in srgb, var(--border) 80%, transparent);
+}
+
+/* 3 Crisp Horizontal Gauges */
+.fcard-gauges {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  align-items: center;
+  min-width: 0;
+}
+
+.fcard.offline .fcard-gauges {
+  opacity: 0.72;
+}
+
+.fcard-gauge {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 5px;
+  min-width: 0;
 }
 
-.fcard-meter {
-  display: grid;
-  grid-template-columns: 38px 1fr auto;
-  align-items: center;
-  gap: 10px;
-  font-size: max(10.5px, 0.59375rem);
+.fcard-gauge-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: max(10px, 0.5625rem);
+  line-height: 1;
 }
 
-.fcard-meter-label {
+.fcard-gauge-label {
   font-weight: 600;
   color: var(--muted);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
 }
+
+.fcard-gauge-val {
+  font-family: var(--font-mono);
+  font-weight: 650;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.fcard-gauge.warn .fcard-gauge-val { color: var(--warn); }
+.fcard-gauge.danger .fcard-gauge-val { color: var(--danger); }
 
 .fcard-meter-track {
   height: 5px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--border) 75%, transparent);
+  background: var(--surface-inset);
   overflow: hidden;
 }
 
@@ -250,79 +292,70 @@
   transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.fcard-meter.warn .fcard-meter-track i { background: var(--warn); }
-.fcard-meter.danger .fcard-meter-track i { background: var(--danger); }
+.fcard-gauge.warn .fcard-meter-track i { background: var(--warn); }
+.fcard-gauge.danger .fcard-meter-track i { background: var(--danger); }
 .fcard.offline .fcard-meter-track i { background: var(--subtle); }
 
-.fcard-meter-val {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-  font-variant-numeric: tabular-nums;
+.fcard-no-telemetry {
+  font-size: max(10.5px, 0.625rem);
+  color: var(--subtle);
   white-space: nowrap;
 }
 
-.fcard-meter-val strong {
-  color: var(--text);
-  font-weight: 650;
-  min-width: 28px;
-  text-align: end;
-}
-
-.fcard-meter.warn .fcard-meter-val strong { color: var(--warn); }
-.fcard-meter.danger .fcard-meter-val strong { color: var(--danger); }
-
-.fcard-meter-detail {
-  color: var(--subtle);
-  font-size: max(9.5px, 0.53125rem);
-  font-family: var(--font-mono);
-}
-
-.fcard-no-telemetry {
-  font-size: 0.6875rem;
-  color: var(--subtle);
-  padding: 6px 0;
-}
-
-/* Footer Metrics */
-.fcard-foot {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
-  align-items: end;
-  gap: 10px;
-  padding-top: 12px;
-  border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
-  margin-top: auto;
-}
-
-.fcard-stat-k {
-  font-size: max(10px, 0.5625rem);
-  font-weight: 500;
-  color: var(--subtle);
+/* Right Workloads / Freshness / Relay / Actions */
+.fcard-workloads {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  text-align: right;
+  white-space: nowrap;
 }
 
 .fcard-stat-v {
-  font-size: 0.9rem;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
   font-weight: 650;
   letter-spacing: -0.02em;
   color: var(--text);
-  margin-top: 2px;
-  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
 .fcard-stat-v small {
+  font-family: var(--font-ui);
   font-size: max(10px, 0.5625rem);
   font-weight: 500;
   color: var(--muted);
+}
+
+.fcard-stat-k {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: max(10px, 0.5625rem);
+  font-weight: 500;
+  color: var(--subtle);
+}
+
+.fcard-relay-cell {
+  display: flex;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.fcard-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
 }
 
 .fcard-open {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
   border-radius: 999px;
   color: var(--subtle);
   transition: transform 0.18s ease, color 0.18s ease, background-color 0.18s ease;
@@ -331,5 +364,37 @@
 .fcard:hover .fcard-open {
   color: var(--accent-strong);
   background: var(--accent-soft);
-  transform: translate(1px, -1px);
+  transform: translateX(2px);
+}
+
+@media (max-width: 980px) {
+  .fcard {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'id workloads actions'
+      'gauges spark relay';
+    row-gap: 12px;
+    column-gap: 14px;
+  }
+  .fcard-id-block { grid-area: id; }
+  .fcard-spark-cell { grid-area: spark; width: 78px; justify-self: end; }
+  .fcard-gauges { grid-area: gauges; }
+  .fcard-workloads { grid-area: workloads; }
+  .fcard-relay-cell { grid-area: relay; }
+  .fcard-actions { grid-area: actions; }
+}
+
+@media (max-width: 600px) {
+  .fcard {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'id actions'
+      'gauges gauges'
+      'workloads relay';
+    padding: 12px 14px 12px 17px;
+    row-gap: 10px;
+  }
+  .fcard-spark-cell { display: none; }
+  .fcard-workloads { align-items: flex-start; text-align: left; }
+  .fcard-gauges { gap: 10px; }
 }
