@@ -107,8 +107,8 @@ function cpuSparkPoints(machine) {
   if (!Array.isArray(hist) || hist.length < 2) return []
   return hist
     .slice(-30)
-    .map((sample) => Number(sample?.cpu))
-    .filter((v) => Number.isFinite(v))
+    .map((sample) => ({ t: Number(sample?.t), value: Number(sample?.cpu) }))
+    .filter((point) => Number.isFinite(point.t) && Number.isFinite(point.value))
 }
 
 const hiddenMachines = computed(() => state.machines.filter(isExpired))
