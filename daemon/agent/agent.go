@@ -157,7 +157,7 @@ func New(cfg Config) (*Agent, error) {
 	if err := os.MkdirAll(cfg.DataDir, 0o700); err != nil {
 		return nil, err
 	}
-	id, err := identity.LoadOrCreate(cfg.DataDir)
+	id, err := identity.Generate()
 	if err != nil {
 		return nil, err
 	}

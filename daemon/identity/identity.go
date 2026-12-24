@@ -1,20 +1,16 @@
-// Package identity persists the node's Ed25519 keypair.
+// Package identity provides the node's ephemeral Ed25519 keypair.
 package identity
 
 import (
 	"crypto/ed25519"
 	"crypto/rand"
 	"encoding/hex"
-	"encoding/json"
-	"errors"
 	"fmt"
-	"os"
-	"path/filepath"
 	"strings"
 )
 
-// Identity is the node keypair. It is generated once, on first boot, and then
-// reloaded from disk so the node keeps the same key across restarts.
+// Identity is the node keypair. It is generated fresh on every boot and never
+// persisted: the node is stateless and gets a new node ID each run.
 type Identity struct {
 	PrivateKey ed25519.PrivateKey
 	PublicKey  ed25519.PublicKey
@@ -22,42 +18,13 @@ type Identity struct {
 	PubHex     string
 }
 
-type stored struct {
-	SeedHex   string `json:"seed"`
-	PublicHex string `json:"public"`
-}
-
-// LoadOrCreate reads <dir>/identity.json, generating and persisting a new
-// keypair if the file does not exist.
-func LoadOrCreate(dir string) (*Identity, error) {
-	path := filepath.Join(dir, "identity.json")
-	data, err := os.ReadFile(path)
-	if err == nil {
-		var s stored
-		if err := json.Unmarshal(data, &s); err != nil {
-			return nil, fmt.Errorf("parse %s: %w", path, err)
-		}
-		return fromSeedHex(s.SeedHex)
-	}
-	if !errors.Is(err, os.ErrNotExist) {
-		return nil, err
-	}
+// Generate creates a new random node keypair.
+func Generate() (*Identity, error) {
 	seed := make([]byte, ed25519.SeedSize)
 	if _, err := rand.Read(seed); err != nil {
 		return nil, err
 	}
-	id, err := fromSeed(seed)
-	if err != nil {
-		return nil, err
-	}
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return nil, err
-	}
-	body, _ := json.MarshalIndent(stored{SeedHex: id.SeedHex, PublicHex: id.PubHex}, "", "  ")
-	if err := os.WriteFile(path, body, 0o600); err != nil {
-		return nil, err
-	}
-	return id, nil
+	return fromSeed(seed)
 }
 
 // FromSeedHex loads an identity from a 64-char hex Ed25519 seed.
