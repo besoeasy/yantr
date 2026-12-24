@@ -1,0 +1,24 @@
+x-yantr:
+  name: Nano Node
+  tags: ["Finance"]
+  description: Official node for Nano (XNO), a fee-free cryptocurrency, that joins the network and keeps a full copy of the ledger.
+  website: https://github.com/nanocurrency/nano-node
+  notes:
+    - The first sync downloads the whole Nano ledger, so give it plenty of disk space and time.
+    - Port 7075 is the peering port other nodes connect to.
+    - RPC is off by default. Turn it on in Nano/config-node.toml inside the volume, and keep it private.
+    - Docs at https://docs.nano.org/running-a-node/docker-management/
+  ports:
+    - {port: 7075, protocol: TCP, show: false, label: Peering, service: nano-node}
+
+services:
+  nano-node:
+    image: docker.io/nanocurrency/nano:V28.2
+    ports:
+      - "7075"
+    volumes:
+      - nano_data:/root
+    restart: unless-stopped
+
+volumes:
+  nano_data:
