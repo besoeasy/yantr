@@ -6,12 +6,11 @@
 # Optional environment:
 #   PUBLIC_KEY     panel Ed25519 public key (64 hex chars) — required
 #   BOOTSTRAP_NODES comma-separated relay URLs (required on first install)
-#   YANTR_IMAGE  container image (default: ghcr.io/besoeasy/yantr:latest)
 
 set -euo pipefail
 
 INSTALL_URL="https://yantr.org/install.sh"
-IMAGE="${YANTR_IMAGE:-ghcr.io/besoeasy/yantr:latest}"
+IMAGE="ghcr.io/besoeasy/yantr:latest"
 
 MODE="install"
 PURGE=0
@@ -57,7 +56,6 @@ Environment:
   PUBLIC_KEY     panel Ed25519 public key (64 hex chars, required for install)
   BOOTSTRAP_NODES comma-separated relay URLs (required on first install, for example
                   https://rabta.space,https://rabta.yantr.org)
-  YANTR_IMAGE  container image to run (default: ghcr.io/besoeasy/yantr:latest)
   NO_COLOR=1     disable colored output
 
 Supported package managers:
