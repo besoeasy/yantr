@@ -40,6 +40,15 @@ const relayStatusTitle = computed(() => {
           <span class="sidebar-tip">{{ t('app.nodes') }}</span>
         </RouterLink>
         <RouterLink
+          to="/key"
+          :class="['shell-icon', { active: route.meta.nav === 'key' }]"
+          :title="t('app.panelKey')"
+          :aria-label="t('app.panelKey')"
+        >
+          <KeyRound :size="19" />
+          <span class="sidebar-tip">{{ t('app.panelKey') }}</span>
+        </RouterLink>
+        <RouterLink
           to="/settings"
           :class="['shell-icon', { active: route.meta.nav === 'settings' }]"
         >
@@ -51,15 +60,6 @@ const relayStatusTitle = computed(() => {
       <div class="sidebar-divider" aria-hidden="true" />
 
       <div class="sidebar-actions">
-        <RouterLink
-          to="/key"
-          :class="['shell-icon', { active: route.meta.nav === 'key' }]"
-          :title="t('app.panelKey')"
-          :aria-label="t('app.panelKey')"
-        >
-          <KeyRound :size="17" />
-          <span class="sidebar-tip">{{ t('app.panelKey') }}</span>
-        </RouterLink>
         <button
           type="button"
           class="shell-icon"
@@ -93,6 +93,14 @@ const relayStatusTitle = computed(() => {
           <Server :size="16" />
         </RouterLink>
         <RouterLink
+          to="/key"
+          :class="['shell-icon', { active: route.meta.nav === 'key' }]"
+          :title="t('app.panelKey')"
+          :aria-label="t('app.panelKey')"
+        >
+          <KeyRound :size="16" />
+        </RouterLink>
+        <RouterLink
           to="/settings"
           :class="['shell-icon', { active: route.meta.nav === 'settings' }]"
           :title="t('app.settings')"
@@ -124,14 +132,6 @@ const relayStatusTitle = computed(() => {
           <Sun v-if="theme === 'dark'" :size="16" />
           <Moon v-else :size="16" />
         </button>
-        <RouterLink
-          to="/key"
-          :class="['shell-icon', { active: route.meta.nav === 'key' }]"
-          :title="t('app.panelKey')"
-          :aria-label="t('app.panelKey')"
-        >
-          <KeyRound :size="16" />
-        </RouterLink>
       </div>
     </header>
 
