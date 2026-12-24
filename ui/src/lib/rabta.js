@@ -5,6 +5,7 @@ import { sha256, sha512 } from '@noble/hashes/sha2.js'
 import { gcm } from '@noble/ciphers/aes.js'
 import { bytesToHex, hexToBytes } from '@noble/hashes/utils.js'
 import { fetchJson, fetchJsonConditional } from './http.js'
+import { recordCount } from './diag.js'
 
 const encoder = new TextEncoder()
 const decoder = new TextDecoder()
@@ -388,6 +389,8 @@ export async function queryEvents(relays, filter, options = {}) {
   if (list.length && results.every((r) => r.status === 'rejected')) {
     throw new Error(errors.join('; ') || 'Relay query failed')
   }
+  recordCount('relay.queryCalls', 1)
+  recordCount('relay.eventsReturned', merged.length)
   return merged
 }
 
@@ -449,5 +452,6 @@ export async function queryAllEvents(relays, filter = {}, options = {}) {
   if (list.length && perRelay.every((r) => r.status === 'rejected')) {
     throw new Error(errors.join('; ') || 'Relay query failed')
   }
+  recordCount('relay.eventsAllReturned', merged.length)
   return merged
 }

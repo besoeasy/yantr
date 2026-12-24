@@ -11,6 +11,7 @@ function enabled() {
 }
 
 const stats = new Map()
+const counters = new Map()
 let longTasks = { count: 0, totalMs: 0, maxMs: 0 }
 let started = false
 let timer = null
@@ -32,6 +33,20 @@ export function recordPerf(label, ms) {
   entry.count += 1
   entry.totalMs += value
   if (value > entry.maxMs) entry.maxMs = value
+}
+
+export function recordCount(label, value = 1) {
+  if (!enabled()) return
+  const amount = Number(value)
+  if (!Number.isFinite(amount)) return
+  let entry = counters.get(label)
+  if (!entry) {
+    entry = { count: 0, total: 0, max: 0 }
+    counters.set(label, entry)
+  }
+  entry.count += 1
+  entry.total += amount
+  if (amount > entry.max) entry.max = amount
 }
 
 export function measure(label, fn) {
@@ -65,6 +80,27 @@ function fmt(ms) {
   return `${ms.toFixed(1)}ms`
 }
 
+function activeAnimationSummary() {
+  if (!enabled() || typeof document.getAnimations !== 'function') return ''
+  try {
+    const running = document.getAnimations().filter((animation) => animation.playState === 'running')
+    if (!running.length) return ' animations=0'
+    const counts = {}
+    for (const animation of running) {
+      const name =
+        animation.animationName ||
+        (animation.transitionProperty ? `transition:${animation.transitionProperty}` : 'animation')
+      counts[name] = (counts[name] || 0) + 1
+    }
+    const detail = Object.entries(counts)
+      .map(([name, count]) => `${name}:${count}`)
+      .join(',')
+    return ` animations=${running.length}(${detail})`
+  } catch {
+    return ''
+  }
+}
+
 export function logSummary() {
   if (!enabled()) return
   const entries = [...stats.entries()].map(([label, entry]) => ({
@@ -75,6 +111,13 @@ export function logSummary() {
     total: entry.totalMs,
   }))
   stats.clear()
+  const counterEntries = [...counters.entries()].map(([label, entry]) => ({
+    label,
+    count: entry.count,
+    total: entry.total,
+    max: entry.max,
+  }))
+  counters.clear()
   const long = longTasks
   longTasks = { count: 0, totalMs: 0, maxMs: 0 }
   const memory = globalThis.performance?.memory
@@ -84,7 +127,8 @@ export function logSummary() {
     `[yantr:perf ${new Date(now).toISOString()}] ` +
     `${Math.round(intervalMs / 1000)}s heap=${heap}MB visible=${document.visibilityState} ` +
     `longtasks=${long.count}` +
-    (long.count ? `(max=${fmt(long.maxMs)} total=${fmt(long.totalMs)})` : '')
+    (long.count ? `(max=${fmt(long.maxMs)} total=${fmt(long.totalMs)})` : '') +
+    activeAnimationSummary()
   const lines = entries
     .sort((a, b) => b.total - a.total)
     .map(
@@ -93,7 +137,15 @@ export function logSummary() {
         `avg=${fmt(entry.avg).padStart(7)} max=${fmt(entry.max).padStart(7)} ` +
         `total=${fmt(entry.total).padStart(8)}`,
     )
-  console.log(lines.length ? `${header}\n${lines.join('\n')}` : header)
+  const counterLines = counterEntries
+    .sort((a, b) => b.total - a.total)
+    .map(
+      (entry) =>
+        `  #${entry.label.padEnd(21)} n=${String(entry.count).padStart(3)} ` +
+        `total=${String(Math.round(entry.total)).padStart(9)} max=${String(Math.round(entry.max)).padStart(8)}`,
+    )
+  const out = [header, ...lines, ...counterLines].join('\n')
+  console.log(out)
 }
 
 export function startDiagnostics(summaryIntervalMs = 5000) {
@@ -127,8 +179,14 @@ export function startDiagnostics(summaryIntervalMs = 5000) {
   }
   timer = setInterval(logSummary, intervalMs)
   window.__yantrDiag = {
-    snapshot: () =>
-      Object.fromEntries([...stats].map(([label, entry]) => [label, { ...entry }])),
+    snapshot: () => ({
+      perf: Object.fromEntries(
+        [...stats].map(([label, entry]) => [label, { ...entry }]),
+      ),
+      counters: Object.fromEntries(
+        [...counters].map(([label, entry]) => [label, { ...entry }]),
+      ),
+    }),
     flush: logSummary,
     stop: () => {
       if (timer) clearInterval(timer)

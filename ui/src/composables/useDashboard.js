@@ -44,7 +44,14 @@ import {
   saveHistoryChunk,
 } from '../lib/historyCache.js'
 import { createTabSync, tabSyncSupported } from '../lib/tabSync.js'
-import { logEvent, measure, measureAsync, perfNow, recordPerf } from '../lib/diag.js'
+import {
+  logEvent,
+  measure,
+  measureAsync,
+  perfNow,
+  recordCount,
+  recordPerf,
+} from '../lib/diag.js'
 import { buildInstallCommand, effectiveRelay } from '../lib/relay.js'
 import {
   commandRelays,
@@ -830,6 +837,7 @@ function sendFullSync() {
 
 function handleTabMessage(message) {
   if (!message || typeof message !== 'object') return
+  recordCount('tab.messages', 1)
   switch (message.type) {
     case 'hello':
       if (tabLeader) sendFullSync()
@@ -1167,10 +1175,12 @@ export async function pollStates() {
         // Not addressed to us or malformed; ignore this event.
       }
     }
+    recordCount('poll.eventsOrdered', ordered.length)
     recordPerf('poll.process', perfNow() - processStartedAt)
     recordPerf('poll.verify', verifyMs)
     recordPerf('poll.decrypt', decryptMs)
     recordPerf('poll.parse', parseMs)
+    recordCount('poll.eventsFresh', fresh)
     state.relayError = ''
     state.relayConnected = true
     const nowMs = Date.now()

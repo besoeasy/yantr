@@ -4,6 +4,8 @@
 // (408, 429, 5xx) are retried with exponential backoff and jitter. Permanent
 // client errors and caller aborts fail immediately.
 
+import { perfNow, recordCount, recordPerf } from './diag.js'
+
 export const DEFAULT_RETRY = {
   retries: 3,
   baseDelayMs: 400,
@@ -80,6 +82,27 @@ function defaultSleep(ms, signal) {
   })
 }
 
+async function readJsonBody(res) {
+  if (typeof res?.text === 'function') {
+    const bodyStarted = perfNow()
+    const text = await res.text()
+    recordPerf('http.body', perfNow() - bodyStarted)
+    recordCount('http.responseBytes', text?.length || 0)
+    const parseStarted = perfNow()
+    try {
+      return JSON.parse(text)
+    } finally {
+      recordPerf('http.jsonParse', perfNow() - parseStarted)
+    }
+  }
+  const started = perfNow()
+  try {
+    return await res.json()
+  } finally {
+    recordPerf('http.json', perfNow() - started)
+  }
+}
+
 async function fetchOnce(url, options, timeoutMs, fetchImpl, allowNotModified = false) {
   const externalSignal = options.signal
   if (externalSignal?.aborted) throw abortError(externalSignal.reason)
@@ -94,11 +117,21 @@ async function fetchOnce(url, options, timeoutMs, fetchImpl, allowNotModified = 
   }, timeoutMs)
 
   try {
-    const res = await fetchImpl(url, { ...options, signal: controller.signal })
+    const fetchStarted = perfNow()
+    let res
+    try {
+      res = await fetchImpl(url, { ...options, signal: controller.signal })
+    } finally {
+      recordPerf('http.fetchHeaders', perfNow() - fetchStarted)
+    }
     if (allowNotModified) {
       const etag = res.headers?.get?.('etag') || ''
-      if (res.status === 304) return { notModified: true, etag }
+      if (res.status === 304) {
+        recordCount('http.notModified', 1)
+        return { notModified: true, etag }
+      }
       if (!res.ok) {
+        recordCount('http.errors', 1)
         const body = await res.text().catch(() => '')
         throw new HttpError(
           `HTTP ${res.status}: ${body.slice(0, 200) || res.statusText || 'Request failed'}`,
@@ -110,9 +143,11 @@ async function fetchOnce(url, options, timeoutMs, fetchImpl, allowNotModified = 
           },
         )
       }
-      return { notModified: false, etag, data: await res.json() }
+      recordCount('http.ok', 1)
+      return { notModified: false, etag, data: await readJsonBody(res) }
     }
     if (!res.ok) {
+      recordCount('http.errors', 1)
       const body = await res.text().catch(() => '')
       throw new HttpError(
         `HTTP ${res.status}: ${body.slice(0, 200) || res.statusText || 'Request failed'}`,
@@ -124,7 +159,8 @@ async function fetchOnce(url, options, timeoutMs, fetchImpl, allowNotModified = 
         },
       )
     }
-    return await res.json()
+    recordCount('http.ok', 1)
+    return await readJsonBody(res)
   } catch (err) {
     if (externalSignal?.aborted && !(err instanceof HttpError)) {
       throw abortError(externalSignal.reason)
@@ -157,6 +193,8 @@ async function fetchJsonMode(url, options, config, allowNotModified) {
       const jittered = backoffDelay(attempt, { ...settings, random: config.random })
       const retryAfter = err instanceof HttpError ? err.retryAfterMs : 0
       const delay = Math.min(settings.maxDelayMs, Math.max(jittered, retryAfter))
+      recordCount('http.retry', 1)
+      recordCount('http.retryDelayMs', delay)
       await sleepImpl(delay, options.signal)
       attempt++
     }
