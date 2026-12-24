@@ -9,24 +9,26 @@ import {
   nodeDisplayName,
 } from '../lib/keys.js'
 import {
-  COLD_BOOT_WINDOWS,
   commandTTLSeconds,
-  decryptEnvelope,
   deriveSeed,
-  encryptEnvelope,
   isReadOnlyCommand,
   normalizeHex,
   ownerHex,
   parseRelays,
-  publishEvent,
-  queryAllEvents,
-  queryEvents,
-  sharedSecret,
   signEvent,
-  stateQueryFilter,
-  STATE_TTL_SECONDS,
   verifyEvent,
 } from '../lib/rabta.js'
+import {
+  acceptHandshake,
+  createHandshakeInit,
+  finishHandshake,
+  frameKind,
+  messageSid,
+  sessionDecrypt,
+  sessionEncrypt,
+  sessionExpired,
+} from '../lib/secure.js'
+import { createRelayClient } from '../lib/relayClient.js'
 import {
   compactSample,
   HISTORY_MAX_POINTS,
@@ -54,14 +56,12 @@ import {
 } from '../lib/diag.js'
 import { buildInstallCommand, effectiveRelay } from '../lib/relay.js'
 import {
-  commandRelays,
   decodeDiscovery,
   jitterDelay,
   needsRelaySync,
   nextRelayRevision,
   normalizeRelayList,
   planRelaySync,
-  pollRelays,
   pruneDiscovery,
   relayRevisionFromStorage,
   relaySyncBackoff,
@@ -89,7 +89,17 @@ const DISCOVERY_KEY = 'yantr-relay-discovery'
 const NODE_HEARTBEAT_MS = 5 * 60 * 1000
 const ONLINE_WINDOW_MS = NODE_HEARTBEAT_MS * 2 + 60 * 1000
 const SEEN_LIMIT = 4000
-const HISTORY_SEEN_LIMIT = 12000
+const PROTOCOL_VERSION = 'v2'
+const COLLECTION_STATE_TIP = 'yantr/state-tip'
+const COLLECTION_STATE_DATA = 'yantr/state-data'
+const COLLECTION_CMD = 'yantr/cmd'
+const COLLECTION_RESULT_TIP = 'yantr/result-tip'
+const COLLECTION_RESULT_DATA = 'yantr/result-data'
+const HANDSHAKE_TTL_SECONDS = 300
+const SESSION_MAX_AGE_MS = 30 * 60 * 1000
+const HANDSHAKE_RETRY_MS = 2000
+const HANDSHAKE_SESSION_TIMEOUT_MS = 12_000
+const MAX_RESULT_CHUNKS = 128
 // Charts and relative times only need a coarse clock. Updating the reactive
 // clock on every poll re-rendered every page every two seconds.
 const CLOCK_TICK_MS = 10_000
@@ -97,15 +107,31 @@ const CLOCK_TICK_MS = 10_000
 // only need to survive a reload; structural edits still flush immediately.
 const MACHINES_PERSIST_MIN_MS = 8_000
 const KV_PRUNE_INTERVAL_MS = 60_000
-const SHARED_SECRET_CACHE_LIMIT = 512
 const LIVE_HISTORY_FLUSH_MS = 30_000
 
 let machinesPersistTimer = null
 let machinesPersistedAt = 0
 let machinesDirty = false
 let lastKvPruneAt = 0
-let seedCache = { key: '', seed: null }
-const sharedSecretCache = new Map()
+let panelSeedCache = { key: '', seed: null }
+let relayClientInstance = null
+const panelSessions = new Map()
+const activePanelSessions = new Map()
+const pendingHandshakes = new Map()
+const lastPanelHandshakeAt = new Map()
+const sessionWaiters = new Map()
+const handshakeInFlight = new Map()
+const seenNodeEvents = new Set()
+const seenNodeEventOrder = []
+const stateTips = new Map()
+const snapshotFetching = new Map()
+const snapshotSourceIds = new Map()
+const decryptedDataEvents = new Map()
+const pendingCommands = new Map()
+const rpcPending = new Map()
+const requestedNodes = new Set()
+let rpcCounter = 0
+let stateResultPromise = Promise.resolve()
 
 let tabSync = null
 let tabLeader = true
@@ -199,24 +225,98 @@ function scheduleMachinesPersist() {
   }, wait)
 }
 
-// Event payloads are encrypted with a cached X25519 shared secret and AES-GCM;
-// deriving the same seed/shared secret from the curve every poll is wasted CPU.
+// Ed25519 seed cache for signing events; handshake/session keys are derived
+// by secure.js directly from the panel identity.
 function panelSeed(identity) {
   const key = `${identity?.publicHex || ''}:${identity?.privateB64 || ''}`
-  if (seedCache.key === key && seedCache.seed) return seedCache.seed
+  if (panelSeedCache.key === key && panelSeedCache.seed) return panelSeedCache.seed
   const seed = deriveSeed(identity)
-  seedCache = { key, seed }
-  sharedSecretCache.clear()
+  panelSeedCache = { key, seed }
   return seed
 }
 
-function sharedSecretFor(seed, nodeKey) {
-  const cached = sharedSecretCache.get(nodeKey)
-  if (cached) return cached
-  if (sharedSecretCache.size >= SHARED_SECRET_CACHE_LIMIT) sharedSecretCache.clear()
-  const secret = sharedSecret(seed, nodeKey)
-  sharedSecretCache.set(nodeKey, secret)
-  return secret
+function getRelayClient() {
+  if (!relayClientInstance) {
+    relayClientInstance = createRelayClient({
+      getRelays: () => state.relay,
+      getDiscoveryRelays: () => state.discoveryRelays,
+      getKey: () => state.identity?.publicHex || '',
+      onLatency: (ms, relay) => recordRelayLatency(ms, relay),
+      onActiveChange: (relay) => logEvent('relay.active', { relay }),
+    })
+  }
+  return relayClientInstance
+}
+
+function panelSessionKey(nodeKey, sid) {
+  return `${nodeKey}|${sid}`
+}
+
+function activePanelSession(nodeKey) {
+  const sid = activePanelSessions.get(nodeKey)
+  if (!sid) return null
+  const session = panelSessions.get(panelSessionKey(nodeKey, sid))
+  if (!session) return null
+  if (sessionExpired(session, Date.now(), SESSION_MAX_AGE_MS)) return null
+  return session
+}
+
+function panelSessionForEvent(nodeKey, data) {
+  const sid = messageSid(data)
+  if (!sid) return null
+  const session = panelSessions.get(panelSessionKey(nodeKey, sid))
+  if (!session) return null
+  if (sessionExpired(session, Date.now(), SESSION_MAX_AGE_MS * 2)) return null
+  return session
+}
+
+function addPanelSession(nodeKey, session) {
+  if (!nodeKey || !session) return
+  panelSessions.set(panelSessionKey(nodeKey, session.sid), session)
+  activePanelSessions.set(nodeKey, session.sid)
+  if (panelSessions.size > 64) {
+    const now = Date.now()
+    for (const [key, existing] of panelSessions) {
+      if (existing.sid !== activePanelSessions.get(existing.peer) &&
+          sessionExpired(existing, now, SESSION_MAX_AGE_MS * 2)) {
+        panelSessions.delete(key)
+      }
+    }
+  }
+  resolveSessionWaiters(nodeKey)
+}
+
+function resolveSessionWaiters(nodeKey) {
+  const waiters = sessionWaiters.get(nodeKey)
+  if (!waiters || !waiters.size) return
+  const session = activePanelSession(nodeKey)
+  if (!session) return
+  sessionWaiters.delete(nodeKey)
+  for (const waiter of waiters) {
+    clearTimeout(waiter.timer)
+    waiter.resolve(session)
+  }
+}
+
+function rejectSessionWaiters(nodeKey, err) {
+  const waiters = sessionWaiters.get(nodeKey)
+  if (!waiters) return
+  sessionWaiters.delete(nodeKey)
+  for (const waiter of waiters) {
+    clearTimeout(waiter.timer)
+    waiter.reject(err)
+  }
+}
+
+function markSeenNodeEvent(id) {
+  if (!id || seenNodeEvents.has(id)) return
+  seenNodeEvents.add(id)
+  seenNodeEventOrder.push(id)
+  if (seenNodeEventOrder.length > SEEN_LIMIT) {
+    const keep = Math.floor(SEEN_LIMIT / 2)
+    const drop = seenNodeEventOrder.splice(0, seenNodeEventOrder.length - keep)
+    for (const old of drop) seenNodeEvents.delete(old)
+  }
 }
 
 function dropPendingHistory(nodeKey) {
@@ -297,7 +397,12 @@ watch(
 
 watch(
   () => state.selectedId,
-  (id) => void (id ? kvSet(SELECTED_KEY, id) : kvDelete(SELECTED_KEY)),
+  (id) => {
+    void (id ? kvSet(SELECTED_KEY, id) : kvDelete(SELECTED_KEY))
+    if (!id) return
+    const machine = state.machines.find((item) => item.id === id)
+    if (machine) requestSnapshotForMachine(machine)
+  },
 )
 
 watch(
@@ -351,6 +456,7 @@ watch(
   () => state.identity?.publicHex,
   (key, previous) => {
     if (!key || key === previous) return
+    resetPanelProtocol()
     ensureTabSync()
     if (tabSync) {
       tabSync.enable()
@@ -395,7 +501,28 @@ function rememberSummary(machine, snapshot) {
     running: containers.filter((c) => c.state === 'running').length,
     shared: stacks.filter((s) => s.proxy).length,
     buildTime: Number(snapshot.build_time) || 0,
+    relay_rev: snapshot.relay_rev,
+    relays: snapshot.relays,
+    active_relay: snapshot.active_relay,
     at: Date.now(),
+  }
+  scheduleMachinesPersist()
+}
+
+function rememberTipSummary(machine, tip) {
+  if (!machine || !tip) return
+  const summary = tip.summary || {}
+  machine.summary = {
+    host: summary.host || null,
+    stacks: Number(summary.stacks) || 0,
+    containers: Number(summary.containers) || 0,
+    running: Number(summary.running) || 0,
+    shared: Number(summary.shared) || 0,
+    buildTime: Number(summary.build_time) || 0,
+    relay_rev: summary.relay_rev,
+    relays: Array.isArray(summary.relays) ? summary.relays : [],
+    active_relay: summary.active_relay || '',
+    at: Number(tip.updated_at) > 0 ? Number(tip.updated_at) * 1000 : Date.now(),
   }
   scheduleMachinesPersist()
 }
@@ -483,12 +610,8 @@ export function forgetIdentity() {
   state.historyAt = {}
   state.historyLoading = {}
   state.historyError = {}
-  historySeen.clear()
-  historyEtags.clear()
-  seedCache = { key: '', seed: null }
-  sharedSecretCache.clear()
-  lastStateCreatedAt = 0
-  coldBootExhausted = false
+  panelSeedCache = { key: '', seed: null }
+  resetPanelProtocol()
   resetRelayLatency()
   pendingHistoryCache.clear()
   if (historyFlushTimer) {
@@ -589,22 +712,17 @@ let polling = false
 let pollGeneration = 0
 let pollingKey = ''
 const stateEtags = new Map()
-const historyEtags = new Map()
+const resultEtags = new Map()
 const relaySyncBookkeeping = new Map()
 const POLL_BASE_MS = 2000
-const STATE_SINCE_OVERLAP_SEC = 120
 const HISTORY_CHUNK_LIMIT = 400
 const HISTORY_SYNC_TIMEOUT_MS = 20_000
 const HISTORY_MAX_PAGES = 64
 const RELAY_SYNC_BASE_MS = 5000
 const RELAY_SYNC_MAX_MS = 5 * 60 * 1000
 const RELAY_SYNC_TIMEOUT_MS = 15000
-const seenStateEvents = new Set()
-const historySeen = new Set()
 const historyLoadingKeys = new Set()
 const historySyncChains = new Map()
-let lastStateCreatedAt = 0
-let coldBootExhausted = false
 let latencySamples = []
 const latencySamplesByRelay = new Map()
 
@@ -622,16 +740,6 @@ function resetRelayLatency() {
   latencySamplesByRelay.clear()
   state.relayLatencyMs = null
   state.relayLatencies = {}
-}
-
-function markHistoryEventSeen(id) {
-  if (!id) return
-  historySeen.add(id)
-  if (historySeen.size > HISTORY_SEEN_LIMIT) {
-    const keep = [...historySeen].slice(-Math.floor(HISTORY_SEEN_LIMIT / 2))
-    historySeen.clear()
-    for (const kept of keep) historySeen.add(kept)
-  }
 }
 
 function mergeNodeHistory(nodeKey, incoming, now = Date.now()) {
@@ -778,6 +886,16 @@ function pruneMachineData(machines) {
   for (const key of removed) {
     dropPendingHistory(key)
     void deleteHistoryCache(key)
+    stateTips.delete(key)
+    snapshotSourceIds.delete(key)
+    requestedNodes.delete(key)
+    activePanelSessions.delete(key)
+    for (const sessionKey of [...panelSessions.keys()]) {
+      if (sessionKey.startsWith(`${key}|`)) panelSessions.delete(sessionKey)
+    }
+    for (const [sid, pending] of pendingHandshakes) {
+      if (pending.peer === key) pendingHandshakes.delete(sid)
+    }
   }
 }
 
@@ -835,8 +953,66 @@ function sendFullSync() {
   })
 }
 
+function handleNeedNode(message) {
+  if (!tabLeader || typeof message.publicKey !== 'string') return
+  let publicKey
+  try {
+    publicKey = normalizeHex(message.publicKey)
+  } catch {
+    return
+  }
+  requestedNodes.add(publicKey)
+  void ensureTipSnapshot(publicKey)
+}
+
+function rpcCall(method, payload, timeoutMs) {
+  if (!tabSync) return Promise.reject(new Error('Tab sync unavailable'))
+  const rpcId = `rpc-${++rpcCounter}-${Date.now()}`
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      rpcPending.delete(rpcId)
+      reject(new Error('Timed out waiting for the leader tab'))
+    }, timeoutMs)
+    rpcPending.set(rpcId, { resolve, reject, timer })
+    tabSync.post({ type: 'rpc', rpcId, method, ...payload })
+  })
+}
+
+async function handleTabRpc(message) {
+  if (!tabLeader) return
+  let response
+  try {
+    if (message.method === 'command') {
+      const machine = state.machines.find((item) => item.publicKey === message.machineKey)
+      if (!machine) throw new Error('Unknown node')
+      const result = await sendCommand(machine, message.cmd, message.args, message.options || {})
+      response = { result }
+    } else {
+      throw new Error('Unknown RPC method')
+    }
+  } catch (err) {
+    response = { error: err?.message || String(err) }
+  }
+  tabSync?.post({
+    type: 'rpc-result',
+    target: message.from,
+    rpcId: message.rpcId,
+    ...response,
+  })
+}
+
+function handleTabRpcResult(message) {
+  const pending = rpcPending.get(message.rpcId)
+  if (!pending) return
+  rpcPending.delete(message.rpcId)
+  clearTimeout(pending.timer)
+  if (message.error) pending.reject(new Error(message.error))
+  else pending.resolve(message.result)
+}
+
 function handleTabMessage(message) {
   if (!message || typeof message !== 'object') return
+  if (message.target && tabSync && message.target !== tabSync.id) return
   recordCount('tab.messages', 1)
   switch (message.type) {
     case 'hello':
@@ -844,6 +1020,15 @@ function handleTabMessage(message) {
       break
     case 'request-poll':
       if (tabLeader) void pollStates()
+      break
+    case 'need-node':
+      handleNeedNode(message)
+      break
+    case 'rpc':
+      void handleTabRpc(message)
+      break
+    case 'rpc-result':
+      handleTabRpcResult(message)
       break
     case 'full':
       applyFullSync(message)
@@ -893,8 +1078,7 @@ function stopRelay() {
   pollGeneration++
   pollingKey = ''
   stateEtags.clear()
-  lastStateCreatedAt = 0
-  coldBootExhausted = false
+  resultEtags.clear()
 }
 
 function restartRelay() {
@@ -907,7 +1091,8 @@ function restartRelay() {
     if (generation !== pollGeneration) return
     await pollStates()
     if (generation !== pollGeneration) return
-    pollTimer = setTimeout(tick, jitterDelay(POLL_BASE_MS, 0.25))
+    const base = pendingCommands.size > 0 ? 1000 : POLL_BASE_MS
+    pollTimer = setTimeout(tick, jitterDelay(base, 0.25))
   }
   tick()
 }
@@ -916,13 +1101,30 @@ export function refreshRelay() {
   pollStates()
 }
 
+function relayProfileFor(machine) {
+  const snapshot = state.snapshots[machine.publicKey]
+  if (snapshot && (snapshot.relay_rev !== undefined || snapshot.relays)) return snapshot
+  const summary = summaryFor(machine)
+  if (summary && (summary.relay_rev !== undefined || summary.relays)) return summary
+  return null
+}
+
+function relayProfilesFor(machines) {
+  const out = {}
+  for (const machine of machines || []) {
+    const profile = relayProfileFor(machine)
+    if (profile) out[machine.publicKey] = profile
+  }
+  return out
+}
+
 function pruneDiscoveryNow() {
   if (!state.discoveryRelays.length) return
   const next = pruneDiscovery(
     state.discoveryRelays,
     state.relay,
     state.machines,
-    state.snapshots,
+    relayProfilesFor(state.machines),
     state.relayRev,
     Date.now(),
   )
@@ -935,7 +1137,8 @@ function applyRelaySetResult(machine, result, rev, relays) {
   const data = result?.result || {}
   const appliedRev = Number(data.relay_rev ?? rev)
   const appliedRelays = Array.isArray(data.relays) ? data.relays : relays
-  const activeRelay = data.active_relay || state.snapshots[machine.publicKey]?.active_relay || ''
+  const activeRelay =
+    data.active_relay || state.snapshots[machine.publicKey]?.active_relay || ''
   const snapshot = state.snapshots[machine.publicKey]
   if (snapshot) {
     state.snapshots[machine.publicKey] = {
@@ -945,11 +1148,19 @@ function applyRelaySetResult(machine, result, rev, relays) {
       active_relay: activeRelay,
     }
   }
+  if (machine.summary) {
+    machine.summary = {
+      ...machine.summary,
+      relay_rev: appliedRev,
+      relays: appliedRelays,
+      active_relay: activeRelay,
+    }
+    scheduleMachinesPersist()
+  }
   return { appliedRev, appliedRelays }
 }
 
 async function syncMachineRelays(machine, rev, relays) {
-  const snapshot = state.snapshots[machine.publicKey]
   const result = await sendCommand(
     machine,
     'relay.set',
@@ -965,17 +1176,18 @@ function reconcileRelays(options = {}) {
   if (!relays.length) return []
   const rev = state.relayRev
   const now = Date.now()
+  const profiles = relayProfilesFor(state.machines)
   for (const machine of state.machines) {
     const key = machine.publicKey
-    const snapshot = state.snapshots[key]
+    const profile = profiles[key]
     const book = relaySyncBookkeeping.get(key)
-    if (snapshot && !needsRelaySync(snapshot, rev, relays) && book && !book.sending) {
+    if (profile && !needsRelaySync(profile, rev, relays) && book && !book.sending) {
       relaySyncBookkeeping.delete(key)
     }
   }
   const due = planRelaySync(
     state.machines.filter((machine) => isOnline(machine)),
-    state.snapshots,
+    profiles,
     relaySyncBookkeeping,
     rev,
     relays,
@@ -1037,6 +1249,493 @@ export async function syncRelaysNow() {
   }
 }
 
+function resetPanelProtocol() {
+  panelSessions.clear()
+  activePanelSessions.clear()
+  pendingHandshakes.clear()
+  lastPanelHandshakeAt.clear()
+  for (const [, waiters] of sessionWaiters) {
+    for (const waiter of waiters) {
+      clearTimeout(waiter.timer)
+      waiter.reject(new Error('Panel identity changed'))
+    }
+  }
+  sessionWaiters.clear()
+  handshakeInFlight.clear()
+  seenNodeEvents.clear()
+  seenNodeEventOrder.length = 0
+  stateTips.clear()
+  snapshotFetching.clear()
+  snapshotSourceIds.clear()
+  decryptedDataEvents.clear()
+  requestedNodes.clear()
+  for (const [, pending] of pendingCommands) {
+    clearTimeout(pending.timer)
+    pending.reject(new Error('Panel identity changed'))
+  }
+  pendingCommands.clear()
+  for (const [, pending] of rpcPending) {
+    clearTimeout(pending.timer)
+    pending.reject(new Error('Panel identity changed'))
+  }
+  rpcPending.clear()
+  relayClientInstance?.reset()
+}
+
+function adminLabel() {
+  return `admin:${normalizeHex(state.identity.publicHex)}`
+}
+
+function nodeActiveRelay(nodeKey) {
+  const snapshot = state.snapshots[nodeKey]
+  if (snapshot?.active_relay) return snapshot.active_relay
+  const machine = state.machines.find((item) => item.publicKey === nodeKey)
+  return machine?.summary?.active_relay || ''
+}
+
+function signAdminEvent(collection, labels, ttlSeconds, data) {
+  const identity = state.identity
+  if (!identity) throw new Error('No panel identity')
+  const seed = panelSeed(identity)
+  const admin = normalizeHex(identity.publicHex)
+  const now = Math.floor(Date.now() / 1000)
+  return signEvent(seed, {
+    collection,
+    created_at: now,
+    expires_at: now + ttlSeconds,
+    owner: `ed25519:${admin}`,
+    labels,
+    blobs: [],
+    data,
+  })
+}
+
+function failSessionWaiters(nodeKey, err) {
+  const waiters = sessionWaiters.get(nodeKey)
+  if (!waiters) return
+  sessionWaiters.delete(nodeKey)
+  for (const waiter of waiters) {
+    clearTimeout(waiter.timer)
+    waiter.reject(err)
+  }
+}
+
+function startPanelHandshake(machineOrKey) {
+  const nodeKey = normalizeHex(
+    typeof machineOrKey === 'string' ? machineOrKey : machineOrKey?.publicKey,
+  )
+  if (tabSync && !tabLeader) {
+    return Promise.reject(new Error('Only the leader tab handshakes'))
+  }
+  const existing = handshakeInFlight.get(nodeKey)
+  if (existing && Date.now() - existing.startedAt < HANDSHAKE_RETRY_MS) {
+    return existing.promise
+  }
+  const lastAt = lastPanelHandshakeAt.get(nodeKey) || 0
+  if (Date.now() - lastAt < HANDSHAKE_RETRY_MS) {
+    return Promise.resolve()
+  }
+  try {
+    const identity = state.identity
+    if (!identity) throw new Error('No panel identity')
+    const nowSec = Math.floor(Date.now() / 1000)
+    const { frame, pending } = createHandshakeInit(identity, nodeKey, nowSec)
+    const cutoff = Date.now() - HANDSHAKE_TTL_SECONDS * 1000
+    for (const [sid, entry] of pendingHandshakes) {
+      if (entry.createdAt < cutoff) pendingHandshakes.delete(sid)
+    }
+    pendingHandshakes.set(frame.sid, { peer: nodeKey, pending, createdAt: Date.now() })
+    lastPanelHandshakeAt.set(nodeKey, Date.now())
+    const ev = signAdminEvent(
+      COLLECTION_CMD,
+      [PROTOCOL_VERSION, `to:${nodeKey}`],
+      HANDSHAKE_TTL_SECONDS,
+      frame,
+    )
+    const record = { startedAt: Date.now(), promise: null }
+    record.promise = getRelayClient()
+      .publishEvent(ev, nodeActiveRelay(nodeKey))
+      .catch((err) => {
+        pendingHandshakes.delete(frame.sid)
+        throw err
+      })
+      .finally(() => {
+        if (handshakeInFlight.get(nodeKey) === record) handshakeInFlight.delete(nodeKey)
+      })
+    handshakeInFlight.set(nodeKey, record)
+    return record.promise
+  } catch (err) {
+    return Promise.reject(err)
+  }
+}
+
+function ensurePanelSession(machineOrKey) {
+  const nodeKey = normalizeHex(
+    typeof machineOrKey === 'string' ? machineOrKey : machineOrKey?.publicKey,
+  )
+  const existing = activePanelSession(nodeKey)
+  if (existing) return Promise.resolve(existing)
+  if (tabSync && !tabLeader) return Promise.reject(new Error('Follower cannot handshake'))
+  return new Promise((resolve, reject) => {
+    let waiters = sessionWaiters.get(nodeKey)
+    if (!waiters) {
+      waiters = new Set()
+      sessionWaiters.set(nodeKey, waiters)
+    }
+    const waiter = { resolve, reject, timer: null }
+    waiter.timer = setTimeout(() => {
+      const set = sessionWaiters.get(nodeKey)
+      if (set) {
+        set.delete(waiter)
+        if (!set.size) sessionWaiters.delete(nodeKey)
+      }
+      reject(new Error('Handshake with node timed out'))
+    }, HANDSHAKE_SESSION_TIMEOUT_MS)
+    waiters.add(waiter)
+    startPanelHandshake(machineOrKey).catch((err) => {
+      failSessionWaiters(nodeKey, err)
+    })
+  })
+}
+
+function decodeBase64Bytes(text) {
+  const binary = atob(String(text || ''))
+  const out = new Uint8Array(binary.length)
+  for (let i = 0; i < binary.length; i++) out[i] = binary.charCodeAt(i)
+  return out
+}
+
+function concatBase64Slices(slices) {
+  const parts = slices.map(decodeBase64Bytes)
+  let total = 0
+  for (const part of parts) total += part.length
+  const out = new Uint8Array(total)
+  let offset = 0
+  for (const part of parts) {
+    out.set(part, offset)
+    offset += part.length
+  }
+  return out
+}
+
+async function decryptDataEvent(ev, collection, nodeKey) {
+  if (!ev?.id) throw new Error('Missing data event')
+  const cached = decryptedDataEvents.get(ev.id)
+  if (cached && cached.collection === collection && cached.nodeKey === nodeKey) {
+    return cached.plain
+  }
+  const owner = ownerHex(ev.owner)
+  if (owner !== nodeKey) throw new Error('Data event owner mismatch')
+  if (!verifyEvent(ev, nodeKey)) throw new Error('Data event signature failed')
+  const session = panelSessionForEvent(nodeKey, ev.data)
+  if (!session) throw new Error('Missing session for data event')
+  const plain = await sessionDecrypt(session, collection, ev.data)
+  if (decryptedDataEvents.size >= 512) {
+    decryptedDataEvents.delete(decryptedDataEvents.keys().next().value)
+  }
+  decryptedDataEvents.set(ev.id, { collection, nodeKey, plain })
+  return plain
+}
+
+async function fetchStateChunks(nodeKey, events) {
+  const order = []
+  let parts = null
+  for (const ev of events) {
+    const plain = await decryptDataEvent(ev, COLLECTION_STATE_DATA, nodeKey)
+    const chunk = JSON.parse(new TextDecoder().decode(plain))
+    if (!chunk || chunk.kind !== 'state_data' || normalizeHex(chunk.id || '') !== nodeKey) {
+      throw new Error('Invalid state chunk')
+    }
+    if (!Number.isInteger(Number(chunk.part)) || !Number.isInteger(Number(chunk.parts))) {
+      throw new Error('Invalid state chunk index')
+    }
+    if (parts == null) parts = Number(chunk.parts)
+    else if (parts !== Number(chunk.parts)) throw new Error('State chunk count mismatch')
+    if (Number(chunk.part) < 0 || Number(chunk.part) >= parts) {
+      throw new Error('State chunk index out of range')
+    }
+    order[Number(chunk.part)] = chunk.data
+  }
+  if (!parts || order.length < parts || order.some((item) => typeof item !== 'string')) {
+    throw new Error('Incomplete state chunks')
+  }
+  return order
+}
+
+function ensureTipSnapshot(nodeKey, relayHint = '') {
+  const key = normalizeHex(nodeKey)
+  const tip = stateTips.get(key)
+  if (!tip || !Array.isArray(tip.ids) || !tip.ids.length) return Promise.resolve()
+  const sourceKey = tip.ids.join(',')
+  if (state.snapshots[key] && snapshotSourceIds.get(key) === sourceKey) {
+    return Promise.resolve()
+  }
+  const existing = snapshotFetching.get(key)
+  if (existing) return existing
+  const promise = (async () => {
+    const events = await Promise.all(
+      tip.ids.map((id) => getRelayClient().fetchEvent(id, relayHint || tip.relay)),
+    )
+    const slices = await fetchStateChunks(key, events)
+    const bytes = concatBase64Slices(slices)
+    const snapshot = JSON.parse(new TextDecoder().decode(bytes))
+    if (normalizeHex(snapshot?.node_id || '') !== key) {
+      throw new Error('State node mismatch')
+    }
+    const receivedAt = Date.now()
+    const nextSnapshot = { ...snapshot, receivedAt }
+    state.snapshots[key] = nextSnapshot
+    snapshotSourceIds.set(key, sourceKey)
+    const machine = state.machines.find((item) => item.publicKey === key)
+    if (machine) {
+      machine.lastSeen = receivedAt
+      rememberSummary(machine, snapshot)
+    }
+    const sample = pushHistorySample(key, snapshot)
+    broadcastDelta({
+      machines: machine ? toPlain([machine]) : undefined,
+      snapshots: { [key]: nextSnapshot },
+      history: sample ? [{ nodeKey: key, samples: [sample] }] : undefined,
+    })
+    const latest = stateTips.get(key)
+    if (latest && latest.ids?.join(',') !== sourceKey) {
+      void ensureTipSnapshot(key, latest.relay)
+    }
+  })()
+    .catch((err) => {
+      logEvent('state.fetch.failed', { node: key, error: err?.message || String(err) })
+    })
+    .finally(() => {
+      if (snapshotFetching.get(key) === promise) snapshotFetching.delete(key)
+    })
+  snapshotFetching.set(key, promise)
+  return promise
+}
+
+function requestSnapshotForMachine(machine) {
+  if (!machine?.publicKey) return
+  let nodeKey
+  try {
+    nodeKey = normalizeHex(machine.publicKey)
+  } catch {
+    return
+  }
+  if (tabSync && !tabLeader) {
+    tabSync.post({ type: 'need-node', publicKey: nodeKey })
+    return
+  }
+  requestedNodes.add(nodeKey)
+  void ensureTipSnapshot(nodeKey)
+}
+
+async function deliverResultTip(nodeKey, tip, relayHint) {
+  const pending = pendingCommands.get(tip.id)
+  if (!pending || pending.machineKey !== nodeKey) return
+  let result = tip.result
+  if (Array.isArray(tip.chunk_ids) && tip.chunk_ids.length) {
+    try {
+      const events = await Promise.all(
+        tip.chunk_ids.map((id) => getRelayClient().fetchEvent(id, relayHint)),
+      )
+      const order = []
+      let parts = null
+      for (const ev of events) {
+        const plain = await decryptDataEvent(ev, COLLECTION_RESULT_DATA, nodeKey)
+        const chunk = JSON.parse(new TextDecoder().decode(plain))
+        if (!chunk || chunk.kind !== 'result_data' || chunk.id !== tip.id) {
+          throw new Error('Invalid result chunk')
+        }
+        if (!Number.isInteger(Number(chunk.part)) || !Number.isInteger(Number(chunk.parts))) {
+          throw new Error('Invalid result chunk index')
+        }
+        if (parts == null) parts = Number(chunk.parts)
+        else if (parts !== Number(chunk.parts)) throw new Error('Result chunk count mismatch')
+        if (Number(chunk.part) < 0 || Number(chunk.part) >= parts) {
+          throw new Error('Result chunk index out of range')
+        }
+        order[Number(chunk.part)] = chunk.data
+      }
+      if (!parts || order.length < parts || order.some((item) => typeof item !== 'string')) {
+        throw new Error('Incomplete result chunks')
+      }
+      const bytes = concatBase64Slices(order)
+      result = JSON.parse(new TextDecoder().decode(bytes))
+    } catch (err) {
+      if (pendingCommands.get(tip.id) === pending) {
+        pendingCommands.delete(tip.id)
+        clearTimeout(pending.timer)
+        pending.reject(err)
+      }
+      return
+    }
+  }
+  if (pendingCommands.get(tip.id) !== pending) return
+  pendingCommands.delete(tip.id)
+  clearTimeout(pending.timer)
+  pending.resolve({ id: tip.id, ok: !!tip.ok, result, error: tip.error || '' })
+}
+
+async function processResultTipEvents(events, relay) {
+  const ordered = [...events].sort((a, b) => {
+    const ta = Number(a.created_at) || 0
+    const tb = Number(b.created_at) || 0
+    return ta - tb || String(a.id || '').localeCompare(String(b.id || ''))
+  })
+  const decoder = new TextDecoder()
+  for (const ev of ordered) {
+    if (!ev?.id || seenNodeEvents.has(ev.id)) continue
+    let nodeKey
+    try {
+      nodeKey = ownerHex(ev.owner)
+    } catch {
+      markSeenNodeEvent(ev.id)
+      continue
+    }
+    if (frameKind(ev.data) !== 'msg') {
+      markSeenNodeEvent(ev.id)
+      continue
+    }
+    if (!verifyEvent(ev, nodeKey)) {
+      markSeenNodeEvent(ev.id)
+      continue
+    }
+    const session = panelSessionForEvent(nodeKey, ev.data)
+    if (!session) {
+      markSeenNodeEvent(ev.id)
+      continue
+    }
+    try {
+      const plain = await sessionDecrypt(session, COLLECTION_RESULT_TIP, ev.data)
+      const tip = JSON.parse(decoder.decode(plain))
+      markSeenNodeEvent(ev.id)
+      if (tip?.kind === 'result_tip' && typeof tip.id === 'string') {
+        void deliverResultTip(nodeKey, tip, relay)
+      }
+    } catch {
+      markSeenNodeEvent(ev.id)
+    }
+  }
+}
+
+async function processStateTipEvents(events, relay) {
+  const ordered = [...events].sort((a, b) => {
+    const ta = Number(a.created_at) || 0
+    const tb = Number(b.created_at) || 0
+    return ta - tb || String(a.id || '').localeCompare(String(b.id || ''))
+  })
+  const ignored = new Set(state.ignored.map((entry) => entry.key))
+  const changedMachines = new Map()
+  const decoder = new TextDecoder()
+  const identity = state.identity
+  const admin = normalizeHex(identity.publicHex)
+  const handleControl = async (ev, nodeKey) => {
+    if (!verifyEvent(ev, nodeKey)) {
+      markSeenNodeEvent(ev.id)
+      return
+    }
+    markSeenNodeEvent(ev.id)
+    const kind = frameKind(ev.data)
+    if (kind === 'hs_init') {
+      try {
+        if (String(ev.data?.to || '').toLowerCase() !== admin) return
+        const nowSec = Math.floor(Date.now() / 1000)
+        const { frame, session } = acceptHandshake(identity, ev.data, nowSec)
+        addPanelSession(nodeKey, session)
+        const respEv = signAdminEvent(
+          COLLECTION_CMD,
+          [PROTOCOL_VERSION, `to:${nodeKey}`],
+          HANDSHAKE_TTL_SECONDS,
+          frame,
+        )
+        await getRelayClient().publishEvent(respEv, relay)
+      } catch (err) {
+        logEvent('handshake.init.failed', { node: nodeKey, error: err?.message || String(err) })
+      }
+      return
+    }
+    if (kind === 'hs_resp') {
+      const pending = pendingHandshakes.get(ev.data?.sid)
+      if (!pending || pending.peer !== nodeKey) return
+      try {
+        const session = finishHandshake(identity, pending.pending, ev.data)
+        pendingHandshakes.delete(ev.data.sid)
+        addPanelSession(nodeKey, session)
+      } catch (err) {
+        logEvent('handshake.resp.failed', { node: nodeKey, error: err?.message || String(err) })
+      }
+    }
+  }
+  const nodesNeedingSnapshot = new Set()
+  // Controls first so a handshake response in the same batch unlocks msgs.
+  for (const ev of ordered) {
+    const kind = frameKind(ev.data)
+    if (kind !== 'hs_init' && kind !== 'hs_resp') continue
+    if (!ev?.id || seenNodeEvents.has(ev.id)) continue
+    let nodeKey
+    try {
+      nodeKey = ownerHex(ev.owner)
+    } catch {
+      markSeenNodeEvent(ev.id)
+      continue
+    }
+    if (ignored.has(nodeKey)) continue
+    await handleControl(ev, nodeKey)
+  }
+  for (const ev of ordered) {
+    if (frameKind(ev.data) !== 'msg') continue
+    if (!ev?.id || seenNodeEvents.has(ev.id)) continue
+    let nodeKey
+    try {
+      nodeKey = ownerHex(ev.owner)
+    } catch {
+      markSeenNodeEvent(ev.id)
+      continue
+    }
+    if (ignored.has(nodeKey)) continue
+    if (!verifyEvent(ev, nodeKey)) {
+      markSeenNodeEvent(ev.id)
+      continue
+    }
+    const session = panelSessionForEvent(nodeKey, ev.data)
+    if (!session) {
+      markSeenNodeEvent(ev.id)
+      const machine = state.machines.find((item) => item.publicKey === nodeKey)
+      void startPanelHandshake(machine || nodeKey).catch(() => {})
+      continue
+    }
+    try {
+      const plain = await sessionDecrypt(session, COLLECTION_STATE_TIP, ev.data)
+      const tip = JSON.parse(decoder.decode(plain))
+      markSeenNodeEvent(ev.id)
+      if (tip?.kind !== 'state_tip') continue
+      const nodeId = normalizeHex(tip.node_id || nodeKey)
+      if (nodeId !== nodeKey) continue
+      const { machine } = recordMachine({
+        name: nodeDisplayName(nodeKey),
+        publicKey: nodeKey,
+        lastSeen: Date.now(),
+      })
+      changedMachines.set(nodeKey, machine)
+      rememberTipSummary(machine, tip)
+      const ids = Array.isArray(tip.state_event_ids)
+        ? tip.state_event_ids.filter((id) => typeof id === 'string' && id)
+        : []
+      stateTips.set(nodeKey, { ids, updatedAt: Number(tip.updated_at) || 0, relay })
+      if (ids.length && (state.selectedId === machine.id || requestedNodes.has(nodeKey))) {
+        nodesNeedingSnapshot.add(nodeKey)
+      }
+    } catch (err) {
+      markSeenNodeEvent(ev.id)
+      logEvent('state.tip.failed', { node: nodeKey, error: err?.message || String(err) })
+    }
+  }
+  for (const nodeKey of nodesNeedingSnapshot) {
+    const latest = stateTips.get(nodeKey)
+    if (latest) void ensureTipSnapshot(nodeKey, latest.relay)
+  }
+  return changedMachines
+}
+
 export async function pollStates() {
   if (!state.identity || polling) return
   if (
@@ -1061,126 +1760,40 @@ export async function pollStates() {
     recordPerf('poll.total', perfNow() - pollStartedAt)
     return
   }
-  const relays = pollRelays(state.relay, state.discoveryRelays)
-  const identity = state.identity
-  const admin = normalizeHex(identity.publicHex)
   polling = true
   try {
-    const seed = panelSeed(identity)
-    const nowSec = Math.floor(Date.now() / 1000)
-    const pruneStateEtags = (target) => {
-      for (const url of stateEtags.keys()) {
-        const hasSameSince = target.since
-          ? url.includes(`since=${target.since}`)
-          : !url.includes('since=')
-        if (!hasSameSince) stateEtags.delete(url)
-      }
-    }
-    const queryOpts = { onLatency: recordRelayLatency, etagCache: stateEtags }
-    let events = []
-    if (lastStateCreatedAt > 0 || coldBootExhausted) {
-      const filter = stateQueryFilter(admin, {
-        lastCreatedAt: lastStateCreatedAt,
-        nowSec,
-        overlapSec: STATE_SINCE_OVERLAP_SEC,
-        coldStep: 0,
-      })
-      pruneStateEtags(filter)
-      events = await measureAsync('poll.query', () =>
-        queryEvents(relays, filter, queryOpts),
+    const admin = normalizeHex(state.identity.publicHex)
+    const queryStarted = perfNow()
+    const stateRes = await getRelayClient().queryEvents(
+      {
+        collection: COLLECTION_STATE_TIP,
+        labels: [PROTOCOL_VERSION, `admin:${admin}`],
+        limit: 100,
+      },
+      { etagCache: stateEtags },
+    )
+    const stateQueryMs = perfNow() - queryStarted
+    recordPerf('poll.stateQuery', stateQueryMs)
+    recordCount('poll.eventsOrdered', stateRes.events.length)
+    const processStarted = perfNow()
+    const changedMachines = await processStateTipEvents(stateRes.events, stateRes.relay)
+    let resultEvents = 0
+    if (pendingCommands.size > 0) {
+      const resultStarted = perfNow()
+      const resultRes = await getRelayClient().queryEvents(
+        {
+          collection: COLLECTION_RESULT_TIP,
+          labels: [PROTOCOL_VERSION, `admin:${admin}`],
+          limit: 100,
+        },
+        { etagCache: resultEtags },
       )
-    } else {
-      const primary = stateQueryFilter(admin, { nowSec, coldStep: 0 })
-      pruneStateEtags(primary)
-      for (let step = 0; step < COLD_BOOT_WINDOWS.length; step++) {
-        const filter =
-          step === 0 ? primary : stateQueryFilter(admin, { nowSec, coldStep: step })
-        events = await measureAsync('poll.query', () =>
-          queryEvents(relays, filter, queryOpts),
-        )
-        if (events.length > 0) break
-      }
-      if (events.length === 0) coldBootExhausted = true
+      recordPerf('poll.resultQuery', perfNow() - resultStarted)
+      resultEvents = resultRes.events.length
+      await processResultTipEvents(resultRes.events, resultRes.relay)
     }
-    // Relay pages arrive newest first, so process oldest first to make the
-    // newest snapshot win and keep the compact history ordered.
-    const ordered = [...events].sort((a, b) => {
-      const ta = Number(a.created_at) || 0
-      const tb = Number(b.created_at) || 0
-      return ta - tb || String(a.id || '').localeCompare(String(b.id || ''))
-    })
-    const ignoredKeys = new Set(state.ignored.map((entry) => entry.key))
-    const token = new TextDecoder()
-    const updatedMachines = new Map()
-    const updatedSnapshots = {}
-    const updatedHistory = new Map()
-    const processStartedAt = perfNow()
-    let verifyMs = 0
-    let decryptMs = 0
-    let parseMs = 0
-    let fresh = 0
-    for (const ev of ordered) {
-      let nodeKey
-      try {
-        nodeKey = ownerHex(ev.owner)
-      } catch {
-        continue
-      }
-      // Removed machines stay hidden until explicitly restored, and their
-      // events are left unseen so restoring shows the node right away.
-      if (ignoredKeys.has(nodeKey)) continue
-      if (seenStateEvents.has(ev.id)) continue
-      seenStateEvents.add(ev.id)
-      fresh++
-      if (seenStateEvents.size > SEEN_LIMIT) {
-        const keep = [...seenStateEvents].slice(-Math.floor(SEEN_LIMIT / 2))
-        seenStateEvents.clear()
-        for (const id of keep) seenStateEvents.add(id)
-      }
-      const verifyStartedAt = perfNow()
-      const verified = verifyEvent(ev)
-      verifyMs += perfNow() - verifyStartedAt
-      if (!verified) continue
-      const evCreatedAt = Number(ev.created_at) || 0
-      if (evCreatedAt > lastStateCreatedAt) lastStateCreatedAt = evCreatedAt
-      try {
-        const shared = sharedSecretFor(seed, nodeKey)
-        const decryptStartedAt = perfNow()
-        const plain = await decryptEnvelope(shared, ev.data)
-        decryptMs += perfNow() - decryptStartedAt
-        const parseStartedAt = perfNow()
-        const snapshot = JSON.parse(token.decode(plain))
-        parseMs += perfNow() - parseStartedAt
-        if (normalizeHex(snapshot.node_id) !== nodeKey) continue
-        const { machine } = recordMachine({
-          name: nodeDisplayName(nodeKey),
-          publicKey: nodeKey,
-          lastSeen: Date.now(),
-        })
-        updatedMachines.set(machine.publicKey, machine)
-        const current = state.snapshots[machine.publicKey]
-        if (!current || Number(snapshot.updated_at) >= Number(current.updated_at)) {
-          const nextSnapshot = { ...snapshot, receivedAt: Date.now() }
-          state.snapshots[machine.publicKey] = nextSnapshot
-          updatedSnapshots[machine.publicKey] = nextSnapshot
-          rememberSummary(machine, snapshot)
-        }
-        markHistoryEventSeen(ev.id)
-        const sample = pushHistorySample(nodeKey, snapshot)
-        if (sample) {
-          if (!updatedHistory.has(nodeKey)) updatedHistory.set(nodeKey, [])
-          updatedHistory.get(nodeKey).push(sample)
-        }
-      } catch {
-        // Not addressed to us or malformed; ignore this event.
-      }
-    }
-    recordCount('poll.eventsOrdered', ordered.length)
-    recordPerf('poll.process', perfNow() - processStartedAt)
-    recordPerf('poll.verify', verifyMs)
-    recordPerf('poll.decrypt', decryptMs)
-    recordPerf('poll.parse', parseMs)
-    recordCount('poll.eventsFresh', fresh)
+    recordCount('poll.resultEvents', resultEvents)
+    recordPerf('poll.process', perfNow() - processStarted)
     state.relayError = ''
     state.relayConnected = true
     const nowMs = Date.now()
@@ -1189,17 +1802,11 @@ export async function pollStates() {
     reconcileRelays()
     const broadcastStartedAt = perfNow()
     const delta = pollStatusMessage()
-    if (updatedMachines.size) delta.machines = toPlain([...updatedMachines.values()])
-    if (Object.keys(updatedSnapshots).length) delta.snapshots = updatedSnapshots
-    if (updatedHistory.size) {
-      delta.history = [...updatedHistory.entries()].map(([nodeKey, samples]) => ({
-        nodeKey,
-        samples,
-      }))
+    if (changedMachines.size) {
+      delta.machines = toPlain([...changedMachines.values()])
     }
     broadcastDelta(delta)
     recordPerf('poll.broadcast', perfNow() - broadcastStartedAt)
-    return fresh
   } catch (err) {
     state.relayConnected = false
     state.relayError = err?.message || 'Relay unreachable'
@@ -1225,66 +1832,26 @@ async function nextSeq(admin) {
   return seq
 }
 
-async function waitForResult(relays, identity, machineKey, shared, cmdId, timeoutMs, cmd = '') {
-  const admin = normalizeHex(identity.publicHex)
-  const deadline = Date.now() + timeoutMs
-  const etagCache = new Map()
-  const maxDelayMs = String(cmd || '').startsWith('stack.') ? 3500 : 2500
-  let delayMs = 700
-  let lastError = ''
-  while (Date.now() < deadline) {
-    try {
-      const events = await queryEvents(
-        relays,
-        {
-          collection: 'yantr/result',
-          owner: machineKey,
-          labels: ['v1', `admin:${admin}`, `cmd:${cmdId}`],
-          limit: 1,
-        },
-        { etagCache },
-      )
-      lastError = ''
-      for (const ev of events) {
-        if (!verifyEvent(ev, machineKey)) continue
-        try {
-          const plain = await decryptEnvelope(shared, ev.data)
-          const result = JSON.parse(new TextDecoder().decode(plain))
-          if (result.id === cmdId) return result
-        } catch {
-          // ignore undecryptable result
-        }
-      }
-    } catch (err) {
-      // The command is already published; keep polling through transient
-      // relay errors instead of making the user run the action twice.
-      lastError = err?.message || String(err)
-    }
-    const remaining = deadline - Date.now()
-    if (remaining <= 0) break
-    const waitMs = Math.min(remaining, jitterDelay(delayMs, 0.25))
-    await new Promise((r) => setTimeout(r, waitMs))
-    delayMs = Math.min(maxDelayMs, Math.round(delayMs * 1.4))
-  }
-  throw new Error(
-    `Timed out waiting for the node to finish ${cmdId}${lastError ? ` (${lastError})` : ''}`,
-  )
+function commandTimeoutMs(cmd, options = {}) {
+  return options.timeoutMs ?? (String(cmd || '').startsWith('stack.') ? 10 * 60 * 1000 : 45 * 1000)
 }
 
 export async function sendCommand(machine, cmd, args = undefined, options = {}) {
   if (!state.identity) throw new Error('No panel identity')
   if (!parseRelays(state.relay).length) throw new Error('No relay URL configured')
   const machineKey = normalizeHex(machine.publicKey)
-  const snapshot = state.snapshots[machineKey]
-  const relays = commandRelays(
-    snapshot?.active_relay,
-    state.relay,
-    state.discoveryRelays,
-  )
+  const timeoutMs = commandTimeoutMs(cmd, options)
+  if (tabSync && !tabLeader) {
+    return rpcCall(
+      'command',
+      { machineKey, cmd, args, options },
+      timeoutMs + HANDSHAKE_SESSION_TIMEOUT_MS + 10000,
+    )
+  }
+  const session = await ensurePanelSession(machine)
   const identity = state.identity
   const seed = panelSeed(identity)
   const admin = normalizeHex(identity.publicHex)
-  const shared = sharedSecretFor(seed, machineKey)
   const cmdId = `cmd-${crypto.randomUUID()}`
   const now = Math.floor(Date.now() / 1000)
   const payloadCmd = {
@@ -1294,24 +1861,35 @@ export async function sendCommand(machine, cmd, args = undefined, options = {}) 
     ts: now,
   }
   if (args !== undefined) payloadCmd.args = args
-  const data = await encryptEnvelope(shared, JSON.stringify(payloadCmd))
+  const plaintext = new TextEncoder().encode(JSON.stringify(payloadCmd))
+  const data = await sessionEncrypt(session, COLLECTION_CMD, plaintext)
   const ev = signEvent(seed, {
-    collection: 'yantr/cmd',
+    collection: COLLECTION_CMD,
     created_at: now,
     expires_at: now + commandTTLSeconds(cmd),
     owner: `ed25519:${admin}`,
-    labels: ['v1', `to:${machineKey}`],
+    labels: [PROTOCOL_VERSION, `to:${machineKey}`],
     blobs: [],
     data,
   })
+  const resultPromise = new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      pendingCommands.delete(cmdId)
+      reject(new Error(`Timed out waiting for the node to finish ${cmdId}`))
+    }, timeoutMs)
+    pendingCommands.set(cmdId, { resolve, reject, timer, machineKey })
+  })
   try {
-    await publishEvent(relays, ev)
+    await getRelayClient().publishEvent(ev, nodeActiveRelay(machineKey))
   } catch (err) {
+    const pending = pendingCommands.get(cmdId)
+    if (pending) {
+      clearTimeout(pending.timer)
+      pendingCommands.delete(cmdId)
+    }
     throw new Error(`Could not publish command: ${err?.message || err}`)
   }
-  const timeoutMs =
-    options.timeoutMs ?? (cmd.startsWith('stack.') ? 10 * 60 * 1000 : 45 * 1000)
-  const result = await waitForResult(relays, identity, machineKey, shared, cmdId, timeoutMs, cmd)
+  const result = await resultPromise
   if (!isReadOnlyCommand(cmd)) pollStates()
   return result
 }
@@ -1343,77 +1921,6 @@ export async function refreshSnapshot(machine, options = {}) {
     })
   }
   return result
-}
-
-// Rebuilds compact samples from the encrypted state events still retained by
-// the relay (the event TTL window). Only the machine being viewed is queried, so
-// history loading stays cheap on a larger fleet.
-export async function loadHistory(machine, options = {}) {
-  if (!state.identity || !machine?.publicKey) return state.history[machine?.publicKey] || []
-  const nodeKey = normalizeHex(machine.publicKey)
-  if (historyLoadingKeys.has(nodeKey) && !options.force) return state.history[nodeKey] || []
-  if (!parseRelays(state.relay).length) return state.history[nodeKey] || []
-  const relays = pollRelays(state.relay, state.discoveryRelays)
-  const identity = state.identity
-  const admin = normalizeHex(identity.publicHex)
-  const existing = state.history[nodeKey] || []
-  const newestSampleMs = existing.length ? Number(existing[existing.length - 1]?.t) || 0 : 0
-  const floorMs = Date.now() - STATE_TTL_SECONDS * 1000
-  const sinceMs = newestSampleMs > floorMs ? newestSampleMs - STATE_SINCE_OVERLAP_SEC * 1000 : floorMs
-  const since = Math.floor(sinceMs / 1000)
-  historyLoadingKeys.add(nodeKey)
-  state.historyLoading[nodeKey] = true
-  state.historyError[nodeKey] = ''
-  try {
-    if (historyEtags.size > 32) historyEtags.clear()
-    const events = await queryAllEvents(
-      relays,
-      {
-        collection: 'yantr/state',
-        owner: nodeKey,
-        labels: ['v1', `admin:${admin}`],
-        since,
-        limit: 100,
-      },
-      { maxPages: 6, etagCache: historyEtags },
-    )
-    const seed = panelSeed(identity)
-    const shared = sharedSecretFor(seed, nodeKey)
-    const token = new TextDecoder()
-    const samples = []
-    for (const ev of events) {
-      if (!ev?.id || historySeen.has(ev.id)) continue
-      if (!verifyEvent(ev, nodeKey)) continue
-      try {
-        const plain = await decryptEnvelope(shared, ev.data)
-        const snapshot = JSON.parse(token.decode(plain))
-        if (normalizeHex(snapshot.node_id) !== nodeKey) continue
-        const sample = compactSample(
-          snapshot,
-          Number(snapshot.updated_at) > 0
-            ? {}
-            : ev.created_at
-              ? { t: Number(ev.created_at) * 1000 }
-              : {},
-        )
-        if (!sample) continue
-        markHistoryEventSeen(ev.id)
-        samples.push(sample)
-      } catch {
-        // Ignore events not addressed to this panel or malformed.
-      }
-    }
-    const now = Date.now()
-    mergeNodeHistory(nodeKey, samples, now)
-    state.historyAt[nodeKey] = now
-    return state.history[nodeKey]
-  } catch (err) {
-    state.historyError[nodeKey] = err?.message || 'Could not load history'
-    return state.history[nodeKey] || []
-  } finally {
-    historyLoadingKeys.delete(nodeKey)
-    state.historyLoading[nodeKey] = false
-  }
 }
 
 async function fetchHistoryRange(machine, from, to, step) {
@@ -1472,9 +1979,6 @@ async function syncNodeHistory(machine, nodeKey, options = {}) {
     return state.history[nodeKey] || []
   } catch (err) {
     state.historyError[nodeKey] = err?.message || 'Could not load node history'
-    if (!(state.history[nodeKey] || []).length) {
-      return await loadHistory(machine, { force: true })
-    }
     return state.history[nodeKey] || []
   } finally {
     historyLoadingKeys.delete(nodeKey)
@@ -1541,6 +2045,8 @@ export async function startDashboard() {
     } else {
       restartRelay()
     }
+    const selected = state.machines.find((machine) => machine.id === state.selectedId)
+    if (selected) requestSnapshotForMachine(selected)
   }
 }
 

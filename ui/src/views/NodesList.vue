@@ -85,7 +85,7 @@ function statFor(machine) {
 }
 
 function relayBadge(machine) {
-  const snap = state.snapshots[machine.publicKey]
+  const snap = state.snapshots[machine.publicKey] || summaryFor(machine)
   if (!snap) return null
   const status = relaySyncState(snap, state.relayRev, state.relay)
   const active = String(snap.active_relay || '')

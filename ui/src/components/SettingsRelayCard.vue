@@ -17,12 +17,20 @@ import {
 const { t } = useI18n()
 
 const relayList = computed(() => normalizeRelayList(state.relay))
+const relayProfiles = computed(() => {
+  const out = {}
+  for (const machine of state.machines) {
+    const profile = state.snapshots[machine.publicKey] || machine.summary
+    if (profile) out[machine.publicKey] = profile
+  }
+  return out
+})
 const relayTransitionState = computed(() =>
   relayTransitionSummary(
     state.relay,
     state.discoveryRelays,
     state.machines,
-    state.snapshots,
+    relayProfiles.value,
     state.relayRev,
     state.now,
   ),
@@ -96,7 +104,10 @@ const relayRevLabel = computed(() => {
 const relayRevTitle = computed(() => formatRelayRevisionTitle(state.relayRev))
 const driftedNodes = computed(() =>
   state.machines.filter((m) =>
-    relayRevisionDrift(state.snapshots[m.publicKey]?.relay_rev, state.relayRev).drifted,
+    relayRevisionDrift(
+      state.snapshots[m.publicKey]?.relay_rev ?? m.summary?.relay_rev,
+      state.relayRev,
+    ).drifted,
   ),
 )
 const driftedNames = computed(() =>

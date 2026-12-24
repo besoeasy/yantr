@@ -9,10 +9,12 @@ import (
 
 // Protocol collection names and label helpers.
 const (
-	StateCollection  = "yantr/state"
-	CmdCollection    = "yantr/cmd"
-	ResultCollection = "yantr/result"
-	protocolVersion  = "v1"
+	StateTipCollection   = "yantr/state-tip"
+	StateDataCollection  = "yantr/state-data"
+	CmdCollection        = "yantr/cmd"
+	ResultTipCollection  = "yantr/result-tip"
+	ResultDataCollection = "yantr/result-data"
+	protocolVersion      = "v2"
 )
 
 // Command is the plaintext sent by the panel inside an encrypted cmd event.

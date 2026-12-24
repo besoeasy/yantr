@@ -96,7 +96,7 @@ func TestContainerExecFitsLargeOutputWithinRabtaLimit(t *testing.T) {
 	e.waitIdle()
 
 	for _, ev := range e.relay.events {
-		if ev.Collection != ResultCollection {
+		if ev.Collection != ResultTipCollection && ev.Collection != ResultDataCollection {
 			continue
 		}
 		b, err := json.Marshal(ev)
@@ -112,14 +112,11 @@ func TestContainerExecFitsLargeOutputWithinRabtaLimit(t *testing.T) {
 		t.Fatalf("expected ok result, got %s", res.Error)
 	}
 	got := decodeResult[ExecResult](t, res)
-	if !got.Truncated {
-		t.Fatal("expected truncated=true")
+	if got.Truncated {
+		t.Fatal("expected full output without truncation")
 	}
-	if !strings.HasPrefix(got.Output, headMarker) {
-		t.Fatalf("expected head marker to be preserved, got start %q", got.Output[:min(40, len(got.Output))])
-	}
-	if !strings.HasSuffix(got.Output, execTruncatedSuffix) {
-		t.Fatalf("expected truncation suffix, got tail %q", got.Output[len(got.Output)-min(48, len(got.Output)):])
+	if got.Output != headMarker+base64.StdEncoding.EncodeToString(raw) {
+		t.Fatalf("output did not round-trip through result chunks")
 	}
 }
 

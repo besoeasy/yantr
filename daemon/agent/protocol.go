@@ -1,0 +1,386 @@
+package agent
+
+import (
+	"context"
+	"crypto/ed25519"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/besoeasy/yantr/daemon/rabta"
+	"github.com/besoeasy/yantr/daemon/secure"
+)
+
+const (
+	StateTipTTL           = 10 * time.Minute
+	StateDataTTL          = 20 * time.Minute
+	stateDataRefreshAfter = 10 * time.Minute
+	chunkRawSize          = 32 * 1024
+	handshakeRetryAfter   = 5 * time.Second
+	sessionMaxAge         = 30 * time.Minute
+	maxSeenEvents         = 500
+)
+
+type HostSummary struct {
+	Hostname         string   `json:"hostname,omitempty"`
+	DetectedHostname string   `json:"detected_hostname,omitempty"`
+	HostnameOverride string   `json:"hostname_override,omitempty"`
+	LANIP            string   `json:"lan_ip,omitempty"`
+	InternetIP       string   `json:"internet_ip,omitempty"`
+	OS               string   `json:"os,omitempty"`
+	OSName           string   `json:"os_name,omitempty"`
+	Arch             string   `json:"arch,omitempty"`
+	CPUs             int      `json:"cpus,omitempty"`
+	CPUPercent       float64  `json:"cpu_percent"`
+	Load1            float64  `json:"load1"`
+	UptimeSec        int64    `json:"uptime_sec,omitempty"`
+	MemTotalKB       int64    `json:"mem_total_kb,omitempty"`
+	MemAvailableKB   int64    `json:"mem_available_kb,omitempty"`
+	DiskTotalBytes   uint64   `json:"disk_total_bytes,omitempty"`
+	DiskUsedBytes    uint64   `json:"disk_used_bytes,omitempty"`
+	TempC            *float64 `json:"temp_c,omitempty"`
+	PodmanOK         bool     `json:"podman_ok"`
+	PodmanVersion    string   `json:"podman_version,omitempty"`
+}
+
+type StateSummary struct {
+	Host        HostSummary `json:"host"`
+	Stacks      int         `json:"stacks"`
+	Containers  int         `json:"containers"`
+	Running     int         `json:"running"`
+	Shared      int         `json:"shared"`
+	BuildTime   int64       `json:"build_time"`
+	RelayRev    int64       `json:"relay_rev"`
+	Relays      []string    `json:"relays"`
+	ActiveRelay string      `json:"active_relay"`
+}
+
+type StateTipPayload struct {
+	Kind          string       `json:"kind"`
+	NodeID        string       `json:"node_id"`
+	UpdatedAt     int64        `json:"updated_at"`
+	StateEventIDs []string     `json:"state_event_ids"`
+	Summary       StateSummary `json:"summary"`
+}
+
+type ChunkPayload struct {
+	Kind  string `json:"kind"`
+	ID    string `json:"id"`
+	Part  int    `json:"part"`
+	Parts int    `json:"parts"`
+	Data  string `json:"data"`
+}
+
+type ResultTipPayload struct {
+	Kind     string          `json:"kind"`
+	ID       string          `json:"id"`
+	OK       bool            `json:"ok"`
+	Error    string          `json:"error,omitempty"`
+	Result   json.RawMessage `json:"result,omitempty"`
+	ChunkIDs []string        `json:"chunk_ids,omitempty"`
+}
+
+func summarizeState(state *State) StateSummary {
+	h := state.Host
+	host := HostSummary{
+		Hostname: h.Hostname, DetectedHostname: h.DetectedHostname,
+		HostnameOverride: h.HostnameOverride, LANIP: h.LANIP, InternetIP: h.InternetIP,
+		OS: h.OS, OSName: h.OSName, Arch: h.Arch, CPUs: h.CPUs,
+		CPUPercent: h.CPUPercent, Load1: h.Load1, UptimeSec: h.UptimeSec,
+		MemTotalKB: h.MemTotalKB, MemAvailableKB: h.MemAvailableKB,
+		DiskTotalBytes: h.DiskTotalBytes, DiskUsedBytes: h.DiskUsedBytes,
+		TempC: h.TempC, PodmanOK: h.PodmanOK, PodmanVersion: h.PodmanVersion,
+	}
+	running := 0
+	for _, c := range state.Containers {
+		if c.State == "running" {
+			running++
+		}
+	}
+	shared := 0
+	for _, s := range state.Stacks {
+		if s.Proxy != nil {
+			shared++
+		}
+	}
+	relays := append([]string(nil), state.Relays...)
+	if relays == nil {
+		relays = []string{}
+	}
+	return StateSummary{
+		Host: host, Stacks: len(state.Stacks), Containers: len(state.Containers),
+		Running: running, Shared: shared, BuildTime: state.BuildTime,
+		RelayRev: state.RelayRev, Relays: relays, ActiveRelay: state.ActiveRelay,
+	}
+}
+
+func (a *Agent) buildProtocolEvent(priv ed25519.PrivateKey, collection string, labels []string, ttl time.Duration, data map[string]any) (rabta.Event, error) {
+	if ttl <= 0 {
+		ttl = ResultTTL
+	}
+	now := time.Now().Unix()
+	return rabta.Sign(priv, rabta.Event{
+		Collection: collection,
+		CreatedAt:  now,
+		ExpiresAt:  now + int64(ttl.Seconds()),
+		Labels:     labels,
+		Blobs:      []string{},
+		Data:       data,
+	})
+}
+
+func (a *Agent) publishProtocolEvent(ctx context.Context, ev rabta.Event) error {
+	if a.Relays == nil {
+		return errors.New("no relays configured")
+	}
+	return a.Relays.Publish(ctx, ev)
+}
+
+func (a *Agent) activeSession() *secure.Session {
+	a.secMu.Lock()
+	defer a.secMu.Unlock()
+	s := a.sessions[a.activeSID]
+	if s == nil {
+		return nil
+	}
+	if s.Expired(time.Now(), sessionMaxAge) {
+		return nil
+	}
+	return s
+}
+
+func (a *Agent) sessionBySID(sid string) *secure.Session {
+	a.secMu.Lock()
+	defer a.secMu.Unlock()
+	return a.sessions[sid]
+}
+
+func (a *Agent) addSession(s *secure.Session) {
+	if s == nil {
+		return
+	}
+	a.secMu.Lock()
+	defer a.secMu.Unlock()
+	if a.sessions == nil {
+		a.sessions = map[string]*secure.Session{}
+	}
+	a.sessions[s.SID] = s
+	a.activeSID = s.SID
+	// Keep the session map bounded; old live sessions still expire naturally.
+	if len(a.sessions) > 32 {
+		now := time.Now()
+		for sid, existing := range a.sessions {
+			if existing.Expired(now, time.Hour) && sid != a.activeSID {
+				delete(a.sessions, sid)
+			}
+		}
+	}
+}
+
+func (a *Agent) hasActiveSession() bool {
+	return a.activeSession() != nil
+}
+
+func (a *Agent) markSeenEvent(id string) {
+	if id == "" {
+		return
+	}
+	seen := false
+	for _, existing := range a.seenEventOrder {
+		if existing == id {
+			seen = true
+			break
+		}
+	}
+	if seen {
+		return
+	}
+	a.seenEventOrder = append(a.seenEventOrder, id)
+	if len(a.seenEventOrder) > maxSeenEvents {
+		a.seenEventOrder = a.seenEventOrder[len(a.seenEventOrder)-maxSeenEvents:]
+	}
+}
+
+func (a *Agent) seenEvent(id string) bool {
+	for _, existing := range a.seenEventOrder {
+		if existing == id {
+			return true
+		}
+	}
+	return false
+}
+
+func (a *Agent) ensureHandshake(ctx context.Context) error {
+	if a.secIdentity == nil || a.Admin == "" {
+		return errors.New("panel identity unavailable")
+	}
+	if a.activeSession() != nil {
+		return nil
+	}
+	a.secMu.Lock()
+	if a.pendingHandshake != nil && time.Since(a.handshakeSentAt) < handshakeRetryAfter {
+		a.secMu.Unlock()
+		return nil
+	}
+	frame, pending, err := secure.StartHandshake(a.secIdentity, a.Admin, time.Now().Unix())
+	if err != nil {
+		a.secMu.Unlock()
+		return err
+	}
+	a.pendingHandshake = pending
+	a.handshakeSentAt = time.Now()
+	a.secMu.Unlock()
+	ev, err := a.buildProtocolEvent(a.ID.PrivateKey, StateTipCollection,
+		[]string{protocolVersion, "admin:" + a.Admin}, StateTipTTL, secure.InitData(frame))
+	if err != nil {
+		return err
+	}
+	return a.publishProtocolEvent(ctx, ev)
+}
+
+func (a *Agent) publishHandshakeResponse(ctx context.Context, resp secure.RespFrame) error {
+	ev, err := a.buildProtocolEvent(a.ID.PrivateKey, StateTipCollection,
+		[]string{protocolVersion, "admin:" + a.Admin}, StateTipTTL, secure.RespData(resp))
+	if err != nil {
+		return err
+	}
+	return a.publishProtocolEvent(ctx, ev)
+}
+
+func (a *Agent) publishSessionEvent(ctx context.Context, session *secure.Session, collection string, labels []string, ttl time.Duration, plaintext any) (rabta.Event, error) {
+	if session == nil {
+		return rabta.Event{}, errors.New("no secure session")
+	}
+	raw, err := json.Marshal(plaintext)
+	if err != nil {
+		return rabta.Event{}, err
+	}
+	data, err := session.Encrypt(collection, raw)
+	if err != nil {
+		return rabta.Event{}, err
+	}
+	ev, err := a.buildProtocolEvent(a.ID.PrivateKey, collection, labels, ttl, data)
+	if err != nil {
+		return rabta.Event{}, err
+	}
+	if err := a.publishProtocolEvent(ctx, ev); err != nil {
+		return ev, err
+	}
+	return ev, nil
+}
+
+func chunkBytes(data []byte, size int) [][]byte {
+	if size <= 0 {
+		size = chunkRawSize
+	}
+	if len(data) == 0 {
+		return [][]byte{[]byte{}}
+	}
+	var out [][]byte
+	for len(data) > 0 {
+		n := len(data)
+		if n > size {
+			n = size
+		}
+		out = append(out, append([]byte(nil), data[:n]...))
+		data = data[n:]
+	}
+	return out
+}
+
+func (a *Agent) stateDataIDsFor(ctx context.Context, session *secure.Session, state *State) ([]string, error) {
+	fp := stateChangeFingerprint(state)
+	a.stateCacheMu.Lock()
+	if a.haveStateData && a.stateDataSID == session.SID && a.stateDataFingerprint == fp &&
+		len(a.stateDataIDs) > 0 && time.Since(a.stateDataAt) < stateDataRefreshAfter {
+		ids := append([]string(nil), a.stateDataIDs...)
+		a.stateCacheMu.Unlock()
+		return ids, nil
+	}
+	a.stateCacheMu.Unlock()
+
+	raw, err := json.Marshal(state)
+	if err != nil {
+		return nil, err
+	}
+	parts := chunkBytes(raw, chunkRawSize)
+	ids := make([]string, 0, len(parts))
+	labels := []string{protocolVersion, "admin:" + a.Admin, "type:state-data"}
+	for i, part := range parts {
+		payload := ChunkPayload{
+			Kind: "state_data", ID: a.ID.PubHex, Part: i, Parts: len(parts),
+			Data: base64.StdEncoding.EncodeToString(part),
+		}
+		ev, err := a.publishSessionEvent(ctx, session, StateDataCollection, labels, StateDataTTL, payload)
+		if err != nil {
+			return nil, fmt.Errorf("publish state data: %w", err)
+		}
+		ids = append(ids, ev.ID)
+	}
+	a.stateCacheMu.Lock()
+	a.stateDataIDs = append([]string(nil), ids...)
+	a.stateDataSID = session.SID
+	a.stateDataFingerprint = fp
+	a.stateDataAt = time.Now()
+	a.haveStateData = true
+	a.stateCacheMu.Unlock()
+	return ids, nil
+}
+
+func (a *Agent) publishSnapshot(ctx context.Context, state *State) error {
+	if !a.relayReady() {
+		return errors.New("relay not configured")
+	}
+	session := a.activeSession()
+	if session == nil {
+		return a.ensureHandshake(ctx)
+	}
+	ids, err := a.stateDataIDsFor(ctx, session, state)
+	if err != nil {
+		return err
+	}
+	tip := StateTipPayload{
+		Kind: "state_tip", NodeID: a.ID.PubHex, UpdatedAt: state.UpdatedAt,
+		StateEventIDs: ids, Summary: summarizeState(state),
+	}
+	_, err = a.publishSessionEvent(ctx, session, StateTipCollection,
+		[]string{protocolVersion, "admin:" + a.Admin}, a.StateTTL, tip)
+	return err
+}
+
+func (a *Agent) publishResult(ctx context.Context, session *secure.Session, cmd Command, result CommandResult) {
+	if session == nil {
+		a.logf("yantr: no session to publish result for %s", short(cmd.ID))
+		return
+	}
+	ttl := resultTTL(cmd.Cmd)
+	labels := []string{protocolVersion, "admin:" + a.Admin}
+	raw, err := json.Marshal(result.Result)
+	if err != nil {
+		raw = []byte("null")
+	}
+	parts := chunkBytes(raw, chunkRawSize)
+	chunkIDs := make([]string, 0, len(parts))
+	dataLabels := []string{protocolVersion, "admin:" + a.Admin, "type:result-data"}
+	for i, part := range parts {
+		payload := ChunkPayload{
+			Kind: "result_data", ID: result.ID, Part: i, Parts: len(parts),
+			Data: base64.StdEncoding.EncodeToString(part),
+		}
+		ev, err := a.publishSessionEvent(ctx, session, ResultDataCollection, dataLabels, ttl, payload)
+		if err != nil {
+			a.logf("yantr: publish result chunk %s/%d: %v", short(cmd.ID), i, err)
+			return
+		}
+		chunkIDs = append(chunkIDs, ev.ID)
+	}
+	tip := ResultTipPayload{
+		Kind: "result_tip", ID: result.ID, OK: result.OK, Error: result.Error,
+		ChunkIDs: chunkIDs,
+	}
+	if _, err := a.publishSessionEvent(ctx, session, ResultTipCollection, labels, ttl, tip); err != nil {
+		a.logf("yantr: publish result tip %s: %v", short(cmd.ID), err)
+	}
+}

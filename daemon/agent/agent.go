@@ -3,8 +3,6 @@ package agent
 
 import (
 	"context"
-	"crypto/ed25519"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -24,6 +22,7 @@ import (
 	"github.com/besoeasy/yantr/daemon/identity"
 	"github.com/besoeasy/yantr/daemon/podman"
 	"github.com/besoeasy/yantr/daemon/rabta"
+	"github.com/besoeasy/yantr/daemon/secure"
 )
 
 const (
@@ -38,13 +37,10 @@ const (
 	// (reclaimable_bytes * remaining_hours) does not target them first, while
 	// staying safely above the relay's >60s minimum TTL. The node persists its
 	// own seven-day vitals rollups on disk for history.get.
-	DefaultStateTTL = 30 * time.Minute
+	DefaultStateTTL = StateTipTTL
 	ResultTTL       = 5 * time.Minute
 	StackResultTTL  = 15 * time.Minute
-	// Overlap when querying yantr/cmd with since so minor clock skew or
-	// same-second publishes are never missed.
-	cmdSinceOverlapSec = 60
-	maxSeenIDs         = 500
+	maxSeenIDs      = 500
 )
 
 // Config configures an Agent.
@@ -70,7 +66,6 @@ type Config struct {
 type Agent struct {
 	ID        *identity.Identity
 	Admin     string
-	Shared    []byte
 	Name      string
 	Version   string
 	BuildTime int64
@@ -124,6 +119,21 @@ type Agent struct {
 	hist       []HistorySample
 	histRollup []HistorySample
 
+	// Secure protocol v2 sessions and handshake state.
+	secMu                sync.Mutex
+	secIdentity          *secure.Identity
+	sessions             map[string]*secure.Session
+	activeSID            string
+	pendingHandshake     *secure.PendingHandshake
+	handshakeSentAt      time.Time
+	seenEventOrder       []string
+	stateCacheMu         sync.Mutex
+	stateDataIDs         []string
+	stateDataSID         string
+	stateDataFingerprint stateFingerprint
+	stateDataAt          time.Time
+	haveStateData        bool
+
 	// Internet sharing (see proxy.go).
 	proxyMu       sync.Mutex
 	tunnelMu      sync.Mutex
@@ -170,6 +180,7 @@ func New(cfg Config) (*Agent, error) {
 		logf:      cfg.Logf,
 		metrics:   newHostMetricsCollector(),
 		stats:     newStatsCache(),
+		sessions:  map[string]*secure.Session{},
 	}
 	if a.Name == "" {
 		a.Name = hostHostname()
@@ -177,6 +188,11 @@ func New(cfg Config) (*Agent, error) {
 	if a.logf == nil {
 		a.logf = log.Printf
 	}
+	secID, err := secure.IdentityFromEd25519Seed(id.SeedHex)
+	if err != nil {
+		return nil, fmt.Errorf("secure identity: %w", err)
+	}
+	a.secIdentity = secID
 	a.loadNetworkSettings()
 	a.relayRev = cfg.RelayRev
 	a.relayConfigPath = cfg.RelayConfigPath
@@ -184,13 +200,6 @@ func New(cfg Config) (*Agent, error) {
 		a.relayConfigPath = filepath.Join(a.DataDir, "relays.json")
 	}
 	a.bootstrapRelays = append([]string(nil), cfg.BootstrapNodes...)
-	if a.Relays != nil {
-		a.Relays.SetNodeKey(id.PubHex)
-		if len(a.bootstrapRelays) > 0 {
-			a.Relays.SetFallbackRelays(a.bootstrapRelays)
-		}
-		a.Relays.SetOnActiveChange(a.onActiveRelayChange)
-	}
 	if a.StateTTL <= 0 {
 		a.StateTTL = DefaultStateTTL
 	}
@@ -219,20 +228,20 @@ func New(cfg Config) (*Agent, error) {
 		if err != nil {
 			return nil, fmt.Errorf("PUBLIC_KEY: %w", err)
 		}
-		seed, err := hex.DecodeString(id.SeedHex)
-		if err != nil {
-			return nil, err
-		}
-		adminBytes, err := hex.DecodeString(admin)
-		if err != nil {
-			return nil, err
-		}
-		shared, err := envelope.SharedSecret(seed, adminBytes)
-		if err != nil {
-			return nil, fmt.Errorf("derive shared secret: %w", err)
-		}
 		a.Admin = admin
-		a.Shared = shared
+	} else if a.Relays != nil {
+		a.Relays.SetNodeKey(id.PubHex)
+	}
+	if a.Relays != nil {
+		if a.Admin != "" {
+			// Relay selection is shared across the panel and all its nodes so
+			// the whole fleet converges on the same sticky active relay.
+			a.Relays.SetNodeKey(a.Admin)
+		}
+		if len(a.bootstrapRelays) > 0 {
+			a.Relays.SetFallbackRelays(a.bootstrapRelays)
+		}
+		a.Relays.SetOnActiveChange(a.onActiveRelayChange)
 	}
 	a.loadWatermark()
 	a.initHistory(time.Now())
@@ -482,7 +491,7 @@ func (a *Agent) pollLoop(ctx context.Context) {
 		if err != nil {
 			a.logf("yantr: poll: %v", err)
 		}
-		active := commands > 0 || a.mutationsBusy()
+		active := commands > 0 || a.mutationsBusy() || !a.hasActiveSession()
 		delay := jitterDelay(a.adaptive.nextPoll(active, err), 0.2)
 		timer := time.NewTimer(delay)
 		select {
@@ -723,43 +732,6 @@ func (a *Agent) PublishState(ctx context.Context) error {
 	return a.publishSnapshot(ctx, a.Snapshot(ctx))
 }
 
-func (a *Agent) publishSnapshot(ctx context.Context, state *State) error {
-	if !a.relayReady() {
-		return errors.New("relay not configured")
-	}
-	labels := []string{protocolVersion, "admin:" + a.Admin, "type:state"}
-	ev, err := a.buildEncryptedEvent(a.ID.PrivateKey, StateCollection, labels, a.StateTTL, state)
-	if err != nil {
-		return err
-	}
-	return a.Relays.Publish(ctx, ev)
-}
-
-func (a *Agent) buildEncryptedEvent(priv ed25519.PrivateKey, collection string, labels []string, ttl time.Duration, plaintext any) (rabta.Event, error) {
-	raw, err := json.Marshal(plaintext)
-	if err != nil {
-		return rabta.Event{}, err
-	}
-	payload, err := envelope.Encrypt(a.Shared, raw)
-	if err != nil {
-		return rabta.Event{}, err
-	}
-	now := time.Now().Unix()
-	ev := rabta.Event{
-		Collection: collection,
-		CreatedAt:  now,
-		ExpiresAt:  now + int64(ttl.Seconds()),
-		Labels:     labels,
-		Blobs:      []string{},
-		Data: map[string]any{
-			"v":          payload.V,
-			"nonce":      payload.Nonce,
-			"ciphertext": payload.Ciphertext,
-		},
-	}
-	return rabta.Sign(priv, ev)
-}
-
 // PollOnce fetches pending commands, executes them in seq order and publishes
 // their results.
 func (a *Agent) PollOnce(ctx context.Context) error {
@@ -773,48 +745,106 @@ func (a *Agent) pollOnce(ctx context.Context) (int, error) {
 	if !a.relayReady() {
 		return 0, nil
 	}
-	a.mu.Lock()
-	lastCreatedAt := a.lastCmdCreatedAt
-	a.mu.Unlock()
-	var since int64
-	if lastCreatedAt > 0 {
-		since = lastCreatedAt - cmdSinceOverlapSec
-		if since < 1 {
-			since = 1
-		}
-	}
 	events, err := a.Relays.Query(ctx, rabta.Filter{
 		Collection: CmdCollection,
 		Owner:      "ed25519:" + a.Admin,
 		Labels:     []string{protocolVersion, "to:" + a.ID.PubHex},
-		Since:      since,
 		Limit:      100,
 	})
 	if err != nil {
 		return 0, err
 	}
-	var commands []Command
-	maxCreatedAt := lastCreatedAt
-	for _, ev := range events {
+	ordered := append([]rabta.Event(nil), events...)
+	sort.SliceStable(ordered, func(i, j int) bool {
+		if ordered[i].CreatedAt != ordered[j].CreatedAt {
+			return ordered[i].CreatedAt < ordered[j].CreatedAt
+		}
+		return ordered[i].ID < ordered[j].ID
+	})
+	// Control frames first so a handshake response in the same batch is usable
+	// before processing encrypted commands.
+	for _, ev := range ordered {
+		kind := secure.FrameKind(ev.Data)
+		if kind != "hs_init" && kind != "hs_resp" {
+			continue
+		}
+		if a.seenEvent(ev.ID) {
+			continue
+		}
 		if err := rabta.Verify(ev, a.Admin); err != nil {
-			a.logf("yantr: ignoring command event %s: %v", short(ev.ID), err)
+			a.markSeenEvent(ev.ID)
 			continue
 		}
-		if ev.CreatedAt > maxCreatedAt {
-			maxCreatedAt = ev.CreatedAt
+		a.markSeenEvent(ev.ID)
+		switch kind {
+		case "hs_init":
+			init, err := secure.DecodeInit(ev.Data)
+			if err != nil {
+				continue
+			}
+			resp, session, err := secure.AcceptHandshake(a.secIdentity, init, time.Now().Unix())
+			if err != nil {
+				continue
+			}
+			a.addSession(session)
+			if err := a.publishHandshakeResponse(ctx, resp); err != nil {
+				a.logf("yantr: publish handshake response: %v", err)
+			}
+			a.kickState()
+		case "hs_resp":
+			resp, err := secure.DecodeResp(ev.Data)
+			if err != nil {
+				continue
+			}
+			a.secMu.Lock()
+			pending := a.pendingHandshake
+			a.secMu.Unlock()
+			if pending == nil {
+				continue
+			}
+			session, err := secure.FinishHandshake(a.secIdentity, pending, resp)
+			if err != nil {
+				continue
+			}
+			a.addSession(session)
+			a.secMu.Lock()
+			a.pendingHandshake = nil
+			a.secMu.Unlock()
+			a.kickState()
 		}
-		payload, err := envelope.PayloadFromData(ev.Data)
-		if err != nil {
+	}
+
+	var commands []Command
+	for _, ev := range ordered {
+		if secure.FrameKind(ev.Data) != "msg" {
 			continue
 		}
-		plain, err := envelope.Decrypt(a.Shared, payload)
+		if a.seenEvent(ev.ID) {
+			continue
+		}
+		if err := rabta.Verify(ev, a.Admin); err != nil {
+			a.markSeenEvent(ev.ID)
+			continue
+		}
+		sid := secure.MessageSID(ev.Data)
+		session := a.sessionBySID(sid)
+		if session == nil {
+			// The command may have raced ahead of a handshake; leave it unseen
+			// and retry after the session is established.
+			_ = a.ensureHandshake(ctx)
+			continue
+		}
+		plain, err := session.Decrypt(CmdCollection, ev.Data)
 		if err != nil {
+			a.markSeenEvent(ev.ID)
 			continue
 		}
 		var cmd Command
 		if err := json.Unmarshal(plain, &cmd); err != nil {
+			a.markSeenEvent(ev.ID)
 			continue
 		}
+		a.markSeenEvent(ev.ID)
 		if cmd.ID == "" {
 			cmd.ID = ev.ID
 		}
@@ -830,12 +860,10 @@ func (a *Agent) pollOnce(ctx context.Context) (int, error) {
 		}
 		commands = append(commands, cmd)
 	}
-	if maxCreatedAt > lastCreatedAt {
-		a.mu.Lock()
-		if maxCreatedAt > a.lastCmdCreatedAt {
-			a.lastCmdCreatedAt = maxCreatedAt
+	if a.activeSession() == nil {
+		if err := a.ensureHandshake(ctx); err != nil {
+			a.logf("yantr: handshake: %v", err)
 		}
-		a.mu.Unlock()
 	}
 	if len(commands) == 0 {
 		return 0, nil
@@ -957,32 +985,14 @@ func (a *Agent) executeAndPublish(ctx context.Context, cmd Command) {
 		result.OK = true
 		result.Result = value
 	}
-	labels := []string{protocolVersion, "admin:" + a.Admin, "to:" + a.Admin}
-	if validLabel("cmd:" + cmd.ID) {
-		labels = append(labels, "cmd:"+cmd.ID)
-	}
-	ev, err := a.buildEncryptedEvent(a.ID.PrivateKey, ResultCollection, labels, resultTTL(cmd.Cmd), result)
-	if err != nil {
-		a.logf("yantr: build result for %s: %v", short(cmd.ID), err)
+	session := a.activeSession()
+	if session == nil {
+		a.logf("yantr: no session for result %s", short(cmd.ID))
 		return
-	}
-	if cmd.Cmd == "container.logs" && result.OK {
-		if ev, err = a.fitLogsResultEvent(labels, resultTTL(cmd.Cmd), result, ev); err != nil {
-			a.logf("yantr: fit logs result for %s: %v", short(cmd.ID), err)
-			return
-		}
-	}
-	if cmd.Cmd == "container.exec" && result.OK {
-		if ev, err = a.fitExecResultEvent(labels, resultTTL(cmd.Cmd), result, ev); err != nil {
-			a.logf("yantr: fit exec result for %s: %v", short(cmd.ID), err)
-			return
-		}
 	}
 	pubCtx, pubCancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer pubCancel()
-	if err := a.Relays.Publish(pubCtx, ev); err != nil {
-		a.logf("yantr: publish result for %s: %v", short(cmd.ID), err)
-	}
+	a.publishResult(pubCtx, session, cmd, result)
 }
 
 type idArgs struct {

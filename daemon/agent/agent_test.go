@@ -1,7 +1,9 @@
 package agent
 
 import (
+	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -10,7 +12,6 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
-	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -19,6 +20,7 @@ import (
 	"github.com/besoeasy/yantr/daemon/envelope"
 	"github.com/besoeasy/yantr/daemon/identity"
 	"github.com/besoeasy/yantr/daemon/rabta"
+	"github.com/besoeasy/yantr/daemon/secure"
 )
 
 // fakeRelay is an in-memory Rabta relay.
@@ -402,15 +404,48 @@ services:
 `
 
 type testEnv struct {
-	t        *testing.T
-	dir      string
-	rt       *httptest.Server
-	relay    *fakeRelay
-	admin    *identity.Identity
-	adminPub []byte
-	agent    *Agent
-	podman   *fakePodman
-	compose  *fakeCompose
+	t            *testing.T
+	dir          string
+	rt           *httptest.Server
+	relay        *fakeRelay
+	admin        *identity.Identity
+	adminPub     []byte
+	agent        *Agent
+	podman       *fakePodman
+	compose      *fakeCompose
+	adminSec     *secure.Identity
+	adminSession *secure.Session
+	adminSessions map[string]*secure.Session
+	seenResultEvents map[string]bool
+	resultCache      map[string]CommandResult
+}
+
+// installSession creates a real v2 handshake session between the test admin
+// and the agent, storing both sides.
+func (e *testEnv) installSession() {
+	e.t.Helper()
+	adminSec, err := secure.IdentityFromEd25519Seed(e.admin.SeedHex)
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	init, pending, err := secure.StartHandshake(adminSec, e.agent.ID.PubHex, time.Now().Unix())
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	resp, nodeSession, err := secure.AcceptHandshake(e.agent.secIdentity, init, time.Now().Unix())
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	adminSession, err := secure.FinishHandshake(adminSec, pending, resp)
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	e.adminSec = adminSec
+	e.adminSession = adminSession
+	e.adminSessions = map[string]*secure.Session{adminSession.SID: adminSession}
+	e.seenResultEvents = map[string]bool{}
+	e.resultCache = map[string]CommandResult{}
+	e.agent.addSession(nodeSession)
 }
 
 func newTestEnv(t *testing.T) *testEnv {
@@ -453,7 +488,9 @@ func newTestEnv(t *testing.T) *testEnv {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &testEnv{t: t, dir: dir, rt: srv, relay: relay, admin: admin, adminPub: adminPub, agent: a, podman: podman, compose: compose}
+	e := &testEnv{t: t, dir: dir, rt: srv, relay: relay, admin: admin, adminPub: adminPub, agent: a, podman: podman, compose: compose}
+	e.installSession()
+	return e
 }
 
 func (e *testEnv) commandEvent(seq int64, id, cmd string, args any) rabta.Event {
@@ -470,13 +507,10 @@ func (e *testEnv) commandEvent(seq int64, id, cmd string, args any) rabta.Event 
 	if err != nil {
 		e.t.Fatal(err)
 	}
-	nodePub, _ := hex.DecodeString(e.agent.ID.PubHex)
-	adminSeed, _ := hex.DecodeString(e.admin.SeedHex)
-	shared, err := envelope.SharedSecret(adminSeed, nodePub)
-	if err != nil {
-		e.t.Fatal(err)
+	if e.adminSession == nil {
+		e.t.Fatal("test session not installed")
 	}
-	payload, err := envelope.Encrypt(shared, plain)
+	data, err := e.adminSession.Encrypt(CmdCollection, plain)
 	if err != nil {
 		e.t.Fatal(err)
 	}
@@ -485,12 +519,8 @@ func (e *testEnv) commandEvent(seq int64, id, cmd string, args any) rabta.Event 
 		Collection: CmdCollection,
 		CreatedAt:  now,
 		ExpiresAt:  now + 300,
-		Labels:     []string{"v1", "to:" + e.agent.ID.PubHex},
-		Data: map[string]any{
-			"v":          payload.V,
-			"nonce":      payload.Nonce,
-			"ciphertext": payload.Ciphertext,
-		},
+		Labels:     []string{protocolVersion, "to:" + e.agent.ID.PubHex},
+		Data:       data,
 	})
 	if err != nil {
 		e.t.Fatal(err)
@@ -534,36 +564,159 @@ func (e *testEnv) resultsNoWait() []CommandResult {
 	e.t.Helper()
 	e.relay.mu.Lock()
 	defer e.relay.mu.Unlock()
-	nodePub, _ := hex.DecodeString(e.agent.ID.PubHex)
-	adminSeed, _ := hex.DecodeString(e.admin.SeedHex)
-	shared, err := envelope.SharedSecret(adminSeed, nodePub)
-	if err != nil {
-		e.t.Fatal(err)
+	byID := make(map[string]rabta.Event, len(e.relay.events))
+	for id, ev := range e.relay.events {
+		byID[id] = ev
 	}
 	var out []CommandResult
 	for _, ev := range e.relay.events {
-		if ev.Collection != ResultCollection || ev.Owner != "ed25519:"+e.agent.ID.PubHex {
+		if ev.Collection != ResultTipCollection || ev.Owner != "ed25519:"+e.agent.ID.PubHex {
+			continue
+		}
+		if e.seenResultEvents[ev.ID] {
 			continue
 		}
 		if err := rabta.Verify(ev, e.agent.ID.PubHex); err != nil {
 			e.t.Fatalf("result signature: %v", err)
 		}
-		payload, err := envelope.PayloadFromData(ev.Data)
+		sid := secure.MessageSID(ev.Data)
+		session := e.adminSessions[sid]
+		if session == nil {
+			session = e.adminSession
+		}
+		if session == nil {
+			e.t.Fatalf("no admin session for result sid %q", sid)
+		}
+		plain, err := session.Decrypt(ResultTipCollection, ev.Data)
 		if err != nil {
-			e.t.Fatal(err)
+			e.t.Fatalf("decrypt result tip: %v", err)
 		}
-		plain, err := envelope.Decrypt(shared, payload)
-		if err != nil {
-			e.t.Fatal(err)
+		var tip ResultTipPayload
+		if err := json.Unmarshal(plain, &tip); err != nil {
+			e.t.Fatalf("result tip json: %v", err)
 		}
-		var res CommandResult
-		if err := json.Unmarshal(plain, &res); err != nil {
-			e.t.Fatalf("result json: %v: %q", err, plain)
+		var result any
+		if len(tip.ChunkIDs) > 0 {
+			var buf bytes.Buffer
+			for _, chunkID := range tip.ChunkIDs {
+				cev, ok := byID[chunkID]
+				if !ok {
+					e.t.Fatalf("missing result chunk %s", chunkID)
+				}
+				if err := rabta.Verify(cev, e.agent.ID.PubHex); err != nil {
+					e.t.Fatalf("chunk signature: %v", err)
+				}
+				chunkSession := e.adminSessions[secure.MessageSID(cev.Data)]
+				if chunkSession == nil {
+					chunkSession = session
+				}
+				chunkPlain, err := chunkSession.Decrypt(ResultDataCollection, cev.Data)
+				if err != nil {
+					e.t.Fatalf("decrypt chunk: %v", err)
+				}
+				var cp ChunkPayload
+				if err := json.Unmarshal(chunkPlain, &cp); err != nil {
+					e.t.Fatalf("chunk json: %v", err)
+				}
+				raw, err := base64.StdEncoding.DecodeString(cp.Data)
+				if err != nil {
+					e.t.Fatalf("chunk base64: %v", err)
+				}
+				buf.Write(raw)
+			}
+			if err := json.Unmarshal(buf.Bytes(), &result); err != nil {
+				e.t.Fatalf("result json: %v", err)
+			}
+		} else if len(tip.Result) > 0 {
+			if err := json.Unmarshal(tip.Result, &result); err != nil {
+				e.t.Fatalf("result json: %v", err)
+			}
 		}
+		e.seenResultEvents[ev.ID] = true
+		e.resultCache[tip.ID] = CommandResult{ID: tip.ID, OK: tip.OK, Result: result, Error: tip.Error}
+	}
+	for _, res := range e.resultCache {
 		out = append(out, res)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
 	return out
+}
+
+func (e *testEnv) stateSnapshot() (StateTipPayload, State, []rabta.Event) {
+	e.t.Helper()
+	e.relay.mu.Lock()
+	defer e.relay.mu.Unlock()
+	byID := make(map[string]rabta.Event, len(e.relay.events))
+	for id, ev := range e.relay.events {
+		byID[id] = ev
+	}
+	var tipEv *rabta.Event
+	for _, ev := range e.relay.events {
+		if ev.Collection != StateTipCollection || ev.Owner != "ed25519:"+e.agent.ID.PubHex {
+			continue
+		}
+		if secure.FrameKind(ev.Data) != "msg" {
+			continue
+		}
+		if tipEv == nil || ev.CreatedAt >= tipEv.CreatedAt {
+			copy := ev
+			tipEv = &copy
+		}
+	}
+	if tipEv == nil {
+		e.t.Fatal("no state tip event")
+	}
+	if err := rabta.Verify(*tipEv, e.agent.ID.PubHex); err != nil {
+		e.t.Fatalf("state tip signature: %v", err)
+	}
+	sid := secure.MessageSID(tipEv.Data)
+	session := e.adminSessions[sid]
+	if session == nil {
+		session = e.adminSession
+	}
+	plain, err := session.Decrypt(StateTipCollection, tipEv.Data)
+	if err != nil {
+		e.t.Fatalf("decrypt state tip: %v", err)
+	}
+	var tip StateTipPayload
+	if err := json.Unmarshal(plain, &tip); err != nil {
+		e.t.Fatalf("state tip json: %v", err)
+	}
+	var buf bytes.Buffer
+	var events []rabta.Event
+	events = append(events, *tipEv)
+	for _, id := range tip.StateEventIDs {
+		ev, ok := byID[id]
+		if !ok {
+			e.t.Fatalf("missing state data event %s", id)
+		}
+		if err := rabta.Verify(ev, e.agent.ID.PubHex); err != nil {
+			e.t.Fatalf("state data signature: %v", err)
+		}
+		chunkSession := e.adminSessions[secure.MessageSID(ev.Data)]
+		if chunkSession == nil {
+			chunkSession = session
+		}
+		chunkPlain, err := chunkSession.Decrypt(StateDataCollection, ev.Data)
+		if err != nil {
+			e.t.Fatalf("decrypt state data: %v", err)
+		}
+		var cp ChunkPayload
+		if err := json.Unmarshal(chunkPlain, &cp); err != nil {
+			e.t.Fatalf("state chunk json: %v", err)
+		}
+		raw, err := base64.StdEncoding.DecodeString(cp.Data)
+		if err != nil {
+			e.t.Fatalf("state chunk base64: %v", err)
+		}
+		buf.Write(raw)
+		events = append(events, ev)
+	}
+	var state State
+	if err := json.Unmarshal(buf.Bytes(), &state); err != nil {
+		e.t.Fatalf("state json: %v", err)
+	}
+	return tip, state, events
 }
 
 func TestDeployPingWatermarkAndState(t *testing.T) {
@@ -655,33 +808,26 @@ func TestDeployPingWatermarkAndState(t *testing.T) {
 	if err := e.agent.PublishState(ctx); err != nil {
 		t.Fatal(err)
 	}
-	stateEvents, err := e.agent.Relays.Query(ctx, rabta.Filter{
-		Collection: StateCollection,
-		Owner:      "ed25519:" + e.agent.ID.PubHex,
-		Labels:     []string{"v1", "admin:" + e.admin.PubHex},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(stateEvents) != 1 {
-		t.Fatalf("state events = %d", len(stateEvents))
+	tip, st, stateEvents := e.stateSnapshot()
+	if tip.NodeID != e.agent.ID.PubHex || len(tip.StateEventIDs) == 0 {
+		t.Fatalf("state tip = %+v", tip)
 	}
 	for _, ev := range e.relay.events {
 		switch ev.Collection {
-		case StateCollection:
+		case StateTipCollection:
 			want := int64(DefaultStateTTL.Seconds())
 			if got := ev.ExpiresAt - ev.CreatedAt; got != want {
 				t.Errorf("%s event TTL = %ds, want %ds", ev.Collection, got, want)
 			}
-		case ResultCollection:
-			want := int64(ResultTTL.Seconds())
-			for _, label := range ev.Labels {
-				if label == "cmd:cmd-deploy" {
-					want = int64(StackResultTTL.Seconds())
-				}
-			}
+		case StateDataCollection:
+			want := int64(StateDataTTL.Seconds())
 			if got := ev.ExpiresAt - ev.CreatedAt; got != want {
-				t.Errorf("%s event (%v) TTL = %ds, want %ds", ev.Collection, ev.Labels, got, want)
+				t.Errorf("%s event TTL = %ds, want %ds", ev.Collection, got, want)
+			}
+		case ResultTipCollection:
+			ttl := ev.ExpiresAt - ev.CreatedAt
+			if ttl != int64(ResultTTL.Seconds()) && ttl != int64(StackResultTTL.Seconds()) {
+				t.Errorf("%s event TTL = %ds, want result TTL", ev.Collection, ttl)
 			}
 		}
 	}
@@ -691,23 +837,8 @@ func TestDeployPingWatermarkAndState(t *testing.T) {
 	if got := resultTTL("container.stats"); got != ResultTTL {
 		t.Errorf("resultTTL(container.stats) = %v, want %v", got, ResultTTL)
 	}
-	if err := rabta.Verify(stateEvents[0], e.agent.ID.PubHex); err != nil {
-		t.Fatalf("state signature: %v", err)
-	}
-	payload, err := envelope.PayloadFromData(stateEvents[0].Data)
-	if err != nil {
-		t.Fatal(err)
-	}
-	nodePub, _ := hex.DecodeString(e.agent.ID.PubHex)
-	adminSeed, _ := hex.DecodeString(e.admin.SeedHex)
-	shared, _ := envelope.SharedSecret(adminSeed, nodePub)
-	plain, err := envelope.Decrypt(shared, payload)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var st State
-	if err := json.Unmarshal(plain, &st); err != nil {
-		t.Fatal(err)
+	if len(stateEvents) == 0 {
+		t.Fatal("no state events")
 	}
 	wantName := nodeDisplayName(e.agent.ID.PubHex)
 	if st.NodeID != e.agent.ID.PubHex || st.NodeName != wantName {
@@ -1201,34 +1332,202 @@ func TestReadOnlyCommandsDoNotKickState(t *testing.T) {
 	}
 }
 
-func TestPollOnceUsesSinceCursorWithOverlap(t *testing.T) {
+func TestPollOnceUsesStableConditionalQuery(t *testing.T) {
 	e := newTestEnv(t)
 	ctx := context.Background()
-
-	var seenSince []string
+	var queries []string
+	var ifNone []string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		seenSince = append(seenSince, r.URL.Query().Get("since"))
+		queries = append(queries, r.URL.RawQuery)
+		ifNone = append(ifNone, r.Header.Get("If-None-Match"))
+		w.Header().Set("ETag", `"stable-etag"`)
 		w.Header().Set("Content-Type", "application/json")
+		if r.Header.Get("If-None-Match") == `"stable-etag"` {
+			w.WriteHeader(http.StatusNotModified)
+			return
+		}
 		_ = json.NewEncoder(w).Encode(map[string]any{"events": []rabta.Event{}, "next_cursor": nil})
 	}))
 	defer srv.Close()
-
-	// Record a real verified command first to advance lastCmdCreatedAt.
-	ev := e.commandEvent(300, "cmd-since-1", "ping", nil)
-	e.relay.add(ev)
-	if err := e.agent.PollOnce(ctx); err != nil {
-		t.Fatal(err)
-	}
-	wantSince := ev.CreatedAt - cmdSinceOverlapSec
-	if wantSince < 1 {
-		wantSince = 1
-	}
-
 	e.agent.Relays = rabta.NewPool([]string{srv.URL})
 	if err := e.agent.PollOnce(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if len(seenSince) != 1 || seenSince[0] != strconv.FormatInt(wantSince, 10) {
-		t.Fatalf("since query = %v, want [%d]", seenSince, wantSince)
+	if err := e.agent.PollOnce(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if len(queries) != 2 {
+		t.Fatalf("queries = %d, want 2", len(queries))
+	}
+	if strings.Contains(queries[0], "since=") {
+		t.Fatalf("unexpected since query: %s", queries[0])
+	}
+	if !strings.Contains(queries[0], "collection=yantr%2Fcmd") ||
+		!strings.Contains(queries[0], "labels=v2%2Cto") {
+		t.Fatalf("query missing stable filters: %s", queries[0])
+	}
+	if queries[0] != queries[1] {
+		t.Fatalf("query URL changed between polls: %q vs %q", queries[0], queries[1])
+	}
+	if ifNone[0] != "" || ifNone[1] != `"stable-etag"` {
+		t.Fatalf("If-None-Match sequence = %v", ifNone)
+	}
+}
+
+func (e *testEnv) resetProtocolState() {
+	e.t.Helper()
+	e.relay.mu.Lock()
+	e.relay.events = map[string]rabta.Event{}
+	e.relay.order = nil
+	e.relay.mu.Unlock()
+	e.agent.secMu.Lock()
+	e.agent.sessions = map[string]*secure.Session{}
+	e.agent.activeSID = ""
+	e.agent.pendingHandshake = nil
+	e.agent.seenEventOrder = nil
+	e.agent.secMu.Unlock()
+	e.adminSessions = map[string]*secure.Session{}
+	e.adminSession = nil
+	e.seenResultEvents = map[string]bool{}
+	e.resultCache = map[string]CommandResult{}
+}
+
+func TestV2HandshakePanelInitiatedAndState(t *testing.T) {
+	e := newTestEnv(t)
+	e.resetProtocolState()
+	ctx := context.Background()
+	adminSec, err := secure.IdentityFromEd25519Seed(e.admin.SeedHex)
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now().Unix()
+	init, pending, err := secure.StartHandshake(adminSec, e.agent.ID.PubHex, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ev, err := rabta.Sign(e.admin.PrivateKey, rabta.Event{
+		Collection: CmdCollection, CreatedAt: now, ExpiresAt: now + 300,
+		Labels: []string{protocolVersion, "to:" + e.agent.ID.PubHex},
+		Data:   secure.InitData(init),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.relay.add(ev)
+	if err := e.agent.PollOnce(ctx); err != nil {
+		t.Fatal(err)
+	}
+	// Find the node's hs_resp in the state tip mailbox.
+	e.relay.mu.Lock()
+	var respEv *rabta.Event
+	for _, candidate := range e.relay.events {
+		if candidate.Collection == StateTipCollection && secure.FrameKind(candidate.Data) == "hs_resp" {
+			c := candidate
+			respEv = &c
+		}
+	}
+	e.relay.mu.Unlock()
+	if respEv == nil {
+		t.Fatal("node did not publish hs_resp")
+	}
+	if err := rabta.Verify(*respEv, e.agent.ID.PubHex); err != nil {
+		t.Fatal(err)
+	}
+	resp, err := secure.DecodeResp(respEv.Data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	session, err := secure.FinishHandshake(adminSec, pending, resp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.adminSession = session
+	e.adminSessions[session.SID] = session
+	if err := e.agent.PublishState(ctx); err != nil {
+		t.Fatal(err)
+	}
+	tip, st, _ := e.stateSnapshot()
+	if tip.NodeID != e.agent.ID.PubHex || st.NodeID != e.agent.ID.PubHex {
+		t.Fatalf("state after handshake = %+v / %+v", tip, st)
+	}
+}
+
+func TestV2HandshakeNodeInitiated(t *testing.T) {
+	e := newTestEnv(t)
+	e.resetProtocolState()
+	ctx := context.Background()
+	if err := e.agent.PublishState(ctx); err != nil {
+		t.Fatal(err)
+	}
+	// Node had no session, so PublishState published an hs_init control event.
+	e.relay.mu.Lock()
+	var initEv *rabta.Event
+	for _, candidate := range e.relay.events {
+		if candidate.Collection == StateTipCollection && secure.FrameKind(candidate.Data) == "hs_init" {
+			c := candidate
+			initEv = &c
+		}
+	}
+	e.relay.mu.Unlock()
+	if initEv == nil {
+		t.Fatal("node did not publish hs_init")
+	}
+	adminSec, err := secure.IdentityFromEd25519Seed(e.admin.SeedHex)
+	if err != nil {
+		t.Fatal(err)
+	}
+	init, err := secure.DecodeInit(initEv.Data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp, panelSession, err := secure.AcceptHandshake(adminSec, init, time.Now().Unix())
+	if err != nil {
+		t.Fatal(err)
+	}
+	respEv, err := rabta.Sign(e.admin.PrivateKey, rabta.Event{
+		Collection: CmdCollection, CreatedAt: time.Now().Unix(), ExpiresAt: time.Now().Unix() + 300,
+		Labels: []string{protocolVersion, "to:" + e.agent.ID.PubHex},
+		Data:   secure.RespData(resp),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.relay.add(respEv)
+	e.adminSession = panelSession
+	e.adminSessions[panelSession.SID] = panelSession
+	if err := e.agent.PollOnce(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if !e.agent.hasActiveSession() {
+		t.Fatal("node did not activate session after hs_resp")
+	}
+	if err := e.agent.PublishState(ctx); err != nil {
+		t.Fatal(err)
+	}
+	_, st, _ := e.stateSnapshot()
+	if st.NodeID != e.agent.ID.PubHex {
+		t.Fatalf("state node id = %q", st.NodeID)
+	}
+}
+
+func TestV2LocksAndSeenAcrossRestart(t *testing.T) {
+	e := newTestEnv(t)
+	e.resetProtocolState()
+	// Use real panel-initiated handshake helper so session persists in agent.
+	e.installSession()
+	ctx := context.Background()
+	e.sendCommand(100, "cmd-durable", "ping", nil)
+	if err := e.agent.PollOnce(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if results := e.results(); len(results) != 1 || !results[0].OK {
+		t.Fatalf("results = %+v", results)
+	}
+	// Re-poll must not re-decrypt/replay error.
+	if err := e.agent.PollOnce(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if results := e.results(); len(results) != 1 {
+		t.Fatalf("results after repoll = %d", len(results))
 	}
 }

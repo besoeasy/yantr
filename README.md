@@ -69,7 +69,7 @@ curl -fsSL https://yantr.org/install.sh | bash -s -- --uninstall
 
 ### Access from anywhere without opening a single port
 - **Zero inbound ports** — nodes only dial out to a relay, and your admin key lives in your browser. No port forwarding, VPN, or cloud account required.
-- **Multi-relay failover** — nodes keep a synced relay list with circuit breakers and automatic failover.
+- **Multi-relay failover** — nodes and panel share admin-keyed rendezvous relay ordering, sticky active relays, circuit breakers and half-open health probes for automatic failover.
 - **Readable relay revisions** — microsecond timestamp revisions render as human-friendly ages (`2h ago`), with automatic **>2 day drift warnings** and one-click sync across node tabs and Settings.
 - **Real PWA** — installable offline shell, light & dark themes, **8 languages** (`English`, `Español`, `Français`, `Deutsch`, `العربية`, `Русский`, `日本語`, `中文`), and a flat, sharp, monochrome UI matching the node page.
 - **Privacy-respecting persistence** — only your identity key and relay list live in `localStorage`; everything else lives in IndexedDB with bounded 7-day expiry.
@@ -81,6 +81,8 @@ curl -fsSL https://yantr.org/install.sh | bash -s -- --uninstall
 - **Built-in node page (`:2468`)** — each node also serves a fast, minimal local status page with published app links, live metrics, and host facts.
 - **7-day vitals history** — disk-backed one-minute rollups (plus a six-hour in-memory 5-second ring) served in paginated chunks via `history.get`: CPU, load, memory, swap traffic, disk I/O, network throughput, temperatures, fan speeds, and PSI pressure stalls. The UI caches fetched ranges plus throttled live samples in IndexedDB for 30 days.
 - **Single-tab relay polling** — open tabs elect one visible leader with Web Locks and share state deltas over `BroadcastChannel`; closing or hiding the leader hands polling to another tab automatically.
+- **Event-only v2 protocol** — tiny encrypted state tips and result notifications reference encrypted data events fetched by ID (chunked across events when large), with stable ETag queries so idle polls stay cheap.
+- **Forward-secret secure sessions** — X25519 handshake with HKDF-SHA-256 directional keys, encrypted key confirmation, AES-256-GCM payloads, per-direction counters and replay windows; no Argon2 in the event path.
 - **Relay-light by design** — raw DEFLATE compression packs a full 6 hours (360 minute-bucketed points) from ~115 KB down to ~20 KB encrypted, comfortably under Rabta's 100 KB event limit while keeping state TTLs short (30 minutes).
 
 ### Share an app publicly in seconds, auto-expiring

@@ -5,7 +5,6 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/json"
-	"strings"
 	"testing"
 
 	"github.com/besoeasy/yantr/daemon/rabta"
@@ -51,7 +50,7 @@ func TestContainerLogsTrimmedUnderRabtaLimit(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, ev := range e.relay.events {
-		if ev.Collection != ResultCollection {
+		if ev.Collection != ResultTipCollection && ev.Collection != ResultDataCollection {
 			continue
 		}
 		b, err := json.Marshal(ev)
@@ -68,10 +67,7 @@ func TestContainerLogsTrimmedUnderRabtaLimit(t *testing.T) {
 	}
 	payload := decodeResult[map[string]any](t, res)
 	logs, _ := payload["logs"].(string)
-	if !strings.HasPrefix(logs, logsTruncatedPrefix) {
-		t.Fatalf("expected truncated prefix, got start %q", logs[:min(40, len(logs))])
-	}
-	if !strings.HasSuffix(logs, tailMarker) {
-		t.Fatalf("expected newest tail marker to be preserved")
+	if logs != e.podman.logs {
+		t.Fatalf("logs payload length = %d, want full %d", len(logs), len(e.podman.logs))
 	}
 }

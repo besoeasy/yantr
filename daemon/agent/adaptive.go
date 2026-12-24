@@ -21,7 +21,7 @@ const (
 	stateErrorMax       = time.Hour
 	// A local state change (command seen, mutation done) asks the state loop
 	// to publish soon without letting back-to-back kicks starve the timer.
-	stateKickDelay = 5 * time.Second
+	stateKickDelay = 1 * time.Second
 )
 
 // adaptivePolicy tracks poll and heartbeat cadence. Activity returns to the
@@ -90,11 +90,11 @@ func backoff(base, max time.Duration, streak int) time.Duration {
 // change constantly, but container/stack/tunnel shape changing means the
 // heartbeat should stay responsive for a while.
 type stateChangeView struct {
-	RelayRev        int64
-	Relays          []string
-	ActiveRelay     string
-	Containers      []changeContainer
-	Stacks          []changeStack
+	RelayRev      int64
+	Relays        []string
+	ActiveRelay   string
+	Containers    []changeContainer
+	Stacks        []changeStack
 	Browsers      []BrowserInfo
 	Tunnels       []changeTunnel
 	CloudflaredOK bool
@@ -147,11 +147,11 @@ type stateFingerprint [sha256.Size]byte
 
 func stateChangeFingerprint(s *State) stateFingerprint {
 	view := stateChangeView{
-		RelayRev:        s.RelayRev,
-		Relays:          s.Relays,
-		ActiveRelay:     s.ActiveRelay,
-		Browsers:        s.Browsers,
-		CloudflaredOK:   s.CloudflaredOK,
+		RelayRev:      s.RelayRev,
+		Relays:        s.Relays,
+		ActiveRelay:   s.ActiveRelay,
+		Browsers:      s.Browsers,
+		CloudflaredOK: s.CloudflaredOK,
 		Containers:    make([]changeContainer, 0, len(s.Containers)),
 		Stacks:        make([]changeStack, 0, len(s.Stacks)),
 		Tunnels:       make([]changeTunnel, 0, len(s.Tunnels)),
