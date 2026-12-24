@@ -1,7 +1,7 @@
 name: release
 
 # Manual release: Actions tab -> release -> Run workflow.
-# Builds and pushes the yantr container image (:heatblast) to GHCR and
+# Builds and pushes the yantr container image (:latest) to GHCR and
 # deploys the panel UI to GitHub Pages.
 
 on:
@@ -137,7 +137,7 @@ jobs:
         working-directory: /tmp/digests
         run: |
           docker buildx imagetools create \
-            -t "${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:heatblast" \
+            -t "${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest" \
             -t "${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ needs.meta.outputs.timestamp }}" \
             $(printf '${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@sha256:%s ' *)
 
@@ -149,7 +149,7 @@ jobs:
           {
             echo "## Published image tags"
             echo ""
-            echo "- \`${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:heatblast\`"
+            echo "- \`${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest\`"
             echo "- \`${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ needs.meta.outputs.timestamp }}\`"
           } >> "$GITHUB_STEP_SUMMARY"
 
