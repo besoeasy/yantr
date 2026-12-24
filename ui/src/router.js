@@ -16,6 +16,7 @@ const loadDeployPage = () => import('./views/DeployPage.vue')
 const loadStackPage = () => import('./views/StackPage.vue')
 const loadStackFilesPage = () => import('./views/StackFilesPage.vue')
 const loadSettingsView = () => import('./views/SettingsView.vue')
+const loadPanelKeyView = () => import('./views/PanelKeyView.vue')
 const loadAddNodePage = () => import('./views/AddNodePage.vue')
 
 const router = createRouter({
@@ -136,6 +137,12 @@ const router = createRouter({
       name: 'settings',
       component: loadSettingsView,
       meta: { title: 'Settings', nav: 'settings' },
+    },
+    {
+      path: '/key',
+      name: 'key',
+      component: loadPanelKeyView,
+      meta: { title: 'Panel key', nav: 'key' },
     },
 
     { path: '/:pathMatch(.*)*', redirect: '/nodes' },

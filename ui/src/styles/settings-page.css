@@ -158,6 +158,19 @@
   padding: 12px 14px;
 }
 
+.key-page .key-hidden {
+  border: 1px dashed var(--border-card-hover);
+  border-radius: 10px;
+  background: var(--surface-inset);
+  padding: 14px;
+}
+
+.key-page .key-encrypt-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .settings-page .relay-chart,
 .settings-page .relay-transition {
   border: 0;

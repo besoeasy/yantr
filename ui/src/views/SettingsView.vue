@@ -1,24 +1,17 @@
 <script setup>
-import { onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   Check,
-  Copy,
   EyeOff,
-  KeyRound,
-  LogOut,
   Moon,
   Palette,
   Sun,
 } from '@lucide/vue'
-import { copyText } from '../lib/clipboard.js'
 import {
   fingerprint,
-  forgetIdentity,
   restoreMachine,
   state,
 } from '../composables/useDashboard.js'
-import { openBackupModal } from '../composables/useShell.js'
 import { timeAgo } from '../lib/time.js'
 import { setTheme, theme } from '../composables/useTheme.js'
 import { SUPPORTED_LOCALES } from '../i18n/locales.js'
@@ -27,26 +20,6 @@ import SettingsRelayCard from '../components/SettingsRelayCard.vue'
 import SettingsLocalRabtaCard from '../components/SettingsLocalRabtaCard.vue'
 
 const { t, locale } = useI18n()
-
-const keyCopied = ref(false)
-let copyTimer = null
-
-async function copyPublicKey() {
-  if (!state.identity?.publicHex) return
-  if (await copyText(state.identity.publicHex)) {
-    keyCopied.value = true
-    clearTimeout(copyTimer)
-    copyTimer = setTimeout(() => (keyCopied.value = false), 1500)
-  }
-}
-
-function signOut() {
-  const ok = window.confirm(t('settings.signOutConfirm'))
-  if (!ok) return
-  forgetIdentity()
-}
-
-onBeforeUnmount(() => clearTimeout(copyTimer))
 </script>
 
 <template>
@@ -129,83 +102,35 @@ onBeforeUnmount(() => clearTimeout(copyTimer))
       </div>
     </section>
 
-    <section class="settings-group" :aria-label="t('settings.panelKey')">
-      <div class="settings-group-body">
-        <div id="settings-key" class="card settings-card">
-          <div class="card-head settings-card-head">
-            <div class="settings-card-title">
-              <span class="tile"><KeyRound :size="15" /></span>
-              <div>
-                <h3>{{ t('settings.panelKey') }}</h3>
-                <p class="muted tiny">
-                  {{ t('settings.fingerprint') }}:
-                  <code class="inline-code">{{ fingerprint(state.identity.publicHex) }}</code>
-                </p>
-              </div>
-            </div>
-            <div class="settings-key-actions">
-              <button type="button" class="ghost small" @click="copyPublicKey">
-                <Check v-if="keyCopied" :size="12" />
-                <Copy v-else :size="12" />
-                {{ keyCopied ? t('app.copied') : t('app.copy') }}
-              </button>
-              <button type="button" class="ghost small" @click="openBackupModal">
-                <KeyRound :size="12" />
-                {{ t('settings.backupPrivateKey') }}
-              </button>
-            </div>
-          </div>
-          <p class="muted">{{ t('settings.panelKeyCopy') }}</p>
-          <pre class="key-block">{{ state.identity.publicHex }}</pre>
-        </div>
-
-        <div id="settings-hidden" class="card settings-card">
-          <div class="card-head settings-card-head">
-            <div class="settings-card-title">
-              <span class="tile"><EyeOff :size="15" /></span>
-              <div>
-                <h3>{{ t('settings.hiddenNodes') }}</h3>
-                <p class="muted tiny">
-                  {{ state.ignored.length ? t('settings.hiddenNodesCopy') : t('settings.noHiddenNodes') }}
-                </p>
-              </div>
-            </div>
-          </div>
-          <ul v-if="state.ignored.length" class="ignored-list">
-            <li v-for="entry in state.ignored" :key="entry.key">
-              <div class="ignored-node">
-                <strong>{{ entry.name || fingerprint(entry.key) }}</strong>
-                <span class="muted tiny">
-                  <code :title="entry.key">{{ fingerprint(entry.key) }}</code>
-                  <template v-if="entry.lastSeen">
-                    · {{ t('settings.lastSeen', { time: timeAgo(entry.lastSeen, state.now) }) }}
-                  </template>
-                </span>
-              </div>
-              <button type="button" class="ghost small" @click="restoreMachine(entry.key)">
-                {{ t('settings.restore') }}
-              </button>
-            </li>
-          </ul>
-        </div>
-      </div>
-    </section>
-
-    <section class="settings-group" :aria-label="t('settings.thisBrowser')">
-      <div id="settings-browser" class="card settings-card settings-danger-card">
+    <section class="settings-group" :aria-label="t('settings.hiddenNodes')">
+      <div id="settings-hidden" class="card settings-card">
         <div class="card-head settings-card-head">
           <div class="settings-card-title">
-            <span class="tile settings-danger-tile"><LogOut :size="15" /></span>
+            <span class="tile"><EyeOff :size="15" /></span>
             <div>
-              <h3>{{ t('settings.thisBrowser') }}</h3>
-              <p class="muted tiny">{{ t('settings.thisBrowserCopy') }}</p>
+              <h3>{{ t('settings.hiddenNodes') }}</h3>
+              <p class="muted tiny">
+                {{ state.ignored.length ? t('settings.hiddenNodesCopy') : t('settings.noHiddenNodes') }}
+              </p>
             </div>
           </div>
-          <button type="button" class="ghost small danger" @click="signOut">
-            <LogOut :size="12" />
-            {{ t('settings.signOutClear') }}
-          </button>
         </div>
+        <ul v-if="state.ignored.length" class="ignored-list">
+          <li v-for="entry in state.ignored" :key="entry.key">
+            <div class="ignored-node">
+              <strong>{{ entry.name || fingerprint(entry.key) }}</strong>
+              <span class="muted tiny">
+                <code :title="entry.key">{{ fingerprint(entry.key) }}</code>
+                <template v-if="entry.lastSeen">
+                  · {{ t('settings.lastSeen', { time: timeAgo(entry.lastSeen, state.now) }) }}
+                </template>
+              </span>
+            </div>
+            <button type="button" class="ghost small" @click="restoreMachine(entry.key)">
+              {{ t('settings.restore') }}
+            </button>
+          </li>
+        </ul>
       </div>
     </section>
   </div>
