@@ -9,6 +9,9 @@ import { purgeCachedAppState } from './lib/appReset.js'
 import { enforceLocalStorageAllowlist } from './lib/idb.js'
 import { hydrateTheme } from './composables/useTheme.js'
 import { startDashboard } from './composables/useDashboard.js'
+import { startDiagnostics } from './lib/diag.js'
+
+startDiagnostics(5000)
 
 let pwaUpdateInFlight = false
 

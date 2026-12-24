@@ -12,6 +12,7 @@ import {
   seriesForMetric,
   seriesSummary,
 } from '../lib/machineMetrics.js'
+import { measure } from '../lib/diag.js'
 
 const props = defineProps({
   metric: { type: String, required: true },
@@ -35,10 +36,12 @@ const PAD_Y = 12
 const rangeMs = computed(() => historyRange(props.rangeKey).windowMs)
 
 const series = computed(() =>
-  seriesForMetric(props.samples, props.metric, {
-    now: props.now,
-    windowMs: rangeMs.value,
-  }),
+  measure('chart.series', () =>
+    seriesForMetric(props.samples, props.metric, {
+      now: props.now,
+      windowMs: rangeMs.value,
+    }),
+  ),
 )
 
 const summary = computed(() => seriesSummary(series.value))
@@ -52,24 +55,26 @@ const maxForMetric = computed(() => {
   return Math.max(peak * 1.15, 1)
 })
 
-const chart = computed(() => {
-  const mapped = mapSeriesPoints(series.value, {
-    width: WIDTH,
-    height: HEIGHT,
-    padX: PAD_X,
-    padY: PAD_Y,
-    min: 0,
-    max: maxForMetric.value,
-    windowStart: props.now - rangeMs.value,
-    windowEnd: props.now,
-    maxPoints: 320,
-  })
-  return {
-    ...mapped,
-    line: linePath(mapped.coords),
-    area: mapped.coords.length ? areaPath(mapped.coords, HEIGHT - PAD_Y) : '',
-  }
-})
+const chart = computed(() =>
+  measure('chart.path', () => {
+    const mapped = mapSeriesPoints(series.value, {
+      width: WIDTH,
+      height: HEIGHT,
+      padX: PAD_X,
+      padY: PAD_Y,
+      min: 0,
+      max: maxForMetric.value,
+      windowStart: props.now - rangeMs.value,
+      windowEnd: props.now,
+      maxPoints: 320,
+    })
+    return {
+      ...mapped,
+      line: linePath(mapped.coords),
+      area: mapped.coords.length ? areaPath(mapped.coords, HEIGHT - PAD_Y) : '',
+    }
+  }),
+)
 
 const yTicks = computed(() => {
   const max = chart.value.max

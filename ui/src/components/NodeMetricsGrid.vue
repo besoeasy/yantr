@@ -21,6 +21,7 @@ import { metricFacts } from '../lib/metricFacts.js'
 import { diskPercent, memoryUsedKb, seriesForMetric } from '../lib/machineMetrics.js'
 import { nodeMetricPath } from '../lib/routes.js'
 import MachineSpark from './MachineSpark.vue'
+import { measure } from '../lib/diag.js'
 
 const DOMAIN_ICONS = {
   cpu: Cpu,
@@ -75,7 +76,8 @@ function memorySegments(snapshot) {
 }
 
 const cards = computed(() =>
-  METRIC_DOMAINS.filter((domain) => !props.domains || props.domains.includes(domain.id)).map((domain) => {
+  measure('overview.cards', () =>
+    METRIC_DOMAINS.filter((domain) => !props.domains || props.domains.includes(domain.id)).map((domain) => {
     const facts = props.snapshot
       ? metricFacts(domain.id, {
           snapshot: props.snapshot,
@@ -120,7 +122,8 @@ const cards = computed(() =>
       spark,
       bar,
     }
-  }),
+    }),
+  ),
 )
 </script>
 

@@ -44,6 +44,7 @@ import {
   saveHistoryChunk,
 } from '../lib/historyCache.js'
 import { createTabSync, tabSyncSupported } from '../lib/tabSync.js'
+import { logEvent, measure, measureAsync, perfNow, recordPerf } from '../lib/diag.js'
 import { buildInstallCommand, effectiveRelay } from '../lib/relay.js'
 import {
   commandRelays,
@@ -224,11 +225,13 @@ function flushPendingHistoryCache() {
     historyFlushTimer = null
   }
   historyCacheWriteChain = historyCacheWriteChain
-    .then(async () => {
-      for (const [nodeKey, samples] of entries) {
-        if (samples.length) await appendHistorySamples(nodeKey, samples)
-      }
-    })
+    .then(() =>
+      measureAsync('history.cacheAppend', async () => {
+        for (const [nodeKey, samples] of entries) {
+          if (samples.length) await appendHistorySamples(nodeKey, samples)
+        }
+      }),
+    )
     .catch(() => {})
   return historyCacheWriteChain
 }
@@ -729,19 +732,21 @@ function applyMachineUpdates(list) {
 }
 
 function applyTabDelta(message) {
-  if (Array.isArray(message.machines)) applyMachineUpdates(message.machines)
-  if (message.snapshots && typeof message.snapshots === 'object') {
-    for (const [key, snapshot] of Object.entries(message.snapshots)) {
-      if (snapshot && typeof snapshot === 'object') state.snapshots[key] = snapshot
+  measure('tab.applyDelta', () => {
+    if (Array.isArray(message.machines)) applyMachineUpdates(message.machines)
+    if (message.snapshots && typeof message.snapshots === 'object') {
+      for (const [key, snapshot] of Object.entries(message.snapshots)) {
+        if (snapshot && typeof snapshot === 'object') state.snapshots[key] = snapshot
+      }
     }
-  }
-  if (Array.isArray(message.history)) {
-    for (const entry of message.history) {
-      if (!entry?.nodeKey || !Array.isArray(entry.samples)) continue
-      for (const sample of entry.samples) appendHistorySample(entry.nodeKey, sample)
+    if (Array.isArray(message.history)) {
+      for (const entry of message.history) {
+        if (!entry?.nodeKey || !Array.isArray(entry.samples)) continue
+        for (const sample of entry.samples) appendHistorySample(entry.nodeKey, sample)
+      }
     }
-  }
-  applyRelayStatus(message)
+    applyRelayStatus(message)
+  })
 }
 
 function pruneMachineData(machines) {
@@ -812,12 +817,14 @@ function applyRemoteRelay(message) {
 
 function sendFullSync() {
   if (!tabSync || !tabLeader) return
-  tabSync.post({
-    type: 'full',
-    machines: toPlain(state.machines),
-    ignored: toPlain(state.ignored),
-    snapshots: toPlain(state.snapshots),
-    ...pollStatusMessage(),
+  measure('tab.fullSync', () => {
+    tabSync.post({
+      type: 'full',
+      machines: toPlain(state.machines),
+      ignored: toPlain(state.ignored),
+      snapshots: toPlain(state.snapshots),
+      ...pollStatusMessage(),
+    })
   })
 }
 
@@ -847,6 +854,7 @@ function handleTabMessage(message) {
 
 function handleTabLeaderChange(leader) {
   tabLeader = leader
+  logEvent('leader', { leader, tabId: tabSync?.id || 'single-tab' })
   if (leader) {
     if (state.identity) {
       restartRelay()
@@ -1031,15 +1039,18 @@ export async function pollStates() {
     return
   }
   if (tabSync && !tabLeader) {
+    recordPerf('poll.followerSkip', 0)
     tabSync.post({ type: 'request-poll' })
     return
   }
+  const pollStartedAt = perfNow()
   const configured = parseRelays(state.relay)
   if (!configured.length) {
     state.relayError = 'No relay URL configured'
     state.relayConnected = false
     resetRelayLatency()
     broadcastDelta(pollStatusMessage())
+    recordPerf('poll.total', perfNow() - pollStartedAt)
     return
   }
   const relays = pollRelays(state.relay, state.discoveryRelays)
@@ -1067,14 +1078,18 @@ export async function pollStates() {
         coldStep: 0,
       })
       pruneStateEtags(filter)
-      events = await queryEvents(relays, filter, queryOpts)
+      events = await measureAsync('poll.query', () =>
+        queryEvents(relays, filter, queryOpts),
+      )
     } else {
       const primary = stateQueryFilter(admin, { nowSec, coldStep: 0 })
       pruneStateEtags(primary)
       for (let step = 0; step < COLD_BOOT_WINDOWS.length; step++) {
         const filter =
           step === 0 ? primary : stateQueryFilter(admin, { nowSec, coldStep: step })
-        events = await queryEvents(relays, filter, queryOpts)
+        events = await measureAsync('poll.query', () =>
+          queryEvents(relays, filter, queryOpts),
+        )
         if (events.length > 0) break
       }
       if (events.length === 0) coldBootExhausted = true
@@ -1091,6 +1106,10 @@ export async function pollStates() {
     const updatedMachines = new Map()
     const updatedSnapshots = {}
     const updatedHistory = new Map()
+    const processStartedAt = perfNow()
+    let verifyMs = 0
+    let decryptMs = 0
+    let parseMs = 0
     let fresh = 0
     for (const ev of ordered) {
       let nodeKey
@@ -1110,13 +1129,20 @@ export async function pollStates() {
         seenStateEvents.clear()
         for (const id of keep) seenStateEvents.add(id)
       }
-      if (!verifyEvent(ev)) continue
+      const verifyStartedAt = perfNow()
+      const verified = verifyEvent(ev)
+      verifyMs += perfNow() - verifyStartedAt
+      if (!verified) continue
       const evCreatedAt = Number(ev.created_at) || 0
       if (evCreatedAt > lastStateCreatedAt) lastStateCreatedAt = evCreatedAt
       try {
         const shared = sharedSecretFor(seed, nodeKey)
+        const decryptStartedAt = perfNow()
         const plain = await decryptEnvelope(shared, ev.data)
+        decryptMs += perfNow() - decryptStartedAt
+        const parseStartedAt = perfNow()
         const snapshot = JSON.parse(token.decode(plain))
+        parseMs += perfNow() - parseStartedAt
         if (normalizeHex(snapshot.node_id) !== nodeKey) continue
         const { machine } = recordMachine({
           name: nodeDisplayName(nodeKey),
@@ -1141,12 +1167,17 @@ export async function pollStates() {
         // Not addressed to us or malformed; ignore this event.
       }
     }
+    recordPerf('poll.process', perfNow() - processStartedAt)
+    recordPerf('poll.verify', verifyMs)
+    recordPerf('poll.decrypt', decryptMs)
+    recordPerf('poll.parse', parseMs)
     state.relayError = ''
     state.relayConnected = true
     const nowMs = Date.now()
     if (nowMs - state.now >= CLOCK_TICK_MS) state.now = nowMs
     pruneDiscoveryNow()
     reconcileRelays()
+    const broadcastStartedAt = perfNow()
     const delta = pollStatusMessage()
     if (updatedMachines.size) delta.machines = toPlain([...updatedMachines.values()])
     if (Object.keys(updatedSnapshots).length) delta.snapshots = updatedSnapshots
@@ -1157,6 +1188,7 @@ export async function pollStates() {
       }))
     }
     broadcastDelta(delta)
+    recordPerf('poll.broadcast', perfNow() - broadcastStartedAt)
     return fresh
   } catch (err) {
     state.relayConnected = false
@@ -1166,7 +1198,10 @@ export async function pollStates() {
     polling = false
     const now = Date.now()
     if (now - state.now >= CLOCK_TICK_MS) state.now = now
+    const pruneStartedAt = perfNow()
     pruneExpiredBrowserState(now)
+    recordPerf('poll.prune', perfNow() - pruneStartedAt)
+    recordPerf('poll.total', perfNow() - pollStartedAt)
   }
 }
 
@@ -1375,11 +1410,13 @@ async function fetchHistoryRange(machine, from, to, step) {
   const samples = []
   let cursor = 0
   for (let page = 0; page < HISTORY_MAX_PAGES; page++) {
-    const chunk = await runCommand(
-      machine,
-      'history.get',
-      { from, to, step, cursor, limit: HISTORY_CHUNK_LIMIT },
-      { timeoutMs: HISTORY_SYNC_TIMEOUT_MS },
+    const chunk = await measureAsync('history.fetchChunk', () =>
+      runCommand(
+        machine,
+        'history.get',
+        { from, to, step, cursor, limit: HISTORY_CHUNK_LIMIT },
+        { timeoutMs: HISTORY_SYNC_TIMEOUT_MS },
+      ),
     )
     const list = Array.isArray(chunk?.samples) ? chunk.samples : []
     for (const sample of list) {
@@ -1401,7 +1438,9 @@ async function syncNodeHistory(machine, nodeKey, options = {}) {
     Number(options.from) > 0 ? Number(options.from) : to - range.windowMs
   const from = Math.max(requestedFrom, to - HISTORY_MAX_WINDOW_MS)
   const step = Number(options.step) > 0 ? Math.floor(Number(options.step)) : range.stepSec
-  const cached = await loadCachedHistory(nodeKey, from, to, step, now)
+  const cached = await measureAsync('history.cacheLoad', () =>
+    loadCachedHistory(nodeKey, from, to, step, now),
+  )
   if (cached.samples.length) mergeNodeHistory(nodeKey, cached.samples, now)
   const missing = missingTimeRanges(cached.coverage, from, to)
   if (!missing.length) {
@@ -1414,7 +1453,9 @@ async function syncNodeHistory(machine, nodeKey, options = {}) {
   try {
     for (const [missingFrom, missingTo] of missing) {
       const samples = await fetchHistoryRange(machine, missingFrom, missingTo, step)
-      await saveHistoryChunk(nodeKey, missingFrom, missingTo, step, samples, Date.now())
+      await measureAsync('history.cacheSave', () =>
+        saveHistoryChunk(nodeKey, missingFrom, missingTo, step, samples, Date.now()),
+      )
       if (samples.length) mergeNodeHistory(nodeKey, samples, Date.now())
     }
     state.historyAt[nodeKey] = Date.now()
@@ -1440,7 +1481,7 @@ export function ensureNodeHistory(machine, options = {}) {
   const previous = historySyncChains.get(nodeKey) || Promise.resolve()
   const next = previous
     .catch(() => {})
-    .then(() => syncNodeHistory(machine, nodeKey, options))
+    .then(() => measureAsync('history.sync', () => syncNodeHistory(machine, nodeKey, options)))
   historySyncChains.set(nodeKey, next)
   next
     .finally(() => {

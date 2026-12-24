@@ -11,6 +11,7 @@ import {
   seriesSummary,
 } from '../lib/machineMetrics.js'
 import MachineSpark from './MachineSpark.vue'
+import { measure } from '../lib/diag.js'
 const { t } = useI18n()
 
 const props = defineProps({
@@ -33,7 +34,9 @@ const swapping = computed(
 )
 
 const history = computed(() =>
-  seriesForMetric(props.samples, 'swap', { now: props.now, windowMs: HISTORY_WINDOW_MS }),
+  measure('vm.series', () =>
+    seriesForMetric(props.samples, 'swap', { now: props.now, windowMs: HISTORY_WINDOW_MS }),
+  ),
 )
 const summary = computed(() => seriesSummary(history.value))
 

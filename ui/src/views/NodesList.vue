@@ -35,6 +35,7 @@ import FleetHeader from '../components/FleetHeader.vue'
 import FleetNodeCard from '../components/FleetNodeCard.vue'
 import FleetNodeTable from '../components/FleetNodeTable.vue'
 import CommunityRepoCard from '../components/CommunityRepoCard.vue'
+import { measure } from '../lib/diag.js'
 
 const VIEW_MODE_KEY = 'yantr-fleet-view'
 const SORT_KEY = 'yantr-fleet-sort'
@@ -118,7 +119,8 @@ const activeMachines = computed(() =>
 )
 
 const fleetEntries = computed(() =>
-  activeMachines.value.map((machine) => {
+  measure('fleet.entries', () =>
+    activeMachines.value.map((machine) => {
     const snapshot = state.snapshots[machine.publicKey] || null
     const summary = summaryFor(machine)
     const online = isOnline(machine)
@@ -161,7 +163,8 @@ const fleetEntries = computed(() =>
       health,
       lastSeenLabel: machine.lastSeen ? timeAgo(machine.lastSeen, state.now) : t('nodes.never'),
     }
-  }),
+    }),
+  ),
 )
 
 const fleetSummary = computed(() => computeFleetSummary(fleetEntries.value))

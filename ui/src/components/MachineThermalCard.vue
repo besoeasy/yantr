@@ -10,6 +10,7 @@ import {
   seriesSummary,
 } from '../lib/machineMetrics.js'
 import MachineSpark from './MachineSpark.vue'
+import { measure } from '../lib/diag.js'
 const { t } = useI18n()
 
 const props = defineProps({
@@ -24,10 +25,14 @@ const tempC = computed(() => (host.value.temp_c != null ? Number(host.value.temp
 const fanRpm = computed(() => (host.value.fan_rpm != null ? Number(host.value.fan_rpm) : null))
 
 const tempSeries = computed(() =>
-  seriesForMetric(props.samples, 'temperature', { now: props.now, windowMs: HISTORY_WINDOW_MS }),
+  measure('thermal.tempSeries', () =>
+    seriesForMetric(props.samples, 'temperature', { now: props.now, windowMs: HISTORY_WINDOW_MS }),
+  ),
 )
 const fanSeries = computed(() =>
-  seriesForMetric(props.samples, 'fan', { now: props.now, windowMs: HISTORY_WINDOW_MS }),
+  measure('thermal.fanSeries', () =>
+    seriesForMetric(props.samples, 'fan', { now: props.now, windowMs: HISTORY_WINDOW_MS }),
+  ),
 )
 const tempSummary = computed(() => seriesSummary(tempSeries.value))
 const fanSummary = computed(() => seriesSummary(fanSeries.value))

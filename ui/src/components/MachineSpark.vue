@@ -2,6 +2,7 @@
 import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
 import { areaPath, linePath, mapSeriesPoints } from '../lib/machineMetrics.js'
+import { measure } from '../lib/diag.js'
 const { t } = useI18n()
 
 const props = defineProps({
@@ -14,22 +15,24 @@ const props = defineProps({
 
 const WIDTH = 220
 
-const chart = computed(() => {
-  const mapped = mapSeriesPoints(props.points, {
-    width: WIDTH,
-    height: props.height,
-    padX: 1,
-    padY: 4,
-    min: props.min,
-    max: props.max,
-    maxPoints: 120,
-  })
-  return {
-    ...mapped,
-    line: linePath(mapped.coords),
-    area: mapped.coords.length ? areaPath(mapped.coords, props.height - 3) : '',
-  }
-})
+const chart = computed(() =>
+  measure('spark.chart', () => {
+    const mapped = mapSeriesPoints(props.points, {
+      width: WIDTH,
+      height: props.height,
+      padX: 1,
+      padY: 4,
+      min: props.min,
+      max: props.max,
+      maxPoints: 120,
+    })
+    return {
+      ...mapped,
+      line: linePath(mapped.coords),
+      area: mapped.coords.length ? areaPath(mapped.coords, props.height - 3) : '',
+    }
+  }),
+)
 
 </script>
 
