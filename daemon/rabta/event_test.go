@@ -51,7 +51,7 @@ func TestSignAndVerify(t *testing.T) {
 		Collection: "yantr/cmd",
 		CreatedAt:  now,
 		ExpiresAt:  now + 300,
-		Labels:     []string{"v1"},
+		Labels:     []string{"v2"},
 		Data:       map[string]any{"v": 1, "nonce": "abc"},
 	})
 	if err != nil {

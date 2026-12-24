@@ -17,7 +17,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/besoeasy/yantr/daemon/envelope"
 	"github.com/besoeasy/yantr/daemon/identity"
 	"github.com/besoeasy/yantr/daemon/rabta"
 	"github.com/besoeasy/yantr/daemon/secure"
@@ -404,18 +403,18 @@ services:
 `
 
 type testEnv struct {
-	t            *testing.T
-	dir          string
-	rt           *httptest.Server
-	relay        *fakeRelay
-	admin        *identity.Identity
-	adminPub     []byte
-	agent        *Agent
-	podman       *fakePodman
-	compose      *fakeCompose
-	adminSec     *secure.Identity
-	adminSession *secure.Session
-	adminSessions map[string]*secure.Session
+	t                *testing.T
+	dir              string
+	rt               *httptest.Server
+	relay            *fakeRelay
+	admin            *identity.Identity
+	adminPub         []byte
+	agent            *Agent
+	podman           *fakePodman
+	compose          *fakeCompose
+	adminSec         *secure.Identity
+	adminSession     *secure.Session
+	adminSessions    map[string]*secure.Session
 	seenResultEvents map[string]bool
 	resultCache      map[string]CommandResult
 }
@@ -625,10 +624,6 @@ func (e *testEnv) resultsNoWait() []CommandResult {
 				buf.Write(raw)
 			}
 			if err := json.Unmarshal(buf.Bytes(), &result); err != nil {
-				e.t.Fatalf("result json: %v", err)
-			}
-		} else if len(tip.Result) > 0 {
-			if err := json.Unmarshal(tip.Result, &result); err != nil {
 				e.t.Fatalf("result json: %v", err)
 			}
 		}
@@ -1268,22 +1263,23 @@ func TestSixHourHistoryFitsRelayLimit(t *testing.T) {
 		})
 	}
 	res := CommandResult{ID: "cmd-history-6h", OK: true, Result: samples}
-	plain, err := json.Marshal(res)
+	plain, err := json.Marshal(res.Result)
 	if err != nil {
 		t.Fatalf("marshal history result: %v", err)
 	}
-	var key [32]byte
-	data, err := envelope.Encrypt(key[:], plain)
-	if err != nil {
-		t.Fatalf("encrypt history result: %v", err)
-	}
-	raw, err := json.Marshal(data)
-	if err != nil {
-		t.Fatalf("marshal envelope: %v", err)
-	}
-	t.Logf("6h history: plain=%d bytes, encrypted_envelope=%d bytes (limit=%d)", len(plain), len(raw), rabta.MaxEventBytes)
-	if len(raw) >= rabta.MaxEventBytes {
-		t.Fatalf("6h history envelope = %d bytes, exceeds MaxEventBytes %d", len(raw), rabta.MaxEventBytes)
+	parts := chunkBytes(plain, chunkRawSize)
+	for i, part := range parts {
+		payload := ChunkPayload{
+			Kind: "result_data", ID: res.ID, Part: i, Parts: len(parts),
+			Data: base64.StdEncoding.EncodeToString(part),
+		}
+		raw, err := json.Marshal(payload)
+		if err != nil {
+			t.Fatalf("marshal history chunk: %v", err)
+		}
+		if len(raw) >= rabta.MaxEventBytes {
+			t.Fatalf("history chunk %d = %d bytes, exceeds MaxEventBytes %d", i, len(raw), rabta.MaxEventBytes)
+		}
 	}
 }
 

@@ -182,26 +182,6 @@ export function decodeDiscovery(raw) {
   }
 }
 
-export function discoveryUrls(discovery) {
-  return normalizeRelayList((discovery || []).map((entry) => entry?.url))
-}
-
-// Relays the panel polls for discovery: current config first, then bounded
-// old/bootstrap relays kept for transition.
-export function pollRelays(rawRelays, discovery) {
-  return normalizeRelayList([...parseRelays(rawRelays), ...discoveryUrls(discovery)])
-}
-
-// Relays used to publish commands and fetch results for one node: the node's
-// reported active relay first, then the current and discovery sets.
-export function commandRelays(machineRelay, rawRelays, discovery) {
-  return normalizeRelayList([
-    machineRelay,
-    ...parseRelays(rawRelays),
-    ...discoveryUrls(discovery),
-  ])
-}
-
 export function needsRelaySync(snapshot, relayRev, rawRelays) {
   const relays = normalizeRelayList(rawRelays)
   if (!relays.length) return false

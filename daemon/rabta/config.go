@@ -14,10 +14,9 @@ import (
 // authoritative relay list and revision; the node persists the applied list
 // together with the active relay it selected for failover continuity.
 type Config struct {
-	RelayRev     int64    `json:"relay_rev"`
-	Relays       []string `json:"relays"`
-	ActiveRelay  string   `json:"active_relay,omitempty"`
-	SelectionKey string   `json:"selection_key,omitempty"`
+	RelayRev    int64    `json:"relay_rev"`
+	Relays      []string `json:"relays"`
+	ActiveRelay string   `json:"active_relay,omitempty"`
 }
 
 // ValidateRelayURL normalizes one relay base URL and rejects values that
@@ -100,10 +99,9 @@ func LoadConfig(path string) (Config, error) {
 		return Config{}, err
 	}
 	var raw struct {
-		RelayRev     int64    `json:"relay_rev"`
-		Relays       []string `json:"relays"`
-		ActiveRelay  string   `json:"active_relay"`
-		SelectionKey string   `json:"selection_key"`
+		RelayRev    int64    `json:"relay_rev"`
+		Relays      []string `json:"relays"`
+		ActiveRelay string   `json:"active_relay"`
 	}
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return Config{}, fmt.Errorf("parse %s: %w", path, err)
@@ -117,9 +115,8 @@ func LoadConfig(path string) (Config, error) {
 		return Config{}, fmt.Errorf("parse %s: %w", path, err)
 	}
 	cfg := Config{
-		RelayRev:     rev,
-		Relays:       relays,
-		SelectionKey: strings.ToLower(strings.TrimSpace(raw.SelectionKey)),
+		RelayRev: rev,
+		Relays:   relays,
 	}
 	if strings.TrimSpace(raw.ActiveRelay) != "" {
 		if base, err := ValidateRelayURL(raw.ActiveRelay); err == nil {

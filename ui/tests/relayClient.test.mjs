@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createRelayClient, deterministicRelayOrder } from '../src/lib/relayClient.js'
+import { MAX_EVENT_BYTES } from '../src/lib/rabta.js'
 
 function jsonResponse(value, { status = 200, headers = {} } = {}) {
   return new Response(JSON.stringify(value), {
@@ -89,6 +90,32 @@ test('relay client fails over after consecutive failures and probes health', asy
     const ok = await client.queryEvents({ collection: 'yantr/state-tip', limit: 100 })
     assert.equal(ok.events.length, 0)
     assert.equal(client.activeRelay(), order[1])
+  } finally {
+    globalThis.fetch = originalFetch
+  }
+})
+
+test('relay client rejects oversized events before hitting a relay', async () => {
+  const originalFetch = globalThis.fetch
+  let calls = 0
+  globalThis.fetch = async () => {
+    calls++
+    return jsonResponse({ id: 'big' }, { status: 201 })
+  }
+  try {
+    const client = createRelayClient({
+      getRelays: () => ['https://relay.test'],
+      getKey: () => '11'.repeat(32),
+    })
+    await assert.rejects(
+      () =>
+        client.publishEvent({
+          id: 'big',
+          data: { ciphertext: 'x'.repeat(MAX_EVENT_BYTES) },
+        }),
+      /limit/,
+    )
+    assert.equal(calls, 0)
   } finally {
     globalThis.fetch = originalFetch
   }

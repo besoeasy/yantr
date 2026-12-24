@@ -3,6 +3,7 @@
 // breaker and half-open health probes.
 import { sha256 } from '@noble/hashes/sha2.js'
 import { fetchJson, fetchJsonConditional } from './http.js'
+import { MAX_EVENT_BYTES } from './rabta.js'
 import { logEvent, measureAsync, perfNow, recordCount, recordPerf } from './diag.js'
 
 const FAILURE_THRESHOLD = 3
@@ -58,8 +59,6 @@ function buildEventParams(filter = {}) {
   if (filter.labels?.length) params.set('labels', filter.labels.join(','))
   params.set('limit', String(Math.min(100, Math.max(1, Number(filter.limit) || 100))))
   if (filter.cursor) params.set('cursor', String(filter.cursor))
-  if (filter.since) params.set('since', String(filter.since))
-  if (filter.until) params.set('until', String(filter.until))
   return params
 }
 
@@ -272,6 +271,9 @@ export function createRelayClient(options = {}) {
     },
     async publishEvent(ev, preferredRelay = '') {
       const body = JSON.stringify(ev)
+      if (encoder.encode(body).byteLength > MAX_EVENT_BYTES) {
+        throw new Error(`Event envelope exceeds Rabta ${MAX_EVENT_BYTES}-byte limit`)
+      }
       const post = async (relay) => {
         await fetchJson(
           `${relay}/api/v1/events`,

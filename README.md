@@ -83,7 +83,7 @@ curl -fsSL https://yantr.org/install.sh | bash -s -- --uninstall
 - **Single-tab relay polling** — open tabs elect one visible leader with Web Locks and share state deltas over `BroadcastChannel`; closing or hiding the leader hands polling to another tab automatically.
 - **Event-only v2 protocol** — tiny encrypted state tips and result notifications reference encrypted data events fetched by ID (chunked across events when large), with stable ETag queries so idle polls stay cheap.
 - **Forward-secret secure sessions** — X25519 handshake with HKDF-SHA-256 directional keys, encrypted key confirmation, AES-256-GCM payloads, per-direction counters and replay windows; no Argon2 in the event path.
-- **Relay-light by design** — raw DEFLATE compression packs a full 6 hours (360 minute-bucketed points) from ~115 KB down to ~20 KB encrypted, comfortably under Rabta's 100 KB event limit while keeping state TTLs short (30 minutes).
+- **Relay-light by design** — chunked encrypted data events keep every event comfortably under Rabta's 100 KB limit, while tiny tips reference them by event ID.
 
 ### Share an app publicly in seconds, auto-expiring
 
@@ -149,10 +149,10 @@ There is no Yantr server holding your keys or terminating TLS for you.
 ![Yantr encrypted architecture — browser panel, opaque relay, rootless Podman node](assets/readme/architecture.svg)
 
 - **Ed25519 identity in your browser** — generated locally via Web Crypto (`crypto.subtle`). Nodes trust exactly one admin public key: yours.
-- **Envelope `v: 2` encryption** — Ed25519 → X25519 ECDH → SHA-256 → **raw DEFLATE compression** → zero-padded to **512-byte buckets** → **AES-256-GCM** with a fresh random 96-bit nonce.
+- **Secure session encryption** — ephemeral X25519 handshake with deterministic static X25519 keys, HKDF-SHA-256 directional keys, encrypted key confirmation, AES-256-GCM payloads, per-direction counters and a replay window; no Argon2 in the event path.
 - **Argon2id key backups** — export password-protected backups (`yantr encrypted backup v2`) derived with Argon2id (`19 MiB`, `t=2`, `p=1`) and AES-256-GCM, with strict parameter bounds on restore.
-- **Short-lived relay events** — commands live 2m (12m for `stack.*`), results 5m (15m for `stack.*`), and node state 30m. The relay sees only opaque, padded ciphertext and cannot read, forge, or replay commands.
-- **Fast cold-boot polling** — progressive 60s-bucketed `since` windows and ETag caching keep initial panel loads fast even on busy relays.
+- **Short-lived relay events** — commands live 2m (12m for `stack.*`), results 5m (15m for `stack.*`), state tips 10m and state data 20m. Events are split into chunks fetched by ID when large, and the relay sees only opaque, padded ciphertext and cannot read, forge, or replay commands.
+- **Stable ETag polling** — tiny state/result tips are polled with stable query URLs and `If-None-Match`, so idle polls answer 304 without re-downloading events.
 
 ---
 

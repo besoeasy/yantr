@@ -4,9 +4,11 @@ import (
 	"context"
 	"crypto/ed25519"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/besoeasy/yantr/daemon/rabta"
@@ -74,12 +76,20 @@ type ChunkPayload struct {
 }
 
 type ResultTipPayload struct {
-	Kind     string          `json:"kind"`
-	ID       string          `json:"id"`
-	OK       bool            `json:"ok"`
-	Error    string          `json:"error,omitempty"`
-	Result   json.RawMessage `json:"result,omitempty"`
-	ChunkIDs []string        `json:"chunk_ids,omitempty"`
+	Kind     string   `json:"kind"`
+	ID       string   `json:"id"`
+	OK       bool     `json:"ok"`
+	Error    string   `json:"error,omitempty"`
+	ChunkIDs []string `json:"chunk_ids,omitempty"`
+}
+
+func normalizeAdminKey(raw string) (string, error) {
+	key := strings.ToLower(strings.TrimPrefix(strings.TrimSpace(raw), "ed25519:"))
+	b, err := hex.DecodeString(key)
+	if err != nil || len(b) != ed25519.PublicKeySize {
+		return "", errors.New("key must be 64 hex characters")
+	}
+	return key, nil
 }
 
 func summarizeState(state *State) StateSummary {

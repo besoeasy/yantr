@@ -151,8 +151,6 @@ type Filter struct {
 	Labels     []string
 	Limit      int
 	Cursor     string
-	Since      int64
-	Until      int64
 }
 
 func (f Filter) query() url.Values {
@@ -188,12 +186,6 @@ func (f Filter) query() url.Values {
 	q.Set("limit", strconv.Itoa(limit))
 	if f.Cursor != "" {
 		q.Set("cursor", f.Cursor)
-	}
-	if f.Since > 0 {
-		q.Set("since", strconv.FormatInt(f.Since, 10))
-	}
-	if f.Until > 0 {
-		q.Set("until", strconv.FormatInt(f.Until, 10))
 	}
 	return q
 }

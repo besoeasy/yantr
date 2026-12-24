@@ -72,11 +72,6 @@ func main() {
 	if adminKey == "" {
 		log.Fatalf("yantr: PUBLIC_KEY is required (panel public key); refusing to start")
 	}
-	// Relay selection is keyed by the admin public key. Drop an active relay
-	// persisted by an older selection key so the panel and node agree again.
-	if cfg.ActiveRelay != "" && cfg.SelectionKey != strings.ToLower(adminKey) {
-		cfg.ActiveRelay = ""
-	}
 	if podman.HostSocket() == "" {
 		log.Printf("yantr: warning: HOST_PODMAN_SOCKET is not set; templates using ${HOST_PODMAN_SOCKET} will not mount the host Podman socket")
 	}

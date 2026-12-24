@@ -1531,43 +1531,44 @@ function requestSnapshotForMachine(machine) {
 async function deliverResultTip(nodeKey, tip, relayHint) {
   const pending = pendingCommands.get(tip.id)
   if (!pending || pending.machineKey !== nodeKey) return
-  let result = tip.result
-  if (Array.isArray(tip.chunk_ids) && tip.chunk_ids.length) {
-    try {
-      const events = await Promise.all(
-        tip.chunk_ids.map((id) => getRelayClient().fetchEvent(id, relayHint)),
-      )
-      const order = []
-      let parts = null
-      for (const ev of events) {
-        const plain = await decryptDataEvent(ev, COLLECTION_RESULT_DATA, nodeKey)
-        const chunk = JSON.parse(new TextDecoder().decode(plain))
-        if (!chunk || chunk.kind !== 'result_data' || chunk.id !== tip.id) {
-          throw new Error('Invalid result chunk')
-        }
-        if (!Number.isInteger(Number(chunk.part)) || !Number.isInteger(Number(chunk.parts))) {
-          throw new Error('Invalid result chunk index')
-        }
-        if (parts == null) parts = Number(chunk.parts)
-        else if (parts !== Number(chunk.parts)) throw new Error('Result chunk count mismatch')
-        if (Number(chunk.part) < 0 || Number(chunk.part) >= parts) {
-          throw new Error('Result chunk index out of range')
-        }
-        order[Number(chunk.part)] = chunk.data
-      }
-      if (!parts || order.length < parts || order.some((item) => typeof item !== 'string')) {
-        throw new Error('Incomplete result chunks')
-      }
-      const bytes = concatBase64Slices(order)
-      result = JSON.parse(new TextDecoder().decode(bytes))
-    } catch (err) {
-      if (pendingCommands.get(tip.id) === pending) {
-        pendingCommands.delete(tip.id)
-        clearTimeout(pending.timer)
-        pending.reject(err)
-      }
-      return
+  let result
+  try {
+    if (!Array.isArray(tip.chunk_ids) || !tip.chunk_ids.length) {
+      throw new Error('Missing result chunks')
     }
+    const events = await Promise.all(
+      tip.chunk_ids.map((id) => getRelayClient().fetchEvent(id, relayHint)),
+    )
+    const order = []
+    let parts = null
+    for (const ev of events) {
+      const plain = await decryptDataEvent(ev, COLLECTION_RESULT_DATA, nodeKey)
+      const chunk = JSON.parse(new TextDecoder().decode(plain))
+      if (!chunk || chunk.kind !== 'result_data' || chunk.id !== tip.id) {
+        throw new Error('Invalid result chunk')
+      }
+      if (!Number.isInteger(Number(chunk.part)) || !Number.isInteger(Number(chunk.parts))) {
+        throw new Error('Invalid result chunk index')
+      }
+      if (parts == null) parts = Number(chunk.parts)
+      else if (parts !== Number(chunk.parts)) throw new Error('Result chunk count mismatch')
+      if (Number(chunk.part) < 0 || Number(chunk.part) >= parts) {
+        throw new Error('Result chunk index out of range')
+      }
+      order[Number(chunk.part)] = chunk.data
+    }
+    if (!parts || order.length < parts || order.some((item) => typeof item !== 'string')) {
+      throw new Error('Incomplete result chunks')
+    }
+    const bytes = concatBase64Slices(order)
+    result = JSON.parse(new TextDecoder().decode(bytes))
+  } catch (err) {
+    if (pendingCommands.get(tip.id) === pending) {
+      pendingCommands.delete(tip.id)
+      clearTimeout(pending.timer)
+      pending.reject(err)
+    }
+    return
   }
   if (pendingCommands.get(tip.id) !== pending) return
   pendingCommands.delete(tip.id)

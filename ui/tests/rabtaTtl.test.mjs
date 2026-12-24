@@ -3,7 +3,6 @@ import assert from 'node:assert/strict'
 import {
   CMD_TTL_SECONDS,
   STACK_CMD_TTL_SECONDS,
-  STATE_TTL_SECONDS,
   commandTTLSeconds,
   isReadOnlyCommand,
 } from '../src/lib/rabta.js'
@@ -11,8 +10,6 @@ import {
 test('rabta TTLs stay safely above the 60s protocol minimum and match command windows', () => {
   assert.ok(CMD_TTL_SECONDS > 60)
   assert.ok(STACK_CMD_TTL_SECONDS > 10 * 60)
-  assert.ok(STATE_TTL_SECONDS > 15 * 60)
-  assert.equal(STATE_TTL_SECONDS, 30 * 60)
   assert.equal(commandTTLSeconds('ping'), CMD_TTL_SECONDS)
   assert.equal(commandTTLSeconds('state.get'), CMD_TTL_SECONDS)
   assert.equal(commandTTLSeconds('stack.deploy'), STACK_CMD_TTL_SECONDS)

@@ -1,7 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  commandRelays,
   decodeDiscovery,
   formatRelayRevisionTitle,
   jitterDelay,
@@ -9,7 +8,6 @@ import {
   nextRelayRevision,
   normalizeRelayList,
   planRelaySync,
-  pollRelays,
   pruneDiscovery,
   relayRevisionFromStorage,
   relayRevisionDrift,
@@ -108,23 +106,6 @@ test('pruneDiscovery clears old relays once all nodes acknowledge the new revisi
     'node-b': { relay_rev: 5, relays: ['https://new.example'] },
   }
   assert.deepEqual(pruneDiscovery(discovery, 'https://new.example', machines, acked, 5, now), [])
-})
-
-test('poll and command relay sets fan out discovery and prefer active relay', () => {
-  const discovery = [{ url: 'https://old.example', addedAt: 1 }]
-  assert.deepEqual(pollRelays('https://new.example', discovery), [
-    'https://new.example',
-    'https://old.example',
-  ])
-  assert.deepEqual(commandRelays('https://active.example', 'https://new.example', discovery), [
-    'https://active.example',
-    'https://new.example',
-    'https://old.example',
-  ])
-  assert.deepEqual(commandRelays('https://new.example', 'https://new.example', discovery), [
-    'https://new.example',
-    'https://old.example',
-  ])
 })
 
 test('needsRelaySync compares revision and list reported by the node', () => {

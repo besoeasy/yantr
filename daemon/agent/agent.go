@@ -18,7 +18,6 @@ import (
 	"time"
 
 	"github.com/besoeasy/yantr/daemon/compose"
-	"github.com/besoeasy/yantr/daemon/envelope"
 	"github.com/besoeasy/yantr/daemon/identity"
 	"github.com/besoeasy/yantr/daemon/podman"
 	"github.com/besoeasy/yantr/daemon/rabta"
@@ -94,9 +93,8 @@ type Agent struct {
 	metrics   *hostMetricsCollector
 	stats     *statsCache
 
-	mu               sync.Mutex
-	seq              int64
-	lastCmdCreatedAt int64
+	mu  sync.Mutex
+	seq int64
 
 	opMu        sync.Mutex
 	op          *StackOp
@@ -147,9 +145,8 @@ type Agent struct {
 }
 
 type persistedState struct {
-	Seq              int64    `json:"seq"`
-	LastCmdCreatedAt int64    `json:"last_cmd_created_at,omitempty"`
-	SeenIDs          []string `json:"seen_ids,omitempty"`
+	Seq     int64    `json:"seq"`
+	SeenIDs []string `json:"seen_ids,omitempty"`
 }
 
 // New loads or creates the node identity and prepares the agent.
@@ -224,7 +221,7 @@ func New(cfg Config) (*Agent, error) {
 	a.cloudflaredOK = true
 
 	if cfg.AdminPubHex != "" {
-		admin, err := envelope.NormalizeHex(cfg.AdminPubHex)
+		admin, err := normalizeAdminKey(cfg.AdminPubHex)
 		if err != nil {
 			return nil, fmt.Errorf("PUBLIC_KEY: %w", err)
 		}
@@ -271,7 +268,7 @@ func (a *Agent) relayConfigSnapshot() rabta.Config {
 	a.relayMu.RLock()
 	rev := a.relayRev
 	a.relayMu.RUnlock()
-	cfg := rabta.Config{RelayRev: rev, Relays: []string{}, SelectionKey: strings.ToLower(a.Admin)}
+	cfg := rabta.Config{RelayRev: rev, Relays: []string{}}
 	if a.Relays != nil {
 		cfg.Relays = a.Relays.Relays()
 		if cfg.Relays == nil {
@@ -320,7 +317,6 @@ func (a *Agent) loadWatermark() {
 		return
 	}
 	a.seq = ps.Seq
-	a.lastCmdCreatedAt = ps.LastCmdCreatedAt
 	for _, id := range ps.SeenIDs {
 		if id != "" && !a.seen[id] {
 			a.seen[id] = true
@@ -344,9 +340,8 @@ func (a *Agent) markProcessed(cmd Command) {
 		}
 	}
 	ps := persistedState{
-		Seq:              a.seq,
-		LastCmdCreatedAt: a.lastCmdCreatedAt,
-		SeenIDs:          append([]string(nil), a.seenOrder...),
+		Seq:     a.seq,
+		SeenIDs: append([]string(nil), a.seenOrder...),
 	}
 	a.mu.Unlock()
 	if err := writeJSONAtomic(a.statePath(), ps); err != nil {

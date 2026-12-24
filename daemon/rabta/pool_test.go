@@ -345,7 +345,7 @@ func TestQueryFollowsPagination(t *testing.T) {
 }
 
 func TestQuerySendsETag(t *testing.T) {
-	const etag = `"v1"`
+	const etag = `"etag-1"`
 	var conditional []string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		conditional = append(conditional, r.Header.Get("If-None-Match"))
@@ -588,7 +588,7 @@ func TestPoolPublishRejectsOversizedEventWithoutHittingRelay(t *testing.T) {
 func TestPoolETagCacheIsBounded(t *testing.T) {
 	pool := NewPool([]string{"https://relay.test"})
 	for i := 0; i < maxETagEntries+25; i++ {
-		pool.setETag("https://relay.test/api/v1/events?since="+string(rune('0'+i%10))+string(rune('a'+i%26))+string(rune('A'+i/26)), `"v1"`)
+		pool.setETag("https://relay.test/api/v1/events?i="+string(rune('0'+i%10))+string(rune('a'+i%26))+string(rune('A'+i/26)), `"etag"`)
 	}
 	pool.etagMu.Lock()
 	got := len(pool.etags)

@@ -14,7 +14,7 @@ import (
 	"strings"
 )
 
-// Event is a Rabta envelope. Fields match the v1 protocol exactly.
+// Event is a Rabta event envelope.
 type Event struct {
 	Collection string         `json:"collection"`
 	CreatedAt  int64          `json:"created_at"`
