@@ -271,7 +271,7 @@ func (a *Agent) relayConfigSnapshot() rabta.Config {
 	a.relayMu.RLock()
 	rev := a.relayRev
 	a.relayMu.RUnlock()
-	cfg := rabta.Config{RelayRev: rev, Relays: []string{}}
+	cfg := rabta.Config{RelayRev: rev, Relays: []string{}, SelectionKey: strings.ToLower(a.Admin)}
 	if a.Relays != nil {
 		cfg.Relays = a.Relays.Relays()
 		if cfg.Relays == nil {
