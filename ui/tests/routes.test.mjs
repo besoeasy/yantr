@@ -12,6 +12,7 @@ import {
   nodesPath,
   stackFilesPath,
   stackPath,
+  templatesPath,
 } from '../src/lib/routes.js'
 
 test('node route builders encode ids and fall back to /nodes', () => {
@@ -25,6 +26,10 @@ test('node route builders encode ids and fall back to /nodes', () => {
   assert.equal(nodeDeployPath('m1', 'actual budget'), '/nodes/m1/deploy/actual%20budget')
   assert.equal(nodeMetricPath('m1', 'cpu'), '/nodes/m1/metrics/cpu')
   assert.equal(nodeMetricPath('m1', ''), '/nodes/m1')
+})
+
+test('templates route builder returns the global catalog path', () => {
+  assert.equal(templatesPath(), '/templates')
 })
 
 test('nodeStoragePath and nodeSharingPath attach valid query params', () => {

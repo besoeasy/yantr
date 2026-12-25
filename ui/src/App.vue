@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import {
   DoorOpen,
   KeyRound,
+  LayoutGrid,
   Moon,
   Server,
   SlidersHorizontal,
@@ -38,6 +39,15 @@ const relayStatusTitle = computed(() => {
         >
           <Server :size="19" />
           <span class="sidebar-tip">{{ t('app.nodes') }}</span>
+        </RouterLink>
+        <RouterLink
+          to="/templates"
+          :class="['shell-icon', { active: route.meta.nav === 'templates' }]"
+          :title="t('app.templates')"
+          :aria-label="t('app.templates')"
+        >
+          <LayoutGrid :size="19" />
+          <span class="sidebar-tip">{{ t('app.templates') }}</span>
         </RouterLink>
         <RouterLink
           to="/key"
@@ -91,6 +101,14 @@ const relayStatusTitle = computed(() => {
           :aria-label="t('app.nodes')"
         >
           <Server :size="16" />
+        </RouterLink>
+        <RouterLink
+          to="/templates"
+          :class="['shell-icon', { active: route.meta.nav === 'templates' }]"
+          :title="t('app.templates')"
+          :aria-label="t('app.templates')"
+        >
+          <LayoutGrid :size="16" />
         </RouterLink>
         <RouterLink
           to="/key"

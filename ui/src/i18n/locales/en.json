@@ -161,7 +161,8 @@
     "settings": "Settings",
     "switchToDark": "Switch to dark theme",
     "switchToLight": "Switch to light theme",
-    "toggleTheme": "Toggle theme"
+    "toggleTheme": "Toggle theme",
+    "templates": "Templates"
   },
   "common": {
     "unknown": "unknown"
@@ -1273,7 +1274,18 @@
     "deploy": "Deploy",
     "installed": "Installed",
     "viewGrid": "Grid view",
-    "viewTable": "Table view"
+    "viewTable": "Table view",
+    "title": "Templates",
+    "subtitle": "200+ self-hosted apps. Pick a template, then deploy it to a node.",
+    "targetNode": "Deploy to",
+    "targetNodeHint": "New stacks from this page deploy to the selected node.",
+    "noOnlineNodes": "No online node",
+    "online": "online",
+    "offline": "offline",
+    "emptyTitle": "No node is online",
+    "emptyCopy": "You can browse the catalog now. Bring a node online or add one to start deploying.",
+    "addNode": "Add a node",
+    "goNodes": "View nodes"
   },
   "time": {
     "never": "never",

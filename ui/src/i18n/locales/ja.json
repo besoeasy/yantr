@@ -161,7 +161,8 @@
     "settings": "設定",
     "switchToDark": "ダークテーマに切り替える",
     "switchToLight": "ライトテーマに切り替える",
-    "toggleTheme": "テーマの切り替え"
+    "toggleTheme": "テーマの切り替え",
+    "templates": "テンプレート"
   },
   "common": {
     "unknown": "未知"
@@ -1273,7 +1274,18 @@
     "deploy": "展開する",
     "installed": "インストール済み",
     "viewGrid": "グリッド表示",
-    "viewTable": "テーブル表示"
+    "viewTable": "テーブル表示",
+    "title": "テンプレート",
+    "subtitle": "200 以上のセルフホストアプリ。テンプレートを選んでノードにデプロイできます。",
+    "targetNode": "デプロイ先",
+    "targetNodeHint": "このページから作る新しいスタックは、選択したノードにデプロイされます。",
+    "noOnlineNodes": "オンラインのノードなし",
+    "online": "オンライン",
+    "offline": "オフライン",
+    "emptyTitle": "オンラインのノードがありません",
+    "emptyCopy": "カタログは今すぐ閲覧できます。ノードをオンラインにするか追加するとデプロイを開始できます。",
+    "addNode": "ノードを追加",
+    "goNodes": "ノードを表示"
   },
   "time": {
     "never": "なし",

@@ -21,8 +21,19 @@ const { t } = useI18n()
 const props = defineProps({
   installedIds: { type: Object, default: () => new Set() },
   showCustom: { type: Boolean, default: false },
+  disabled: { type: Boolean, default: false },
 })
 const emit = defineEmits(['select', 'custom'])
+
+function selectItem(item) {
+  if (props.disabled) return
+  emit('select', item)
+}
+
+function selectCustom() {
+  if (props.disabled) return
+  emit('custom')
+}
 
 const filter = ref('')
 const activeTag = ref('')
@@ -164,7 +175,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 </script>
 
 <template>
-  <div class="catalog-shell">
+  <div :class="['catalog-shell', { 'catalog-disabled': disabled }]">
     <div class="catalog-toolbar">
       <label class="search catalog-search">
         <Search :size="13" />
@@ -215,7 +226,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           v-if="showCustom"
           type="button"
           class="ghost small catalog-custom-btn"
-          @click="emit('custom')"
+          :disabled="disabled"
+          @click="selectCustom"
         >
           <FileCode2 :size="12" />
           {{ t('deploy.auto.064c239c') }}
@@ -295,11 +307,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           <tr
             v-for="item in sorted"
             :key="item.slug"
-            class="catalog-row"
+            :class="['catalog-row', { disabled }]"
             tabindex="0"
-            @click="emit('select', item)"
-            @keydown.enter.self="emit('select', item)"
-            @keydown.space.self.prevent="emit('select', item)"
+            @click="selectItem(item)"
+            @keydown.enter.self="selectItem(item)"
+            @keydown.space.self.prevent="selectItem(item)"
           >
             <td class="catalog-cell-app">
               <div class="catalog-cell-title">
@@ -323,7 +335,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
               <span class="muted">{{ templateBlurb(item) }}</span>
             </td>
             <td class="mv-num catalog-cell-actions" @click.stop>
-              <button type="button" class="primary small" @click="emit('select', item)">
+              <button
+                type="button"
+                class="primary small"
+                :disabled="disabled"
+                @click="selectItem(item)"
+              >
                 <Play :size="11" />
                 {{ t('templates.deploy') }}
               </button>
@@ -337,8 +354,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
       <article
         v-for="item in sorted"
         :key="item.slug"
-        class="app-card"
-        @click="emit('select', item)"
+        :class="['app-card', { disabled }]"
+        @click="selectItem(item)"
       >
         <div class="app-card-top">
           <h3>{{ item.name }}</h3>
@@ -358,7 +375,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           <div class="app-card-ports">
             <span v-for="port in (item.ports || []).slice(0, 2)" :key="port" class="chip">{{ port }}</span>
           </div>
-          <button type="button" class="primary small" @click="emit('select', item)">
+          <button
+            type="button"
+            class="primary small"
+            :disabled="disabled"
+            @click="selectItem(item)"
+          >
             <Play :size="11" />
             {{ t('templates.deploy') }}
           </button>

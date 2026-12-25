@@ -161,7 +161,8 @@
     "settings": "设置",
     "switchToDark": "切换到深色主题",
     "switchToLight": "切换到浅色主题",
-    "toggleTheme": "切换主题"
+    "toggleTheme": "切换主题",
+    "templates": "模板"
   },
   "common": {
     "unknown": "未知"
@@ -1273,7 +1274,18 @@
     "deploy": "部署",
     "installed": "已安装",
     "viewGrid": "网格视图",
-    "viewTable": "表格视图"
+    "viewTable": "表格视图",
+    "title": "模板",
+    "subtitle": "200+ 自托管应用。选择一个模板，然后将其部署到节点。",
+    "targetNode": "部署到",
+    "targetNodeHint": "此页面创建的新堆栈将部署到所选节点。",
+    "noOnlineNodes": "没有在线节点",
+    "online": "在线",
+    "offline": "离线",
+    "emptyTitle": "没有在线节点",
+    "emptyCopy": "现在可以浏览目录。让节点上线或添加节点后即可开始部署。",
+    "addNode": "添加节点",
+    "goNodes": "查看节点"
   },
   "time": {
     "never": "从未",

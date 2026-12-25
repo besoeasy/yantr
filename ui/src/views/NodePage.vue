@@ -8,7 +8,13 @@ import { relayRevisionDrift } from '../lib/relaySync.js'
 import { isOnline, state, syncRelaysNow } from '../composables/useDashboard.js'
 import { useMachineOps } from '../composables/useMachineOps.js'
 import { compactDuration } from '../lib/time.js'
-import { nodeContainersPath, nodePath, nodesPath, stackPath } from '../lib/routes.js'
+import {
+  nodeContainersPath,
+  nodePath,
+  nodesPath,
+  stackPath,
+  templatesPath,
+} from '../lib/routes.js'
 import NodeHeader from '../components/NodeHeader.vue'
 
 const route = useRoute()
@@ -90,6 +96,7 @@ const breadcrumbs = computed(() => {
       items.push({ label: t('nodePage.tabSharing'), to: null })
       break
     case 'deploy':
+      items.push({ label: t('app.templates'), to: templatesPath() })
       items.push({ label: t('nodePage.deployStack'), to: null })
       break
     case 'metrics': {

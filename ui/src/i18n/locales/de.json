@@ -161,7 +161,8 @@
     "settings": "Einstellungen",
     "switchToDark": "Wechseln Sie zum dunklen Thema",
     "switchToLight": "Wechseln Sie zum Lichtthema",
-    "toggleTheme": "Thema umschalten"
+    "toggleTheme": "Thema umschalten",
+    "templates": "Vorlagen"
   },
   "common": {
     "unknown": "unbekannt"
@@ -1273,7 +1274,18 @@
     "deploy": "Einsetzen",
     "installed": "Installiert",
     "viewGrid": "Rasteransicht",
-    "viewTable": "Tabellenansicht"
+    "viewTable": "Tabellenansicht",
+    "title": "Vorlagen",
+    "subtitle": "200+ selbst gehostete Apps. Wähle eine Vorlage und stelle sie auf einem Knoten bereit.",
+    "targetNode": "Bereitstellen auf",
+    "targetNodeHint": "Neue Stapel von dieser Seite werden auf dem ausgewählten Knoten bereitgestellt.",
+    "noOnlineNodes": "Kein Knoten online",
+    "online": "online",
+    "offline": "offline",
+    "emptyTitle": "Kein Knoten ist online",
+    "emptyCopy": "Du kannst den Katalog jetzt durchsuchen. Bringe einen Knoten online oder füge einen hinzu, um zu starten.",
+    "addNode": "Knoten hinzufügen",
+    "goNodes": "Knoten ansehen"
   },
   "time": {
     "never": "nie",

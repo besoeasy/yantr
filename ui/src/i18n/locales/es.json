@@ -161,7 +161,8 @@
     "settings": "Ajustes",
     "switchToDark": "Cambiar al tema oscuro",
     "switchToLight": "Cambiar al tema claro",
-    "toggleTheme": "Alternar tema"
+    "toggleTheme": "Alternar tema",
+    "templates": "Plantillas"
   },
   "common": {
     "unknown": "desconocido"
@@ -1273,7 +1274,18 @@
     "deploy": "Desplegar",
     "installed": "Instalado",
     "viewGrid": "Vista de cuadrícula",
-    "viewTable": "Vista de tabla"
+    "viewTable": "Vista de tabla",
+    "title": "Plantillas",
+    "subtitle": "Más de 200 aplicaciones autoalojadas. Elige una plantilla y despégala en un nodo.",
+    "targetNode": "Desplegar en",
+    "targetNodeHint": "Las nuevas pilas de esta página se despliegan en el nodo seleccionado.",
+    "noOnlineNodes": "Ningún nodo en línea",
+    "online": "en línea",
+    "offline": "sin conexión",
+    "emptyTitle": "No hay ningún nodo en línea",
+    "emptyCopy": "Puedes explorar el catálogo ahora. Pon un nodo en línea o añade uno para empezar a desplegar.",
+    "addNode": "Añadir un nodo",
+    "goNodes": "Ver nodos"
   },
   "time": {
     "never": "nunca",

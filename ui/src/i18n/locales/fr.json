@@ -161,7 +161,8 @@
     "settings": "Paramètres",
     "switchToDark": "Passer au thème sombre",
     "switchToLight": "Passer au thème clair",
-    "toggleTheme": "Changer de thème"
+    "toggleTheme": "Changer de thème",
+    "templates": "Modèles"
   },
   "common": {
     "unknown": "inconnu"
@@ -1273,7 +1274,18 @@
     "deploy": "Déployer",
     "installed": "Installé",
     "viewGrid": "Vue grille",
-    "viewTable": "Vue tableau"
+    "viewTable": "Vue tableau",
+    "title": "Modèles",
+    "subtitle": "Plus de 200 applications auto-hébergées. Choisissez un modèle, puis déployez-le sur un nœud.",
+    "targetNode": "Déployer sur",
+    "targetNodeHint": "Les nouvelles piles de cette page sont déployées sur le nœud sélectionné.",
+    "noOnlineNodes": "Aucun nœud en ligne",
+    "online": "en ligne",
+    "offline": "hors ligne",
+    "emptyTitle": "Aucun nœud n'est en ligne",
+    "emptyCopy": "Vous pouvez parcourir le catalogue dès maintenant. Mettez un nœud en ligne ou ajoutez-en un pour commencer.",
+    "addNode": "Ajouter un nœud",
+    "goNodes": "Voir les nœuds"
   },
   "time": {
     "never": "jamais",

@@ -1,0 +1,121 @@
+/* ── Templates Page (/templates) ──────────────────────────────────────── */
+.templates-page {
+  gap: 18px;
+}
+
+.templates-hero {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 4px 2px 16px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+}
+
+.templates-hero h2 {
+  font-size: clamp(1.5rem, 1.25rem + 0.8vw, 1.875rem);
+  font-weight: 650;
+  letter-spacing: -0.055em;
+  line-height: 1;
+  text-wrap: balance;
+}
+
+.templates-sub {
+  margin-top: 9px;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.templates-target {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius);
+  background: var(--surface-card);
+  box-shadow: var(--shadow);
+  color: var(--muted);
+  font-size: 0.6875rem;
+  transition: border-color 0.16s ease;
+}
+
+.templates-target:hover,
+.templates-target:focus-within {
+  border-color: var(--border-card-hover);
+}
+
+.templates-target-label {
+  white-space: nowrap;
+}
+
+.templates-target select {
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  outline: none;
+  cursor: pointer;
+  max-width: 200px;
+}
+
+.templates-target-empty {
+  border-style: dashed;
+  box-shadow: none;
+}
+
+.templates-empty-node {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  border-style: dashed;
+  background: color-mix(in srgb, var(--accent-soft) 40%, transparent);
+}
+
+.templates-empty-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+
+.templates-empty-main .tile {
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+}
+
+.templates-empty-main h3 {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.templates-empty-main p {
+  margin-top: 3px;
+  font-size: 0.75rem;
+}
+
+.templates-empty-node .head-actions {
+  flex: none;
+}
+
+.catalog-disabled .catalog-row,
+.catalog-disabled .app-card {
+  cursor: default;
+}
+
+.catalog-disabled .catalog-row:hover {
+  background: var(--bg);
+}
+
+.catalog-disabled .app-card:hover {
+  border-color: var(--border);
+  background: var(--bg);
+}

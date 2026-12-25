@@ -18,6 +18,7 @@ const loadStackFilesPage = () => import('./views/StackFilesPage.vue')
 const loadSettingsView = () => import('./views/SettingsView.vue')
 const loadPanelKeyView = () => import('./views/PanelKeyView.vue')
 const loadAddNodePage = () => import('./views/AddNodePage.vue')
+const loadTemplatesPage = () => import('./views/TemplatesPage.vue')
 
 const router = createRouter({
   history: createWebHashHistory(),
@@ -130,6 +131,13 @@ const router = createRouter({
           },
         },
       ],
+    },
+
+    {
+      path: '/templates',
+      name: 'templates',
+      component: loadTemplatesPage,
+      meta: { title: 'Templates', nav: 'templates' },
     },
 
     {

@@ -9,6 +9,10 @@ export function nodesPath() {
   return '/nodes'
 }
 
+export function templatesPath() {
+  return '/templates'
+}
+
 export function nodePath(machineId) {
   const node = String(machineId ?? '').trim()
   return node ? `/nodes/${enc(node)}` : '/nodes'
