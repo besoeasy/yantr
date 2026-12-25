@@ -10,8 +10,8 @@ export const MAX_EVENT_BYTES = 100_000
 // Short per-purpose TTLs keep Rabta's pressure-eviction score
 // (reclaimable_bytes * remaining_hours) low while staying safely above the
 // relay's >60s minimum TTL.
-export const CMD_TTL_SECONDS = 2 * 60
-export const STACK_CMD_TTL_SECONDS = 12 * 60
+export const CMD_TTL_SECONDS = 4 * 60
+export const STACK_CMD_TTL_SECONDS = 24 * 60
 
 export function commandTTLSeconds(cmd) {
   return String(cmd || '').startsWith('stack.') ? STACK_CMD_TTL_SECONDS : CMD_TTL_SECONDS

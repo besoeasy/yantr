@@ -16,14 +16,28 @@ import (
 )
 
 const (
-	StateTipTTL           = 10 * time.Minute
-	StateDataTTL          = 20 * time.Minute
+	StateTipTTL  = 20 * time.Minute
+	StateDataTTL = 40 * time.Minute
+	// HandshakeTTL bounds hs_init/hs_resp events and retained pending
+	// handshakes. Mirrors HANDSHAKE_TTL_SECONDS (1200) in the panel.
+	HandshakeTTL          = StateTipTTL
+	handshakePendingTTL   = HandshakeTTL
+	maxPendingHandshakes  = 32
 	stateDataRefreshAfter = 10 * time.Minute
 	chunkRawSize          = 32 * 1024
-	handshakeRetryAfter   = 5 * time.Second
-	sessionMaxAge         = 30 * time.Minute
-	maxSeenEvents         = 500
+	// Retrying every 5s superseded the single pending handshake before the
+	// panel's response arrived; 30s plus retaining every pending SID (below)
+	// gives a response ample time to land.
+	handshakeRetryAfter = 30 * time.Second
+	sessionMaxAge       = 30 * time.Minute
+	maxSeenEvents       = 500
 )
+
+// pendingHandshake is one in-flight node-initiated handshake, keyed by SID.
+type pendingHandshake struct {
+	handshake *secure.PendingHandshake
+	sentAt    time.Time
+}
 
 type HostSummary struct {
 	Hostname         string   `json:"hostname,omitempty"`
@@ -178,6 +192,8 @@ func (a *Agent) addSession(s *secure.Session) {
 	}
 	a.sessions[s.SID] = s
 	a.activeSID = s.SID
+	// A live session supersedes every in-flight node-initiated handshake.
+	a.pendingHandshakes = nil
 	// Keep the session map bounded; old live sessions still expire naturally.
 	if len(a.sessions) > 32 {
 		now := time.Now()
@@ -222,6 +238,40 @@ func (a *Agent) seenEvent(id string) bool {
 	return false
 }
 
+// prunePendingHandshakesLocked drops expired pendings and caps the map,
+// evicting the oldest first. Caller must hold secMu.
+func (a *Agent) prunePendingHandshakesLocked(now time.Time) {
+	for sid, p := range a.pendingHandshakes {
+		if p.handshake == nil || now.Sub(p.sentAt) > handshakePendingTTL {
+			delete(a.pendingHandshakes, sid)
+		}
+	}
+	for len(a.pendingHandshakes) > maxPendingHandshakes {
+		oldestSID := ""
+		var oldest time.Time
+		for sid, p := range a.pendingHandshakes {
+			if oldestSID == "" || p.sentAt.Before(oldest) {
+				oldestSID, oldest = sid, p.sentAt
+			}
+		}
+		if oldestSID == "" {
+			break
+		}
+		delete(a.pendingHandshakes, oldestSID)
+	}
+}
+
+func (a *Agent) pendingHandshakeForSID(sid string) *secure.PendingHandshake {
+	a.secMu.Lock()
+	defer a.secMu.Unlock()
+	a.prunePendingHandshakesLocked(time.Now())
+	p, ok := a.pendingHandshakes[strings.ToLower(sid)]
+	if !ok {
+		return nil
+	}
+	return p.handshake
+}
+
 func (a *Agent) ensureHandshake(ctx context.Context) error {
 	if a.secIdentity == nil || a.Admin == "" {
 		return errors.New("panel identity unavailable")
@@ -230,20 +280,28 @@ func (a *Agent) ensureHandshake(ctx context.Context) error {
 		return nil
 	}
 	a.secMu.Lock()
-	if a.pendingHandshake != nil && time.Since(a.handshakeSentAt) < handshakeRetryAfter {
+	now := time.Now()
+	a.prunePendingHandshakesLocked(now)
+	if len(a.pendingHandshakes) > 0 && now.Sub(a.handshakeSentAt) < handshakeRetryAfter {
 		a.secMu.Unlock()
 		return nil
 	}
-	frame, pending, err := secure.StartHandshake(a.secIdentity, a.Admin, time.Now().Unix())
+	frame, pending, err := secure.StartHandshake(a.secIdentity, a.Admin, now.Unix())
 	if err != nil {
 		a.secMu.Unlock()
 		return err
 	}
-	a.pendingHandshake = pending
-	a.handshakeSentAt = time.Now()
+	if a.pendingHandshakes == nil {
+		a.pendingHandshakes = map[string]pendingHandshake{}
+	}
+	// Retain earlier pendings keyed by SID: a panel response for any of them
+	// can still finish, instead of only the most recent attempt.
+	a.pendingHandshakes[strings.ToLower(frame.SID)] = pendingHandshake{handshake: pending, sentAt: now}
+	a.handshakeSentAt = now
+	a.prunePendingHandshakesLocked(now)
 	a.secMu.Unlock()
 	ev, err := a.buildProtocolEvent(a.ID.PrivateKey, StateTipCollection,
-		[]string{protocolVersion, "admin:" + a.Admin}, StateTipTTL, secure.InitData(frame))
+		[]string{protocolVersion, "admin:" + a.Admin}, HandshakeTTL, secure.InitData(frame))
 	if err != nil {
 		return err
 	}
@@ -252,7 +310,7 @@ func (a *Agent) ensureHandshake(ctx context.Context) error {
 
 func (a *Agent) publishHandshakeResponse(ctx context.Context, resp secure.RespFrame) error {
 	ev, err := a.buildProtocolEvent(a.ID.PrivateKey, StateTipCollection,
-		[]string{protocolVersion, "admin:" + a.Admin}, StateTipTTL, secure.RespData(resp))
+		[]string{protocolVersion, "admin:" + a.Admin}, HandshakeTTL, secure.RespData(resp))
 	if err != nil {
 		return err
 	}

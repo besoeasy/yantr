@@ -1379,7 +1379,7 @@ func (e *testEnv) resetProtocolState() {
 	e.agent.secMu.Lock()
 	e.agent.sessions = map[string]*secure.Session{}
 	e.agent.activeSID = ""
-	e.agent.pendingHandshake = nil
+	e.agent.pendingHandshakes = nil
 	e.agent.seenEventOrder = nil
 	e.agent.secMu.Unlock()
 	e.adminSessions = map[string]*secure.Session{}

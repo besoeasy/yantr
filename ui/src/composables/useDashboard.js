@@ -95,7 +95,7 @@ const COLLECTION_STATE_DATA = 'yantr/state-data'
 const COLLECTION_CMD = 'yantr/cmd'
 const COLLECTION_RESULT_TIP = 'yantr/result-tip'
 const COLLECTION_RESULT_DATA = 'yantr/result-data'
-const HANDSHAKE_TTL_SECONDS = 300
+const HANDSHAKE_TTL_SECONDS = 1200
 const SESSION_MAX_AGE_MS = 30 * 60 * 1000
 const HANDSHAKE_RETRY_MS = 2000
 const HANDSHAKE_SESSION_TIMEOUT_MS = 12_000
@@ -1634,14 +1634,24 @@ async function processStateTipEvents(events, relay) {
       markSeenNodeEvent(ev.id)
       return
     }
-    markSeenNodeEvent(ev.id)
     const kind = frameKind(ev.data)
     if (kind === 'hs_init') {
+      if (String(ev.data?.to || '').toLowerCase() !== admin) {
+        markSeenNodeEvent(ev.id)
+        return
+      }
+      let frame
       try {
-        if (String(ev.data?.to || '').toLowerCase() !== admin) return
         const nowSec = Math.floor(Date.now() / 1000)
-        const { frame, session } = acceptHandshake(identity, ev.data, nowSec)
-        addPanelSession(nodeKey, session)
+        const accepted = acceptHandshake(identity, ev.data, nowSec)
+        frame = accepted.frame
+        addPanelSession(nodeKey, accepted.session)
+      } catch (err) {
+        markSeenNodeEvent(ev.id)
+        logEvent('handshake.init.failed', { node: nodeKey, error: err?.message || String(err) })
+        return
+      }
+      try {
         const respEv = signAdminEvent(
           COLLECTION_CMD,
           [PROTOCOL_VERSION, `to:${nodeKey}`],
@@ -1650,13 +1660,19 @@ async function processStateTipEvents(events, relay) {
         )
         await getRelayClient().publishEvent(respEv, relay)
       } catch (err) {
-        logEvent('handshake.init.failed', { node: nodeKey, error: err?.message || String(err) })
+        // Leave unseen so the next poll retries this init instead of losing it.
+        logEvent('handshake.init.publish.failed', { node: nodeKey, error: err?.message || String(err) })
+        return
       }
+      markSeenNodeEvent(ev.id)
       return
     }
     if (kind === 'hs_resp') {
       const pending = pendingHandshakes.get(ev.data?.sid)
-      if (!pending || pending.peer !== nodeKey) return
+      if (!pending || pending.peer !== nodeKey) {
+        markSeenNodeEvent(ev.id)
+        return
+      }
       try {
         const session = finishHandshake(identity, pending.pending, ev.data)
         pendingHandshakes.delete(ev.data.sid)
@@ -1664,9 +1680,22 @@ async function processStateTipEvents(events, relay) {
       } catch (err) {
         logEvent('handshake.resp.failed', { node: nodeKey, error: err?.message || String(err) })
       }
+      markSeenNodeEvent(ev.id)
     }
   }
   const nodesNeedingSnapshot = new Set()
+  // Only the newest hs_init per node in this batch is worth answering.
+  // Answering a whole TTL backlog oldest-first guarantees responses arrive
+  // after the node moved on; ordered is ascending, so last write wins.
+  const latestInitByNode = new Map()
+  for (const ev of ordered) {
+    if (frameKind(ev.data) !== 'hs_init' || !ev?.id || seenNodeEvents.has(ev.id)) continue
+    try {
+      latestInitByNode.set(ownerHex(ev.owner), ev.id)
+    } catch {
+      // Marked seen in the main loop below.
+    }
+  }
   // Controls first so a handshake response in the same batch unlocks msgs.
   for (const ev of ordered) {
     const kind = frameKind(ev.data)
@@ -1680,6 +1709,10 @@ async function processStateTipEvents(events, relay) {
       continue
     }
     if (ignored.has(nodeKey)) continue
+    if (kind === 'hs_init' && latestInitByNode.get(nodeKey) !== ev.id) {
+      markSeenNodeEvent(ev.id)
+      continue
+    }
     await handleControl(ev, nodeKey)
   }
   for (const ev of ordered) {

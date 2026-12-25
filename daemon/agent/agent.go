@@ -37,8 +37,8 @@ const (
 	// staying safely above the relay's >60s minimum TTL. The node persists its
 	// own seven-day vitals rollups on disk for history.get.
 	DefaultStateTTL = StateTipTTL
-	ResultTTL       = 5 * time.Minute
-	StackResultTTL  = 15 * time.Minute
+	ResultTTL       = 10 * time.Minute
+	StackResultTTL  = 30 * time.Minute
 	maxSeenIDs      = 500
 )
 
@@ -122,7 +122,7 @@ type Agent struct {
 	secIdentity          *secure.Identity
 	sessions             map[string]*secure.Session
 	activeSID            string
-	pendingHandshake     *secure.PendingHandshake
+	pendingHandshakes    map[string]pendingHandshake
 	handshakeSentAt      time.Time
 	seenEventOrder       []string
 	stateCacheMu         sync.Mutex
@@ -162,22 +162,23 @@ func New(cfg Config) (*Agent, error) {
 		return nil, err
 	}
 	a := &Agent{
-		ID:        id,
-		Name:      cfg.Name,
-		Version:   cfg.Version,
-		BuildTime: cfg.BuildTime,
-		DataDir:   cfg.DataDir,
-		Relays:    cfg.Relays,
-		Podman:    cfg.Podman,
-		Compose:   cfg.Compose,
-		StateTTL:  cfg.StateTTL,
-		stateKick: make(chan struct{}, 1),
-		seen:      map[string]bool{},
-		browsers:  newBrowserRegistry(),
-		logf:      cfg.Logf,
-		metrics:   newHostMetricsCollector(),
-		stats:     newStatsCache(),
-		sessions:  map[string]*secure.Session{},
+		ID:                id,
+		Name:              cfg.Name,
+		Version:           cfg.Version,
+		BuildTime:         cfg.BuildTime,
+		DataDir:           cfg.DataDir,
+		Relays:            cfg.Relays,
+		Podman:            cfg.Podman,
+		Compose:           cfg.Compose,
+		StateTTL:          cfg.StateTTL,
+		stateKick:         make(chan struct{}, 1),
+		seen:              map[string]bool{},
+		browsers:          newBrowserRegistry(),
+		logf:              cfg.Logf,
+		metrics:           newHostMetricsCollector(),
+		stats:             newStatsCache(),
+		sessions:          map[string]*secure.Session{},
+		pendingHandshakes: map[string]pendingHandshake{},
 	}
 	if a.Name == "" {
 		a.Name = hostHostname()
@@ -776,41 +777,47 @@ func (a *Agent) pollOnce(ctx context.Context) (int, error) {
 			a.markSeenEvent(ev.ID)
 			continue
 		}
-		a.markSeenEvent(ev.ID)
+		// Mark seen only once the frame is handled (or provably unusable), so
+		// a failed publish can retry on the next poll instead of being lost.
 		switch kind {
 		case "hs_init":
 			init, err := secure.DecodeInit(ev.Data)
 			if err != nil {
+				a.markSeenEvent(ev.ID)
 				continue
 			}
 			resp, session, err := secure.AcceptHandshake(a.secIdentity, init, time.Now().Unix())
 			if err != nil {
+				a.markSeenEvent(ev.ID)
 				continue
 			}
 			a.addSession(session)
 			if err := a.publishHandshakeResponse(ctx, resp); err != nil {
 				a.logf("yantr: publish handshake response: %v", err)
+				continue
 			}
+			a.markSeenEvent(ev.ID)
 			a.kickState()
 		case "hs_resp":
 			resp, err := secure.DecodeResp(ev.Data)
 			if err != nil {
+				a.markSeenEvent(ev.ID)
 				continue
 			}
-			a.secMu.Lock()
-			pending := a.pendingHandshake
-			a.secMu.Unlock()
+			pending := a.pendingHandshakeForSID(resp.SID)
 			if pending == nil {
+				// Unknown or expired SID: no retained attempt can use it.
+				a.markSeenEvent(ev.ID)
 				continue
 			}
 			session, err := secure.FinishHandshake(a.secIdentity, pending, resp)
+			a.markSeenEvent(ev.ID)
 			if err != nil {
+				// Keep the pending: another response for the same SID may
+				// still finish. This frame itself will never verify.
 				continue
 			}
 			a.addSession(session)
-			a.secMu.Lock()
-			a.pendingHandshake = nil
-			a.secMu.Unlock()
 			a.kickState()
 		}
 	}
