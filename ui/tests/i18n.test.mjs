@@ -22,10 +22,10 @@ function flatten(object, prefix = '', out = {}) {
   return out
 }
 
-test('ships the eight required locales with the right direction', () => {
+test('ships the nine required locales with the right direction', () => {
   assert.deepEqual(
     SUPPORTED_LOCALES.map((locale) => locale.code),
-    ['en', 'zh', 'es', 'de', 'fr', 'ja', 'ru', 'ar'],
+    ['en', 'zh', 'zh-TW', 'es', 'de', 'fr', 'ja', 'ru', 'ar'],
   )
   assert.equal(LOCALE_STORAGE_KEY, 'yantr-locale')
   assert.equal(DEFAULT_LOCALE, 'en')
@@ -41,6 +41,9 @@ test('ships the eight required locales with the right direction', () => {
 
 test('normalizes browser tags and resolves language preference order', () => {
   assert.equal(normalizeLocale('zh-CN'), 'zh')
+  assert.equal(normalizeLocale('zh-TW'), 'zh-TW')
+  assert.equal(normalizeLocale('zh-Hant'), 'zh-TW')
+  assert.equal(normalizeLocale('zh-HK'), 'zh-TW')
   assert.equal(normalizeLocale('pt-BR'), '')
   assert.equal(normalizeLocale('AR_EG'), 'ar')
   assert.equal(normalizeLocale(''), '')
@@ -84,7 +87,7 @@ test('all locale JSON files have the same key set as English', () => {
   const files = readdirSync(dir).filter((file) => file.endsWith('.json')).sort()
   assert.deepEqual(
     files,
-    ['ar.json', 'de.json', 'en.json', 'es.json', 'fr.json', 'ja.json', 'ru.json', 'zh.json'],
+    ['ar.json', 'de.json', 'en.json', 'es.json', 'fr.json', 'ja.json', 'ru.json', 'zh-TW.json', 'zh.json'],
   )
   const trees = Object.fromEntries(
     files.map((file) => [file.replace('.json', ''), flatten(JSON.parse(readFileSync(join(dir, file), 'utf8')))]),

@@ -7,6 +7,7 @@ export const DEFAULT_LOCALE = 'en'
 export const SUPPORTED_LOCALES = [
   { code: 'en', native: 'English', english: 'English', flag: '🇺🇸', dir: 'ltr' },
   { code: 'zh', native: '中文', english: 'Chinese', flag: '🇨🇳', dir: 'ltr' },
+  { code: 'zh-TW', native: '繁體中文（台灣）', english: 'Traditional Chinese (Taiwan)', flag: '🇹🇼', dir: 'ltr' },
   { code: 'es', native: 'Español', english: 'Spanish', flag: '🇪🇸', dir: 'ltr' },
   { code: 'de', native: 'Deutsch', english: 'German', flag: '🇩🇪', dir: 'ltr' },
   { code: 'fr', native: 'Français', english: 'French', flag: '🇫🇷', dir: 'ltr' },
@@ -18,10 +19,14 @@ export const SUPPORTED_LOCALES = [
 const LOCALE_CODES = new Set(SUPPORTED_LOCALES.map((locale) => locale.code))
 
 // Maps a BCP 47 tag like "zh-CN", "pt-BR" or "ar" to a supported locale code,
-// returning '' when the language is not one of the eight we ship.
+// returning '' when the language is not one of the nine we ship. Traditional
+// Chinese tags (zh-TW, zh-Hant, zh-HK, zh-MO) map to zh-TW instead of the
+// Simplified Chinese 'zh' catalog.
 export function normalizeLocale(tag) {
   if (!tag) return ''
-  const base = String(tag).trim().toLowerCase().split(/[-_]/)[0]
+  const normalized = String(tag).trim().toLowerCase().replace(/_/g, '-')
+  if (/^zh-(tw|hant|hk|mo)(-|$)/.test(normalized)) return 'zh-TW'
+  const base = normalized.split('-')[0]
   return LOCALE_CODES.has(base) ? base : ''
 }
 
