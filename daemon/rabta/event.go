@@ -25,6 +25,9 @@ type Event struct {
 	Data       map[string]any `json:"data"`
 	ID         string         `json:"id"`
 	Sig        string         `json:"sig"`
+	// SourceRelay records which relay returned this event during a merged
+	// multi-relay query. It is local routing metadata, never signed or sent.
+	SourceRelay string `json:"-"`
 }
 
 // Comment in the protocol: data must contain only strings and integers; floats

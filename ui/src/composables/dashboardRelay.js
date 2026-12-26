@@ -27,6 +27,7 @@ import { processResultTipEvents, processStateTipEvents } from './dashboardTips.j
 import { broadcastDelta, tabLeader, tabSync } from './dashboardTab.js'
 import { sendCommand } from './dashboardCommands.js'
 import { pruneExpiredBrowserState } from './dashboardMachines.js'
+import { startRelayConfigBeacon, stopRelayConfigBeacon } from './dashboardConfig.js'
 
 const POLL_BASE_MS = 2000
 const RELAY_SYNC_BASE_MS = 5000
@@ -47,6 +48,7 @@ export function pollStatusMessage() {
     relayError: state.relayError,
     relayLatencyMs: state.relayLatencyMs,
     relayLatencies: { ...state.relayLatencies },
+    relayHealth: toPlain(state.relayHealth),
     relayRev: state.relayRev,
   }
 }
@@ -54,6 +56,7 @@ export function pollStatusMessage() {
 
 
 export function stopRelay() {
+  stopRelayConfigBeacon()
   if (pollTimer) {
     clearTimeout(pollTimer)
     pollTimer = null
@@ -68,6 +71,7 @@ export function restartRelay() {
   stopRelay()
   if (!state.identity) return
   if (tabSync && !tabLeader) return
+  startRelayConfigBeacon({ isLeader: () => !tabSync || tabLeader })
   pollingKey = `${state.identity.publicHex}|${state.relay}`
   const generation = pollGeneration
   const tick = async () => {
@@ -257,6 +261,7 @@ export async function pollStates() {
     return
   }
   polling = true
+  void getRelayClient().flushOutbox().catch(() => {})
   try {
     const admin = normalizeHex(state.identity.publicHex)
     const queryStarted = perfNow()
@@ -292,6 +297,7 @@ export async function pollStates() {
     recordPerf('poll.process', perfNow() - processStarted)
     state.relayError = ''
     state.relayConnected = true
+    state.relayHealth = getRelayClient().relayHealth()
     const nowMs = Date.now()
     if (nowMs - state.now >= CLOCK_TICK_MS) state.now = nowMs
     pruneDiscoveryNow()

@@ -19,6 +19,107 @@ func (a *Agent) PublishState(ctx context.Context) error {
 	return a.publishSnapshot(ctx, a.Snapshot(ctx))
 }
 
+// pollRelayConfig reads panel-published relay list beacons from every relay
+// and applies strictly newer revisions. The panel owns the authoritative list
+// and continuously re-broadcasts it, so no handshake session is required.
+func (a *Agent) pollRelayConfig(ctx context.Context) (bool, error) {
+	events, err := a.Relays.Query(ctx, rabta.Filter{
+		Collection: ConfigCollection,
+		Owner:      "ed25519:" + a.Admin,
+		Labels:     []string{protocolVersion, "admin:" + a.Admin},
+		Limit:      100,
+	})
+	if err != nil {
+		return false, err
+	}
+	changed := false
+	for _, ev := range events {
+		if ev.ID == "" || a.seenEvent(ev.ID) {
+			continue
+		}
+		if err := rabta.Verify(ev, a.Admin); err != nil {
+			a.markSeenEvent(ev.ID)
+			continue
+		}
+		kind, _ := ev.Data["kind"].(string)
+		if kind != "relay_config" {
+			a.markSeenEvent(ev.ID)
+			continue
+		}
+		rev, ok := eventInt64(ev.Data["relay_rev"])
+		if !ok || rev < 0 {
+			a.markSeenEvent(ev.ID)
+			continue
+		}
+		rawRelays, ok := eventStringSlice(ev.Data["relays"])
+		if !ok {
+			a.markSeenEvent(ev.ID)
+			continue
+		}
+		relays, err := rabta.NormalizeRelays(rawRelays)
+		if err != nil {
+			a.markSeenEvent(ev.ID)
+			continue
+		}
+		a.markSeenEvent(ev.ID)
+		a.relayMu.Lock()
+		if rev <= a.relayRev {
+			a.relayMu.Unlock()
+			continue
+		}
+		a.relayRev = rev
+		a.relayMu.Unlock()
+		a.Relays.SetRelays(relays)
+		if err := a.persistRelayConfig(); err != nil {
+			a.logf("yantr: persist relay config: %v", err)
+		}
+		a.logf("yantr: relay config rev %d: %s", rev, strings.Join(relays, ", "))
+		// Deliver queued events to any newly added relay immediately.
+		if err := a.Relays.FlushOutbox(ctx); err != nil && ctx.Err() == nil {
+			a.logf("yantr: flush outbox after relay config: %v", err)
+		}
+		a.kickState()
+		changed = true
+	}
+	return changed, nil
+}
+
+func eventInt64(v any) (int64, bool) {
+	switch n := v.(type) {
+	case int64:
+		return n, true
+	case int:
+		return int64(n), true
+	case float64:
+		if n != float64(int64(n)) {
+			return 0, false
+		}
+		return int64(n), true
+	case json.Number:
+		i, err := n.Int64()
+		return i, err == nil
+	}
+	return 0, false
+}
+
+func eventStringSlice(v any) ([]string, bool) {
+	switch list := v.(type) {
+	case []string:
+		return append([]string(nil), list...), true
+	case []any:
+		out := make([]string, 0, len(list))
+		for _, item := range list {
+			s, ok := item.(string)
+			if !ok {
+				return nil, false
+			}
+			out = append(out, s)
+		}
+		return out, true
+	}
+	return nil, false
+}
+
 // PollOnce fetches pending commands, executes them in seq order and publishes
 // their results.
 func (a *Agent) PollOnce(ctx context.Context) error {
@@ -32,6 +133,11 @@ func (a *Agent) pollOnce(ctx context.Context) (int, error) {
 	if !a.relayReady() {
 		return 0, nil
 	}
+	// Retry events queued for relays that were down or circuit-open.
+	if err := a.Relays.FlushOutbox(ctx); err != nil && ctx.Err() == nil {
+		a.logf("yantr: flush outbox: %v", err)
+	}
+	_, configErr := a.pollRelayConfig(ctx)
 	events, err := a.Relays.Query(ctx, rabta.Filter{
 		Collection: CmdCollection,
 		Owner:      "ed25519:" + a.Admin,
@@ -39,6 +145,9 @@ func (a *Agent) pollOnce(ctx context.Context) (int, error) {
 		Limit:      100,
 	})
 	if err != nil {
+		if configErr != nil {
+			a.logf("yantr: poll relay config: %v", configErr)
+		}
 		return 0, err
 	}
 	ordered := append([]rabta.Event(nil), events...)

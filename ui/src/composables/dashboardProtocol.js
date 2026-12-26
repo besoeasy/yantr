@@ -159,13 +159,6 @@ export function adminLabel() {
   return `admin:${normalizeHex(state.identity.publicHex)}`
 }
 
-export function nodeActiveRelay(nodeKey) {
-  const snapshot = state.snapshots[nodeKey]
-  if (snapshot?.active_relay) return snapshot.active_relay
-  const machine = state.machines.find((item) => item.publicKey === nodeKey)
-  return machine?.summary?.active_relay || ''
-}
-
 export function signAdminEvent(collection, labels, ttlSeconds, data) {
   const identity = state.identity
   if (!identity) throw new Error('No panel identity')
@@ -227,7 +220,7 @@ export function startPanelHandshake(machineOrKey) {
     )
     const record = { startedAt: Date.now(), promise: null }
     record.promise = getRelayClient()
-      .publishEvent(ev, nodeActiveRelay(nodeKey))
+      .publishEvent(ev)
       .catch((err) => {
         pendingHandshakes.delete(frame.sid)
         throw err

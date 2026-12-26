@@ -2,6 +2,7 @@ package agent
 
 import (
 	"context"
+	"net/http/httptest"
 	"path/filepath"
 	"reflect"
 	"testing"
@@ -119,5 +120,87 @@ func TestRelaySetSameRevisionUpdatesListAndRejectsInvalid(t *testing.T) {
 	snap := e.agent.Snapshot(ctx)
 	if snap.RelayRev != rev+1 || !reflect.DeepEqual(snap.Relays, []string{e.rt.URL, "https://second.example"}) {
 		t.Fatalf("snapshot relay fields = rev:%d relays:%v", snap.RelayRev, snap.Relays)
+	}
+}
+
+func TestRelayConfigBeaconUpdatesStatePersistsAndReplicates(t *testing.T) {
+	e := newTestEnv(t)
+	ctx := context.Background()
+
+	secondRelay := newFakeRelay()
+	secondSrv := httptest.NewServer(secondRelay.handler())
+	defer secondSrv.Close()
+
+	rev := time.Now().Unix() * 1_000_000
+	now := time.Now().Unix()
+	beacon, err := rabta.Sign(e.admin.PrivateKey, rabta.Event{
+		Collection: ConfigCollection,
+		CreatedAt:  now,
+		ExpiresAt:  now + 300,
+		Labels:     []string{protocolVersion, "admin:" + e.admin.PubHex},
+		Data: map[string]any{
+			"kind":      "relay_config",
+			"relay_rev": rev,
+			"relays":    []string{e.rt.URL, secondSrv.URL},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.relay.add(beacon)
+
+	if err := e.agent.PollOnce(ctx); err != nil {
+		t.Fatal(err)
+	}
+	snap := e.agent.Snapshot(ctx)
+	if snap.RelayRev != rev || !reflect.DeepEqual(snap.Relays, []string{e.rt.URL, secondSrv.URL}) {
+		t.Fatalf("relay config not applied: rev=%d relays=%v", snap.RelayRev, snap.Relays)
+	}
+	cfg, err := rabta.LoadConfig(filepath.Join(e.dir, "relays.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.RelayRev != rev || !reflect.DeepEqual(cfg.Relays, []string{e.rt.URL, secondSrv.URL}) {
+		t.Fatalf("persisted relay config = %+v", cfg)
+	}
+
+	// Newly added relay receives replicated state events.
+	if err := e.agent.PublishState(ctx); err != nil {
+		t.Fatal(err)
+	}
+	secondRelay.mu.Lock()
+	found := false
+	for _, ev := range secondRelay.events {
+		if ev.Collection == StateTipCollection {
+			found = true
+			break
+		}
+	}
+	secondRelay.mu.Unlock()
+	if !found {
+		t.Fatal("newly configured relay did not receive replicated state tip")
+	}
+
+	// Stale beacon is ignored.
+	stale, err := rabta.Sign(e.admin.PrivateKey, rabta.Event{
+		Collection: ConfigCollection,
+		CreatedAt:  now + 1,
+		ExpiresAt:  now + 301,
+		Labels:     []string{protocolVersion, "admin:" + e.admin.PubHex},
+		Data: map[string]any{
+			"kind":      "relay_config",
+			"relay_rev": rev - 1,
+			"relays":    []string{"https://old.example"},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.relay.add(stale)
+	if err := e.agent.PollOnce(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if got := e.agent.Snapshot(ctx).Relays; !reflect.DeepEqual(got, []string{e.rt.URL, secondSrv.URL}) {
+		t.Fatalf("stale beacon changed relays: %v", got)
 	}
 }

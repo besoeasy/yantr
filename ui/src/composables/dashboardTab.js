@@ -53,6 +53,9 @@ export function applyRelayStatus(message) {
   if (message.relayLatencies && typeof message.relayLatencies === 'object') {
     state.relayLatencies = { ...message.relayLatencies }
   }
+  if (message.relayHealth && typeof message.relayHealth === 'object') {
+    state.relayHealth = message.relayHealth
+  }
   const relayRev = Number(message.relayRev)
   if (Number.isFinite(relayRev) && relayRev > 0) state.relayRev = relayRev
   const now = Number(message.now)

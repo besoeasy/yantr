@@ -12,7 +12,8 @@ import (
 
 // Config is the node's persisted relay configuration. The panel owns the
 // authoritative relay list and revision; the node persists the applied list
-// together with the active relay it selected for failover continuity.
+// plus the last best-scored active relay for display/diagnostics. Routing is
+// always full replication across the whole list, never sticky to ActiveRelay.
 type Config struct {
 	RelayRev    int64    `json:"relay_rev"`
 	Relays      []string `json:"relays"`

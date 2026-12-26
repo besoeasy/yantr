@@ -1352,20 +1352,26 @@ func TestPollOnceUsesStableConditionalQuery(t *testing.T) {
 	if err := e.agent.PollOnce(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if len(queries) != 2 {
-		t.Fatalf("queries = %d, want 2", len(queries))
+	if len(queries) != 4 {
+		t.Fatalf("queries = %d, want 4 (config + cmd per poll)", len(queries))
 	}
 	if strings.Contains(queries[0], "since=") {
 		t.Fatalf("unexpected since query: %s", queries[0])
 	}
-	if !strings.Contains(queries[0], "collection=yantr%2Fcmd") ||
-		!strings.Contains(queries[0], "labels=v2%2Cto") {
-		t.Fatalf("query missing stable filters: %s", queries[0])
+	cmdQuery := ""
+	for _, q := range queries {
+		if strings.Contains(q, "collection=yantr%2Fcmd") {
+			cmdQuery = q
+			break
+		}
 	}
-	if queries[0] != queries[1] {
-		t.Fatalf("query URL changed between polls: %q vs %q", queries[0], queries[1])
+	if cmdQuery == "" || !strings.Contains(cmdQuery, "labels=v2%2Cto") {
+		t.Fatalf("query missing stable cmd filters: %v", queries)
 	}
-	if ifNone[0] != "" || ifNone[1] != `"stable-etag"` {
+	if queries[0] != queries[2] || queries[1] != queries[3] {
+		t.Fatalf("query URLs changed between polls: %q vs %q / %q vs %q", queries[0], queries[2], queries[1], queries[3])
+	}
+	if ifNone[0] != "" || ifNone[1] != "" || ifNone[2] != `"stable-etag"` || ifNone[3] != `"stable-etag"` {
 		t.Fatalf("If-None-Match sequence = %v", ifNone)
 	}
 }

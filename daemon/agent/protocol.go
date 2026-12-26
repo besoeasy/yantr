@@ -62,15 +62,16 @@ type HostSummary struct {
 }
 
 type StateSummary struct {
-	Host        HostSummary `json:"host"`
-	Stacks      int         `json:"stacks"`
-	Containers  int         `json:"containers"`
-	Running     int         `json:"running"`
-	Shared      int         `json:"shared"`
-	BuildTime   int64       `json:"build_time"`
-	RelayRev    int64       `json:"relay_rev"`
-	Relays      []string    `json:"relays"`
-	ActiveRelay string      `json:"active_relay"`
+	Host        HostSummary             `json:"host"`
+	Stacks      int                     `json:"stacks"`
+	Containers  int                     `json:"containers"`
+	Running     int                     `json:"running"`
+	Shared      int                     `json:"shared"`
+	BuildTime   int64                   `json:"build_time"`
+	RelayRev    int64                   `json:"relay_rev"`
+	Relays      []string                `json:"relays"`
+	ActiveRelay string                  `json:"active_relay"`
+	RelayHealth []rabta.RelayHealthInfo `json:"relay_health,omitempty"`
 }
 
 type StateTipPayload struct {
@@ -137,6 +138,7 @@ func summarizeState(state *State) StateSummary {
 		Host: host, Stacks: len(state.Stacks), Containers: len(state.Containers),
 		Running: running, Shared: shared, BuildTime: state.BuildTime,
 		RelayRev: state.RelayRev, Relays: relays, ActiveRelay: state.ActiveRelay,
+		RelayHealth: state.RelayHealth,
 	}
 }
 

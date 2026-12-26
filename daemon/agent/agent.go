@@ -216,19 +216,9 @@ func New(cfg Config) (*Agent, error) {
 			return nil, fmt.Errorf("PUBLIC_KEY: %w", err)
 		}
 		a.Admin = admin
-	} else if a.Relays != nil {
-		a.Relays.SetNodeKey(id.PubHex)
 	}
-	if a.Relays != nil {
-		if a.Admin != "" {
-			// Relay selection is shared across the panel and all its nodes so
-			// the whole fleet converges on the same sticky active relay.
-			a.Relays.SetNodeKey(a.Admin)
-		}
-		if len(a.bootstrapRelays) > 0 {
-			a.Relays.SetFallbackRelays(a.bootstrapRelays)
-		}
-		a.Relays.SetOnActiveChange(a.onActiveRelayChange)
+	if a.Relays != nil && len(a.bootstrapRelays) > 0 {
+		a.Relays.SetFallbackRelays(a.bootstrapRelays)
 	}
 	a.loadWatermark()
 	a.initHistory(time.Now())
@@ -240,7 +230,7 @@ func New(cfg Config) (*Agent, error) {
 	return a, nil
 }
 
-// ActiveRelay reports the relay currently used by the node.
+// ActiveRelay reports the node's current best-scored relay for display.
 func (a *Agent) ActiveRelay() string {
 	if a == nil || a.Relays == nil {
 		return ""
@@ -281,16 +271,6 @@ func (a *Agent) persistRelayConfig() error {
 		path = filepath.Join(a.DataDir, "relays.json")
 	}
 	return rabta.SaveConfig(path, cfg)
-}
-
-func (a *Agent) onActiveRelayChange(relay string) {
-	if err := a.persistRelayConfig(); err != nil {
-		a.logf("yantr: persist relay config: %v", err)
-	}
-	if relay != "" {
-		a.logf("yantr: active relay %s", relay)
-	}
-	a.kickState()
 }
 
 func (a *Agent) relayReady() bool {
@@ -379,7 +359,6 @@ func (a *Agent) stateLoop(ctx context.Context) {
 }
 
 // jitterDelay spreads periodic timers so many nodes do not sync in lockstep.
-// Relay selection itself remains deterministic.
 func jitterDelay(d time.Duration, fraction float64) time.Duration {
 	if d <= 0 || fraction <= 0 {
 		return d

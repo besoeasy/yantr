@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createRelayClient, deterministicRelayOrder } from '../src/lib/relayClient.js'
+import { createRelayClient } from '../src/lib/relayClient.js'
 import { MAX_EVENT_BYTES } from '../src/lib/rabta.js'
+import { createRelayTracker, relayScore } from '../src/lib/relayScoring.js'
 
 function jsonResponse(value, { status = 200, headers = {} } = {}) {
   return new Response(JSON.stringify(value), {
@@ -10,89 +11,156 @@ function jsonResponse(value, { status = 200, headers = {} } = {}) {
   })
 }
 
-test('relay client uses stable query URL and If-None-Match', async () => {
+test('queryEvents reads every relay, dedupes events and caches ETags per relay', async () => {
   const relays = ['https://a.relay', 'https://b.relay']
-  const key = '11'.repeat(32)
-  const active = deterministicRelayOrder(key, relays)[0]
   const calls = []
   const originalFetch = globalThis.fetch
   globalThis.fetch = async (url, options = {}) => {
-    calls.push({ url, headers: options.headers || {} })
-    if (options.headers?.['if-none-match'] === '"etag-1"') {
-      return new Response(null, { status: 304, headers: { etag: '"etag-1"' } })
+    const parsed = new URL(url)
+    const host = parsed.origin
+    calls.push({ url, host, headers: options.headers || {} })
+    const etag = host === 'https://a.relay' ? '"a-etag"' : '"b-etag"'
+    if (options.headers?.['if-none-match'] === etag) {
+      return new Response(null, { status: 304, headers: { etag } })
     }
-    return jsonResponse(
-      { events: [{ id: 'evt-1' }], next_cursor: null },
-      { headers: { etag: '"etag-1"' } },
-    )
+    const events =
+      host === 'https://a.relay'
+        ? [{ id: 'shared' }, { id: 'a-only' }]
+        : [{ id: 'shared' }, { id: 'b-only' }]
+    return jsonResponse({ events, next_cursor: null }, { headers: { etag } })
   }
   try {
-    const client = createRelayClient({
-      getRelays: () => relays.join(','),
-      getKey: () => key,
-    })
+    const client = createRelayClient({ getRelays: () => relays.join(',') })
     const etags = new Map()
     const first = await client.queryEvents(
-      {
-        collection: 'yantr/state-tip',
-        labels: ['v2', `admin:${key}`],
-        limit: 100,
-      },
+      { collection: 'yantr/state-tip', limit: 100 },
       { etagCache: etags },
     )
-    assert.equal(first.events.length, 1)
-    assert.ok(calls[0].url.startsWith(active))
-    assert.ok(calls[0].url.includes('collection=yantr%2Fstate-tip'))
-    assert.equal(calls[0].headers['if-none-match'], undefined)
+    assert.deepEqual(
+      first.events.map((ev) => ev.id),
+      ['shared', 'a-only', 'b-only'],
+    )
+    assert.equal(first.events[0].sourceRelay, 'https://a.relay')
+    assert.equal(first.events[2].sourceRelay, 'https://b.relay')
+    assert.equal(calls.length, 2)
+    assert.ok(calls.some((c) => c.host === 'https://a.relay'))
+    assert.ok(calls.some((c) => c.host === 'https://b.relay'))
     const second = await client.queryEvents(
-      {
-        collection: 'yantr/state-tip',
-        labels: ['v2', `admin:${key}`],
-        limit: 100,
-      },
+      { collection: 'yantr/state-tip', limit: 100 },
       { etagCache: etags },
     )
     assert.equal(second.notModified, true)
-    assert.equal(calls[1].url, calls[0].url)
-    assert.equal(calls[1].headers['if-none-match'], '"etag-1"')
+    assert.equal(second.events.length, 0)
+    assert.equal(calls.length, 4)
+    assert.equal(calls[2].headers['if-none-match'], '"a-etag"')
+    assert.equal(calls[3].headers['if-none-match'], '"b-etag"')
   } finally {
     globalThis.fetch = originalFetch
   }
 })
 
-test('relay client fails over after consecutive failures and probes health', async () => {
+test('publishEvent replicates to all relays and the outbox retries failed relays', async () => {
   const relays = ['https://a.relay', 'https://b.relay']
-  const key = '22'.repeat(32)
-  const order = deterministicRelayOrder(key, relays)
   const originalFetch = globalThis.fetch
-  const attempts = new Map()
-  globalThis.fetch = async (url) => {
+  let bHealthy = false
+  const posts = new Map()
+  globalThis.fetch = async (url, options = {}) => {
+    const parsed = new URL(url)
+    const host = parsed.origin
+    if (parsed.pathname === '/api/v1/health') return jsonResponse({ status: 'ok' })
+    assert.equal(options.method, 'POST')
+    posts.set(host, (posts.get(host) || 0) + 1)
+    if (host === 'https://b.relay' && !bHealthy) throw new TypeError('Failed to fetch')
+    return jsonResponse({ id: 'evt' }, { status: 201 })
+  }
+  try {
+    const client = createRelayClient({ getRelays: () => relays.join(',') })
+    await client.publishEvent({ id: 'evt', expires_at: Math.floor(Date.now() / 1000) + 600 })
+    assert.equal(posts.get('https://a.relay'), 1)
+    assert.equal(posts.get('https://b.relay'), 1)
+    bHealthy = true
+    await client.flushOutbox()
+    assert.equal(posts.get('https://a.relay'), 1)
+    assert.equal(posts.get('https://b.relay'), 2)
+  } finally {
+    globalThis.fetch = originalFetch
+  }
+})
+
+test('outbox delivers retained events to newly added relays without reposting delivered ones', async () => {
+  const relays = ['https://a.relay']
+  const originalFetch = globalThis.fetch
+  const posts = new Map()
+  globalThis.fetch = async (url, options = {}) => {
     const host = new URL(url).origin
-    attempts.set(host, (attempts.get(host) || 0) + 1)
-    if (url.endsWith('/api/v1/health')) return jsonResponse({ status: 'ok' })
-    if (host === order[0]) throw new TypeError('Failed to fetch')
+    if (new URL(url).pathname === '/api/v1/health') return jsonResponse({ status: 'ok' })
+    if (options.method === 'POST') posts.set(host, (posts.get(host) || 0) + 1)
+    return jsonResponse({ id: 'evt' }, { status: 201 })
+  }
+  try {
+    const client = createRelayClient({ getRelays: () => relays.join(',') })
+    await client.publishEvent({ id: 'evt', expires_at: Math.floor(Date.now() / 1000) + 600 })
+    relays.push('https://c.relay')
+    await client.flushOutbox()
+    assert.equal(posts.get('https://a.relay'), 1)
+    assert.equal(posts.get('https://c.relay'), 1)
+  } finally {
+    globalThis.fetch = originalFetch
+  }
+})
+
+test('relay breaker opens after failures, skips the relay and probes recovery', async () => {
+  const relays = ['https://a.relay', 'https://b.relay']
+  const originalFetch = globalThis.fetch
+  let now = 10_000
+  let aHealthy = false
+  let aGets = 0
+  let healthHits = 0
+  globalThis.fetch = async (url) => {
+    const parsed = new URL(url)
+    const host = parsed.origin
+    if (parsed.pathname === '/api/v1/health') {
+      healthHits++
+      return jsonResponse({ status: 'ok' })
+    }
+    if (host === 'https://a.relay') {
+      aGets++
+      if (!aHealthy) throw new TypeError('Failed to fetch')
+    }
     return jsonResponse({ events: [], next_cursor: null })
   }
   try {
     const client = createRelayClient({
       getRelays: () => relays.join(','),
-      getKey: () => key,
+      now: () => now,
+      random: () => 0.5,
     })
-    let error = null
     for (let i = 0; i < 3; i++) {
-      try {
-        await client.queryEvents({ collection: 'yantr/state-tip', limit: 100 })
-      } catch (err) {
-        error = err
-      }
+      await client.queryEvents({ collection: 'yantr/state-tip' })
     }
-    assert.ok(error, 'first two failures propagate before breaker opens')
-    const ok = await client.queryEvents({ collection: 'yantr/state-tip', limit: 100 })
-    assert.equal(ok.events.length, 0)
-    assert.equal(client.activeRelay(), order[1])
+    assert.equal(aGets, 3)
+    await client.queryEvents({ collection: 'yantr/state-tip' })
+    assert.equal(aGets, 3, 'open breaker must skip the failed relay')
+    now += 60_000
+    aHealthy = true
+    await client.queryEvents({ collection: 'yantr/state-tip' })
+    assert.equal(healthHits, 1, 'half-open relay must be health probed')
+    assert.equal(aGets, 4)
   } finally {
     globalThis.fetch = originalFetch
   }
+})
+
+test('relay scoring prefers faster healthy relays and penalizes failures', () => {
+  const tracker = createRelayTracker({ now: () => 1000, random: () => 0.5 })
+  tracker.recordSuccess('https://fast.relay', 'read', 20)
+  tracker.recordSuccess('https://slow.relay', 'read', 300)
+  assert.equal(tracker.activeRelay(['https://slow.relay', 'https://fast.relay']), 'https://fast.relay')
+  tracker.recordFailure('https://fast.relay', 'read', new Error('down'))
+  assert.ok(relayScore(tracker.stat('https://fast.relay'), 'read') > 20)
+  assert.equal(tracker.isOpen('https://fast.relay', 'read', 1000), false)
+  assert.equal(tracker.stat('https://fast.relay').readStreak, 1)
+  assert.equal(tracker.stat('https://fast.relay').writeStreak, 0)
 })
 
 test('relay client rejects oversized events before hitting a relay', async () => {
@@ -103,10 +171,7 @@ test('relay client rejects oversized events before hitting a relay', async () =>
     return jsonResponse({ id: 'big' }, { status: 201 })
   }
   try {
-    const client = createRelayClient({
-      getRelays: () => ['https://relay.test'],
-      getKey: () => '11'.repeat(32),
-    })
+    const client = createRelayClient({ getRelays: () => ['https://relay.test'] })
     await assert.rejects(
       () =>
         client.publishEvent({

@@ -10,6 +10,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -23,12 +24,6 @@ const (
 
 	maxQueryPages = 5
 	relayTimeout  = 10 * time.Second
-
-	// Circuit breaker tuning. Relay selection itself is deterministic; only
-	// breaker backoff jitter and periodic timing are randomized.
-	failureThreshold = 3
-	breakerBase      = 5 * time.Second
-	breakerMax       = 5 * time.Minute
 )
 
 var errAllRelaysOpen = errors.New("all relays are unavailable")
@@ -43,7 +38,7 @@ func newRelayTransport() *http.Transport {
 		Proxy:                 http.ProxyFromEnvironment,
 		DialContext:           (&net.Dialer{Timeout: 5 * time.Second, KeepAlive: 15 * time.Second}).DialContext,
 		ForceAttemptHTTP2:     false,
-		MaxIdleConns:          8,
+		MaxIdleConns:          16,
 		MaxIdleConnsPerHost:   4,
 		IdleConnTimeout:       30 * time.Second,
 		TLSHandshakeTimeout:   5 * time.Second,
@@ -51,20 +46,12 @@ func newRelayTransport() *http.Transport {
 	}
 }
 
-type relayBreaker struct {
-	failures  int
-	opens     int
-	openUntil time.Time
-}
-
-// Pool talks to Rabta relays through one sticky active relay chosen by
-// rendezvous hashing of the node key and relay URL. Publishing and querying
-// use that active relay only. Consecutive failures open a circuit breaker,
-// switch to the next deterministic healthy relay and probe recovered relays
-// through GET /api/v1/health before reuse. BOOTSTRAP_NODES relays are used
-// only as a fallback when every synced relay is unavailable.
+// Pool replicates every event to every configured relay and reads every relay
+// on each query. Per-relay directional scores only prioritize and heal relays;
+// they never decide whether a relay is used for correctness.
 type Pool struct {
-	http *http.Client
+	http    *http.Client
+	timeout time.Duration
 
 	// etags remembers each query URL's ETag so idle polls answer 304 instead
 	// of re-downloading the same event list.
@@ -74,12 +61,14 @@ type Pool struct {
 	mu       sync.RWMutex
 	relays   []string
 	fallback []string
-	nodeKey  string
-	active   string
-	breakers map[string]*relayBreaker
-	onActive func(string)
+	stats    map[string]*relayStats
 	now      func() time.Time
 	jitterFn func(time.Duration) time.Duration
+
+	outMu       sync.Mutex
+	outbox      []*outboxEntry
+	outboxBytes int
+	flushMu     sync.Mutex
 }
 
 // NewPool builds a pool from relay base URLs. Blank and duplicate entries are
@@ -89,13 +78,24 @@ func NewPool(urls []string) *Pool {
 }
 
 func newPool(urls []string, timeout time.Duration) *Pool {
-	return &Pool{
-		http:     &http.Client{Timeout: timeout, Transport: newRelayTransport()},
-		etags:    map[string]string{},
-		breakers: map[string]*relayBreaker{},
-		relays:   dedupeRelays(urls),
-		now:      time.Now,
+	if timeout <= 0 {
+		timeout = relayTimeout
 	}
+	return &Pool{
+		http:    &http.Client{Timeout: timeout, Transport: newRelayTransport()},
+		timeout: timeout,
+		etags:   map[string]string{},
+		stats:   map[string]*relayStats{},
+		relays:  dedupeRelays(urls),
+		now:     time.Now,
+	}
+}
+
+func (p *Pool) requestTimeout() time.Duration {
+	if p.timeout > 0 {
+		return p.timeout
+	}
+	return relayTimeout
 }
 
 func normalizeRelayBase(raw string) string {
@@ -131,7 +131,7 @@ func (p *Pool) etagFor(url string) string {
 	return p.etags[url]
 }
 
-func (p *Pool) setETag(url, etag string) {
+func (p *Pool) setETag(url string, etag string) {
 	p.etagMu.Lock()
 	defer p.etagMu.Unlock()
 	if etag == "" {
@@ -195,10 +195,13 @@ type listResponse struct {
 	NextCursor *string `json:"next_cursor"`
 }
 
-// Publish sends one signed event to the active relay, failing over when the
-// circuit breaker opens on that relay. Events exceeding MaxEventBytes fail
-// immediately without tripping relay breakers.
+// Publish replicates one signed event to every relay. The first relay to
+// accept unblocks the caller; relays that are down or circuit-open keep the
+// event in the retry outbox until its TTL expires.
 func (p *Pool) Publish(ctx context.Context, ev Event) error {
+	if p == nil || !p.Enabled() {
+		return errors.New("no relays configured")
+	}
 	body, err := json.Marshal(ev)
 	if err != nil {
 		return err
@@ -206,9 +209,88 @@ func (p *Pool) Publish(ctx context.Context, ev Event) error {
 	if len(body) > MaxEventBytes {
 		return fmt.Errorf("event envelope %d bytes exceeds Rabta %d-byte limit", len(body), MaxEventBytes)
 	}
-	return p.withRelay(ctx, func(relay string) error {
-		return p.publishOne(ctx, relay, body)
+	entry := p.addOutbox(ev, body)
+	targets := p.reserveOutbox(entry, p.AllRelays())
+	okCount, lastErr := p.deliverEntry(ctx, entry, targets)
+	if okCount == 0 {
+		if lastErr != nil {
+			return lastErr
+		}
+		return errAllRelaysOpen
+	}
+	return nil
+}
+
+// Query reads every relay in parallel, merges events and dedupes by event ID.
+// A failure on one relay never hides events from the others.
+func (p *Pool) Query(ctx context.Context, f Filter) ([]Event, error) {
+	if p == nil || !p.Enabled() {
+		return nil, errors.New("no relays configured")
+	}
+	relays := p.AllRelays()
+	type queryResult struct {
+		relay  string
+		events []Event
+		err    error
+	}
+	results := make(chan queryResult, len(relays))
+	for _, relay := range relays {
+		go func(relay string) {
+			if !p.prepareRelay(ctx, relay, opRead) {
+				results <- queryResult{relay: relay, err: errAllRelaysOpen}
+				return
+			}
+			qctx, cancel := context.WithTimeout(ctx, p.requestTimeout())
+			defer cancel()
+			started := time.Now()
+			events, err := p.queryOne(qctx, relay, f)
+			elapsed := time.Since(started)
+			if err != nil {
+				if isRelayFailure(err) {
+					p.recordFailure(relay, opRead, err)
+				}
+				results <- queryResult{relay: relay, err: err}
+				return
+			}
+			p.recordSuccess(relay, opRead, elapsed)
+			results <- queryResult{relay: relay, events: events}
+		}(relay)
+	}
+	var merged []Event
+	seen := map[string]bool{}
+	okCount := 0
+	var lastErr error
+	for i := 0; i < len(relays); i++ {
+		res := <-results
+		if res.err != nil {
+			lastErr = res.err
+			continue
+		}
+		okCount++
+		for _, ev := range res.events {
+			if ev.ID != "" {
+				if seen[ev.ID] {
+					continue
+				}
+				seen[ev.ID] = true
+			}
+			ev.SourceRelay = res.relay
+			merged = append(merged, ev)
+		}
+	}
+	if okCount == 0 {
+		if lastErr != nil {
+			return nil, lastErr
+		}
+		return nil, errAllRelaysOpen
+	}
+	sort.SliceStable(merged, func(i, j int) bool {
+		if merged[i].CreatedAt != merged[j].CreatedAt {
+			return merged[i].CreatedAt < merged[j].CreatedAt
+		}
+		return merged[i].ID < merged[j].ID
 	})
+	return merged, nil
 }
 
 func (p *Pool) publishOne(ctx context.Context, relay string, body []byte) error {
@@ -228,24 +310,10 @@ func (p *Pool) publishOne(ctx context.Context, relay string, body []byte) error 
 		return nil
 	}
 	msg, _ := io.ReadAll(io.LimitReader(resp.Body, 2048))
-	return fmt.Errorf("relay status %d: %s", resp.StatusCode, strings.TrimSpace(string(msg)))
-}
-
-// Query reads this node's events from the active relay.
-func (p *Pool) Query(ctx context.Context, f Filter) ([]Event, error) {
-	var events []Event
-	err := p.withRelay(ctx, func(relay string) error {
-		evs, err := p.queryOne(ctx, relay, f)
-		if err != nil {
-			return err
-		}
-		events = evs
-		return nil
-	})
-	if err != nil {
-		return nil, err
+	return &statusError{
+		status: resp.StatusCode,
+		msg:    fmt.Sprintf("relay status %d: %s", resp.StatusCode, strings.TrimSpace(string(msg))),
 	}
-	return events, nil
 }
 
 func (p *Pool) queryOne(ctx context.Context, relay string, f Filter) ([]Event, error) {
@@ -301,7 +369,10 @@ func (p *Pool) queryPage(ctx context.Context, relay string, f Filter) ([]Event, 
 	}
 	if resp.StatusCode != http.StatusOK {
 		msg, _ := io.ReadAll(io.LimitReader(resp.Body, 2048))
-		return nil, "", fmt.Errorf("%s status %d: %s", relay, resp.StatusCode, strings.TrimSpace(string(msg)))
+		return nil, "", &statusError{
+			status: resp.StatusCode,
+			msg:    fmt.Sprintf("%s status %d: %s", relay, resp.StatusCode, strings.TrimSpace(string(msg))),
+		}
 	}
 	p.setETag(u, resp.Header.Get("ETag"))
 	var out listResponse

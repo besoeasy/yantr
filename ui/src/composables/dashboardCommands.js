@@ -13,7 +13,6 @@ import {
 } from './dashboardStore.js'
 import {
   ensurePanelSession,
-  nodeActiveRelay,
   panelSeed,
   pendingCommands,
 } from './dashboardProtocol.js'
@@ -80,7 +79,7 @@ export async function sendCommand(machine, cmd, args = undefined, options = {}) 
     pendingCommands.set(cmdId, { resolve, reject, timer, machineKey })
   })
   try {
-    await getRelayClient().publishEvent(ev, nodeActiveRelay(machineKey))
+    await getRelayClient().publishEvent(ev)
   } catch (err) {
     const pending = pendingCommands.get(cmdId)
     if (pending) {

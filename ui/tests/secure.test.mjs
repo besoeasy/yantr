@@ -9,7 +9,6 @@ import {
   sessionEncrypt,
   __secureTestHelpers,
 } from '../src/lib/secure.js'
-import { deterministicRelayOrder } from '../src/lib/relayClient.js'
 
 const PKCS8_PREFIX = Uint8Array.from([
   0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70,
@@ -90,14 +89,4 @@ test('secure session round-trips encrypted messages and rejects replay', async (
   const reply = await sessionEncrypt(nodeSession, 'yantr/cmd', new TextEncoder().encode('cmd'))
   const decoded = await sessionDecrypt(panelSession, 'yantr/cmd', reply)
   assert.equal(new TextDecoder().decode(decoded), 'cmd')
-})
-
-test('deterministicRelayOrder is input-order independent and key dependent', () => {
-  const relays = ['https://a.relay', 'https://b.relay', 'https://c.relay']
-  const first = deterministicRelayOrder('11'.repeat(32), relays)
-  const reordered = deterministicRelayOrder('11'.repeat(32), [...relays].reverse())
-  assert.deepEqual(first, reordered)
-  assert.deepEqual([...first].sort(), [...relays].sort())
-  const other = deterministicRelayOrder('22'.repeat(32), relays)
-  assert.deepEqual([...other].sort(), [...relays].sort())
 })

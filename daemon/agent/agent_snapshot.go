@@ -9,6 +9,7 @@ import (
 
 	"github.com/besoeasy/yantr/daemon/compose"
 	"github.com/besoeasy/yantr/daemon/podman"
+	"github.com/besoeasy/yantr/daemon/rabta"
 )
 
 func nodeDisplayName(pubHex string) string {
@@ -54,16 +55,19 @@ func (a *Agent) Snapshot(ctx context.Context) *State {
 	relayRev := a.relayRevValue()
 	relays := []string{}
 	activeRelay := ""
+	var relayHealth []rabta.RelayHealthInfo
 	if a.Relays != nil {
 		if list := a.Relays.Relays(); list != nil {
 			relays = list
 		}
 		activeRelay = a.Relays.ActiveRelay()
+		relayHealth = a.Relays.Health()
 	}
 	state := &State{
 		RelayRev:      relayRev,
 		Relays:        relays,
 		ActiveRelay:   activeRelay,
+		RelayHealth:   relayHealth,
 		NodeID:        a.ID.PubHex,
 		NodeName:      nodeDisplayName(a.ID.PubHex),
 		Fingerprint:   a.ID.Fingerprint(),

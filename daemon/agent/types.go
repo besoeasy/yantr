@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/besoeasy/yantr/daemon/compose"
+	"github.com/besoeasy/yantr/daemon/rabta"
 )
 
 // Protocol collection names and label helpers.
@@ -14,6 +15,7 @@ const (
 	CmdCollection        = "yantr/cmd"
 	ResultTipCollection  = "yantr/result-tip"
 	ResultDataCollection = "yantr/result-data"
+	ConfigCollection     = "yantr/config"
 	protocolVersion      = "v2"
 )
 
@@ -436,22 +438,23 @@ type HistoryChunk struct {
 }
 
 type State struct {
-	RelayRev      int64           `json:"relay_rev"`
-	Relays        []string        `json:"relays"`
-	ActiveRelay   string          `json:"active_relay"`
-	NodeID        string          `json:"node_id"`
-	NodeName      string          `json:"node_name"`
-	Fingerprint   string          `json:"fingerprint"`
-	Version       string          `json:"version"`
-	BuildTime     int64           `json:"build_time,omitempty"`
-	UpdatedAt     int64           `json:"updated_at"`
-	Host          HostInfo        `json:"host"`
-	Containers    []ContainerInfo `json:"containers"`
-	Stacks        []StackInfo     `json:"stacks"`
-	Browsers      []BrowserInfo   `json:"browsers,omitempty"`
-	Tunnels       []TunnelInfo    `json:"tunnels,omitempty"`
-	CloudflaredOK bool            `json:"cloudflared_ok"`
-	Op            *StackOp        `json:"op,omitempty"`
+	RelayRev      int64                   `json:"relay_rev"`
+	Relays        []string                `json:"relays"`
+	ActiveRelay   string                  `json:"active_relay"`
+	RelayHealth   []rabta.RelayHealthInfo `json:"relay_health,omitempty"`
+	NodeID        string                  `json:"node_id"`
+	NodeName      string                  `json:"node_name"`
+	Fingerprint   string                  `json:"fingerprint"`
+	Version       string                  `json:"version"`
+	BuildTime     int64                   `json:"build_time,omitempty"`
+	UpdatedAt     int64                   `json:"updated_at"`
+	Host          HostInfo                `json:"host"`
+	Containers    []ContainerInfo         `json:"containers"`
+	Stacks        []StackInfo             `json:"stacks"`
+	Browsers      []BrowserInfo           `json:"browsers,omitempty"`
+	Tunnels       []TunnelInfo            `json:"tunnels,omitempty"`
+	CloudflaredOK bool                    `json:"cloudflared_ok"`
+	Op            *StackOp                `json:"op,omitempty"`
 }
 
 func nowUnix() int64 { return time.Now().Unix() }

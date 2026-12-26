@@ -27,6 +27,10 @@ import {
 } from './dashboardProtocol.js'
 import { getRelayClient } from './dashboardRelayClient.js'
 
+function eventRelay(ev, fallback = '') {
+  return ev?.sourceRelay || fallback || ''
+}
+
 export async function processResultTipEvents(events, relay) {
   const ordered = [...events].sort((a, b) => {
     const ta = Number(a.created_at) || 0
@@ -61,7 +65,7 @@ export async function processResultTipEvents(events, relay) {
       const tip = JSON.parse(decoder.decode(plain))
       markSeenNodeEvent(ev.id)
       if (tip?.kind === 'result_tip' && typeof tip.id === 'string') {
-        void deliverResultTip(nodeKey, tip, relay)
+        void deliverResultTip(nodeKey, tip, eventRelay(ev, relay))
       }
     } catch {
       markSeenNodeEvent(ev.id)
@@ -109,7 +113,7 @@ export async function processStateTipEvents(events, relay) {
           HANDSHAKE_TTL_SECONDS,
           frame,
         )
-        await getRelayClient().publishEvent(respEv, relay)
+        await getRelayClient().publishEvent(respEv)
       } catch (err) {
         // Leave unseen so the next poll retries this init instead of losing it.
         logEvent('handshake.init.publish.failed', { node: nodeKey, error: err?.message || String(err) })
@@ -205,7 +209,11 @@ export async function processStateTipEvents(events, relay) {
       const ids = Array.isArray(tip.state_event_ids)
         ? tip.state_event_ids.filter((id) => typeof id === 'string' && id)
         : []
-      stateTips.set(nodeKey, { ids, updatedAt: Number(tip.updated_at) || 0, relay })
+      stateTips.set(nodeKey, {
+        ids,
+        updatedAt: Number(tip.updated_at) || 0,
+        relay: eventRelay(ev, relay),
+      })
       if (ids.length && (state.selectedId === machine.id || requestedNodes.has(nodeKey))) {
         nodesNeedingSnapshot.add(nodeKey)
       }

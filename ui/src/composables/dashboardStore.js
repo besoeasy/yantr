@@ -29,6 +29,9 @@ export const COLLECTION_STATE_DATA = 'yantr/state-data'
 export const COLLECTION_CMD = 'yantr/cmd'
 export const COLLECTION_RESULT_TIP = 'yantr/result-tip'
 export const COLLECTION_RESULT_DATA = 'yantr/result-data'
+export const COLLECTION_CONFIG = 'yantr/config'
+export const RELAY_CONFIG_TTL_SECONDS = 600
+export const RELAY_CONFIG_BASE_MS = 60_000
 export const HANDSHAKE_TTL_SECONDS = 1200
 export const SESSION_MAX_AGE_MS = 30 * 60 * 1000
 export const HANDSHAKE_RETRY_MS = 2000
@@ -104,6 +107,7 @@ export const state = reactive({
   relaySyncing: false,
   relayLatencyMs: null,
   relayLatencies: {},
+  relayHealth: {},
   snapshots: {},
   history: {},
   historyAt: {},

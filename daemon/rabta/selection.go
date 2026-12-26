@@ -1,97 +1,57 @@
 package rabta
 
 import (
-	"bytes"
 	"context"
-	"crypto/sha256"
 	"errors"
-	"fmt"
-	"io"
+	"math"
 	"math/rand/v2"
 	"net/http"
 	"sort"
-	"strings"
 	"time"
 )
 
-// deterministicRelayOrder ranks relays by rendezvous (HRW) hashing of the
-// node key and relay URL. The order is independent of input order.
-func deterministicRelayOrder(key string, relays []string) []string {
-	if len(relays) == 0 {
-		return nil
-	}
-	type scored struct {
-		relay string
-		score [sha256.Size]byte
-	}
-	items := make([]scored, 0, len(relays))
-	key = strings.ToLower(strings.TrimSpace(key))
-	for _, relay := range relays {
-		items = append(items, scored{
-			relay: relay,
-			score: sha256.Sum256([]byte(key + "\x00" + relay)),
-		})
-	}
-	sort.Slice(items, func(i, j int) bool {
-		if c := bytes.Compare(items[i].score[:], items[j].score[:]); c != 0 {
-			return c > 0
-		}
-		return items[i].relay < items[j].relay
-	})
-	out := make([]string, len(items))
-	for i, item := range items {
-		out[i] = item.relay
-	}
-	return out
+const (
+	opRead  = "read"
+	opWrite = "write"
+
+	failureThreshold = 3
+	breakerBase      = 5 * time.Second
+	breakerMax       = 5 * time.Minute
+	ewmaAlpha        = 0.3
+	defaultRTTMs     = 1000.0
+	streakPenaltyMs  = 1500.0
+)
+
+type relayStats struct {
+	readRTT         float64
+	writeRTT        float64
+	readFailureRate float64
+	writeFailRate   float64
+	readStreak      int
+	writeStreak     int
+	readOpens       int
+	writeOpens      int
+	readOpenUntil   time.Time
+	writeOpenUntil  time.Time
+	lastError       string
+	lastOKAt        time.Time
 }
 
-// SetNodeKey sets the node public key used for deterministic relay ranking.
-// An already selected active relay stays sticky.
-func (p *Pool) SetNodeKey(key string) {
-	if p == nil {
-		return
-	}
-	key = strings.ToLower(strings.TrimSpace(key))
-	p.mu.Lock()
-	p.nodeKey = key
-	if p.active == "" {
-		p.active = p.initialActiveLocked()
-	}
-	p.mu.Unlock()
+// RelayHealthInfo is a compact, panel-safe view of one relay's live score.
+type RelayHealthInfo struct {
+	Relay            string  `json:"relay"`
+	ReadRTTMs        float64 `json:"read_rtt_ms"`
+	WriteRTTMs       float64 `json:"write_rtt_ms"`
+	ReadFailureRate  float64 `json:"read_failure_rate"`
+	WriteFailureRate float64 `json:"write_failure_rate"`
+	ReadOpen         bool    `json:"read_open"`
+	WriteOpen        bool    `json:"write_open"`
+	LastError        string  `json:"last_error,omitempty"`
 }
 
-// SetOnActiveChange registers a callback invoked whenever failover or a
-// configuration change selects a different active relay.
-func (p *Pool) SetOnActiveChange(fn func(relay string)) {
-	if p == nil {
-		return
-	}
-	p.mu.Lock()
-	p.onActive = fn
-	p.mu.Unlock()
-}
-
-// SetActiveRelay restores a persisted active relay when it is still part of
-// the configured list. It reports whether the relay was accepted.
-func (p *Pool) SetActiveRelay(relay string) bool {
-	if p == nil {
-		return false
-	}
-	base := normalizeRelayBase(relay)
-	if base == "" {
-		return false
-	}
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	if containsRelay(p.relays, base) || containsRelay(p.fallback, base) {
-		p.active = base
-		return true
-	}
-	return false
-}
-
-// SetRelays replaces the panel-synced relay list. The active relay is sticky
-// while it remains configured; otherwise the next deterministic relay wins.
+// SetRelays replaces the panel-owned relay list. Scores and outbox history are
+// kept for relays that remain; removed relays lose their stats. Relay choice is
+// scoring based and never sticky.
 func (p *Pool) SetRelays(urls []string) {
 	if p == nil {
 		return
@@ -99,49 +59,12 @@ func (p *Pool) SetRelays(urls []string) {
 	next := dedupeRelays(urls)
 	p.mu.Lock()
 	p.relays = next
-	allowed := map[string]bool{}
-	for _, r := range p.relays {
-		allowed[r] = true
-	}
-	for _, r := range p.fallback {
-		allowed[r] = true
-	}
-	for r := range p.breakers {
-		if !allowed[r] {
-			delete(p.breakers, r)
-		}
-	}
-	changed := false
-	if p.active == "" || !containsRelay(p.relays, p.active) {
-		candidate := ""
-		now := p.now()
-		for _, r := range p.primaryOrderLocked() {
-			if p.breakerClosedLocked(r, now) {
-				candidate = r
-				break
-			}
-		}
-		if candidate == "" && len(p.relays) > 0 {
-			candidate = p.primaryOrderLocked()[0]
-		}
-		if candidate == "" {
-			if fb := p.fallbackOrderLocked(); len(fb) > 0 {
-				candidate = fb[0]
-			}
-		}
-		if candidate != "" && candidate != p.active {
-			p.active = candidate
-			changed = true
-		}
-	}
+	p.pruneStatsLocked()
 	p.mu.Unlock()
-	if changed {
-		p.notifyActiveChange()
-	}
 }
 
-// SetFallbackRelays sets bootstrap relays used only when all synced relays
-// are unavailable.
+// SetFallbackRelays sets bootstrap/discovery relays used for replication when
+// the panel-synced list is unreachable.
 func (p *Pool) SetFallbackRelays(urls []string) {
 	if p == nil {
 		return
@@ -149,28 +72,8 @@ func (p *Pool) SetFallbackRelays(urls []string) {
 	next := dedupeRelays(urls)
 	p.mu.Lock()
 	p.fallback = next
-	if p.active == "" {
-		p.active = p.initialActiveLocked()
-	}
+	p.pruneStatsLocked()
 	p.mu.Unlock()
-}
-
-// dropStaleConnections clears pooled keep-alive connections after a transport
-// error so a wedged socket cannot poison every following poll.
-func (p *Pool) dropStaleConnections() {
-	if p != nil && p.http != nil {
-		p.http.CloseIdleConnections()
-	}
-}
-
-// Enabled reports whether the pool has at least one relay.
-func (p *Pool) Enabled() bool {
-	if p == nil {
-		return false
-	}
-	p.mu.RLock()
-	defer p.mu.RUnlock()
-	return len(p.relays)+len(p.fallback) > 0
 }
 
 // Relays lists the configured synced relay base URLs in configuration order.
@@ -193,25 +96,18 @@ func (p *Pool) FallbackRelays() []string {
 	return append([]string(nil), p.fallback...)
 }
 
-// ActiveRelay reports the currently selected relay.
-func (p *Pool) ActiveRelay() string {
-	if p == nil {
-		return ""
-	}
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	if p.active == "" {
-		p.active = p.initialActiveLocked()
-	}
-	return p.active
-}
-
-func (p *Pool) allRelays() []string {
+// AllRelays returns the full replication set: synced relays first, then
+// discovery/bootstrap fallbacks that are not already present.
+func (p *Pool) AllRelays() []string {
 	if p == nil {
 		return nil
 	}
 	p.mu.RLock()
 	defer p.mu.RUnlock()
+	return p.allRelaysLocked()
+}
+
+func (p *Pool) allRelaysLocked() []string {
 	out := append([]string(nil), p.relays...)
 	seen := map[string]bool{}
 	for _, r := range out {
@@ -226,116 +122,135 @@ func (p *Pool) allRelays() []string {
 	return out
 }
 
-func (p *Pool) primaryOrderLocked() []string {
-	return deterministicRelayOrder(p.nodeKey, p.relays)
+func (p *Pool) ensureStatsLocked(relay string) *relayStats {
+	if p.stats == nil {
+		p.stats = map[string]*relayStats{}
+	}
+	st := p.stats[relay]
+	if st == nil {
+		st = &relayStats{}
+		p.stats[relay] = st
+	}
+	return st
 }
 
-func (p *Pool) fallbackOrderLocked() []string {
-	var list []string
-	for _, r := range p.fallback {
-		if !containsRelay(p.relays, r) {
-			list = append(list, r)
+func (p *Pool) pruneStatsLocked() {
+	allowed := map[string]bool{}
+	for _, relay := range p.allRelaysLocked() {
+		allowed[relay] = true
+		p.ensureStatsLocked(relay)
+	}
+	for relay := range p.stats {
+		if !allowed[relay] {
+			delete(p.stats, relay)
 		}
 	}
-	return deterministicRelayOrder(p.nodeKey, list)
 }
 
-func (p *Pool) initialActiveLocked() string {
-	if order := p.primaryOrderLocked(); len(order) > 0 {
-		return order[0]
+// ActiveRelay reports the best-scored healthy relay for display. It is a
+// derived value, not a sticky selection.
+func (p *Pool) ActiveRelay() string {
+	if p == nil {
+		return ""
 	}
-	if order := p.fallbackOrderLocked(); len(order) > 0 {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	order := p.orderedRelaysLocked(opRead, p.now())
+	if len(order) > 0 {
 		return order[0]
 	}
 	return ""
 }
 
-func (p *Pool) breakerClosedLocked(relay string, _ time.Time) bool {
-	b := p.breakers[relay]
-	return b == nil || b.openUntil.IsZero()
-}
-
-func (p *Pool) breakerOpenLocked(relay string, now time.Time) bool {
-	b := p.breakers[relay]
-	return b != nil && b.openUntil.After(now)
-}
-
-func (p *Pool) breakerHalfOpenLocked(relay string, now time.Time) bool {
-	b := p.breakers[relay]
-	return b != nil && !b.openUntil.IsZero() && !b.openUntil.After(now)
-}
-
-// selectAvailableLocked returns the first deterministic relay that is not
-// circuit-open, preferring synced relays over bootstrap fallbacks.
-func (p *Pool) selectAvailableLocked(now time.Time, exclude string) (string, bool) {
-	primaryOrder := p.primaryOrderLocked()
-	for _, r := range primaryOrder {
-		if r == exclude {
-			continue
-		}
-		if p.breakerClosedLocked(r, now) {
-			return r, false
-		}
+// Health returns per-relay directional scores and breaker state.
+func (p *Pool) Health() []RelayHealthInfo {
+	if p == nil {
+		return nil
 	}
-	for _, r := range primaryOrder {
-		if r == exclude {
-			continue
-		}
-		if p.breakerHalfOpenLocked(r, now) {
-			return r, true
-		}
-	}
-	fallbackOrder := p.fallbackOrderLocked()
-	for _, r := range fallbackOrder {
-		if r == exclude {
-			continue
-		}
-		if p.breakerClosedLocked(r, now) {
-			return r, false
-		}
-	}
-	for _, r := range fallbackOrder {
-		if r == exclude {
-			continue
-		}
-		if p.breakerHalfOpenLocked(r, now) {
-			return r, true
-		}
-	}
-	return "", false
-}
-
-// acquire returns the active relay, switching away from an open circuit. A
-// half-open relay must pass a health probe before use.
-func (p *Pool) acquire() (relay string, halfOpen bool, changed bool, err error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	now := p.now()
-	if p.active != "" && (containsRelay(p.relays, p.active) || containsRelay(p.fallback, p.active)) {
-		if !p.breakerOpenLocked(p.active, now) {
-			return p.active, p.breakerHalfOpenLocked(p.active, now), false, nil
-		}
+	var out []RelayHealthInfo
+	for _, relay := range p.allRelaysLocked() {
+		st := p.ensureStatsLocked(relay)
+		out = append(out, RelayHealthInfo{
+			Relay:            relay,
+			ReadRTTMs:        roundMs(st.readRTT),
+			WriteRTTMs:       roundMs(st.writeRTT),
+			ReadFailureRate:  round3(st.readFailureRate),
+			WriteFailureRate: round3(st.writeFailRate),
+			ReadOpen:         p.breakerOpenLocked(st, opRead, now),
+			WriteOpen:        p.breakerOpenLocked(st, opWrite, now),
+			LastError:        st.lastError,
+		})
 	}
-	candidate, half := p.selectAvailableLocked(now, p.active)
-	if candidate == "" {
-		return "", false, false, errAllRelaysOpen
-	}
-	changed = candidate != p.active
-	p.active = candidate
-	return candidate, half, changed, nil
+	return out
 }
 
-func (p *Pool) notifyActiveChange() {
-	if p == nil {
-		return
+func roundMs(v float64) float64 {
+	return math.Round(v*10) / 10
+}
+
+func round3(v float64) float64 {
+	return math.Round(v*1000) / 1000
+}
+
+func scoreFor(st *relayStats, op string) float64 {
+	rtt := st.readRTT
+	fail := st.readFailureRate
+	streak := st.readStreak
+	if op == opWrite {
+		rtt = st.writeRTT
+		fail = st.writeFailRate
+		streak = st.writeStreak
 	}
-	p.mu.RLock()
-	cb := p.onActive
-	active := p.active
-	p.mu.RUnlock()
-	if cb != nil {
-		cb(active)
+	if rtt <= 0 {
+		rtt = defaultRTTMs
 	}
+	return rtt*(1+4*fail) + float64(streak)*streakPenaltyMs
+}
+
+func (p *Pool) breakerOpenTimeLocked(st *relayStats, op string) time.Time {
+	if op == opWrite {
+		return st.writeOpenUntil
+	}
+	return st.readOpenUntil
+}
+
+func (p *Pool) breakerOpenLocked(st *relayStats, op string, now time.Time) bool {
+	return !p.breakerOpenTimeLocked(st, op).IsZero() && p.breakerOpenTimeLocked(st, op).After(now)
+}
+
+func (p *Pool) breakerHalfOpenLocked(st *relayStats, op string, now time.Time) bool {
+	until := p.breakerOpenTimeLocked(st, op)
+	return !until.IsZero() && !until.After(now)
+}
+
+// orderedRelaysLocked sorts every candidate relay by score for one direction.
+// Open circuits sort after healthy relays but are still listed so callers can
+// inspect all configured relays.
+func (p *Pool) orderedRelaysLocked(op string, now time.Time) []string {
+	list := p.allRelaysLocked()
+	index := map[string]int{}
+	for i, relay := range list {
+		index[relay] = i
+	}
+	sort.SliceStable(list, func(i, j int) bool {
+		si := p.ensureStatsLocked(list[i])
+		sj := p.ensureStatsLocked(list[j])
+		oi := p.breakerOpenLocked(si, op, now)
+		oj := p.breakerOpenLocked(sj, op, now)
+		if oi != oj {
+			return !oi
+		}
+		siScore := scoreFor(si, op)
+		sjScore := scoreFor(sj, op)
+		if siScore != sjScore {
+			return siScore < sjScore
+		}
+		return index[list[i]] < index[list[j]]
+	})
+	return list
 }
 
 func (p *Pool) backoffLocked(opens int) time.Duration {
@@ -356,60 +271,111 @@ func (p *Pool) backoffLocked(opens int) time.Duration {
 	if p.jitterFn != nil {
 		return p.jitterFn(d)
 	}
-	factor := 0.5 + rand.Float64()
-	return time.Duration(float64(d) * factor)
+	return time.Duration(float64(d) * (0.5 + rand.Float64()))
 }
 
-func (p *Pool) recordSuccess(relay string) {
+func (p *Pool) recordSuccess(relay, op string, elapsed time.Duration) {
 	p.mu.Lock()
-	delete(p.breakers, relay)
+	defer p.mu.Unlock()
+	st := p.ensureStatsLocked(relay)
+	ms := float64(elapsed) / float64(time.Millisecond)
+	now := p.now()
+	if op == opWrite {
+		if ms > 0 {
+			if st.writeRTT <= 0 {
+				st.writeRTT = ms
+			} else {
+				st.writeRTT = ewmaAlpha*ms + (1-ewmaAlpha)*st.writeRTT
+			}
+		}
+		st.writeFailRate = (1 - ewmaAlpha) * st.writeFailRate
+		st.writeStreak = 0
+		st.writeOpens = 0
+		st.writeOpenUntil = time.Time{}
+	} else {
+		if ms > 0 {
+			if st.readRTT <= 0 {
+				st.readRTT = ms
+			} else {
+				st.readRTT = ewmaAlpha*ms + (1-ewmaAlpha)*st.readRTT
+			}
+		}
+		st.readFailureRate = (1 - ewmaAlpha) * st.readFailureRate
+		st.readStreak = 0
+		st.readOpens = 0
+		st.readOpenUntil = time.Time{}
+	}
+	st.lastOKAt = now
+}
+
+func (p *Pool) recordFailure(relay, op string, err error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	st := p.ensureStatsLocked(relay)
+	now := p.now()
+	if err != nil {
+		st.lastError = err.Error()
+	}
+	if op == opWrite {
+		st.writeFailRate = ewmaAlpha + (1-ewmaAlpha)*st.writeFailRate
+		st.writeStreak++
+		if st.writeStreak >= failureThreshold {
+			st.writeStreak = 0
+			st.writeOpens++
+			st.writeOpenUntil = now.Add(p.backoffLocked(st.writeOpens))
+		}
+	} else {
+		st.readFailureRate = ewmaAlpha + (1-ewmaAlpha)*st.readFailureRate
+		st.readStreak++
+		if st.readStreak >= failureThreshold {
+			st.readStreak = 0
+			st.readOpens++
+			st.readOpenUntil = now.Add(p.backoffLocked(st.readOpens))
+		}
+	}
+}
+
+func (p *Pool) recordProbeFailure(relay, op string, err error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	st := p.ensureStatsLocked(relay)
+	now := p.now()
+	if err != nil {
+		st.lastError = err.Error()
+	}
+	if op == opWrite {
+		st.writeFailRate = ewmaAlpha + (1-ewmaAlpha)*st.writeFailRate
+		st.writeStreak = 0
+		st.writeOpens++
+		st.writeOpenUntil = now.Add(p.backoffLocked(st.writeOpens))
+	} else {
+		st.readFailureRate = ewmaAlpha + (1-ewmaAlpha)*st.readFailureRate
+		st.readStreak = 0
+		st.readOpens++
+		st.readOpenUntil = now.Add(p.backoffLocked(st.readOpens))
+	}
+}
+
+// prepareRelay reports whether a relay may be used for op right now. Open
+// circuits are skipped; half-open relays must pass /api/v1/health first.
+func (p *Pool) prepareRelay(ctx context.Context, relay, op string) bool {
+	p.mu.Lock()
+	st := p.ensureStatsLocked(relay)
+	now := p.now()
+	open := p.breakerOpenLocked(st, op, now)
+	half := p.breakerHalfOpenLocked(st, op, now)
 	p.mu.Unlock()
-}
-
-func (p *Pool) recordFailure(relay string) (switched bool, opened bool) {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	now := p.now()
-	b := p.breakers[relay]
-	if b == nil {
-		b = &relayBreaker{}
-		p.breakers[relay] = b
+	if open {
+		return false
 	}
-	b.failures++
-	if b.failures < failureThreshold {
-		return false, false
-	}
-	b.failures = 0
-	b.opens++
-	b.openUntil = now.Add(p.backoffLocked(b.opens))
-	if p.active == relay {
-		if next, _ := p.selectAvailableLocked(now, relay); next != "" {
-			p.active = next
-			return true, true
+	if half {
+		if err := p.probeRelay(ctx, relay); err != nil {
+			p.recordProbeFailure(relay, op, err)
+			return false
 		}
+		p.recordSuccess(relay, op, 0)
 	}
-	return false, true
-}
-
-func (p *Pool) recordProbeFailure(relay string) (switched bool, opened bool) {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	now := p.now()
-	b := p.breakers[relay]
-	if b == nil {
-		b = &relayBreaker{}
-		p.breakers[relay] = b
-	}
-	b.failures = 0
-	b.opens++
-	b.openUntil = now.Add(p.backoffLocked(b.opens))
-	if p.active == relay {
-		if next, _ := p.selectAvailableLocked(now, relay); next != "" {
-			p.active = next
-			return true, true
-		}
-	}
-	return false, true
+	return true
 }
 
 func (p *Pool) probeRelay(ctx context.Context, relay string) error {
@@ -425,56 +391,46 @@ func (p *Pool) probeRelay(ctx context.Context, relay string) error {
 		return err
 	}
 	defer resp.Body.Close()
-	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return fmt.Errorf("health status %d", resp.StatusCode)
+		return errors.New("relay health check failed")
 	}
 	return nil
 }
 
-func (p *Pool) withRelay(ctx context.Context, fn func(relay string) error) error {
-	if p == nil || !p.Enabled() {
-		return errors.New("no relays configured")
+// statusError carries an HTTP status so event-level 4xx responses do not open
+// the relay circuit breaker.
+type statusError struct {
+	status int
+	msg    string
+}
+
+func (e *statusError) Error() string { return e.msg }
+
+func isRelayFailure(err error) bool {
+	if err == nil {
+		return false
 	}
-	attempts := len(p.allRelays()) + 2
-	if attempts < 2 {
-		attempts = 2
+	var se *statusError
+	if errors.As(err, &se) {
+		return se.status == 0 || se.status == http.StatusRequestTimeout ||
+			se.status == http.StatusTooManyRequests || se.status >= 500
 	}
-	for attempt := 0; attempt < attempts; attempt++ {
-		if err := ctx.Err(); err != nil {
-			return err
-		}
-		relay, halfOpen, changed, err := p.acquire()
-		if changed {
-			p.notifyActiveChange()
-		}
-		if err != nil {
-			return err
-		}
-		if halfOpen {
-			if err := p.probeRelay(ctx, relay); err != nil {
-				switched, _ := p.recordProbeFailure(relay)
-				if switched {
-					p.notifyActiveChange()
-					continue
-				}
-				return fmt.Errorf("relay %s health check failed: %w", relay, err)
-			}
-			p.recordSuccess(relay)
-		}
-		if err := fn(relay); err != nil {
-			if ctx.Err() != nil {
-				return err
-			}
-			switched, _ := p.recordFailure(relay)
-			if switched {
-				p.notifyActiveChange()
-				continue
-			}
-			return err
-		}
-		p.recordSuccess(relay)
-		return nil
+	return true
+}
+
+// dropStaleConnections clears idle keep-alive sockets after a transport error.
+func (p *Pool) dropStaleConnections() {
+	if p != nil && p.http != nil {
+		p.http.CloseIdleConnections()
 	}
-	return errors.New("no relay available")
+}
+
+// Enabled reports whether the pool has at least one relay.
+func (p *Pool) Enabled() bool {
+	if p == nil {
+		return false
+	}
+	p.mu.RLock()
+	defer p.mu.RUnlock()
+	return len(p.relays)+len(p.fallback) > 0
 }

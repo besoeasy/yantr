@@ -76,9 +76,6 @@ func main() {
 		log.Printf("yantr: warning: HOST_PODMAN_SOCKET is not set; templates using ${HOST_PODMAN_SOCKET} will not mount the host Podman socket")
 	}
 	relays := rabta.NewPool(cfg.Relays)
-	if cfg.ActiveRelay != "" {
-		relays.SetActiveRelay(cfg.ActiveRelay)
-	}
 	log.Printf("yantr: %d relay(s) at rev %d: %s", len(cfg.Relays), cfg.RelayRev, strings.Join(cfg.Relays, ", "))
 	if len(bootstrap) > 0 {
 		log.Printf("yantr: %d bootstrap fallback relay(s)", len(bootstrap))

@@ -161,7 +161,8 @@
     "settings": "設定",
     "switchToDark": "切換到深色主題",
     "switchToLight": "切換到淺色主題",
-    "toggleTheme": "切換主題"
+    "toggleTheme": "切換主題",
+    "templates": "範本"
   },
   "common": {
     "unknown": "未知"
@@ -1273,7 +1274,18 @@
     "deploy": "部署",
     "installed": "已安裝",
     "viewGrid": "格狀檢視",
-    "viewTable": "表格檢視"
+    "viewTable": "表格檢視",
+    "addNode": "新增節點",
+    "emptyCopy": "您現在可以瀏覽範本目錄。請讓節點上線或新增節點以開始部署。",
+    "emptyTitle": "沒有上線的節點",
+    "goNodes": "查看節點",
+    "noOnlineNodes": "沒有上線的節點",
+    "offline": "離線",
+    "online": "上線",
+    "subtitle": "200+ 自架應用程式。選擇範本，然後部署到節點。",
+    "targetNode": "部署至",
+    "targetNodeHint": "此頁面的新堆疊會部署到所選節點。",
+    "title": "範本"
   },
   "time": {
     "never": "從未",
