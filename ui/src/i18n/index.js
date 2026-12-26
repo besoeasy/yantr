@@ -15,6 +15,7 @@ import { setI18nBridge } from './translate.js'
 // the panel stays small for everyone who never switches language.
 const LOADERS = {
   zh: () => import('./locales/zh.json'),
+  'zh-TW': () => import('./locales/zh-TW.json'),
   es: () => import('./locales/es.json'),
   de: () => import('./locales/de.json'),
   fr: () => import('./locales/fr.json'),
