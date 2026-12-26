@@ -11,6 +11,9 @@ import (
 //go:embed assets/geist-latin.woff2
 var geistFont []byte
 
+//go:embed assets/page.html
+var pageTemplateHTML string
+
 func serveGeistFont(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "font/woff2")
 	w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
