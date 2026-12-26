@@ -1,13 +1,18 @@
-// Temporary always-on performance diagnostics for tracking UI CPU usage.
+// Opt-in performance diagnostics for tracking UI CPU usage.
+// Enable with ?diag=1 in the URL or window.__YANTR_DIAG__ = true before load.
 // Logs a rolling 5-second summary of measured operations plus long tasks.
 const isBrowser = typeof window !== 'undefined' && typeof document !== 'undefined'
-const queryDisabled =
-  isBrowser && typeof location !== 'undefined' && /[?&]diag=0(?:&|$)/.test(location.search)
+const queryValue = (() => {
+  if (!isBrowser || typeof location === 'undefined') return null
+  const match = /[?&]diag(?:=([^&]*))?(?:&|$)/.exec(location.search)
+  return match ? (match[1] ?? '') : null
+})()
 
 function enabled() {
   if (!isBrowser) return false
-  if (queryDisabled) return false
-  return window.__YANTR_DIAG__ !== false
+  if (queryValue === '0') return false
+  if (queryValue === '' || queryValue === '1') return true
+  return window.__YANTR_DIAG__ === true
 }
 
 const stats = new Map()
