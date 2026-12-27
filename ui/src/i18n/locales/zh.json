@@ -1286,7 +1286,7 @@
     "installedOnly": "仅已安装",
     "surprise": "给我惊喜",
     "resultsCount": "{total} 个应用中的 {count} 个",
-    "previewEmpty": "选择应用以查看端口、说明和要求。",
+    "notesLabel": "说明",
     "viewGrid": "网格视图",
     "viewTable": "表格视图",
     "title": "模板",

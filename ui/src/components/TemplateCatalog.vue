@@ -15,6 +15,7 @@ import {
   X,
 } from '@lucide/vue'
 import { templates, templatesError } from '../lib/templates.js'
+import { monogramFor, tileClassForTags } from '../lib/templateTiles.js'
 
 const { t } = useI18n()
 
@@ -23,7 +24,7 @@ const props = defineProps({
   showCustom: { type: Boolean, default: false },
   disabled: { type: Boolean, default: false },
 })
-const emit = defineEmits(['select', 'custom'])
+const emit = defineEmits(['select', 'open', 'custom'])
 
 function selectItem(item) {
   if (props.disabled) return
@@ -43,7 +44,6 @@ const sortKey = ref('name')
 const sortDir = ref('asc')
 const searchInput = ref(null)
 const shuffleRank = ref(new Map())
-const selectedSlug = ref('')
 
 function shuffleTemplates(list) {
   const slugs = list.map((item) => item.slug)
@@ -60,34 +60,16 @@ function surpriseMe() {
   sortDir.value = 'asc'
 }
 
-function previewItem(item) {
-  if (item?.slug) selectedSlug.value = item.slug
-}
-
-const TAG_TILES = {
-  Media: 't-media',
-  Photos: 't-photos',
-  Files: 't-files',
-  Finance: 't-finance',
-  AI: 't-ai',
-  Monitoring: 't-mon',
-  Development: 't-git',
-  Git: 't-git',
-  Network: 't-net',
-  Tools: 't-tools',
-  Notes: 't-notes',
-  Productivity: 't-notes',
-  Bitcoin: 't-mon',
-  Converter: 't-tools',
-  Database: 't-files',
+function openItem(item) {
+  if (item?.slug) emit('open', item)
 }
 
 function tileClass(item) {
-  return TAG_TILES[templateTags(item)[0]] || 't-default'
+  return tileClassForTags(templateTags(item))
 }
 
 function monogram(item) {
-  return String(item?.name || '?').trim().charAt(0).toUpperCase() || '?'
+  return monogramFor(item?.name)
 }
 
 function templateTags(item) {
@@ -176,14 +158,6 @@ function toggleSort(key) {
 function ariaSort(key) {
   if (sortKey.value !== key) return 'none'
   return sortDir.value === 'asc' ? 'ascending' : 'descending'
-}
-
-const selectedItem = computed(
-  () => sorted.value.find((item) => item.slug === selectedSlug.value) || sorted.value[0] || null,
-)
-
-function isSelected(item) {
-  return Boolean(item?.slug && selectedItem.value?.slug === item.slug)
 }
 
 function clearFilters() {
@@ -371,12 +345,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           <tr
             v-for="item in sorted"
             :key="item.slug"
-            :class="['catalog-row', { disabled, sel: isSelected(item) }]"
-            :aria-selected="isSelected(item)"
+            :class="['catalog-row', { disabled }]"
             tabindex="0"
-            @click="previewItem(item)"
-            @keydown.enter.self="previewItem(item)"
-            @keydown.space.self.prevent="previewItem(item)"
+            @click="openItem(item)"
+            @keydown.enter.self="openItem(item)"
+            @keydown.space.self.prevent="openItem(item)"
           >
             <td class="catalog-cell-app">
               <div class="catalog-cell-title">
@@ -425,8 +398,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
       <article
         v-for="item in sorted"
         :key="item.slug"
-        :class="['app-card', { disabled, sel: isSelected(item) }]"
-        @click="previewItem(item)"
+        :class="['app-card', { disabled }]"
+        @click="openItem(item)"
       >
         <div class="app-card-top">
           <span style="display:flex;align-items:center;gap:8px;min-width:0">
@@ -474,41 +447,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
       </button>
     </div>
       </div>
-
-      <aside class="catalog-preview">
-        <template v-if="selectedItem">
-          <span :class="['tpl-tile tpl-tile-lg', tileClass(selectedItem)]" aria-hidden="true">{{ monogram(selectedItem) }}</span>
-          <div class="catalog-preview-head">
-            <div class="catalog-preview-name">{{ selectedItem.name }}</div>
-            <div class="catalog-preview-pills">
-              <span v-if="templateTags(selectedItem)[0]" class="pill">{{ templateTags(selectedItem)[0] }}</span>
-              <span v-if="isInstalled(selectedItem)" class="pill ok">
-                <Check :size="9" />
-                {{ t('templates.installed') }}
-              </span>
-            </div>
-          </div>
-          <p class="muted catalog-preview-desc">{{ templateBlurb(selectedItem) }}</p>
-          <div v-if="selectedItem.ports?.length" class="catalog-preview-ports">
-            <span v-for="port in selectedItem.ports" :key="port" class="chip mono">{{ port }}</span>
-          </div>
-          <ul v-if="selectedItem.notes?.length" class="catalog-preview-notes muted">
-            <li v-for="(note, idx) in (selectedItem.notes || []).slice(0, 2)" :key="idx">{{ note }}</li>
-          </ul>
-          <a
-            v-if="selectedItem.website"
-            class="catalog-preview-site mono"
-            :href="selectedItem.website"
-            target="_blank"
-            rel="noopener noreferrer"
-          >{{ selectedItem.website }}</a>
-          <button type="button" class="primary" :disabled="disabled" @click="selectItem(selectedItem)">
-            <Play :size="11" />
-            {{ t('templates.deploy') }}
-          </button>
-        </template>
-        <p v-else class="muted">{{ t('templates.previewEmpty') }}</p>
-      </aside>
     </div>
   </div>
 </template>

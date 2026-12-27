@@ -19,6 +19,7 @@ const loadSettingsView = () => import('./views/SettingsView.vue')
 const loadPanelKeyView = () => import('./views/PanelKeyView.vue')
 const loadAddNodePage = () => import('./views/AddNodePage.vue')
 const loadTemplatesPage = () => import('./views/TemplatesPage.vue')
+const loadTemplateDetailPage = () => import('./views/TemplateDetailPage.vue')
 
 const router = createRouter({
   history: createWebHashHistory(),
@@ -138,6 +139,12 @@ const router = createRouter({
       name: 'templates',
       component: loadTemplatesPage,
       meta: { title: 'Templates', nav: 'templates' },
+    },
+    {
+      path: '/templates/:slug',
+      name: 'template-detail',
+      component: loadTemplateDetailPage,
+      meta: { title: 'Template', nav: 'templates' },
     },
 
     {

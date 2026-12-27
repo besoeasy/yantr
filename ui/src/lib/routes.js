@@ -13,6 +13,11 @@ export function templatesPath() {
   return '/templates'
 }
 
+export function templatePath(slug) {
+  const clean = String(slug ?? '').trim()
+  return clean ? `/templates/${enc(clean)}` : '/templates'
+}
+
 export function nodePath(machineId) {
   const node = String(machineId ?? '').trim()
   return node ? `/nodes/${enc(node)}` : '/nodes'

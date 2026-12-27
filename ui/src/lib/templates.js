@@ -42,6 +42,13 @@ function entryFromYaml(slug, content) {
     ports: Array.isArray(meta.ports)
       ? meta.ports.map((p) => `${String(p.protocol || 'HTTP').toUpperCase()} :${p.port}`)
       : [],
+    services:
+      doc.services && typeof doc.services === 'object'
+        ? Object.entries(doc.services).map(([name, svc]) => ({
+            name,
+            image: String(svc?.image || ''),
+          }))
+        : [],
     content,
   }
 }

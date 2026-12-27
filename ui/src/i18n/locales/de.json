@@ -1286,7 +1286,7 @@
     "installedOnly": "Nur installierte",
     "surprise": "Überrasch mich",
     "resultsCount": "{count} von {total} Apps",
-    "previewEmpty": "Wählen Sie eine App, um Ports, Hinweise und Anforderungen zu sehen.",
+    "notesLabel": "Hinweise",
     "viewGrid": "Rasteransicht",
     "viewTable": "Tabellenansicht",
     "title": "Vorlagen",

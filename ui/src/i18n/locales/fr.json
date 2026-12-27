@@ -1286,7 +1286,7 @@
     "installedOnly": "Installées uniquement",
     "surprise": "Surprends-moi",
     "resultsCount": "{count} sur {total} applications",
-    "previewEmpty": "Sélectionnez une application pour voir les ports, notes et prérequis.",
+    "notesLabel": "Notes",
     "viewGrid": "Vue grille",
     "viewTable": "Vue tableau",
     "title": "Modèles",

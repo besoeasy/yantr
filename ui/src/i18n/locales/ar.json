@@ -1286,7 +1286,7 @@
     "installedOnly": "المثبتة فقط",
     "surprise": "فاجئني",
     "resultsCount": "{count} من {total} تطبيق",
-    "previewEmpty": "اختر تطبيقًا لعرض المنافذ والملاحظات والمتطلبات.",
+    "notesLabel": "ملاحظات",
     "viewGrid": "عرض شبكي",
     "viewTable": "عرض جدولي",
     "title": "القوالب",

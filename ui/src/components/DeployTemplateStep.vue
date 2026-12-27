@@ -37,6 +37,7 @@ function chooseTemplate(template) {
     :installed-ids="installedIds"
     show-custom
     @select="chooseTemplate"
+    @open="chooseTemplate"
     @custom="startBlank"
   />
 </template>

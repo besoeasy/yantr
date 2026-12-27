@@ -1286,7 +1286,7 @@
     "installedOnly": "僅已安裝",
     "surprise": "給我驚喜",
     "resultsCount": "{total} 個應用程式中的 {count} 個",
-    "previewEmpty": "選擇應用程式以查看連接埠、說明和需求。",
+    "notesLabel": "說明",
     "viewGrid": "格狀檢視",
     "viewTable": "表格檢視",
     "addNode": "新增節點",

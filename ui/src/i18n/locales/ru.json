@@ -1286,7 +1286,7 @@
     "installedOnly": "Только установленные",
     "surprise": "Удиви меня",
     "resultsCount": "{count} из {total} приложений",
-    "previewEmpty": "Выберите приложение, чтобы увидеть порты, заметки и требования.",
+    "notesLabel": "Заметки",
     "viewGrid": "Сетка",
     "viewTable": "Таблица",
     "title": "Шаблоны",

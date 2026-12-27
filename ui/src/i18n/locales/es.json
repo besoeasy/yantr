@@ -1286,7 +1286,7 @@
     "installedOnly": "Solo instaladas",
     "surprise": "Sorpréndeme",
     "resultsCount": "{count} de {total} aplicaciones",
-    "previewEmpty": "Selecciona una aplicación para ver puertos, notas y requisitos.",
+    "notesLabel": "Notas",
     "viewGrid": "Vista de cuadrícula",
     "viewTable": "Vista de tabla",
     "title": "Plantillas",

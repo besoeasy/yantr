@@ -1286,7 +1286,7 @@
     "installedOnly": "Installed only",
     "surprise": "Surprise me",
     "resultsCount": "{count} of {total} apps",
-    "previewEmpty": "Select an app to preview its ports, notes and requirements.",
+    "notesLabel": "Notes",
     "viewGrid": "Grid view",
     "viewTable": "Table view",
     "title": "Templates",

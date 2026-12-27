@@ -1286,7 +1286,7 @@
     "installedOnly": "インストール済みのみ",
     "surprise": "おまかせ",
     "resultsCount": "{total} 件中 {count} 件のアプリ",
-    "previewEmpty": "アプリを選択すると、ポート・メモ・要件を確認できます。",
+    "notesLabel": "メモ",
     "viewGrid": "グリッド表示",
     "viewTable": "テーブル表示",
     "title": "テンプレート",
