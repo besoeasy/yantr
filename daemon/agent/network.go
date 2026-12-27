@@ -12,7 +12,8 @@ import (
 
 // NetworkSettings is the admin-set identity of a node. Empty fields mean
 // "use the detected value": hostname falls back to Config.Name and then the
-// host hostname, while LAN and internet addresses are only used when set.
+// host hostname, LAN IP falls back to the address detected from the host
+// routing table, and the internet address is only used when set.
 type NetworkSettings struct {
 	Hostname   string `json:"hostname,omitempty"`
 	LANIP      string `json:"lan_ip,omitempty"`

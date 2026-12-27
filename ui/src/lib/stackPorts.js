@@ -79,7 +79,7 @@ export function isPrivateOriginHost(raw) {
 export function nodeNetworkHosts(snapshot, originHost = currentPanelHost()) {
   const h = snapshot?.host || {}
   const hostname = normalizeHost(h.hostname)
-  const lan = normalizeHost(h.lan_ip)
+  const lan = normalizeHost(h.lan_ip || h.detected_lan_ip)
   const internet = normalizeHost(h.internet_ip)
   const windowHost = normalizeHost(originHost)
   const local = isPrivateOriginHost(originHost)

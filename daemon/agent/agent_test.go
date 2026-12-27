@@ -495,6 +495,7 @@ func newTestEnv(t *testing.T) *testEnv {
 	if err != nil {
 		t.Fatal(err)
 	}
+	a.detectLANIP = func() string { return "" }
 	e := &testEnv{t: t, dir: dir, rt: srv, relay: relay, admin: admin, adminPub: adminPub, agent: a, podman: podman, compose: compose}
 	e.installSession()
 	return e

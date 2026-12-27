@@ -227,6 +227,12 @@ test('resolves node network identity by panel origin', async () => {
   assert.equal(hostFor({ host: { lan_ip: 'fd00::1' } }, '192.168.1.10'), '[fd00::1]')
   assert.equal(nodeNetworkHosts(snapshot, '192.168.1.10').source, 'lan')
   assert.equal(nodeNetworkHosts(snapshot, 'panel.example.com').source, 'internet')
+  // Auto-detected addresses work even when only detected_lan_ip is present.
+  assert.equal(hostFor({ host: { detected_lan_ip: '192.168.1.60' } }, '192.168.1.10'), '192.168.1.60')
+  assert.equal(
+    hostFor({ host: { lan_ip: '10.0.0.5', detected_lan_ip: '192.168.1.60' } }, '192.168.1.10'),
+    '10.0.0.5',
+  )
 })
 
 test('containerPorts shows every port for a container without duplicating mapped ones', () => {

@@ -81,10 +81,11 @@ type Agent struct {
 	StateTTL time.Duration
 	logf     func(format string, args ...any)
 
-	adaptive  adaptivePolicy
-	stateKick chan struct{}
-	metrics   *hostMetricsCollector
-	stats     *statsCache
+	adaptive    adaptivePolicy
+	stateKick   chan struct{}
+	metrics     *hostMetricsCollector
+	stats       *statsCache
+	detectLANIP func() string
 
 	mu  sync.Mutex
 	seq int64
@@ -168,6 +169,7 @@ func New(cfg Config) (*Agent, error) {
 		logf:              cfg.Logf,
 		metrics:           newHostMetricsCollector(),
 		stats:             newStatsCache(),
+		detectLANIP:       detectLANIP,
 		sessions:          map[string]*secure.Session{},
 		pendingHandshakes: map[string]pendingHandshake{},
 		pendingEvents:     map[string]pendingEvent{},

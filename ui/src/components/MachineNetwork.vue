@@ -24,7 +24,15 @@ let savedTimer = null
 function syncFromHost() {
   const h = props.snapshot?.host || {}
   hostname.value = h.hostname_override || ''
-  lanIp.value = h.lan_ip || ''
+  // Newer nodes report the override separately from the auto-detected LAN IP.
+  // Older nodes only send lan_ip, which was always the override.
+  if ('lan_ip_override' in h) {
+    lanIp.value = h.lan_ip_override || ''
+  } else if (h.detected_lan_ip) {
+    lanIp.value = ''
+  } else {
+    lanIp.value = h.lan_ip || ''
+  }
   internetIp.value = h.internet_ip || ''
 }
 
@@ -49,8 +57,13 @@ const validation = computed(() =>
   }),
 )
 const hasValidationErrors = computed(() => Object.keys(validation.value).length > 0)
+const detectedLan = computed(() => String(props.snapshot?.host?.detected_lan_ip || '').trim())
 const isIncomplete = computed(
-  () => !hostname.value.trim() && !lanIp.value.trim() && !internetIp.value.trim(),
+  () =>
+    !hostname.value.trim() &&
+    !lanIp.value.trim() &&
+    !internetIp.value.trim() &&
+    !detectedLan.value,
 )
 const resolved = computed(() => nodeNetworkHosts(props.snapshot))
 const detected = computed(
@@ -169,7 +182,7 @@ onBeforeUnmount(() => clearTimeout(savedTimer))
           type="text"
           autocomplete="off"
           spellcheck="false"
-          :placeholder="t('nodePage.networkLanIpPlaceholder')"
+          :placeholder="detectedLan || t('nodePage.networkLanIpPlaceholder')"
           :aria-invalid="!!validation.lanIp"
           @input="markDirty"
         />

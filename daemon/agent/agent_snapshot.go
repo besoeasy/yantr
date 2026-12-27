@@ -159,11 +159,21 @@ func (a *Agent) hostInfo(ctx context.Context) HostInfo {
 	if net.Hostname != "" {
 		host = net.Hostname
 	}
+	detectedLAN := ""
+	if a.detectLANIP != nil {
+		detectedLAN = a.detectLANIP()
+	}
+	lanIP := net.LANIP
+	if lanIP == "" {
+		lanIP = detectedLAN
+	}
 	h := HostInfo{
 		Hostname:         host,
 		DetectedHostname: detected,
 		HostnameOverride: net.Hostname,
-		LANIP:            net.LANIP,
+		LANIP:            lanIP,
+		LANIPOverride:    net.LANIP,
+		DetectedLANIP:    detectedLAN,
 		InternetIP:       net.InternetIP,
 		OS:               runtime.GOOS,
 		Arch:             runtime.GOARCH,

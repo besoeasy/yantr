@@ -39,7 +39,7 @@ export function nodeHostLabel(snapshot, summary) {
 export function nodeIpLabel(snapshot, summary) {
   const host = nodeHostObject(snapshot, summary)
   if (!host) return ''
-  return String(host.lan_ip || host.internet_ip || '').trim()
+  return String(host.lan_ip || host.detected_lan_ip || host.internet_ip || '').trim()
 }
 
 export function nodeOsLabel(snapshot, summary) {

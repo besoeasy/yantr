@@ -56,6 +56,8 @@ type HostSummary struct {
 	DetectedHostname string   `json:"detected_hostname,omitempty"`
 	HostnameOverride string   `json:"hostname_override,omitempty"`
 	LANIP            string   `json:"lan_ip,omitempty"`
+	LANIPOverride    string   `json:"lan_ip_override,omitempty"`
+	DetectedLANIP    string   `json:"detected_lan_ip,omitempty"`
 	InternetIP       string   `json:"internet_ip,omitempty"`
 	OS               string   `json:"os,omitempty"`
 	OSName           string   `json:"os_name,omitempty"`
@@ -124,7 +126,8 @@ func summarizeState(state *State) StateSummary {
 	h := state.Host
 	host := HostSummary{
 		Hostname: h.Hostname, DetectedHostname: h.DetectedHostname,
-		HostnameOverride: h.HostnameOverride, LANIP: h.LANIP, InternetIP: h.InternetIP,
+		HostnameOverride: h.HostnameOverride, LANIP: h.LANIP, LANIPOverride: h.LANIPOverride,
+		DetectedLANIP: h.DetectedLANIP, InternetIP: h.InternetIP,
 		OS: h.OS, OSName: h.OSName, Arch: h.Arch, CPUs: h.CPUs,
 		CPUPercent: h.CPUPercent, Load1: h.Load1, UptimeSec: h.UptimeSec,
 		MemTotalKB: h.MemTotalKB, MemAvailableKB: h.MemAvailableKB,

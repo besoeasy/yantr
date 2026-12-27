@@ -47,6 +47,10 @@ test('nodeHostLabel, nodeIpLabel, and nodeCapacityParts prioritize override and 
   })
   assert.equal(nodeHostLabel(snap, null), 'homelab.local')
   assert.equal(nodeIpLabel(snap, null), '192.168.1.42')
+  assert.equal(
+    nodeIpLabel(makeSnapshot({ detected_lan_ip: '192.168.1.77' }), null),
+    '192.168.1.77',
+  )
   assert.deepEqual(nodeCapacityParts(snap, null), ['4c', '16 GB', '120 GB'])
 })
 

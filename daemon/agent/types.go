@@ -46,6 +46,8 @@ type HostInfo struct {
 	DetectedHostname string          `json:"detected_hostname,omitempty"`
 	HostnameOverride string          `json:"hostname_override,omitempty"`
 	LANIP            string          `json:"lan_ip,omitempty"`
+	LANIPOverride    string          `json:"lan_ip_override,omitempty"`
+	DetectedLANIP    string          `json:"detected_lan_ip,omitempty"`
 	InternetIP       string          `json:"internet_ip,omitempty"`
 	OS               string          `json:"os"`
 	OSName           string          `json:"os_name,omitempty"`
