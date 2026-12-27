@@ -829,7 +829,7 @@ func TestDeployPingWatermarkAndState(t *testing.T) {
 	if tip.NodeID != e.agent.ID.PubHex || len(tip.StateEventIDs) != 0 {
 		t.Fatalf("state tip = %+v", tip)
 	}
-	if tip.Summary.Stacks != 1 || tip.Summary.Containers != 1 || tip.Summary.Running != 1 {
+	if tip.Summary.Stacks != 1 || tip.Summary.Containers != 1 || tip.Summary.Running != 1 || tip.Summary.Version != "test" {
 		t.Fatalf("state summary = %+v", tip.Summary)
 	}
 	for _, ev := range e.relay.events {

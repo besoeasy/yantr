@@ -29,8 +29,9 @@ const healthStatus = computed(() => {
   const relayStatus = props.snapshot
     ? relaySyncState(props.snapshot, state.relayRev, state.relay)
     : 'unknown'
+  const version = props.snapshot?.version || summary.value?.version || ''
   const buildTime = props.snapshot?.build_time || summary.value?.buildTime
-  const build = imageStatus(buildTime, state.now)
+  const build = imageStatus({ version, buildTime, now: state.now })
   const updateLevel = build.level === 'stale' || build.level === 'outdated' ? build.level : ''
   return nodeHealth({
     online: props.online,

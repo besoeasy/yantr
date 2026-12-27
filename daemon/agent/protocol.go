@@ -81,6 +81,7 @@ type StateSummary struct {
 	Containers  int                     `json:"containers"`
 	Running     int                     `json:"running"`
 	Shared      int                     `json:"shared"`
+	Version     string                  `json:"version,omitempty"`
 	BuildTime   int64                   `json:"build_time"`
 	RelayRev    int64                   `json:"relay_rev"`
 	Relays      []string                `json:"relays"`
@@ -152,7 +153,7 @@ func summarizeState(state *State) StateSummary {
 	}
 	return StateSummary{
 		Host: host, Stacks: len(state.Stacks), Containers: len(state.Containers),
-		Running: running, Shared: shared, BuildTime: state.BuildTime,
+		Running: running, Shared: shared, Version: state.Version, BuildTime: state.BuildTime,
 		RelayRev: state.RelayRev, Relays: relays, ActiveRelay: state.ActiveRelay,
 		RelayHealth: state.RelayHealth,
 	}

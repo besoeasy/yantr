@@ -36,7 +36,10 @@ const attention = computed(() =>
 )
 
 const updateNotice = computed(() => {
-  const status = imageStatus(snapshot.value?.build_time, state.now)
+  const summary = machine.value?.summary || null
+  const version = snapshot.value?.version || summary?.version || ''
+  const buildTime = snapshot.value?.build_time || summary?.buildTime
+  const status = imageStatus({ version, buildTime, now: state.now })
   if (status.level === 'stale') {
     return {
       tone: 'warn',

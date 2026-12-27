@@ -138,8 +138,9 @@ const fleetEntries = computed(() =>
     const summary = summaryFor(machine)
     const online = isOnline(machine)
     const relay = relayBadge(machine)
+    const version = snapshot?.version || summary?.version || ''
     const buildTime = snapshot?.build_time || summary?.buildTime
-    const buildStatus = imageStatus(buildTime, state.now)
+    const buildStatus = imageStatus({ version, buildTime, now: state.now })
     const updateLevel =
       buildStatus.level === 'stale' || buildStatus.level === 'outdated' ? buildStatus.level : ''
     const updateBadge = updateLevel

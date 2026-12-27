@@ -215,6 +215,7 @@ jobs:
       - name: Build panel for GitHub Pages
         working-directory: ui
         env:
+          VERSION: ${{ needs.meta.outputs.version }}
           BUILD_TIMESTAMP: ${{ needs.meta.outputs.timestamp }}
         run: npm run build -- --base="${{ steps.pages.outputs.base_path }}/"
 
