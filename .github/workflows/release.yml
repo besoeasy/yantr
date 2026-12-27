@@ -1,11 +1,17 @@
 name: release
 
 # Manual release: Actions tab -> release -> Run workflow.
-# Builds and pushes the yantr container image (:latest) to GHCR and
-# deploys the panel UI to GitHub Pages.
+# Builds and pushes the yantr container image (:latest, major, and
+# X.YYMM.Z) to GHCR and deploys the panel UI to GitHub Pages.
 
 on:
   workflow_dispatch:
+    inputs:
+      major:
+        description: "Major version (X in X.YYMM.Z)"
+        required: true
+        default: "1"
+        type: string
 
 concurrency:
   group: release-${{ github.ref }}
@@ -22,26 +28,46 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.tag.outputs.version }}
+      major: ${{ steps.tag.outputs.major }}
       timestamp: ${{ steps.tag.outputs.timestamp }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           ref: main
-          # Tags and history let the version come from git describe instead of
-          # a hand-maintained constant.
-          fetch-depth: 0
-          fetch-tags: true
 
       - name: Resolve version and tags
         id: tag
+        env:
+          MAJOR: ${{ inputs.major }}
         run: |
-          short="${GITHUB_SHA::7}"
-          # A release tag on HEAD is the version; otherwise describe the
-          # distance from the last tag (for example 2026.12.17-25-g271d09c).
-          version="$(git describe --tags --always --dirty 2>/dev/null || echo "$short")"
+          major="${MAJOR:-1}"
+          if ! [[ "$major" =~ ^[0-9]+$ ]]; then
+            echo "major must be numeric: $major" >&2
+            exit 1
+          fi
+
+          # Version scheme: X.YYMM.Z
+          #   X    = manual major (workflow dispatch input)
+          #   YYMM = UTC year/month (e.g. 2026-12 -> 2612)
+          #   Z    = UTC minutes since the start of the month
+          read -r year month day hour minute <<< "$(date -u '+%y %m %d %H %M')"
+          year=$((10#$year))
+          month=$((10#$month))
+          day=$((10#$day))
+          hour=$((10#$hour))
+          minute=$((10#$minute))
+          yymm=$((year * 100 + month))
+          z=$(((day - 1) * 1440 + hour * 60 + minute))
+          version="${major}.${yymm}.${z}"
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Generated version is invalid: $version" >&2
+            exit 1
+          fi
+
           timestamp="$(date -u +%Y%m%d%H%M%S)"
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "major=$major" >> "$GITHUB_OUTPUT"
           echo "timestamp=$timestamp" >> "$GITHUB_OUTPUT"
 
   # Build each architecture natively: amd64 on ubuntu-latest, arm64 on the
@@ -135,14 +161,21 @@ jobs:
 
       - name: Create manifest list and push
         working-directory: /tmp/digests
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+          MAJOR: ${{ needs.meta.outputs.major }}
         run: |
+          image="${REGISTRY}/${IMAGE_NAME}"
+          # Major tag stays on the current major; bump the dispatch major input
+          # manually (for example 1 -> 2) when needed.
           docker buildx imagetools create \
-            -t "${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest" \
-            -t "${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ needs.meta.outputs.timestamp }}" \
-            $(printf '${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@sha256:%s ' *)
+            -t "${image}:latest" \
+            -t "${image}:${MAJOR}" \
+            -t "${image}:${VERSION}" \
+            $(printf "${image}@sha256:%s " *)
 
       - name: Inspect image
-        run: docker buildx imagetools inspect "${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ needs.meta.outputs.timestamp }}"
+        run: docker buildx imagetools inspect "${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ needs.meta.outputs.version }}"
 
       - name: Publish summary
         run: |
@@ -150,7 +183,8 @@ jobs:
             echo "## Published image tags"
             echo ""
             echo "- \`${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest\`"
-            echo "- \`${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ needs.meta.outputs.timestamp }}\`"
+            echo "- \`${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ needs.meta.outputs.major }}\`"
+            echo "- \`${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ needs.meta.outputs.version }}\`"
           } >> "$GITHUB_STEP_SUMMARY"
 
   pages:
