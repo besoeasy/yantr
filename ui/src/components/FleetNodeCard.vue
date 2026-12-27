@@ -5,7 +5,6 @@ import { useI18n } from 'vue-i18n'
 import {
   AlertTriangle,
   ArrowUpRight,
-  Clock,
   Layers,
   RadioTower,
   RefreshCw,
@@ -123,9 +122,9 @@ const issueChips = computed(() => {
       </div>
     </header>
 
-    <div v-if="entry.relay || issueChips.length" class="fcard-chips">
+    <div v-if="issueChips.length || (entry.relay && entry.relay.status !== 'synced')" class="fcard-chips">
       <span
-        v-if="entry.relay"
+        v-if="entry.relay && entry.relay.status !== 'synced'"
         :class="['fchip', entry.relay.status]"
         :title="entry.relay.title"
       >
@@ -145,45 +144,34 @@ const issueChips = computed(() => {
       </span>
     </div>
 
-    <div class="fcard-telemetry">
-      <div v-if="!entry.online && machine.lastSeen" class="fcard-stale-banner">
-        <Clock :size="10" />
-        <span>{{ t('nodes.lastSnapshot', { age: entry.lastSeenLabel }) }}</span>
-      </div>
-
-      <div class="fcard-spark-row">
-        <span class="fcard-spark-label">{{ t('machine.vitals.cpu') }}</span>
-        <div v-if="entry.sparkPoints.length" :class="['fcard-spark', sparkTone]">
-          <MachineSpark
-            :points="entry.sparkPoints"
-            :min="0"
-            :max="100"
-            :height="30"
-            :aria-label="t('machine.vitals.cpu')"
-          />
+    <div v-if="entry.meters.length" class="fcard-gauges">
+      <div
+        v-for="meter in entry.meters"
+        :key="meter.key"
+        :class="['fcard-gauge', meter.tone]"
+        :title="meter.detail ? `${t(`machine.vitals.${meter.key}`)}: ${meter.detail}` : t(`machine.vitals.${meter.key}`)"
+      >
+        <div class="fcard-gauge-head">
+          <span class="fcard-gauge-label">{{ t(`machine.vitals.${meter.key}`) }}</span>
+          <strong class="fcard-gauge-val">{{ entry.online ? formatPercent(meter.percent, 0) : '—' }}</strong>
         </div>
-        <div v-else class="fcard-spark-empty" aria-hidden="true" />
-      </div>
-
-      <div v-if="entry.meters.length" class="fcard-gauges">
-        <div
-          v-for="meter in entry.meters"
-          :key="meter.key"
-          :class="['fcard-gauge', meter.tone]"
-          :title="meter.detail ? `${t(`machine.vitals.${meter.key}`)}: ${meter.detail}` : t(`machine.vitals.${meter.key}`)"
-        >
-          <div class="fcard-gauge-head">
-            <span class="fcard-gauge-label">{{ t(`machine.vitals.${meter.key}`) }}</span>
-            <strong class="fcard-gauge-val">{{ entry.online ? formatPercent(meter.percent, 0) : '—' }}</strong>
-          </div>
-          <div class="fcard-meter-track">
-            <i :style="{ width: `${entry.online ? meter.percent : 0}%` }" />
-          </div>
+        <div class="fcard-meter-track">
+          <i :style="{ width: `${entry.online ? meter.percent : 0}%` }" />
         </div>
       </div>
-      <div v-else class="fcard-no-telemetry">
-        {{ t('nodes.noTelemetryYet') }}
-      </div>
+    </div>
+    <div v-else class="fcard-no-telemetry">
+      {{ t('nodes.noTelemetryYet') }}
+    </div>
+
+    <div v-if="entry.sparkPoints.length" :class="['fcard-sparkstrip', sparkTone]">
+      <MachineSpark
+        :points="entry.sparkPoints"
+        :min="0"
+        :max="100"
+        :height="22"
+        :aria-label="t('machine.vitals.cpu')"
+      />
     </div>
 
     <footer class="fcard-foot">

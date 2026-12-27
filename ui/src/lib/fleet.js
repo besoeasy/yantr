@@ -187,6 +187,23 @@ export function needsAttention(entry) {
   return Boolean(entry?.health && entry.health.status !== 'healthy')
 }
 
+export const FLEET_GROUPS = Object.freeze(['attention', 'healthy', 'offline'])
+
+export function fleetGroupKey(entry) {
+  if (!entry?.online) return 'offline'
+  return entry.health?.status === 'healthy' ? 'healthy' : 'attention'
+}
+
+// Partition entries for the grouped card view, preserving incoming order
+// within each group and dropping empty groups.
+export function groupFleetEntries(entries = []) {
+  const groups = { attention: [], healthy: [], offline: [] }
+  for (const entry of entries) groups[fleetGroupKey(entry)].push(entry)
+  return FLEET_GROUPS.map((key) => ({ key, entries: groups[key] })).filter(
+    (group) => group.entries.length > 0,
+  )
+}
+
 export function computeFleetSummary(entries = []) {
   let online = 0
   let offline = 0
@@ -271,6 +288,7 @@ export function filterFleetEntries(entries = [], { query = '', status = 'all' } 
   return entries.filter((entry) => {
     if (status === 'online' && !entry.online) return false
     if (status === 'offline' && entry.online) return false
+    if (status === 'healthy' && entry.health?.status !== 'healthy') return false
     if (status === 'attention' && !needsAttention(entry)) return false
     if (!q) return true
     const host = nodeHostObject(entry.snapshot, entry.summary)

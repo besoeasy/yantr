@@ -2,7 +2,18 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { ArrowUpDown, LayoutGrid, List, Plus, Search, Server, X } from '@lucide/vue'
+import {
+  AlertTriangle,
+  ArrowUpDown,
+  CheckCircle2,
+  Clock,
+  LayoutGrid,
+  List,
+  Plus,
+  Search,
+  Server,
+  X,
+} from '@lucide/vue'
 import {
   isExpired,
   isOnline,
@@ -21,6 +32,7 @@ import { nodePath } from '../lib/routes.js'
 import {
   computeFleetSummary,
   filterFleetEntries,
+  groupFleetEntries,
   FLEET_SORT_OPTIONS,
   FLEET_VIEW_MODES,
   nodeCapacityParts,
@@ -33,6 +45,7 @@ import {
 } from '../lib/fleet.js'
 import FleetHeader from '../components/FleetHeader.vue'
 import FleetNodeCard from '../components/FleetNodeCard.vue'
+import FleetOfflineBar from '../components/FleetOfflineBar.vue'
 import FleetNodeTable from '../components/FleetNodeTable.vue'
 import CommunityRepoCard from '../components/CommunityRepoCard.vue'
 import { measure } from '../lib/diag.js'
@@ -179,6 +192,18 @@ const visibleEntries = computed(() => {
 
 const hasActiveFilter = computed(() => Boolean(filter.value.trim()) || statusFilter.value !== 'all')
 
+const groupedEntries = computed(() => groupFleetEntries(visibleEntries.value))
+
+function groupLabel(key) {
+  if (key === 'attention') return t('nodes.filterAttention')
+  if (key === 'healthy') return t('nodes.health.healthy')
+  return t('nodes.health.offline')
+}
+
+function onFleetFilter(next) {
+  statusFilter.value = statusFilter.value === next ? 'all' : next
+}
+
 function clearFilters() {
   filter.value = ''
   statusFilter.value = 'all'
@@ -245,8 +270,10 @@ onBeforeUnmount(() => {
       <FleetHeader
         :summary="fleetSummary"
         :refreshing="refreshing"
+        :status-filter="statusFilter"
         @add="openInstallPage"
         @refresh="handleRefresh"
+        @filter="onFleetFilter"
       />
 
       <div class="fleet-controls">
@@ -366,15 +393,35 @@ onBeforeUnmount(() => {
       </div>
 
       <template v-if="visibleEntries.length">
-        <div v-if="viewMode === 'cards'" class="fleet-grid">
-          <FleetNodeCard
-            v-for="entry in visibleEntries"
-            :key="entry.machine.id"
-            :entry="entry"
-            @open="openNode"
-            @remove="remove"
-          />
-        </div>
+        <template v-if="viewMode === 'cards'">
+          <section v-for="group in groupedEntries" :key="group.key" class="fleet-group">
+            <h3 :class="['fleet-group-head', group.key]">
+              <AlertTriangle v-if="group.key === 'attention'" :size="12" aria-hidden="true" />
+              <CheckCircle2 v-else-if="group.key === 'healthy'" :size="12" aria-hidden="true" />
+              <Clock v-else :size="12" aria-hidden="true" />
+              <span>{{ groupLabel(group.key) }}</span>
+              <span class="mv-seg-count">{{ group.entries.length }}</span>
+            </h3>
+            <div v-if="group.key === 'offline'" class="fleet-offline-list">
+              <FleetOfflineBar
+                v-for="entry in group.entries"
+                :key="entry.machine.id"
+                :entry="entry"
+                @open="openNode"
+                @remove="remove"
+              />
+            </div>
+            <div v-else class="fleet-grid">
+              <FleetNodeCard
+                v-for="entry in group.entries"
+                :key="entry.machine.id"
+                :entry="entry"
+                @open="openNode"
+                @remove="remove"
+              />
+            </div>
+          </section>
+        </template>
         <FleetNodeTable
           v-else
           :entries="visibleEntries"

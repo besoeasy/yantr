@@ -1,48 +1,40 @@
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Boxes, Cpu, MemoryStick, Plus, RefreshCw, Server } from '@lucide/vue'
-import { formatKb, formatPercent } from '../lib/machineMetrics.js'
-import { meterTone } from '../lib/fleet.js'
+import { Plus, RefreshCw } from '@lucide/vue'
+import { formatPercent } from '../lib/machineMetrics.js'
 
 const props = defineProps({
   summary: { type: Object, required: true },
   refreshing: { type: Boolean, default: false },
+  statusFilter: { type: String, default: 'all' },
 })
 
-const emit = defineEmits(['add', 'refresh'])
+const emit = defineEmits(['add', 'refresh', 'filter'])
 const { t } = useI18n()
+
+const FILTER_BY_HEALTH = { healthy: 'healthy', warn: 'attention', critical: 'attention', offline: 'offline' }
 
 const healthSegments = computed(() => {
   const total = props.summary.total || 0
   if (!total) return []
   return [
-    { key: 'healthy', count: props.summary.healthy, pct: (props.summary.healthy / total) * 100 },
-    { key: 'warn', count: props.summary.warn, pct: (props.summary.warn / total) * 100 },
-    { key: 'critical', count: props.summary.critical, pct: (props.summary.critical / total) * 100 },
-    { key: 'offline', count: props.summary.offline, pct: (props.summary.offline / total) * 100 },
-  ].filter((seg) => seg.count > 0)
+    { key: 'healthy', count: props.summary.healthy },
+    { key: 'warn', count: props.summary.warn },
+    { key: 'critical', count: props.summary.critical },
+    { key: 'offline', count: props.summary.offline },
+  ]
+    .filter((seg) => seg.count > 0)
+    .map((seg) => ({
+      ...seg,
+      pct: (seg.count / total) * 100,
+      filter: FILTER_BY_HEALTH[seg.key],
+    }))
 })
 
-const workloadPct = computed(() => {
-  if (!props.summary.containers) return 0
-  return Math.min(100, (props.summary.running / props.summary.containers) * 100)
-})
-
-const cpuTone = computed(() => meterTone(props.summary.avgCpu, 80, 90))
-const memTone = computed(() => meterTone(props.summary.memPercent, 75, 90))
-
-const memFoot = computed(() => {
-  if (!props.summary.totalMemKb) return t('nodes.noTelemetryYet')
-  return `${formatKb(props.summary.usedMemKb, 1)} / ${formatKb(props.summary.totalMemKb, 0)}`
-})
-
-const cpuFoot = computed(() => {
-  if (props.summary.totalCores > 0) {
-    return t('nodes.coresTotal', { n: props.summary.totalCores })
-  }
-  return t('nodes.liveNote')
-})
+function isActive(seg) {
+  return props.statusFilter === seg.filter
+}
 </script>
 
 <template>
@@ -54,7 +46,35 @@ const cpuFoot = computed(() => {
           <span>{{ t('nodes.fleetEyebrow') }}</span>
         </div>
         <h2>{{ t('nodes.yourNodes') }}</h2>
-        <p class="page-sub">{{ t('nodes.subtitle') }}</p>
+        <p class="fleet-inline-stats">
+          <span>
+            <strong>{{ summary.online }}/{{ summary.total }}</strong>
+            {{ t('nodes.kpiAvailability') }}
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>
+            <strong>{{ summary.running }}/{{ summary.containers }}</strong>
+            {{ t('nodes.kpiWorkloads') }}
+          </span>
+          <template v-if="summary.avgCpu != null">
+            <span aria-hidden="true">·</span>
+            <span>
+              {{ t('nodes.kpiAvgCpu') }}
+              <strong>{{ formatPercent(summary.avgCpu, 0) }}</strong>
+            </span>
+          </template>
+          <template v-if="summary.memPercent != null">
+            <span aria-hidden="true">·</span>
+            <span>
+              {{ t('nodes.kpiMemory') }}
+              <strong>{{ formatPercent(summary.memPercent, 0) }}</strong>
+            </span>
+          </template>
+          <template v-if="summary.totalCores > 0">
+            <span aria-hidden="true">·</span>
+            <span>{{ t('nodes.coresTotal', { n: summary.totalCores }) }}</span>
+          </template>
+        </p>
       </div>
 
       <div class="fleet-header-actions">
@@ -75,7 +95,7 @@ const cpuFoot = computed(() => {
     </div>
 
     <div v-if="healthSegments.length" class="fleet-health-wrap">
-      <div class="fleet-health-bar" role="img" :aria-label="t('nodes.healthDistribution')">
+      <div class="fleet-health-bar" aria-hidden="true">
         <span
           v-for="seg in healthSegments"
           :key="seg.key"
@@ -83,83 +103,20 @@ const cpuFoot = computed(() => {
           :style="{ width: `${seg.pct}%` }"
         />
       </div>
-      <div class="fleet-health-legend">
-        <span v-for="seg in healthSegments" :key="seg.key" class="fleet-legend-item">
+      <div class="fleet-health-legend" role="group" :aria-label="t('nodes.healthDistribution')">
+        <button
+          v-for="seg in healthSegments"
+          :key="seg.key"
+          type="button"
+          class="fleet-legend-item"
+          :aria-pressed="isActive(seg)"
+          :title="t(`nodes.health.${seg.key}`)"
+          @click="emit('filter', seg.filter)"
+        >
           <span :class="['fleet-legend-dot', seg.key]" aria-hidden="true" />
           <strong>{{ seg.count }}</strong>
           <span>{{ t(`nodes.health.${seg.key}`) }}</span>
-        </span>
-      </div>
-    </div>
-
-    <div class="fleet-kpi-grid">
-      <div class="fleet-kpi">
-        <div class="fleet-kpi-head">
-          <span>{{ t('nodes.kpiAvailability') }}</span>
-          <Server :size="13" />
-        </div>
-        <div class="fleet-kpi-value">
-          <span>{{ summary.online }}</span>
-          <small>/ {{ summary.total }}</small>
-        </div>
-        <div class="fleet-kpi-foot">
-          <span v-if="summary.critical > 0" class="fleet-kpi-danger">
-            {{ t('nodes.kpiCritical', { n: summary.critical }) }}
-          </span>
-          <span v-else-if="summary.attention > 0" class="fleet-kpi-warn">
-            {{ t('nodes.kpiAttention', { n: summary.attention }) }}
-          </span>
-          <span v-else>{{ t('nodes.allHealthy') }}</span>
-        </div>
-      </div>
-
-      <div class="fleet-kpi">
-        <div class="fleet-kpi-head">
-          <span>{{ t('nodes.kpiWorkloads') }}</span>
-          <Boxes :size="13" />
-        </div>
-        <div class="fleet-kpi-value">
-          <span>{{ summary.running }}</span>
-          <small>/ {{ summary.containers }}</small>
-        </div>
-        <div class="fleet-kpi-bar" aria-hidden="true">
-          <i :style="{ width: `${workloadPct}%` }" />
-        </div>
-        <div class="fleet-kpi-foot">
-          <span>{{ t('nodes.kpiStacksCount', { n: summary.stacks }) }}</span>
-        </div>
-      </div>
-
-      <div class="fleet-kpi">
-        <div class="fleet-kpi-head">
-          <span>{{ t('nodes.kpiAvgCpu') }}</span>
-          <Cpu :size="13" />
-        </div>
-        <div class="fleet-kpi-value">
-          <span>{{ summary.avgCpu != null ? formatPercent(summary.avgCpu, 0) : '—' }}</span>
-        </div>
-        <div class="fleet-kpi-bar" aria-hidden="true">
-          <i :class="cpuTone" :style="{ width: `${summary.avgCpu ?? 0}%` }" />
-        </div>
-        <div class="fleet-kpi-foot">
-          <span>{{ cpuFoot }}</span>
-        </div>
-      </div>
-
-      <div class="fleet-kpi">
-        <div class="fleet-kpi-head">
-          <span>{{ t('nodes.kpiMemory') }}</span>
-          <MemoryStick :size="13" />
-        </div>
-        <div class="fleet-kpi-value">
-          <span>{{ summary.memPercent != null ? formatPercent(summary.memPercent, 0) : '—' }}</span>
-        </div>
-        <div class="fleet-kpi-bar" aria-hidden="true">
-          <i :class="memTone" :style="{ width: `${summary.memPercent ?? 0}%` }" />
-        </div>
-        <div class="fleet-kpi-foot">
-          <span class="mono">{{ memFoot }}</span>
-        </div>
+        </button>
       </div>
     </div>
   </header>
