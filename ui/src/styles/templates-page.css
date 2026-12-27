@@ -119,3 +119,234 @@
   border-color: var(--border);
   background: var(--bg);
 }
+
+/* ── Dense catalog 2.0: rail + preview ────────────────────────────────── */
+.catalog-count {
+  margin: 0;
+  font-size: 0.7rem;
+}
+
+.catalog-body {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr) 250px;
+  gap: 16px;
+  align-items: start;
+}
+
+.catalog-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  position: sticky;
+  top: 12px;
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.catalog-rail-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 9px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.71875rem;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.catalog-rail-btn:hover {
+  background: var(--surface-inset);
+  color: var(--text);
+}
+
+.catalog-rail-btn[aria-pressed='true'] {
+  background: var(--text);
+  color: var(--bg);
+  font-weight: 650;
+}
+
+.catalog-rail-btn[aria-pressed='true'] .mv-seg-count {
+  color: color-mix(in srgb, var(--bg) 75%, transparent);
+}
+
+.catalog-rail-sep {
+  border-top: 1px solid var(--border);
+  margin: 6px 2px;
+}
+
+.catalog-rail-installed-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.catalog-main {
+  min-width: 0;
+}
+
+.catalog-main .catalog-grid {
+  grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+}
+
+.catalog-installed-toggle[aria-pressed='true'] {
+  background: var(--text);
+  color: var(--bg);
+  border-color: var(--text);
+}
+
+.catalog-row.sel {
+  background: var(--accent-soft);
+}
+
+.app-card.sel {
+  border-color: var(--accent-border);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.catalog-cell-ports {
+  white-space: nowrap;
+  font-size: 0.71875rem;
+}
+
+/* Monogram tiles */
+.tpl-tile {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 9px;
+  background: var(--subtle);
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 750;
+  line-height: 1;
+}
+
+.tpl-tile-lg {
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
+  font-size: 1.125rem;
+}
+
+.tpl-tile.t-media { background: #7c3aed; }
+.tpl-tile.t-photos { background: #db2777; }
+.tpl-tile.t-files { background: #0284c7; }
+.tpl-tile.t-finance { background: #059669; }
+.tpl-tile.t-ai { background: #4f46e5; }
+.tpl-tile.t-mon { background: #d97706; }
+.tpl-tile.t-git { background: #ea580c; }
+.tpl-tile.t-net { background: #0d9488; }
+.tpl-tile.t-tools { background: #0891b2; }
+.tpl-tile.t-notes { background: #65a30d; }
+.tpl-tile.t-default { background: var(--subtle); }
+
+/* Side preview */
+.catalog-preview {
+  position: sticky;
+  top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 14px;
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-lg);
+  background: var(--surface-inset);
+  box-shadow: var(--card-sheen), var(--shadow-card);
+  min-width: 0;
+}
+
+.catalog-preview-head {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.catalog-preview-name {
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.catalog-preview-pills {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.catalog-preview-desc {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.catalog-preview-ports {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.catalog-preview-notes {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 0.6875rem;
+  line-height: 1.5;
+}
+
+.catalog-preview-notes li + li {
+  margin-top: 3px;
+}
+
+.catalog-preview-site {
+  font-size: 0.65625rem;
+  color: var(--accent-strong);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.catalog-preview .primary {
+  justify-content: center;
+}
+
+@media (max-width: 1100px) {
+  .catalog-body {
+    grid-template-columns: 170px minmax(0, 1fr);
+  }
+
+  .catalog-preview {
+    grid-column: 1 / -1;
+    position: static;
+  }
+}
+
+@media (max-width: 760px) {
+  .catalog-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .catalog-rail {
+    flex-direction: row;
+    flex-wrap: wrap;
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .catalog-rail-btn {
+    width: auto;
+  }
+
+  .catalog-rail-sep {
+    display: none;
+  }
+}

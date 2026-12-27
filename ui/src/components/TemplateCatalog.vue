@@ -1,16 +1,16 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
   Check,
-  ChevronDown,
   FileCode2,
   LayoutGrid,
   Play,
   Search,
+  Shuffle,
   Table2,
   X,
 } from '@lucide/vue'
@@ -37,12 +37,13 @@ function selectCustom() {
 
 const filter = ref('')
 const activeTag = ref('')
-const showAllTags = ref(false)
+const installedOnly = ref(false)
 const viewMode = ref('table')
-const sortKey = ref('')
+const sortKey = ref('name')
 const sortDir = ref('asc')
 const searchInput = ref(null)
 const shuffleRank = ref(new Map())
+const selectedSlug = ref('')
 
 function shuffleTemplates(list) {
   const slugs = list.map((item) => item.slug)
@@ -53,15 +54,41 @@ function shuffleTemplates(list) {
   shuffleRank.value = new Map(slugs.map((slug, idx) => [slug, idx]))
 }
 
-watch(
-  templates,
-  (list) => {
-    if (list.length) shuffleTemplates(list)
-  },
-  { immediate: true },
-)
+function surpriseMe() {
+  shuffleTemplates(templates.value)
+  sortKey.value = ''
+  sortDir.value = 'asc'
+}
 
-const TOP_TAG_LIMIT = 10
+function previewItem(item) {
+  if (item?.slug) selectedSlug.value = item.slug
+}
+
+const TAG_TILES = {
+  Media: 't-media',
+  Photos: 't-photos',
+  Files: 't-files',
+  Finance: 't-finance',
+  AI: 't-ai',
+  Monitoring: 't-mon',
+  Development: 't-git',
+  Git: 't-git',
+  Network: 't-net',
+  Tools: 't-tools',
+  Notes: 't-notes',
+  Productivity: 't-notes',
+  Bitcoin: 't-mon',
+  Converter: 't-tools',
+  Database: 't-files',
+}
+
+function tileClass(item) {
+  return TAG_TILES[templateTags(item)[0]] || 't-default'
+}
+
+function monogram(item) {
+  return String(item?.name || '?').trim().charAt(0).toUpperCase() || '?'
+}
 
 function templateTags(item) {
   return Array.isArray(item.tags) ? item.tags : []
@@ -94,15 +121,14 @@ const tagCounts = computed(() => {
     .map(([name, count]) => ({ name, count }))
 })
 
-const visibleTags = computed(() =>
-  showAllTags.value ? tagCounts.value : tagCounts.value.slice(0, TOP_TAG_LIMIT),
-)
+const installedCount = computed(() => templates.value.filter((item) => isInstalled(item)).length)
 
 const filtered = computed(() => {
   const q = filter.value.trim().toLowerCase()
   const tag = activeTag.value
   return templates.value.filter((item) => {
     if (tag && !templateTags(item).includes(tag)) return false
+    if (installedOnly.value && !isInstalled(item)) return false
     if (!q) return true
     const hay = [
       item.name,
@@ -152,9 +178,18 @@ function ariaSort(key) {
   return sortDir.value === 'asc' ? 'ascending' : 'descending'
 }
 
+const selectedItem = computed(
+  () => sorted.value.find((item) => item.slug === selectedSlug.value) || sorted.value[0] || null,
+)
+
+function isSelected(item) {
+  return Boolean(item?.slug && selectedItem.value?.slug === item.slug)
+}
+
 function clearFilters() {
   filter.value = ''
   activeTag.value = ''
+  installedOnly.value = false
 }
 
 function onKeydown(event) {
@@ -199,6 +234,25 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
       </label>
 
       <div class="catalog-toolbar-right">
+        <button
+          type="button"
+          class="ghost small catalog-installed-toggle"
+          :aria-pressed="installedOnly"
+          :disabled="disabled"
+          @click="installedOnly = !installedOnly"
+        >
+          <Check :size="12" />
+          {{ t('templates.installedOnly') }}
+        </button>
+        <button
+          type="button"
+          class="ghost small"
+          :title="t('templates.surprise')"
+          :aria-label="t('templates.surprise')"
+          @click="surpriseMe"
+        >
+          <Shuffle :size="12" />
+        </button>
         <div class="mv-seg mv-seg-mini catalog-view-toggle" role="group" :aria-label="t('templates.auto.184f7757')">
           <button
             type="button"
@@ -235,39 +289,48 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
       </div>
     </div>
 
-    <div v-if="tagCounts.length" class="catalog-tags" role="tablist" :aria-label="t('templates.auto.184f7757')">
-      <button
-        type="button"
-        role="tab"
-        :aria-selected="!activeTag"
-        :class="['catalog-tag', { active: !activeTag }]"
-        @click="activeTag = ''"
-      >
-        {{ t('volumes.filterAll') }}
-        <span class="mv-seg-count">{{ templates.length }}</span>
-      </button>
-      <button
-        v-for="tag in visibleTags"
-        :key="tag.name"
-        type="button"
-        role="tab"
-        :aria-selected="activeTag === tag.name"
-        :class="['catalog-tag', { active: activeTag === tag.name }]"
-        @click="activeTag = activeTag === tag.name ? '' : tag.name"
-      >
-        {{ tag.name }}
-        <span class="mv-seg-count">{{ tag.count }}</span>
-      </button>
-      <button
-        v-if="tagCounts.length > TOP_TAG_LIMIT"
-        type="button"
-        class="catalog-tag catalog-tag-more"
-        @click="showAllTags = !showAllTags"
-      >
-        <ChevronDown :size="11" :class="{ rotated: showAllTags }" />
-        {{ showAllTags ? '−' : `+${tagCounts.length - TOP_TAG_LIMIT}` }}
-      </button>
-    </div>
+    <p class="catalog-count muted">
+      {{ t('templates.resultsCount', { count: sorted.length, total: templates.length }) }}
+    </p>
+
+    <div class="catalog-body">
+      <nav class="catalog-rail" :aria-label="t('templates.auto.184f7757')">
+        <button
+          type="button"
+          class="catalog-rail-btn"
+          :aria-pressed="!activeTag && !installedOnly"
+          @click="activeTag = ''; installedOnly = false"
+        >
+          <span>{{ t('volumes.filterAll') }}</span>
+          <span class="mv-seg-count">{{ templates.length }}</span>
+        </button>
+        <button
+          v-for="tag in tagCounts"
+          :key="tag.name"
+          type="button"
+          class="catalog-rail-btn"
+          :aria-pressed="activeTag === tag.name"
+          @click="activeTag = activeTag === tag.name ? '' : tag.name"
+        >
+          <span>{{ tag.name }}</span>
+          <span class="mv-seg-count">{{ tag.count }}</span>
+        </button>
+        <div class="catalog-rail-sep" aria-hidden="true" />
+        <button
+          type="button"
+          class="catalog-rail-btn"
+          :aria-pressed="installedOnly"
+          @click="installedOnly = !installedOnly"
+        >
+          <span class="catalog-rail-installed-label">
+            <Check :size="11" />
+            {{ t('templates.installedOnly') }}
+          </span>
+          <span class="mv-seg-count">{{ installedCount }}</span>
+        </button>
+      </nav>
+
+      <div class="catalog-main">
 
     <div v-if="sorted.length && viewMode === 'table'" class="mv-table-wrap catalog-table-wrap">
       <table class="mv-table catalog-table">
@@ -300,6 +363,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
               </button>
             </th>
             <th class="catalog-col-desc">{{ t('templates.colDescription') }}</th>
+            <th>{{ t('templates.colPorts') }}</th>
             <th class="mv-num">{{ t('templates.colActions') }}</th>
           </tr>
         </thead>
@@ -307,14 +371,16 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           <tr
             v-for="item in sorted"
             :key="item.slug"
-            :class="['catalog-row', { disabled }]"
+            :class="['catalog-row', { disabled, sel: isSelected(item) }]"
+            :aria-selected="isSelected(item)"
             tabindex="0"
-            @click="selectItem(item)"
-            @keydown.enter.self="selectItem(item)"
-            @keydown.space.self.prevent="selectItem(item)"
+            @click="previewItem(item)"
+            @keydown.enter.self="previewItem(item)"
+            @keydown.space.self.prevent="previewItem(item)"
           >
             <td class="catalog-cell-app">
               <div class="catalog-cell-title">
+                <span :class="['tpl-tile', tileClass(item)]" style="width:28px;height:28px" aria-hidden="true">{{ monogram(item) }}</span>
                 <strong>{{ item.name }}</strong>
                 <span
                   v-if="isInstalled(item)"
@@ -323,6 +389,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
                   :aria-label="t('templates.installed')"
                 >
                   <Check :size="9" />
+                  {{ t('templates.installed') }}
                 </span>
               </div>
               <p class="catalog-cell-sub muted">{{ templateBlurb(item) }}</p>
@@ -333,6 +400,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
             </td>
             <td class="catalog-col-desc catalog-cell-desc" :title="templateBlurb(item)">
               <span class="muted">{{ templateBlurb(item) }}</span>
+            </td>
+            <td class="catalog-cell-ports">
+              <span v-if="item.ports?.length" class="mono muted">{{ item.ports[0] }}</span>
+              <span v-else class="muted">—</span>
             </td>
             <td class="mv-num catalog-cell-actions" @click.stop>
               <button
@@ -354,14 +425,18 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
       <article
         v-for="item in sorted"
         :key="item.slug"
-        :class="['app-card', { disabled }]"
-        @click="selectItem(item)"
+        :class="['app-card', { disabled, sel: isSelected(item) }]"
+        @click="previewItem(item)"
       >
         <div class="app-card-top">
-          <h3>{{ item.name }}</h3>
+          <span style="display:flex;align-items:center;gap:8px;min-width:0">
+            <span :class="['tpl-tile', tileClass(item)]" style="width:34px;height:34px" aria-hidden="true">{{ monogram(item) }}</span>
+            <h3>{{ item.name }}</h3>
+          </span>
           <div class="app-card-badges">
             <span v-if="isInstalled(item)" class="pill ok" :title="t('templates.installed')" :aria-label="t('templates.installed')">
               <Check :size="10" />
+              {{ t('templates.installed') }}
             </span>
             <span v-if="templateTags(item)[0]" class="pill">{{ templateTags(item)[0] }}</span>
           </div>
@@ -397,6 +472,43 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
       <button type="button" class="ghost small" @click="clearFilters">
         {{ t('machine.auto.41222671') }}
       </button>
+    </div>
+      </div>
+
+      <aside class="catalog-preview">
+        <template v-if="selectedItem">
+          <span :class="['tpl-tile tpl-tile-lg', tileClass(selectedItem)]" aria-hidden="true">{{ monogram(selectedItem) }}</span>
+          <div class="catalog-preview-head">
+            <div class="catalog-preview-name">{{ selectedItem.name }}</div>
+            <div class="catalog-preview-pills">
+              <span v-if="templateTags(selectedItem)[0]" class="pill">{{ templateTags(selectedItem)[0] }}</span>
+              <span v-if="isInstalled(selectedItem)" class="pill ok">
+                <Check :size="9" />
+                {{ t('templates.installed') }}
+              </span>
+            </div>
+          </div>
+          <p class="muted catalog-preview-desc">{{ templateBlurb(selectedItem) }}</p>
+          <div v-if="selectedItem.ports?.length" class="catalog-preview-ports">
+            <span v-for="port in selectedItem.ports" :key="port" class="chip mono">{{ port }}</span>
+          </div>
+          <ul v-if="selectedItem.notes?.length" class="catalog-preview-notes muted">
+            <li v-for="(note, idx) in (selectedItem.notes || []).slice(0, 2)" :key="idx">{{ note }}</li>
+          </ul>
+          <a
+            v-if="selectedItem.website"
+            class="catalog-preview-site mono"
+            :href="selectedItem.website"
+            target="_blank"
+            rel="noopener noreferrer"
+          >{{ selectedItem.website }}</a>
+          <button type="button" class="primary" :disabled="disabled" @click="selectItem(selectedItem)">
+            <Play :size="11" />
+            {{ t('templates.deploy') }}
+          </button>
+        </template>
+        <p v-else class="muted">{{ t('templates.previewEmpty') }}</p>
+      </aside>
     </div>
   </div>
 </template>

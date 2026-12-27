@@ -991,37 +991,6 @@
 .catalog-view-toggle button { padding: 4px 8px; }
 .catalog-custom-btn { white-space: nowrap; }
 
-.catalog-tags {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.catalog-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--bg);
-  color: var(--muted);
-  font-family: var(--font-ui);
-  font-size: 0.65625rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease, transform 0.15s ease;
-}
-.catalog-tag:hover { border-color: var(--accent-border); color: var(--text); }
-.catalog-tag.active {
-  background: var(--text);
-  border-color: var(--text);
-  color: var(--bg);
-}
-.catalog-tag.active .mv-seg-count { color: color-mix(in srgb, var(--bg) 75%, transparent); }
-.catalog-tag-more svg { transition: transform 0.18s ease; }
-.catalog-tag-more svg.rotated { transform: rotate(180deg); }
-
 .catalog-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
