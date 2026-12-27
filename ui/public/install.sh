@@ -10,7 +10,7 @@
 set -euo pipefail
 
 INSTALL_URL="https://yantr.org/install.sh"
-IMAGE="ghcr.io/besoeasy/yantr:latest"
+IMAGE="ghcr.io/besoeasy/yantr:1"
 
 MODE="install"
 PURGE=0

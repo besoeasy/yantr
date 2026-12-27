@@ -1,8 +1,8 @@
 name: release
 
 # Manual release: Actions tab -> release -> Run workflow.
-# Builds and pushes the yantr container image (:latest, major, and
-# X.YYMM.Z) to GHCR and deploys the panel UI to GitHub Pages.
+# Builds and pushes the yantr container image (major and X.YYMM.Z tags)
+# to GHCR and deploys the panel UI to GitHub Pages.
 
 on:
   workflow_dispatch:
@@ -163,7 +163,6 @@ jobs:
           # Major tag stays on the current major; bump MAJOR in this workflow
           # file manually (for example 1 -> 2) when needed.
           docker buildx imagetools create \
-            -t "${image}:latest" \
             -t "${image}:${MAJOR}" \
             -t "${image}:${VERSION}" \
             $(printf "${image}@sha256:%s " *)
@@ -176,7 +175,6 @@ jobs:
           {
             echo "## Published image tags"
             echo ""
-            echo "- \`${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest\`"
             echo "- \`${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ needs.meta.outputs.major }}\`"
             echo "- \`${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ needs.meta.outputs.version }}\`"
           } >> "$GITHUB_STEP_SUMMARY"
