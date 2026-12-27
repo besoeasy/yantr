@@ -127,9 +127,11 @@ export async function processStateTipEvents(events, relay) {
         )
         await getRelayClient().publishEvent(respEv)
       } catch (err) {
-        // Leave unseen so the next poll retries this init instead of losing it.
-        logEvent('handshake.init.publish.failed', { node: nodeKey, error: err?.message || String(err) })
-        return
+        if (!err?.queued) {
+          // Leave unseen so the next poll retries this init instead of losing it.
+          logEvent('handshake.init.publish.failed', { node: nodeKey, error: err?.message || String(err) })
+          return
+        }
       }
       markSeenNodeEvent(ev.id)
       return

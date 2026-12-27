@@ -26,6 +26,11 @@ type Command struct {
 	Cmd  string          `json:"cmd"`
 	Args json.RawMessage `json:"args,omitempty"`
 	Ts   int64           `json:"ts,omitempty"`
+
+	// SessionSID remembers which secure session decrypted this command so the
+	// result goes back on the same session even if a newer handshake becomes
+	// active while a long operation runs.
+	SessionSID string `json:"-"`
 }
 
 // CommandResult is the plaintext sent back inside an encrypted result event.

@@ -252,6 +252,7 @@ func (a *Agent) pollOnce(ctx context.Context) (int, error) {
 			a.markSeenEvent(ev.ID)
 			continue
 		}
+		cmd.SessionSID = sid
 		a.forgetPendingEvent(ev.ID)
 		a.markSeenEvent(ev.ID)
 		if cmd.ID == "" {
@@ -394,7 +395,10 @@ func (a *Agent) executeAndPublish(ctx context.Context, cmd Command) {
 		result.OK = true
 		result.Result = value
 	}
-	session := a.activeSession()
+	session := a.sessionBySID(cmd.SessionSID)
+	if session == nil {
+		session = a.activeSession()
+	}
 	if session == nil {
 		a.logf("yantr: no session for result %s", short(cmd.ID))
 		return

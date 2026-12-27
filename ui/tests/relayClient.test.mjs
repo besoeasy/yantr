@@ -185,3 +185,31 @@ test('relay client rejects oversized events before hitting a relay', async () =>
     globalThis.fetch = originalFetch
   }
 })
+
+
+test('publishEvent exposes queued failures so callers can keep waiting for the outbox', async () => {
+  const originalFetch = globalThis.fetch
+  let healthy = false
+  let posts = 0
+  globalThis.fetch = async (url, options = {}) => {
+    const parsed = new URL(url)
+    if (parsed.pathname === '/api/v1/health') return jsonResponse({ status: 'ok' })
+    assert.equal(options.method, 'POST')
+    posts++
+    if (!healthy) throw new TypeError('Failed to fetch')
+    return jsonResponse({ id: 'evt' }, { status: 201 })
+  }
+  try {
+    const client = createRelayClient({ getRelays: () => 'https://a.relay' })
+    await assert.rejects(
+      () => client.publishEvent({ id: 'evt', expires_at: Math.floor(Date.now() / 1000) + 600 }),
+      (err) => err?.queued === true,
+    )
+    assert.equal(posts, 1)
+    healthy = true
+    await client.flushOutbox()
+    assert.equal(posts, 2)
+  } finally {
+    globalThis.fetch = originalFetch
+  }
+})

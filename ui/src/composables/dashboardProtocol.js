@@ -239,6 +239,7 @@ export function startPanelHandshake(machineOrKey) {
     record.promise = getRelayClient()
       .publishEvent(ev)
       .catch((err) => {
+        if (err?.queued) return undefined
         pendingHandshakes.delete(frame.sid)
         throw err
       })
@@ -522,9 +523,26 @@ export function takeSnapshotRequests() {
   return list
 }
 
+const PERMANENT_RESULT_ERROR = /Invalid result chunk|chunk count mismatch|chunk index out of range|encoding mismatch|Incomplete result chunks/
+
+function scheduleResultRetry(nodeKey, tip, relayHint, pending) {
+  if (pendingCommands.get(tip.id) !== pending) return
+  if (Date.now() >= (pending.deadline || 0)) return false
+  if (pending.retryTimer) clearTimeout(pending.retryTimer)
+  pending.retryAttempt = (pending.retryAttempt || 0) + 1
+  const delay = Math.min(5000, 750 * 2 ** Math.min(pending.retryAttempt - 1, 4))
+  pending.retryTimer = setTimeout(() => {
+    pending.retryTimer = null
+    void deliverResultTip(nodeKey, tip, relayHint)
+  }, delay)
+  return true
+}
+
 export async function deliverResultTip(nodeKey, tip, relayHint) {
   const pending = pendingCommands.get(tip.id)
   if (!pending || pending.machineKey !== nodeKey) return
+  if (pending.delivering) return
+  pending.delivering = true
   let result
   try {
     if (!Array.isArray(tip.chunk_ids) || !tip.chunk_ids.length) {
@@ -563,16 +581,26 @@ export async function deliverResultTip(nodeKey, tip, relayHint) {
     if (enc === 'deflate') bytes = await inflateRaw(bytes)
     result = JSON.parse(new TextDecoder().decode(bytes))
   } catch (err) {
-    if (pendingCommands.get(tip.id) === pending) {
-      pendingCommands.delete(tip.id)
-      clearTimeout(pending.timer)
-      pending.reject(err)
+    pending.delivering = false
+    if (pendingCommands.get(tip.id) !== pending) return
+    const message = String(err?.message || err || '')
+    // Result chunks can be visible on one relay slightly before another, or
+    // briefly require a session reconnect. Retry until the command deadline;
+    // only structural/validation errors are permanent.
+    if (!PERMANENT_RESULT_ERROR.test(message) && scheduleResultRetry(nodeKey, tip, relayHint, pending)) {
+      return
     }
+    pendingCommands.delete(tip.id)
+    clearTimeout(pending.timer)
+    if (pending.retryTimer) clearTimeout(pending.retryTimer)
+    pending.reject(err)
     return
   }
+  pending.delivering = false
   if (pendingCommands.get(tip.id) !== pending) return
   pendingCommands.delete(tip.id)
   clearTimeout(pending.timer)
+  if (pending.retryTimer) clearTimeout(pending.retryTimer)
   pending.resolve({ id: tip.id, ok: !!tip.ok, result, error: tip.error || '' })
 }
 

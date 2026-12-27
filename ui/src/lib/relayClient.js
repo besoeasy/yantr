@@ -294,8 +294,9 @@ export function createRelayClient(options = {}) {
       )
       outbox.prune(now())
       if (okCount === 0) {
-        if (lastError) throw lastError
-        throw new Error('All relays are unavailable')
+        const err = lastError || new Error('All relays are unavailable')
+        err.queued = true
+        throw err
       }
     },
     async fetchEvent(id, preferredRelay = '') {

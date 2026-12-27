@@ -73,20 +73,36 @@ export async function sendCommand(machine, cmd, args = undefined, options = {}) 
   })
   const resultPromise = new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
+      const pending = pendingCommands.get(cmdId)
+      if (pending?.retryTimer) clearTimeout(pending.retryTimer)
       pendingCommands.delete(cmdId)
       reject(new Error(`Timed out waiting for the node to finish ${cmdId}`))
     }, timeoutMs)
-    pendingCommands.set(cmdId, { resolve, reject, timer, machineKey })
+    pendingCommands.set(cmdId, {
+      resolve,
+      reject,
+      timer,
+      machineKey,
+      deadline: Date.now() + timeoutMs,
+      retryTimer: null,
+      delivering: false,
+    })
   })
   try {
     await getRelayClient().publishEvent(ev)
   } catch (err) {
-    const pending = pendingCommands.get(cmdId)
-    if (pending) {
-      clearTimeout(pending.timer)
-      pendingCommands.delete(cmdId)
+    // A queued event is already in the relay outbox and will be retried by
+    // polling. Keep waiting for its result instead of failing the command and
+    // risking a duplicate execution when the user retries manually.
+    if (!err?.queued) {
+      const pending = pendingCommands.get(cmdId)
+      if (pending) {
+        clearTimeout(pending.timer)
+        if (pending.retryTimer) clearTimeout(pending.retryTimer)
+        pendingCommands.delete(cmdId)
+      }
+      throw new Error(`Could not publish command: ${err?.message || err}`)
     }
-    throw new Error(`Could not publish command: ${err?.message || err}`)
   }
   const result = await resultPromise
   if (!isReadOnlyCommand(cmd)) pollStates()
