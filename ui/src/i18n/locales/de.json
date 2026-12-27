@@ -1108,6 +1108,15 @@
     "thisBrowserCopy": "Durch das Abmelden wird der private Schlüssel des Panels aus diesem Browser entfernt. Knoten bleiben mit Ihrem öffentlichen Schlüssel konfiguriert und werden wieder angezeigt, wenn Sie ihn wiederherstellen.",
     "title": "Einstellungen",
     "waitingPoll": "Warten auf eine erfolgreiche Umfrage.",
+    "eventCache": {
+      "title": "Entschlüsselte Ereignisse im Cache",
+      "subtitle": "Verifizierte Ereignisdaten in diesem Browser, damit Neuladen das Entschlüsseln überspringt.",
+      "entries": "{n} Ereignis(se) im Cache",
+      "size": "Belegt {size}",
+      "clear": "Cache leeren",
+      "cleared": "Entschlüsselte Ereignisse gelöscht.",
+      "clearError": "Der Ereignis-Cache konnte nicht geleert werden."
+    },
     "localRabta": {
       "nav": "Lokales Relay",
       "title": "Lokales Rabta-Relay betreiben",

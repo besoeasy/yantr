@@ -1108,6 +1108,15 @@
     "thisBrowserCopy": "Signing out removes the panel private key from this browser. Nodes stay configured with your public key and will appear again when you restore it.",
     "title": "Settings",
     "waitingPoll": "Waiting for a successful poll.",
+    "eventCache": {
+      "title": "Cached decrypted events",
+      "subtitle": "Verified event payloads kept in this browser so reloads skip decryption.",
+      "entries": "{n} cached event(s)",
+      "size": "Using {size}",
+      "clear": "Clear cache",
+      "cleared": "Cached decrypted events cleared.",
+      "clearError": "Could not clear the event cache."
+    },
     "localRabta": {
       "nav": "Local relay",
       "title": "Run a local Rabta relay",

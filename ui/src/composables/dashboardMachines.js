@@ -6,6 +6,7 @@ import {
 import { emailStorageKey } from '../lib/access.js'
 import { kvDelete, pruneExpiredKv } from '../lib/idb.js'
 import { deleteHistoryCache, pruneExpiredHistoryCache } from '../lib/historyCache.js'
+import { clearEventCache, pruneEventCache } from '../lib/eventCache.js'
 import { kvPruneDue, persistMachinesNow, state } from './dashboardStore.js'
 import { dropPendingHistory } from './dashboardHistory.js'
 import { broadcastMachinesMeta } from './dashboardTab.js'
@@ -25,6 +26,7 @@ export function pruneExpiredBrowserState(now = Date.now()) {
       void kvDelete(emailStorageKey(machine.id))
       dropPendingHistory(machine.publicKey)
       void deleteHistoryCache(machine.publicKey)
+      void clearEventCache(machine.publicKey)
     }
     state.machines = state.machines.filter((machine) => !expiredKeys.has(machine.publicKey))
     if (expiredIds.has(state.selectedId)) {
@@ -41,6 +43,7 @@ export function pruneExpiredBrowserState(now = Date.now()) {
   if (kvPruneDue(now)) {
     void pruneExpiredKv(now)
     void pruneExpiredHistoryCache(now)
+    void pruneEventCache(now)
   }
 }
 
@@ -63,6 +66,7 @@ export function removeMachine(id) {
     void kvDelete(emailStorageKey(target.id))
     dropPendingHistory(target.publicKey)
     void deleteHistoryCache(target.publicKey)
+    void clearEventCache(target.publicKey)
   }
   state.machines = state.machines.filter((m) => m.id !== id)
   if (state.selectedId === id) {

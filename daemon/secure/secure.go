@@ -4,6 +4,7 @@
 package secure
 
 import (
+	"crypto/cipher"
 	"crypto/ecdh"
 	"crypto/ed25519"
 	"crypto/rand"
@@ -110,6 +111,9 @@ type Session struct {
 	RecvDir   string
 	CreatedAt time.Time
 
+	sendAEAD cipher.AEAD
+	recvAEAD cipher.AEAD
+
 	mu          sync.Mutex
 	sendCounter uint64
 	recvMax     uint64
@@ -204,21 +208,32 @@ func (s *Session) Expired(now time.Time, maxAge time.Duration) bool {
 }
 
 func (s *Session) Encrypt(collection string, plaintext []byte) (map[string]any, error) {
-	compressed, err := compressRaw(plaintext)
-	if err != nil {
-		return nil, err
+	return s.encrypt(collection, plaintext, true)
+}
+
+// EncryptNoCompress seals an already compressed or otherwise incompressible
+// payload without running DEFLATE over it.
+func (s *Session) EncryptNoCompress(collection string, plaintext []byte) (map[string]any, error) {
+	return s.encrypt(collection, plaintext, false)
+}
+
+func (s *Session) encrypt(collection string, plaintext []byte, allowCompress bool) (map[string]any, error) {
+	payload := plaintext
+	compressed := false
+	if allowCompress && len(plaintext) >= compressThreshold {
+		if z, err := compressRaw(plaintext); err == nil && len(z) < len(plaintext) {
+			payload = z
+			compressed = true
+		}
 	}
-	framed := padFramed(compressed)
+	framed := padFramed(payload, compressed)
 	s.mu.Lock()
 	ctr := s.sendCounter
 	s.sendCounter++
 	s.mu.Unlock()
 	nonce := makeNonce(s.SendBase, ctr)
 	aad := aadString(s.SID, s.SendDir, ctr, collection)
-	ct, err := sealAES(s.SendKey, nonce[:], framed, aad)
-	if err != nil {
-		return nil, err
-	}
+	ct := s.sendAEAD.Seal(nil, nonce[:], framed, aad)
 	return map[string]any{
 		"v": int64(Version), "kind": "msg", "sid": s.SID, "ctr": int64(ctr),
 		"ciphertext": base64.StdEncoding.EncodeToString(ct),
@@ -248,20 +263,19 @@ func (s *Session) Decrypt(collection string, data map[string]any) ([]byte, error
 	}
 	nonce := makeNonce(s.RecvBase, ctr)
 	aad := aadString(s.SID, s.RecvDir, ctr, collection)
-	framed, err := openAES(s.RecvKey, nonce[:], ct, aad)
+	framed, err := s.recvAEAD.Open(nil, nonce[:], ct, aad)
 	if err != nil {
 		return nil, errors.New("decryption failed")
-	}
-	compressed, err := unpadFramed(framed)
-	if err != nil {
-		return nil, err
-	}
-	plain, err := decompressRaw(compressed)
-	if err != nil {
-		return nil, err
 	}
 	if err := s.acceptCounter(ctr); err != nil {
 		return nil, err
 	}
-	return plain, nil
+	payload, compressed, err := unpadFramed(framed)
+	if err != nil {
+		return nil, err
+	}
+	if !compressed {
+		return payload, nil
+	}
+	return decompressRaw(payload)
 }

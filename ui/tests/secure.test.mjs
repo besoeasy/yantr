@@ -90,3 +90,22 @@ test('secure session round-trips encrypted messages and rejects replay', async (
   const decoded = await sessionDecrypt(panelSession, 'yantr/cmd', reply)
   assert.equal(new TextDecoder().decode(decoded), 'cmd')
 })
+
+
+test('secure session compresses large payloads and honors noCompress', async () => {
+  const now = Math.floor(Date.now() / 1000)
+  const { frame: init, pending } = createHandshakeInit(panel, node.publicHex, now)
+  const { frame: resp, session: nodeSession } = acceptHandshake(node, init, now + 1)
+  const panelSession = finishHandshake(panel, pending, resp)
+
+  const big = new TextEncoder().encode('compressible-'.repeat(4000))
+  const compressed = await sessionEncrypt(panelSession, 'yantr/state-data', big)
+  const got = await sessionDecrypt(nodeSession, 'yantr/state-data', compressed)
+  assert.equal(got.length, big.length)
+  assert.equal(new TextDecoder().decode(got), new TextDecoder().decode(big))
+
+  const raw = await sessionEncrypt(nodeSession, 'yantr/result-data', big, { noCompress: true })
+  const gotRaw = await sessionDecrypt(panelSession, 'yantr/result-data', raw)
+  assert.equal(gotRaw.length, big.length)
+  assert.equal(new TextDecoder().decode(gotRaw), new TextDecoder().decode(big))
+})

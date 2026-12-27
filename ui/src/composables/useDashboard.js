@@ -7,6 +7,7 @@ import {
   sameRelayList,
 } from '../lib/relaySync.js'
 import { kvDelete, kvSet } from '../lib/idb.js'
+import { pruneEventCache } from '../lib/eventCache.js'
 import {
   DISCOVERY_KEY,
   IGNORED_KEY,
@@ -57,7 +58,10 @@ watch(
     void (id ? kvSet(SELECTED_KEY, id) : kvDelete(SELECTED_KEY))
     if (!id) return
     const machine = state.machines.find((item) => item.id === id)
-    if (machine) requestSnapshotForMachine(machine)
+    if (machine) {
+      requestSnapshotForMachine(machine)
+      if (state.identity) void pollStates()
+    }
   },
 )
 
@@ -146,6 +150,7 @@ if (typeof window !== 'undefined') {
 export async function startDashboard() {
   await hydrateState()
   pruneExpiredBrowserState(state.now)
+  void pruneEventCache(Date.now())
   if (state.identity) {
     try {
       panelSeed(state.identity)

@@ -1,4 +1,4 @@
-import { normalizeHex, ownerHex, verifyEvent } from '../lib/rabta.js'
+import { normalizeHex, ownerHex, verifyEventAsync } from '../lib/rabta.js'
 import { acceptHandshake, finishHandshake, frameKind, sessionDecrypt } from '../lib/secure.js'
 import { logEvent } from '../lib/diag.js'
 import { nodeDisplayName } from '../lib/keys.js'
@@ -14,11 +14,13 @@ import {
 } from './dashboardStore.js'
 import {
   addPanelSession,
+  cachedPlaintextForEvent,
   deliverResultTip,
-  ensureTipSnapshot,
   markSeenNodeEvent,
   panelSessionForEvent,
   pendingHandshakes,
+  rememberDecryptedEvent,
+  requestSnapshotForMachine,
   requestedNodes,
   signAdminEvent,
   startPanelHandshake,
@@ -29,6 +31,21 @@ import { getRelayClient } from './dashboardRelayClient.js'
 
 function eventRelay(ev, fallback = '') {
   return ev?.sourceRelay || fallback || ''
+}
+
+async function decryptTipEvent(ev, collection, nodeKey) {
+  const cached = await cachedPlaintextForEvent(ev, collection, nodeKey)
+  if (cached) return { plain: cached, cached: true }
+  if (!(await verifyEventAsync(ev, nodeKey))) return { error: 'signature' }
+  const session = panelSessionForEvent(nodeKey, ev.data)
+  if (!session) return { error: 'session' }
+  try {
+    const plain = await sessionDecrypt(session, collection, ev.data)
+    rememberDecryptedEvent(ev, collection, nodeKey, plain)
+    return { plain }
+  } catch (err) {
+    return { error: 'decrypt', cause: err }
+  }
 }
 
 export async function processResultTipEvents(events, relay) {
@@ -51,18 +68,13 @@ export async function processResultTipEvents(events, relay) {
       markSeenNodeEvent(ev.id)
       continue
     }
-    if (!verifyEvent(ev, nodeKey)) {
-      markSeenNodeEvent(ev.id)
-      continue
-    }
-    const session = panelSessionForEvent(nodeKey, ev.data)
-    if (!session) {
+    const decrypted = await decryptTipEvent(ev, COLLECTION_RESULT_TIP, nodeKey)
+    if (!decrypted.plain) {
       markSeenNodeEvent(ev.id)
       continue
     }
     try {
-      const plain = await sessionDecrypt(session, COLLECTION_RESULT_TIP, ev.data)
-      const tip = JSON.parse(decoder.decode(plain))
+      const tip = JSON.parse(decoder.decode(decrypted.plain))
       markSeenNodeEvent(ev.id)
       if (tip?.kind === 'result_tip' && typeof tip.id === 'string') {
         void deliverResultTip(nodeKey, tip, eventRelay(ev, relay))
@@ -85,7 +97,7 @@ export async function processStateTipEvents(events, relay) {
   const identity = state.identity
   const admin = normalizeHex(identity.publicHex)
   const handleControl = async (ev, nodeKey) => {
-    if (!verifyEvent(ev, nodeKey)) {
+    if (!(await verifyEventAsync(ev, nodeKey))) {
       markSeenNodeEvent(ev.id)
       return
     }
@@ -138,7 +150,6 @@ export async function processStateTipEvents(events, relay) {
       markSeenNodeEvent(ev.id)
     }
   }
-  const nodesNeedingSnapshot = new Set()
   // Only the newest hs_init per node in this batch is worth answering.
   // Answering a whole TTL backlog oldest-first guarantees responses arrive
   // after the node moved on; ordered is ascending, so last write wins.
@@ -181,20 +192,20 @@ export async function processStateTipEvents(events, relay) {
       continue
     }
     if (ignored.has(nodeKey)) continue
-    if (!verifyEvent(ev, nodeKey)) {
+    const decrypted = await decryptTipEvent(ev, COLLECTION_STATE_TIP, nodeKey)
+    if (!decrypted.plain) {
       markSeenNodeEvent(ev.id)
-      continue
-    }
-    const session = panelSessionForEvent(nodeKey, ev.data)
-    if (!session) {
-      markSeenNodeEvent(ev.id)
-      const machine = state.machines.find((item) => item.publicKey === nodeKey)
-      void startPanelHandshake(machine || nodeKey).catch(() => {})
+      if (decrypted.error === 'session') {
+        const machine = state.machines.find((item) => item.publicKey === nodeKey)
+        void startPanelHandshake(machine || nodeKey).catch(() => {})
+      }
+      if (decrypted.error === 'decrypt') {
+        logEvent('state.tip.failed', { node: nodeKey, error: decrypted.cause?.message || 'decrypt failed' })
+      }
       continue
     }
     try {
-      const plain = await sessionDecrypt(session, COLLECTION_STATE_TIP, ev.data)
-      const tip = JSON.parse(decoder.decode(plain))
+      const tip = JSON.parse(decoder.decode(decrypted.plain))
       markSeenNodeEvent(ev.id)
       if (tip?.kind !== 'state_tip') continue
       const nodeId = normalizeHex(tip.node_id || nodeKey)
@@ -209,23 +220,22 @@ export async function processStateTipEvents(events, relay) {
       const ids = Array.isArray(tip.state_event_ids)
         ? tip.state_event_ids.filter((id) => typeof id === 'string' && id)
         : []
+      const updatedAt = Number(tip.updated_at) || 0
       stateTips.set(nodeKey, {
         ids,
-        updatedAt: Number(tip.updated_at) || 0,
+        updatedAt,
         relay: eventRelay(ev, relay),
       })
-      if (ids.length && (state.selectedId === machine.id || requestedNodes.has(nodeKey))) {
-        nodesNeedingSnapshot.add(nodeKey)
+      const selected = state.selectedId === machine.id || requestedNodes.has(nodeKey)
+      const current = state.snapshots[nodeKey]
+      const stale = !current || Number(current.updated_at || 0) < updatedAt
+      if (selected && (ids.length || stale)) {
+        requestSnapshotForMachine(machine)
       }
     } catch (err) {
       markSeenNodeEvent(ev.id)
       logEvent('state.tip.failed', { node: nodeKey, error: err?.message || String(err) })
     }
   }
-  for (const nodeKey of nodesNeedingSnapshot) {
-    const latest = stateTips.get(nodeKey)
-    if (latest) void ensureTipSnapshot(nodeKey, latest.relay)
-  }
   return changedMachines
 }
-

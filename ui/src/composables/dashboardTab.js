@@ -12,11 +12,12 @@ import {
 } from './dashboardStore.js'
 import { appendHistorySample, dropPendingHistory } from './dashboardHistory.js'
 import { deleteHistoryCache } from '../lib/historyCache.js'
+import { clearEventCache } from '../lib/eventCache.js'
 import {
   activePanelSessions,
-  ensureTipSnapshot,
   panelSessions,
   pendingHandshakes,
+  requestSnapshotForMachine,
   requestedNodes,
   snapshotSourceIds,
   stateTips,
@@ -123,6 +124,7 @@ export function pruneMachineData(machines) {
   for (const key of removed) {
     dropPendingHistory(key)
     void deleteHistoryCache(key)
+    void clearEventCache(key)
     stateTips.delete(key)
     snapshotSourceIds.delete(key)
     requestedNodes.delete(key)
@@ -198,8 +200,7 @@ export function handleNeedNode(message) {
   } catch {
     return
   }
-  requestedNodes.add(publicKey)
-  void ensureTipSnapshot(publicKey)
+  requestSnapshotForMachine({ publicKey })
 }
 
 export function rpcCall(method, payload, timeoutMs) {

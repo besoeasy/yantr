@@ -224,28 +224,35 @@ func (a *Agent) pollOnce(ctx context.Context) (int, error) {
 		if a.seenEvent(ev.ID) {
 			continue
 		}
-		if err := rabta.Verify(ev, a.Admin); err != nil {
-			a.markSeenEvent(ev.ID)
-			continue
+		if _, ok := a.pendingEventFor(ev.ID); !ok {
+			if err := rabta.Verify(ev, a.Admin); err != nil {
+				a.markSeenEvent(ev.ID)
+				continue
+			}
 		}
 		sid := secure.MessageSID(ev.Data)
 		session := a.sessionBySID(sid)
 		if session == nil {
-			// The command may have raced ahead of a handshake; leave it unseen
-			// and retry after the session is established.
+			// The command may have raced ahead of a handshake. Remember the
+			// verified event so later polls retry decryption without repeating
+			// Ed25519 verification.
+			a.rememberPendingEvent(ev)
 			_ = a.ensureHandshake(ctx)
 			continue
 		}
 		plain, err := session.Decrypt(CmdCollection, ev.Data)
 		if err != nil {
+			a.forgetPendingEvent(ev.ID)
 			a.markSeenEvent(ev.ID)
 			continue
 		}
 		var cmd Command
 		if err := json.Unmarshal(plain, &cmd); err != nil {
+			a.forgetPendingEvent(ev.ID)
 			a.markSeenEvent(ev.ID)
 			continue
 		}
+		a.forgetPendingEvent(ev.ID)
 		a.markSeenEvent(ev.ID)
 		if cmd.ID == "" {
 			cmd.ID = ev.ID

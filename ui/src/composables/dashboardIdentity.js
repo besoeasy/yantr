@@ -6,6 +6,7 @@ import {
 } from '../lib/keys.js'
 import { buildInstallCommand } from '../lib/relay.js'
 import { clearHistoryCache } from '../lib/historyCache.js'
+import { clearEventCache } from '../lib/eventCache.js'
 import { state } from './dashboardStore.js'
 import { resetPanelProtocol } from './dashboardProtocol.js'
 import { resetRelayLatency } from './dashboardRelayClient.js'
@@ -53,6 +54,7 @@ export function forgetIdentity() {
   resetRelayLatency()
   resetPendingHistoryCache()
   void clearHistoryCache()
+  void clearEventCache()
   clearIdentity()
 }
 

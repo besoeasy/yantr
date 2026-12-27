@@ -1,13 +1,15 @@
 package agent
 
 import (
+	"bytes"
+	"compress/flate"
 	"context"
 	"crypto/ed25519"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"fmt"
+	"io"
 	"strings"
 	"time"
 
@@ -31,7 +33,17 @@ const (
 	handshakeRetryAfter = 30 * time.Second
 	sessionMaxAge       = 30 * time.Minute
 	maxSeenEvents       = 500
+	maxPendingEvents    = 256
 )
+
+// pendingEvent is an already-verified encrypted command waiting for a session
+// matching its SID. Keeping it avoids re-verifying the same Ed25519 signature
+// on every poll while the handshake is in progress.
+type pendingEvent struct {
+	event     rabta.Event
+	addedAt   time.Time
+	expiresAt int64
+}
 
 // pendingHandshake is one in-flight node-initiated handshake, keyed by SID.
 type pendingHandshake struct {
@@ -78,7 +90,7 @@ type StateTipPayload struct {
 	Kind          string       `json:"kind"`
 	NodeID        string       `json:"node_id"`
 	UpdatedAt     int64        `json:"updated_at"`
-	StateEventIDs []string     `json:"state_event_ids"`
+	StateEventIDs []string     `json:"state_event_ids,omitempty"`
 	Summary       StateSummary `json:"summary"`
 }
 
@@ -87,6 +99,7 @@ type ChunkPayload struct {
 	ID    string `json:"id"`
 	Part  int    `json:"part"`
 	Parts int    `json:"parts"`
+	Enc   string `json:"enc,omitempty"`
 	Data  string `json:"data"`
 }
 
@@ -215,29 +228,99 @@ func (a *Agent) markSeenEvent(id string) {
 	if id == "" {
 		return
 	}
-	seen := false
-	for _, existing := range a.seenEventOrder {
-		if existing == id {
-			seen = true
-			break
-		}
+	if a.seenEventSet == nil {
+		a.seenEventSet = map[string]bool{}
 	}
-	if seen {
+	if a.seenEventSet[id] {
 		return
 	}
+	a.seenEventSet[id] = true
 	a.seenEventOrder = append(a.seenEventOrder, id)
 	if len(a.seenEventOrder) > maxSeenEvents {
-		a.seenEventOrder = a.seenEventOrder[len(a.seenEventOrder)-maxSeenEvents:]
+		drop := a.seenEventOrder[0]
+		a.seenEventOrder = a.seenEventOrder[1:]
+		if len(a.seenEventOrder) == 0 {
+			a.seenEventSet = map[string]bool{}
+		} else if drop == id {
+			// Extremely unlikely: id was both oldest and newest.
+		} else {
+			delete(a.seenEventSet, drop)
+		}
 	}
 }
 
 func (a *Agent) seenEvent(id string) bool {
-	for _, existing := range a.seenEventOrder {
-		if existing == id {
-			return true
+	if a.seenEventSet == nil {
+		// Keep working if tests or older state reset the slice directly.
+		if len(a.seenEventOrder) == 0 {
+			return false
+		}
+		a.seenEventSet = make(map[string]bool, len(a.seenEventOrder))
+		for _, existing := range a.seenEventOrder {
+			a.seenEventSet[existing] = true
 		}
 	}
-	return false
+	return a.seenEventSet[id]
+}
+
+func (a *Agent) rememberPendingEvent(ev rabta.Event) {
+	if ev.ID == "" {
+		return
+	}
+	a.pendingMu.Lock()
+	defer a.pendingMu.Unlock()
+	if a.pendingEvents == nil {
+		a.pendingEvents = map[string]pendingEvent{}
+	}
+	a.prunePendingEventsLocked(time.Now())
+	if _, exists := a.pendingEvents[ev.ID]; exists {
+		return
+	}
+	if len(a.pendingEvents) >= maxPendingEvents {
+		var oldestID string
+		var oldest time.Time
+		for id, item := range a.pendingEvents {
+			if oldestID == "" || item.addedAt.Before(oldest) {
+				oldestID, oldest = id, item.addedAt
+			}
+		}
+		if oldestID != "" {
+			delete(a.pendingEvents, oldestID)
+		}
+	}
+	a.pendingEvents[ev.ID] = pendingEvent{event: ev, addedAt: time.Now(), expiresAt: ev.ExpiresAt}
+}
+
+func (a *Agent) pendingEventFor(id string) (pendingEvent, bool) {
+	a.pendingMu.Lock()
+	defer a.pendingMu.Unlock()
+	if a.pendingEvents == nil {
+		return pendingEvent{}, false
+	}
+	item, ok := a.pendingEvents[id]
+	if !ok {
+		return pendingEvent{}, false
+	}
+	if item.expiresAt > 0 && time.Now().Unix() >= item.expiresAt {
+		delete(a.pendingEvents, id)
+		return pendingEvent{}, false
+	}
+	return item, true
+}
+
+func (a *Agent) forgetPendingEvent(id string) {
+	a.pendingMu.Lock()
+	delete(a.pendingEvents, id)
+	a.pendingMu.Unlock()
+}
+
+func (a *Agent) prunePendingEventsLocked(now time.Time) {
+	cutoff := now.Unix()
+	for id, item := range a.pendingEvents {
+		if (item.expiresAt > 0 && cutoff >= item.expiresAt) || now.Sub(item.addedAt) > StateDataTTL {
+			delete(a.pendingEvents, id)
+		}
+	}
 }
 
 // prunePendingHandshakesLocked drops expired pendings and caps the map,
@@ -320,6 +403,10 @@ func (a *Agent) publishHandshakeResponse(ctx context.Context, resp secure.RespFr
 }
 
 func (a *Agent) publishSessionEvent(ctx context.Context, session *secure.Session, collection string, labels []string, ttl time.Duration, plaintext any) (rabta.Event, error) {
+	return a.publishSessionEventOpts(ctx, session, collection, labels, ttl, plaintext, true)
+}
+
+func (a *Agent) publishSessionEventOpts(ctx context.Context, session *secure.Session, collection string, labels []string, ttl time.Duration, plaintext any, allowCompress bool) (rabta.Event, error) {
 	if session == nil {
 		return rabta.Event{}, errors.New("no secure session")
 	}
@@ -327,7 +414,12 @@ func (a *Agent) publishSessionEvent(ctx context.Context, session *secure.Session
 	if err != nil {
 		return rabta.Event{}, err
 	}
-	data, err := session.Encrypt(collection, raw)
+	var data map[string]any
+	if allowCompress {
+		data, err = session.Encrypt(collection, raw)
+	} else {
+		data, err = session.EncryptNoCompress(collection, raw)
+	}
 	if err != nil {
 		return rabta.Event{}, err
 	}
@@ -360,45 +452,6 @@ func chunkBytes(data []byte, size int) [][]byte {
 	return out
 }
 
-func (a *Agent) stateDataIDsFor(ctx context.Context, session *secure.Session, state *State) ([]string, error) {
-	fp := stateChangeFingerprint(state)
-	a.stateCacheMu.Lock()
-	if a.haveStateData && a.stateDataSID == session.SID && a.stateDataFingerprint == fp &&
-		len(a.stateDataIDs) > 0 && time.Since(a.stateDataAt) < stateDataRefreshAfter {
-		ids := append([]string(nil), a.stateDataIDs...)
-		a.stateCacheMu.Unlock()
-		return ids, nil
-	}
-	a.stateCacheMu.Unlock()
-
-	raw, err := json.Marshal(state)
-	if err != nil {
-		return nil, err
-	}
-	parts := chunkBytes(raw, chunkRawSize)
-	ids := make([]string, 0, len(parts))
-	labels := []string{protocolVersion, "admin:" + a.Admin, "type:state-data"}
-	for i, part := range parts {
-		payload := ChunkPayload{
-			Kind: "state_data", ID: a.ID.PubHex, Part: i, Parts: len(parts),
-			Data: base64.StdEncoding.EncodeToString(part),
-		}
-		ev, err := a.publishSessionEvent(ctx, session, StateDataCollection, labels, StateDataTTL, payload)
-		if err != nil {
-			return nil, fmt.Errorf("publish state data: %w", err)
-		}
-		ids = append(ids, ev.ID)
-	}
-	a.stateCacheMu.Lock()
-	a.stateDataIDs = append([]string(nil), ids...)
-	a.stateDataSID = session.SID
-	a.stateDataFingerprint = fp
-	a.stateDataAt = time.Now()
-	a.haveStateData = true
-	a.stateCacheMu.Unlock()
-	return ids, nil
-}
-
 func (a *Agent) publishSnapshot(ctx context.Context, state *State) error {
 	if !a.relayReady() {
 		return errors.New("relay not configured")
@@ -407,17 +460,51 @@ func (a *Agent) publishSnapshot(ctx context.Context, state *State) error {
 	if session == nil {
 		return a.ensureHandshake(ctx)
 	}
-	ids, err := a.stateDataIDsFor(ctx, session, state)
-	if err != nil {
-		return err
-	}
+	// Heartbeats carry only the compact summary. Full state is fetched on
+	// demand with state.get, so structural changes do not re-encrypt and
+	// replicate every snapshot chunk to every relay.
 	tip := StateTipPayload{
 		Kind: "state_tip", NodeID: a.ID.PubHex, UpdatedAt: state.UpdatedAt,
-		StateEventIDs: ids, Summary: summarizeState(state),
+		Summary: summarizeState(state),
 	}
-	_, err = a.publishSessionEvent(ctx, session, StateTipCollection,
+	_, err := a.publishSessionEvent(ctx, session, StateTipCollection,
 		[]string{protocolVersion, "admin:" + a.Admin}, a.StateTTL, tip)
 	return err
+}
+
+func compressPayload(raw []byte) ([]byte, string) {
+	if len(raw) < 1024 {
+		return raw, ""
+	}
+	var buf bytes.Buffer
+	w, err := flate.NewWriter(&buf, flate.BestSpeed)
+	if err != nil {
+		return raw, ""
+	}
+	if _, err := w.Write(raw); err != nil {
+		_ = w.Close()
+		return raw, ""
+	}
+	if err := w.Close(); err != nil {
+		return raw, ""
+	}
+	if buf.Len() >= len(raw) {
+		return raw, ""
+	}
+	return buf.Bytes(), "deflate"
+}
+
+func decompressPayload(data []byte) ([]byte, error) {
+	r := flate.NewReader(bytes.NewReader(data))
+	defer r.Close()
+	out, err := io.ReadAll(io.LimitReader(r, 4*1024*1024+1))
+	if err != nil {
+		return nil, err
+	}
+	if len(out) > 4*1024*1024 {
+		return nil, errors.New("decompressed payload exceeds limit")
+	}
+	return out, nil
 }
 
 func (a *Agent) publishResult(ctx context.Context, session *secure.Session, cmd Command, result CommandResult) {
@@ -431,15 +518,18 @@ func (a *Agent) publishResult(ctx context.Context, session *secure.Session, cmd 
 	if err != nil {
 		raw = []byte("null")
 	}
-	parts := chunkBytes(raw, chunkRawSize)
+	encoded, enc := compressPayload(raw)
+	parts := chunkBytes(encoded, chunkRawSize)
 	chunkIDs := make([]string, 0, len(parts))
 	dataLabels := []string{protocolVersion, "admin:" + a.Admin, "type:result-data"}
 	for i, part := range parts {
 		payload := ChunkPayload{
 			Kind: "result_data", ID: result.ID, Part: i, Parts: len(parts),
-			Data: base64.StdEncoding.EncodeToString(part),
+			Enc: enc, Data: base64.StdEncoding.EncodeToString(part),
 		}
-		ev, err := a.publishSessionEvent(ctx, session, ResultDataCollection, dataLabels, ttl, payload)
+		// Chunks already carry compressed bytes (or incompressible raw JSON);
+		// skip a second DEFLATE pass over the base64 wrapper.
+		ev, err := a.publishSessionEventOpts(ctx, session, ResultDataCollection, dataLabels, ttl, payload, enc == "")
 		if err != nil {
 			a.logf("yantr: publish result chunk %s/%d: %v", short(cmd.ID), i, err)
 			return

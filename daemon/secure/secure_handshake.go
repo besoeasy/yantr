@@ -300,5 +300,15 @@ func newSession(keys *handshakeKeys, sid, peer string, isInitiator bool, nowUnix
 		s.RecvDir = "a2b"
 	}
 	s.recvSeen = make(map[uint64]struct{})
+	sendAEAD, err := newAEAD(s.SendKey)
+	if err != nil {
+		panic("secure: invalid send key: " + err.Error())
+	}
+	recvAEAD, err := newAEAD(s.RecvKey)
+	if err != nil {
+		panic("secure: invalid recv key: " + err.Error())
+	}
+	s.sendAEAD = sendAEAD
+	s.recvAEAD = recvAEAD
 	return s
 }

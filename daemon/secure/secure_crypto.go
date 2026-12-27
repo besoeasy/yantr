@@ -11,6 +11,11 @@ import (
 	"io"
 )
 
+const (
+	compressThreshold = 1024
+	uncompressedFlag  = uint32(1 << 31)
+)
+
 func makeNonce(base [4]byte, ctr uint64) [12]byte {
 	var nonce [12]byte
 	copy(nonce[:4], base[:])
@@ -22,12 +27,16 @@ func aadString(sid, dir string, ctr uint64, collection string) []byte {
 	return []byte(fmt.Sprintf("%s|%s|%s|%d|%s", messageAADPrefix, sid, dir, ctr, collection))
 }
 
-func sealAES(key, nonce, plaintext, aad []byte) ([]byte, error) {
+func newAEAD(key []byte) (cipher.AEAD, error) {
 	block, err := aes.NewCipher(key)
 	if err != nil {
 		return nil, err
 	}
-	gcm, err := cipher.NewGCM(block)
+	return cipher.NewGCM(block)
+}
+
+func sealAES(key, nonce, plaintext, aad []byte) ([]byte, error) {
+	gcm, err := newAEAD(key)
 	if err != nil {
 		return nil, err
 	}
@@ -35,11 +44,7 @@ func sealAES(key, nonce, plaintext, aad []byte) ([]byte, error) {
 }
 
 func openAES(key, nonce, ciphertext, aad []byte) ([]byte, error) {
-	block, err := aes.NewCipher(key)
-	if err != nil {
-		return nil, err
-	}
-	gcm, err := cipher.NewGCM(block)
+	gcm, err := newAEAD(key)
 	if err != nil {
 		return nil, err
 	}
@@ -48,7 +53,7 @@ func openAES(key, nonce, ciphertext, aad []byte) ([]byte, error) {
 
 func compressRaw(plaintext []byte) ([]byte, error) {
 	var buf bytes.Buffer
-	w, err := flate.NewWriter(&buf, flate.DefaultCompression)
+	w, err := flate.NewWriter(&buf, flate.BestSpeed)
 	if err != nil {
 		return nil, err
 	}
@@ -75,8 +80,8 @@ func decompressRaw(compressed []byte) ([]byte, error) {
 	return out, nil
 }
 
-func padFramed(compressed []byte) []byte {
-	total := 4 + len(compressed)
+func padFramed(payload []byte, compressed bool) []byte {
+	total := 4 + len(payload)
 	size := total
 	if size < padBucket {
 		size = padBucket
@@ -84,20 +89,26 @@ func padFramed(compressed []byte) []byte {
 		size = ((size + padBucket - 1) / padBucket) * padBucket
 	}
 	out := make([]byte, size)
-	binary.BigEndian.PutUint32(out[:4], uint32(len(compressed)))
-	copy(out[4:], compressed)
+	n := uint32(len(payload))
+	if !compressed {
+		n |= uncompressedFlag
+	}
+	binary.BigEndian.PutUint32(out[:4], n)
+	copy(out[4:], payload)
 	return out
 }
 
-func unpadFramed(framed []byte) ([]byte, error) {
+func unpadFramed(framed []byte) ([]byte, bool, error) {
 	if len(framed) < 4 {
-		return nil, errors.New("invalid frame")
+		return nil, false, errors.New("invalid frame")
 	}
-	n := int(binary.BigEndian.Uint32(framed[:4]))
+	raw := binary.BigEndian.Uint32(framed[:4])
+	compressed := raw&uncompressedFlag == 0
+	n := int(raw &^ uncompressedFlag)
 	if n < 0 || 4+n > len(framed) {
-		return nil, errors.New("invalid frame length")
+		return nil, false, errors.New("invalid frame length")
 	}
-	return framed[4 : 4+n], nil
+	return framed[4 : 4+n], compressed, nil
 }
 
 // Encrypt seals plaintext with the session's send key and returns the public

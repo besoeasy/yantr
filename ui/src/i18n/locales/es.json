@@ -1108,6 +1108,15 @@
     "thisBrowserCopy": "Al cerrar sesión se elimina la clave privada del panel de este navegador. Los nodos permanecen configurados con su clave pública y aparecerán nuevamente cuando la restaure.",
     "title": "Ajustes",
     "waitingPoll": "Esperando una encuesta exitosa.",
+    "eventCache": {
+      "title": "Eventos descifrados en caché",
+      "subtitle": "Cargas verificadas guardadas en este navegador para omitir el descifrado al recargar.",
+      "entries": "{n} evento(s) en caché",
+      "size": "Usando {size}",
+      "clear": "Borrar caché",
+      "cleared": "Caché de eventos descifrados borrada.",
+      "clearError": "No se pudo borrar la caché de eventos."
+    },
     "localRabta": {
       "nav": "Relé local",
       "title": "Ejecuta un relé Rabta local",

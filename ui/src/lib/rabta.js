@@ -6,6 +6,8 @@ import { bytesToHex, hexToBytes } from '@noble/hashes/utils.js'
 
 const encoder = new TextEncoder()
 export const MAX_EVENT_BYTES = 100_000
+const verifyKeyCache = new Map()
+const MAX_VERIFY_KEYS = 256
 
 // Short per-purpose TTLs keep Rabta's pressure-eviction score
 // (reclaimable_bytes * remaining_hours) low while staying safely above the
@@ -132,6 +134,19 @@ export function signEvent(seed, ev) {
   return { ...norm, id, sig: bytesToHex(ed25519.sign(digest, seed)) }
 }
 
+// eventDigestMatches recomputes the canonical event ID without checking the
+// signature. Cache hits use it to prove a relay returned the same signed event
+// that was verified before the plaintext was stored.
+export function eventDigestMatches(ev) {
+  try {
+    if (!ev?.id || !ev?.owner) return false
+    const { id } = digestEvent(ev)
+    return id === String(ev.id).toLowerCase()
+  } catch {
+    return false
+  }
+}
+
 export function verifyEvent(ev, expectedOwner = '') {
   try {
     if (!ev?.id || !ev?.sig || !ev?.owner) return false
@@ -142,6 +157,59 @@ export function verifyEvent(ev, expectedOwner = '') {
     const sig = hexToBytes(String(ev.sig).toLowerCase())
     if (sig.length !== 64) return false
     return ed25519.verify(sig, digest, hexToBytes(owner))
+  } catch {
+    return false
+  }
+}
+
+function cryptoKeyForVerify(ownerHex) {
+  const cached = verifyKeyCache.get(ownerHex)
+  if (cached) return cached
+  if (!globalThis.crypto?.subtle?.importKey) return null
+  const promise = globalThis.crypto.subtle
+    .importKey('raw', hexToBytes(ownerHex), { name: 'Ed25519' }, false, ['verify'])
+    .catch(() => null)
+  if (verifyKeyCache.size >= MAX_VERIFY_KEYS) {
+    verifyKeyCache.delete(verifyKeyCache.keys().next().value)
+  }
+  verifyKeyCache.set(ownerHex, promise)
+  return promise
+}
+
+// Async verification uses native WebCrypto Ed25519 when the context is
+// secure, and transparently falls back to noble in plain-HTTP LAN contexts.
+export async function verifyEventAsync(ev, expectedOwner = '') {
+  let parsed
+  try {
+    if (!ev?.id || !ev?.sig || !ev?.owner) return false
+    const { norm, digest, id } = digestEvent(ev)
+    if (id !== String(ev.id).toLowerCase()) return false
+    const owner = normalizeHex(ev.owner)
+    if (expectedOwner && owner !== normalizeHex(expectedOwner)) return false
+    const sig = hexToBytes(String(ev.sig).toLowerCase())
+    if (sig.length !== 64) return false
+    parsed = { owner, digest, sig }
+  } catch {
+    return false
+  }
+  const keyPromise = cryptoKeyForVerify(parsed.owner)
+  if (keyPromise) {
+    const key = await keyPromise
+    if (key) {
+      try {
+        return await globalThis.crypto.subtle.verify(
+          { name: 'Ed25519' },
+          key,
+          parsed.sig,
+          parsed.digest,
+        )
+      } catch {
+        // Fall through to noble below.
+      }
+    }
+  }
+  try {
+    return ed25519.verify(parsed.sig, parsed.digest, hexToBytes(parsed.owner))
   } catch {
     return false
   }

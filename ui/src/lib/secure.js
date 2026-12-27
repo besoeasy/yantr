@@ -18,6 +18,9 @@ const HANDSHAKE_PREFIX = 'yantr/hs/v2'
 const CONFIRM_PREFIX = 'yantr/v2/confirm|'
 const MESSAGE_AAD_PREFIX = 'yantr/msg/v2'
 const staticIdentityCache = new Map()
+const aesKeyCache = new WeakMap()
+const COMPRESS_THRESHOLD = 1024
+const UNCOMPRESSED_FLAG = 0x80000000
 
 function toHex(bytes) {
   let out = ''
@@ -320,20 +323,23 @@ function aadString(sid, dir, ctr, collection) {
   return encoder.encode(`${MESSAGE_AAD_PREFIX}|${sid}|${dir}|${ctr}|${collection}`)
 }
 
-function padFramed(compressed) {
-  const total = 4 + compressed.length
+function padFramed(payload, compressed) {
+  const total = 4 + payload.length
   let size = total < PAD_BUCKET ? PAD_BUCKET : Math.ceil(total / PAD_BUCKET) * PAD_BUCKET
   const out = new Uint8Array(size)
-  new DataView(out.buffer).setUint32(0, compressed.length, false)
-  out.set(compressed, 4)
+  const length = (payload.length + (compressed ? 0 : UNCOMPRESSED_FLAG)) >>> 0
+  new DataView(out.buffer).setUint32(0, length, false)
+  out.set(payload, 4)
   return out
 }
 
 function unpadFramed(framed) {
   if (framed.length < 4) throw new Error('Invalid frame')
-  const length = new DataView(framed.buffer, framed.byteOffset, framed.byteLength).getUint32(0, false)
+  const raw = new DataView(framed.buffer, framed.byteOffset, framed.byteLength).getUint32(0, false)
+  const compressed = (raw & UNCOMPRESSED_FLAG) === 0
+  const length = raw & ~UNCOMPRESSED_FLAG
   if (4 + length > framed.length) throw new Error('Invalid frame length')
-  return framed.subarray(4, 4 + length)
+  return { payload: framed.subarray(4, 4 + length), compressed }
 }
 
 async function runStream(bytes, stream, maxBytes = Infinity) {
@@ -375,16 +381,112 @@ async function decompressRaw(bytes) {
   return runStream(bytes, new DecompressionStream('deflate-raw'), MAX_DECOMPRESSED)
 }
 
-export async function sessionEncrypt(session, collection, plaintext) {
+export async function inflateRaw(bytes, maxBytes = MAX_DECOMPRESSED) {
+  return runStream(bytes, new DecompressionStream('deflate-raw'), maxBytes)
+}
+
+function subtleAvailable() {
+  return typeof globalThis.crypto?.subtle?.importKey === 'function'
+}
+
+function aesKeysFor(session) {
+  let entry = aesKeyCache.get(session)
+  if (!entry) {
+    entry = { send: null, recv: null }
+    aesKeyCache.set(session, entry)
+  }
+  return entry
+}
+
+function hasNativeAes(session) {
+  return session._nativeAes !== false
+}
+
+function sessionAesKey(session, direction) {
+  const entry = aesKeysFor(session)
+  if (entry[direction]) return entry[direction]
+  if (!subtleAvailable()) return null
+  const raw = direction === 'send' ? session.sendKey : session.recvKey
+  const usages = direction === 'send' ? ['encrypt'] : ['decrypt']
+  const promise = globalThis.crypto.subtle
+    .importKey('raw', raw, { name: 'AES-GCM' }, false, usages)
+    .catch(() => {
+      session._nativeAes = false
+      return null
+    })
+  entry[direction] = promise
+  return promise
+}
+
+async function sealMessage(session, nonce, aad, framed) {
+  if (hasNativeAes(session)) {
+    const key = await sessionAesKey(session, 'send')
+    if (key) {
+      try {
+        const out = await globalThis.crypto.subtle.encrypt(
+          { name: 'AES-GCM', iv: nonce, additionalData: aad, tagLength: 128 },
+          key,
+          framed,
+        )
+        return new Uint8Array(out)
+      } catch {
+        session._nativeAes = false
+      }
+    }
+  }
+  return gcm(session.sendKey, nonce, aad).encrypt(framed)
+}
+
+async function openMessage(session, nonce, aad, ciphertext) {
+  if (hasNativeAes(session)) {
+    const key = await sessionAesKey(session, 'recv')
+    if (key) {
+      try {
+        const out = await globalThis.crypto.subtle.decrypt(
+          { name: 'AES-GCM', iv: nonce, additionalData: aad, tagLength: 128 },
+          key,
+          ciphertext,
+        )
+        return new Uint8Array(out)
+      } catch {
+        // Fall through to noble: a bad tag must still throw "Decryption failed".
+        try {
+          return gcm(session.recvKey, nonce, aad).decrypt(ciphertext)
+        } catch {
+          throw new Error('Decryption failed')
+        }
+      }
+    }
+  }
+  try {
+    return gcm(session.recvKey, nonce, aad).decrypt(ciphertext)
+  } catch {
+    throw new Error('Decryption failed')
+  }
+}
+
+export async function sessionEncrypt(session, collection, plaintext, options = {}) {
   if (!session) throw new Error('No secure session')
   const bytes = plaintext instanceof Uint8Array ? plaintext : encoder.encode(String(plaintext))
-  const compressed = await compressRaw(bytes)
-  const framed = padFramed(compressed)
+  let payload = bytes
+  let compressed = false
+  if (options.noCompress !== true && bytes.length >= COMPRESS_THRESHOLD) {
+    try {
+      const z = await compressRaw(bytes)
+      if (z.length < bytes.length) {
+        payload = z
+        compressed = true
+      }
+    } catch {
+      // Compression failure falls back to the raw payload.
+    }
+  }
+  const framed = padFramed(payload, compressed)
   const ctr = session.sendCtr
   session.sendCtr += 1
   const nonce = makeNonce(session.sendBase, ctr)
   const aad = aadString(session.sid, session.sendDir, ctr, collection)
-  const ciphertext = gcm(session.sendKey, nonce, aad).encrypt(framed)
+  const ciphertext = await sealMessage(session, nonce, aad, framed)
   return {
     v: VERSION,
     kind: 'msg',
@@ -406,16 +508,11 @@ export async function sessionDecrypt(session, collection, data) {
   const ciphertext = unb64(data.ciphertext)
   const nonce = makeNonce(session.recvBase, ctr)
   const aad = aadString(session.sid, session.recvDir, ctr, collection)
-  let framed
-  try {
-    framed = gcm(session.recvKey, nonce, aad).decrypt(ciphertext)
-  } catch {
-    throw new Error('Decryption failed')
-  }
-  const compressed = unpadFramed(framed)
-  const plain = await decompressRaw(compressed)
+  const framed = await openMessage(session, nonce, aad, ciphertext)
   acceptCounter(session, ctr)
-  return plain
+  const { payload, compressed } = unpadFramed(framed)
+  if (!compressed) return new Uint8Array(payload)
+  return decompressRaw(payload)
 }
 
 function acceptCounter(session, ctr) {

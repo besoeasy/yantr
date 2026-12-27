@@ -1108,6 +1108,15 @@
     "thisBrowserCopy": "登出會移除這個瀏覽器中的面板私密金鑰。節點仍以你的公開金鑰設定，待你還原金鑰後會再次出現。",
     "title": "設定",
     "waitingPoll": "等待成功的輪詢中。",
+    "eventCache": {
+      "title": "已快取的解密事件",
+      "subtitle": "在此瀏覽器中保留已驗證的事件承載，重新載入時略過解密。",
+      "entries": "已快取 {n} 個事件",
+      "size": "占用 {size}",
+      "clear": "清除快取",
+      "cleared": "已清除快取的解密事件。",
+      "clearError": "無法清除事件快取。"
+    },
     "localRabta": {
       "nav": "本機中繼",
       "title": "執行本機 Rabta 中繼",

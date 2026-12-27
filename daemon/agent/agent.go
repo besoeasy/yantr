@@ -98,6 +98,9 @@ type Agent struct {
 	seenOrder   []string
 	lastState   *State
 
+	pendingMu     sync.Mutex
+	pendingEvents map[string]pendingEvent
+
 	// Mutating commands run one at a time on a background worker so a long
 	// stack action does not block reads (state.get, ping, logs) behind it.
 	mutMu      sync.Mutex
@@ -118,6 +121,7 @@ type Agent struct {
 	pendingHandshakes    map[string]pendingHandshake
 	handshakeSentAt      time.Time
 	seenEventOrder       []string
+	seenEventSet         map[string]bool
 	stateCacheMu         sync.Mutex
 	stateDataIDs         []string
 	stateDataSID         string
@@ -166,6 +170,7 @@ func New(cfg Config) (*Agent, error) {
 		stats:             newStatsCache(),
 		sessions:          map[string]*secure.Session{},
 		pendingHandshakes: map[string]pendingHandshake{},
+		pendingEvents:     map[string]pendingEvent{},
 	}
 	if a.Name == "" {
 		a.Name = hostHostname()
@@ -409,7 +414,7 @@ func (a *Agent) pollLoop(ctx context.Context) {
 		if err != nil {
 			a.logf("yantr: poll: %v", err)
 		}
-		active := commands > 0 || a.mutationsBusy() || !a.hasActiveSession()
+		active := commands > 0 || a.mutationsBusy()
 		delay := jitterDelay(a.adaptive.nextPoll(active, err), 0.2)
 		timer := time.NewTimer(delay)
 		select {

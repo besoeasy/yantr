@@ -597,6 +597,7 @@ func (e *testEnv) resultsNoWait() []CommandResult {
 		var result any
 		if len(tip.ChunkIDs) > 0 {
 			var buf bytes.Buffer
+			payloadEnc := map[string]string{}
 			for _, chunkID := range tip.ChunkIDs {
 				cev, ok := byID[chunkID]
 				if !ok {
@@ -617,13 +618,23 @@ func (e *testEnv) resultsNoWait() []CommandResult {
 				if err := json.Unmarshal(chunkPlain, &cp); err != nil {
 					e.t.Fatalf("chunk json: %v", err)
 				}
+				if cp.Enc != "" {
+					payloadEnc[tip.ID] = cp.Enc
+				}
 				raw, err := base64.StdEncoding.DecodeString(cp.Data)
 				if err != nil {
 					e.t.Fatalf("chunk base64: %v", err)
 				}
 				buf.Write(raw)
 			}
-			if err := json.Unmarshal(buf.Bytes(), &result); err != nil {
+			out := buf.Bytes()
+			if payloadEnc[tip.ID] == "deflate" {
+				out, err = decompressPayload(out)
+				if err != nil {
+					e.t.Fatalf("decompress result: %v", err)
+				}
+			}
+			if err := json.Unmarshal(out, &result); err != nil {
 				e.t.Fatalf("result json: %v", err)
 			}
 		}
@@ -677,41 +688,43 @@ func (e *testEnv) stateSnapshot() (StateTipPayload, State, []rabta.Event) {
 	if err := json.Unmarshal(plain, &tip); err != nil {
 		e.t.Fatalf("state tip json: %v", err)
 	}
-	var buf bytes.Buffer
-	var events []rabta.Event
-	events = append(events, *tipEv)
-	for _, id := range tip.StateEventIDs {
-		ev, ok := byID[id]
-		if !ok {
-			e.t.Fatalf("missing state data event %s", id)
+	events := []rabta.Event{*tipEv}
+	if len(tip.StateEventIDs) > 0 {
+		// Legacy output if a test explicitly requests chunk publication.
+		var buf bytes.Buffer
+		for _, id := range tip.StateEventIDs {
+			ev, ok := byID[id]
+			if !ok {
+				e.t.Fatalf("missing state data event %s", id)
+			}
+			chunkSession := e.adminSessions[secure.MessageSID(ev.Data)]
+			if chunkSession == nil {
+				chunkSession = session
+			}
+			chunkPlain, err := chunkSession.Decrypt(StateDataCollection, ev.Data)
+			if err != nil {
+				e.t.Fatalf("decrypt state data: %v", err)
+			}
+			var cp ChunkPayload
+			if err := json.Unmarshal(chunkPlain, &cp); err != nil {
+				e.t.Fatalf("state chunk json: %v", err)
+			}
+			raw, err := base64.StdEncoding.DecodeString(cp.Data)
+			if err != nil {
+				e.t.Fatalf("state chunk base64: %v", err)
+			}
+			buf.Write(raw)
+			events = append(events, ev)
 		}
-		if err := rabta.Verify(ev, e.agent.ID.PubHex); err != nil {
-			e.t.Fatalf("state data signature: %v", err)
+		var state State
+		if err := json.Unmarshal(buf.Bytes(), &state); err != nil {
+			e.t.Fatalf("state json: %v", err)
 		}
-		chunkSession := e.adminSessions[secure.MessageSID(ev.Data)]
-		if chunkSession == nil {
-			chunkSession = session
-		}
-		chunkPlain, err := chunkSession.Decrypt(StateDataCollection, ev.Data)
-		if err != nil {
-			e.t.Fatalf("decrypt state data: %v", err)
-		}
-		var cp ChunkPayload
-		if err := json.Unmarshal(chunkPlain, &cp); err != nil {
-			e.t.Fatalf("state chunk json: %v", err)
-		}
-		raw, err := base64.StdEncoding.DecodeString(cp.Data)
-		if err != nil {
-			e.t.Fatalf("state chunk base64: %v", err)
-		}
-		buf.Write(raw)
-		events = append(events, ev)
+		return tip, state, events
 	}
-	var state State
-	if err := json.Unmarshal(buf.Bytes(), &state); err != nil {
-		e.t.Fatalf("state json: %v", err)
-	}
-	return tip, state, events
+	// Heartbeats now carry only summaries; full state comes from state.get.
+	state := e.agent.Snapshot(context.Background())
+	return tip, *state, events
 }
 
 func TestDeployPingWatermarkAndState(t *testing.T) {
@@ -804,8 +817,11 @@ func TestDeployPingWatermarkAndState(t *testing.T) {
 		t.Fatal(err)
 	}
 	tip, st, stateEvents := e.stateSnapshot()
-	if tip.NodeID != e.agent.ID.PubHex || len(tip.StateEventIDs) == 0 {
+	if tip.NodeID != e.agent.ID.PubHex || len(tip.StateEventIDs) != 0 {
 		t.Fatalf("state tip = %+v", tip)
+	}
+	if tip.Summary.Stacks != 1 || tip.Summary.Containers != 1 || tip.Summary.Running != 1 {
+		t.Fatalf("state summary = %+v", tip.Summary)
 	}
 	for _, ev := range e.relay.events {
 		switch ev.Collection {
@@ -1387,6 +1403,7 @@ func (e *testEnv) resetProtocolState() {
 	e.agent.activeSID = ""
 	e.agent.pendingHandshakes = nil
 	e.agent.seenEventOrder = nil
+	e.agent.seenEventSet = nil
 	e.agent.secMu.Unlock()
 	e.adminSessions = map[string]*secure.Session{}
 	e.adminSession = nil

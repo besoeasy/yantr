@@ -18,6 +18,7 @@ import { SUPPORTED_LOCALES } from '../i18n/locales.js'
 import { setLocale } from '../i18n/index.js'
 import SettingsRelayCard from '../components/SettingsRelayCard.vue'
 import SettingsLocalRabtaCard from '../components/SettingsLocalRabtaCard.vue'
+import SettingsCacheCard from '../components/SettingsCacheCard.vue'
 
 const { t, locale } = useI18n()
 </script>
@@ -33,6 +34,7 @@ const { t, locale } = useI18n()
       <div class="settings-group-body">
         <SettingsRelayCard />
         <SettingsLocalRabtaCard />
+        <SettingsCacheCard />
       </div>
     </section>
 

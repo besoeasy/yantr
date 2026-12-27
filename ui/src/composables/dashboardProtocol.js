@@ -1,8 +1,22 @@
-import { normalizeHex, ownerHex, signEvent, verifyEvent } from '../lib/rabta.js'
+import {
+  eventDigestMatches,
+  normalizeHex,
+  ownerHex,
+  signEvent,
+  verifyEventAsync,
+} from '../lib/rabta.js'
+import {
+  EVENT_CACHE_VERSION,
+  clearEventCache,
+  getDecryptedEvents,
+  makeEventCacheRecord,
+  putDecryptedEvents,
+} from '../lib/eventCache.js'
 import { deriveSeed } from '../lib/rabta.js'
 import {
   createHandshakeInit,
   finishHandshake,
+  inflateRaw,
   messageSid,
   sessionDecrypt,
   sessionExpired,
@@ -43,6 +57,7 @@ export const snapshotSourceIds = new Map()
 const decryptedDataEvents = new Map()
 export const pendingCommands = new Map()
 export const requestedNodes = new Set()
+export const pendingSnapshotRequests = new Set()
 
 // Ed25519 seed cache for signing events; handshake/session keys are derived
 // by secure.js directly from the panel identity.
@@ -146,6 +161,7 @@ export function resetPanelProtocol() {
   snapshotSourceIds.clear()
   decryptedDataEvents.clear()
   requestedNodes.clear()
+  pendingSnapshotRequests.clear()
   for (const [, pending] of pendingCommands) {
     clearTimeout(pending.timer)
     pending.reject(new Error('Panel identity changed'))
@@ -153,6 +169,7 @@ export function resetPanelProtocol() {
   pendingCommands.clear()
   rejectPendingRpc(new Error('Panel identity changed'))
   resetRelayClient()
+  void clearEventCache()
 }
 
 export function adminLabel() {
@@ -284,28 +301,129 @@ export function concatBase64Slices(slices) {
   return out
 }
 
-export async function decryptDataEvent(ev, collection, nodeKey) {
-  if (!ev?.id) throw new Error('Missing data event')
-  const cached = decryptedDataEvents.get(ev.id)
-  if (cached && cached.collection === collection && cached.nodeKey === nodeKey) {
-    return cached.plain
+function asPlainBytes(plain) {
+  if (plain instanceof Uint8Array) return plain
+  if (plain instanceof ArrayBuffer) return new Uint8Array(plain)
+  if (ArrayBuffer.isView(plain)) {
+    return new Uint8Array(plain.buffer, plain.byteOffset, plain.byteLength)
   }
-  const owner = ownerHex(ev.owner)
-  if (owner !== nodeKey) throw new Error('Data event owner mismatch')
-  if (!verifyEvent(ev, nodeKey)) throw new Error('Data event signature failed')
-  const session = panelSessionForEvent(nodeKey, ev.data)
-  if (!session) throw new Error('Missing session for data event')
-  const plain = await sessionDecrypt(session, collection, ev.data)
+  if (typeof plain === 'string') return new TextEncoder().encode(plain)
+  return null
+}
+
+function rememberDecryptedInMemory(id, collection, nodeKey, plain) {
+  if (!id || !plain) return
   if (decryptedDataEvents.size >= 512) {
     decryptedDataEvents.delete(decryptedDataEvents.keys().next().value)
   }
-  decryptedDataEvents.set(ev.id, { collection, nodeKey, plain })
+  decryptedDataEvents.set(id, { collection, nodeKey, plain })
+}
+
+function adoptCacheRecord(ev, collection, nodeKey, record) {
+  if (!record || record.cacheVersion !== EVENT_CACHE_VERSION) return null
+  if (Number(record.expiresAt) <= Date.now()) return null
+  let owner
+  let key
+  try {
+    owner = ownerHex(ev.owner)
+    key = normalizeHex(nodeKey)
+  } catch {
+    return null
+  }
+  if (owner !== key) return null
+  if (String(record.owner || '').toLowerCase() !== owner) return null
+  if (String(record.nodeKey || '').toLowerCase() !== key) return null
+  if (String(record.collection || '').toLowerCase() !== String(collection || '').toLowerCase()) {
+    return null
+  }
+  // The relay-supplied ID must still hash to the signed event we verified
+  // before caching; otherwise this could be a substituted envelope.
+  if (!eventDigestMatches(ev)) return null
+  const plain = asPlainBytes(record.plaintext)
+  if (!plain) return null
+  rememberDecryptedInMemory(ev.id, collection, key, plain)
+  return plain
+}
+
+export async function cachedPlaintextForEvent(ev, collection, nodeKey) {
+  if (!ev?.id) return null
+  let key
+  try {
+    key = normalizeHex(nodeKey)
+  } catch {
+    return null
+  }
+  const cached = decryptedDataEvents.get(ev.id)
+  if (cached && cached.collection === collection && cached.nodeKey === key) {
+    return cached.plain
+  }
+  const records = await getDecryptedEvents([ev.id])
+  const record = records.get(String(ev.id).toLowerCase())
+  return adoptCacheRecord(ev, collection, key, record)
+}
+
+export function rememberDecryptedEvent(ev, collection, nodeKey, plain) {
+  if (!ev?.id) return
+  let key
+  let owner
+  try {
+    key = normalizeHex(nodeKey)
+    owner = ownerHex(ev.owner)
+  } catch {
+    return
+  }
+  if (owner !== key) return
+  const record = makeEventCacheRecord({
+    ev,
+    owner,
+    nodeKey: key,
+    collection,
+    plaintext: plain,
+  })
+  if (record) void putDecryptedEvents([record])
+}
+
+export async function prefetchCachedPlaintext(events, collection, nodeKey) {
+  const missing = []
+  for (const ev of events || []) {
+    if (!ev?.id || decryptedDataEvents.has(ev.id)) continue
+    missing.push(ev.id)
+  }
+  if (!missing.length) return
+  const records = await getDecryptedEvents(missing)
+  for (const ev of events || []) {
+    if (!ev?.id) continue
+    const record = records.get(String(ev.id).toLowerCase())
+    if (record) adoptCacheRecord(ev, collection, nodeKey, record)
+  }
+}
+
+export async function decryptDataEvent(ev, collection, nodeKey) {
+  if (!ev?.id) throw new Error('Missing data event')
+  let key
+  try {
+    key = normalizeHex(nodeKey)
+  } catch {
+    throw new Error('Invalid node key')
+  }
+  const cached = await cachedPlaintextForEvent(ev, collection, key)
+  if (cached) return cached
+  const owner = ownerHex(ev.owner)
+  if (owner !== key) throw new Error('Data event owner mismatch')
+  if (!(await verifyEventAsync(ev, key))) throw new Error('Data event signature failed')
+  const session = panelSessionForEvent(key, ev.data)
+  if (!session) throw new Error('Missing session for data event')
+  const plain = await sessionDecrypt(session, collection, ev.data)
+  rememberDecryptedInMemory(ev.id, collection, key, plain)
+  rememberDecryptedEvent(ev, collection, key, plain)
   return plain
 }
 
 export async function fetchStateChunks(nodeKey, events) {
+  await prefetchCachedPlaintext(events, COLLECTION_STATE_DATA, nodeKey)
   const order = []
   let parts = null
+  let enc = ''
   for (const ev of events) {
     const plain = await decryptDataEvent(ev, COLLECTION_STATE_DATA, nodeKey)
     const chunk = JSON.parse(new TextDecoder().decode(plain))
@@ -320,12 +438,15 @@ export async function fetchStateChunks(nodeKey, events) {
     if (Number(chunk.part) < 0 || Number(chunk.part) >= parts) {
       throw new Error('State chunk index out of range')
     }
+    const chunkEnc = typeof chunk.enc === 'string' ? chunk.enc : ''
+    if (enc && chunkEnc && chunkEnc !== enc) throw new Error('State chunk encoding mismatch')
+    if (chunkEnc) enc = chunkEnc
     order[Number(chunk.part)] = chunk.data
   }
   if (!parts || order.length < parts || order.some((item) => typeof item !== 'string')) {
     throw new Error('Incomplete state chunks')
   }
-  return order
+  return { slices: order, enc }
 }
 
 export function ensureTipSnapshot(nodeKey, relayHint = '') {
@@ -342,8 +463,9 @@ export function ensureTipSnapshot(nodeKey, relayHint = '') {
     const events = await Promise.all(
       tip.ids.map((id) => getRelayClient().fetchEvent(id, relayHint || tip.relay)),
     )
-    const slices = await fetchStateChunks(key, events)
-    const bytes = concatBase64Slices(slices)
+    const { slices, enc } = await fetchStateChunks(key, events)
+    let bytes = concatBase64Slices(slices)
+    if (enc === 'deflate') bytes = await inflateRaw(bytes)
     const snapshot = JSON.parse(new TextDecoder().decode(bytes))
     if (normalizeHex(snapshot?.node_id || '') !== key) {
       throw new Error('State node mismatch')
@@ -391,7 +513,13 @@ export function requestSnapshotForMachine(machine) {
     return
   }
   requestedNodes.add(nodeKey)
-  void ensureTipSnapshot(nodeKey)
+  pendingSnapshotRequests.add(nodeKey)
+}
+
+export function takeSnapshotRequests() {
+  const list = [...pendingSnapshotRequests]
+  pendingSnapshotRequests.clear()
+  return list
 }
 
 export async function deliverResultTip(nodeKey, tip, relayHint) {
@@ -405,8 +533,10 @@ export async function deliverResultTip(nodeKey, tip, relayHint) {
     const events = await Promise.all(
       tip.chunk_ids.map((id) => getRelayClient().fetchEvent(id, relayHint)),
     )
+    await prefetchCachedPlaintext(events, COLLECTION_RESULT_DATA, nodeKey)
     const order = []
     let parts = null
+    let enc = ''
     for (const ev of events) {
       const plain = await decryptDataEvent(ev, COLLECTION_RESULT_DATA, nodeKey)
       const chunk = JSON.parse(new TextDecoder().decode(plain))
@@ -421,12 +551,16 @@ export async function deliverResultTip(nodeKey, tip, relayHint) {
       if (Number(chunk.part) < 0 || Number(chunk.part) >= parts) {
         throw new Error('Result chunk index out of range')
       }
+      const chunkEnc = typeof chunk.enc === 'string' ? chunk.enc : ''
+      if (enc && chunkEnc && chunkEnc !== enc) throw new Error('Result chunk encoding mismatch')
+      if (chunkEnc) enc = chunkEnc
       order[Number(chunk.part)] = chunk.data
     }
     if (!parts || order.length < parts || order.some((item) => typeof item !== 'string')) {
       throw new Error('Incomplete result chunks')
     }
-    const bytes = concatBase64Slices(order)
+    let bytes = concatBase64Slices(order)
+    if (enc === 'deflate') bytes = await inflateRaw(bytes)
     result = JSON.parse(new TextDecoder().decode(bytes))
   } catch (err) {
     if (pendingCommands.get(tip.id) === pending) {

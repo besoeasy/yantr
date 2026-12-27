@@ -1108,6 +1108,15 @@
     "thisBrowserCopy": "注销会从此浏览器中删除面板私钥。节点保持使用您的公钥进行配置，并在您恢复节点时再次出现。",
     "title": "设置",
     "waitingPoll": "等待投票成功。",
+    "eventCache": {
+      "title": "已缓存的解密事件",
+      "subtitle": "在此浏览器中保留已验证的事件负载，重新加载时跳过解密。",
+      "entries": "已缓存 {n} 个事件",
+      "size": "占用 {size}",
+      "clear": "清除缓存",
+      "cleared": "已清除缓存的解密事件。",
+      "clearError": "无法清除事件缓存。"
+    },
     "localRabta": {
       "nav": "本地中继",
       "title": "运行本地 Rabta 中继",

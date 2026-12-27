@@ -22,10 +22,10 @@ import {
   toPlain,
 } from './dashboardStore.js'
 import { getRelayClient, resetRelayLatency } from './dashboardRelayClient.js'
-import { pendingCommands } from './dashboardProtocol.js'
+import { pendingCommands, takeSnapshotRequests } from './dashboardProtocol.js'
 import { processResultTipEvents, processStateTipEvents } from './dashboardTips.js'
 import { broadcastDelta, tabLeader, tabSync } from './dashboardTab.js'
-import { sendCommand } from './dashboardCommands.js'
+import { refreshSnapshot, sendCommand } from './dashboardCommands.js'
 import { pruneExpiredBrowserState } from './dashboardMachines.js'
 import { startRelayConfigBeacon, stopRelayConfigBeacon } from './dashboardConfig.js'
 
@@ -39,6 +39,7 @@ let pollGeneration = 0
 let pollingKey = ''
 const stateEtags = new Map()
 const resultEtags = new Map()
+const snapshotRefreshing = new Set()
 export const relaySyncBookkeeping = new Map()
 
 export function pollStatusMessage() {
@@ -236,6 +237,19 @@ export async function syncRelaysNow() {
   }
 }
 
+function refreshRequestedSnapshots() {
+  const keys = takeSnapshotRequests()
+  for (const nodeKey of keys) {
+    if (snapshotRefreshing.has(nodeKey)) continue
+    const machine = state.machines.find((item) => item.publicKey === nodeKey)
+    if (!machine) continue
+    snapshotRefreshing.add(nodeKey)
+    void refreshSnapshot(machine, { timeoutMs: 15000 })
+      .catch(() => {})
+      .finally(() => snapshotRefreshing.delete(nodeKey))
+  }
+}
+
 export async function pollStates() {
   if (!state.identity || polling) return
   if (
@@ -278,6 +292,7 @@ export async function pollStates() {
     recordCount('poll.eventsOrdered', stateRes.events.length)
     const processStarted = perfNow()
     const changedMachines = await processStateTipEvents(stateRes.events, stateRes.relay)
+    refreshRequestedSnapshots()
     let resultEvents = 0
     if (pendingCommands.size > 0) {
       const resultStarted = perfNow()
