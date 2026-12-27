@@ -342,7 +342,7 @@
     "backupPassword": "Backup-Passwort",
     "backupPasswordPlaceholder": "Passwort, das zum Verschlüsseln dieses Backups verwendet wird",
     "chooseBackup": "Oder wählen Sie eine Sicherungsdatei",
-    "copy": "Ein Panel für jeden von Ihnen ausgeführten Knoten. Ihr privater Schlüssel identifiziert Sie gegenüber Knoten und verlässt diesen Browser niemals.",
+    "copy": "Die etablierte App-Plattform auf Basis von Rootless-Podman – 203 kuratierte Apps oder jede beliebige App mit eigenem Compose. Ein Panel für jeden von Ihnen ausgeführten Knoten. Ihr privater Schlüssel identifiziert Sie gegenüber Knoten und verlässt diesen Browser niemals.",
     "createKey": "Erstellen Sie einen neuen Schlüssel",
     "decryptRestore": "Schlüssel entschlüsseln und wiederherstellen",
     "generating": "Generieren…",

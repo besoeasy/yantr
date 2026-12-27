@@ -342,7 +342,7 @@
     "backupPassword": "Contraseña de respaldo",
     "backupPasswordPlaceholder": "Contraseña utilizada para cifrar esta copia de seguridad",
     "chooseBackup": "O elija un archivo de respaldo",
-    "copy": "Un panel para cada nodo que ejecute. Su clave privada lo identifica ante los nodos y nunca abandona este navegador.",
+    "copy": "La plataforma de aplicaciones más popular basada en Podman rootless: 203 apps seleccionadas, o cualquier app con tu propio Compose. Un panel para cada nodo que ejecute. Su clave privada lo identifica ante los nodos y nunca abandona este navegador.",
     "createKey": "Crear una nueva clave",
     "decryptRestore": "Descifrar y restaurar clave",
     "generating": "Generando…",

@@ -342,7 +342,7 @@
     "backupPassword": "Mot de passe de sauvegarde",
     "backupPasswordPlaceholder": "Mot de passe utilisé pour chiffrer cette sauvegarde",
     "chooseBackup": "Ou choisissez un fichier de sauvegarde",
-    "copy": "Un panneau pour chaque nœud que vous exécutez. Votre clé privée vous identifie auprès des nœuds et ne quitte jamais ce navigateur.",
+    "copy": "La plateforme d'applications grand public construite sur Podman rootless — 203 applications sélectionnées, ou n'importe laquelle avec votre propre Compose. Un panneau pour chaque nœud que vous exécutez. Votre clé privée vous identifie auprès des nœuds et ne quitte jamais ce navigateur.",
     "createKey": "Créer une nouvelle clé",
     "decryptRestore": "Décrypter et restaurer la clé",
     "generating": "Générateur…",

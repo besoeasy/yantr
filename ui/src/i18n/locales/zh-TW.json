@@ -342,7 +342,7 @@
     "backupPassword": "備份密碼",
     "backupPasswordPlaceholder": "用於加密這份備份的密碼",
     "chooseBackup": "或選擇備份檔案",
-    "copy": "一個面板管理你執行的每個節點。你的私密金鑰向節點證明你的身分，永遠不會離開這個瀏覽器。",
+    "copy": "以 rootless Podman 打造的熱門應用平台 — 203 個精選應用，或用你自己的 Compose 部署任何應用。一個面板管理你執行的每個節點。你的私密金鑰向節點證明你的身分，永遠不會離開這個瀏覽器。",
     "createKey": "建立新金鑰",
     "decryptRestore": "解密並還原金鑰",
     "generating": "產生中…",

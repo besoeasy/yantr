@@ -342,7 +342,7 @@
     "backupPassword": "Backup password",
     "backupPasswordPlaceholder": "Password used to encrypt this backup",
     "chooseBackup": "Or choose a backup file",
-    "copy": "One panel for every node you run. Your private key identifies you to nodes and never leaves this browser.",
+    "copy": "The mainstream app platform built on rootless Podman — 203 curated apps, or any app with your own Compose. One panel for every node you run. Your private key identifies you to nodes and never leaves this browser.",
     "createKey": "Create a new key",
     "decryptRestore": "Decrypt & restore key",
     "generating": "Generating…",
