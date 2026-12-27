@@ -531,16 +531,25 @@ func (a *Agent) publishResult(ctx context.Context, session *secure.Session, cmd 
 		// skip a second DEFLATE pass over the base64 wrapper.
 		ev, err := a.publishSessionEventOpts(ctx, session, ResultDataCollection, dataLabels, ttl, payload, enc == "")
 		if err != nil {
-			a.logf("yantr: publish result chunk %s/%d: %v", short(cmd.ID), i, err)
-			return
+			// The event is already in the relay outbox even when no relay was
+			// reachable now. Keep enqueueing every remaining chunk and the tip
+			// so a later flush delivers the complete result instead of losing
+			// everything after the first failed publish.
+			a.logf("yantr: publish result chunk %s/%d: %v (queued)", short(cmd.ID), i, err)
 		}
-		chunkIDs = append(chunkIDs, ev.ID)
+		if ev.ID != "" {
+			chunkIDs = append(chunkIDs, ev.ID)
+		}
+	}
+	if len(chunkIDs) != len(parts) {
+		a.logf("yantr: publish result %s: only %d/%d chunks queued", short(cmd.ID), len(chunkIDs), len(parts))
+		return
 	}
 	tip := ResultTipPayload{
 		Kind: "result_tip", ID: result.ID, OK: result.OK, Error: result.Error,
 		ChunkIDs: chunkIDs,
 	}
 	if _, err := a.publishSessionEvent(ctx, session, ResultTipCollection, labels, ttl, tip); err != nil {
-		a.logf("yantr: publish result tip %s: %v", short(cmd.ID), err)
+		a.logf("yantr: publish result tip %s: %v (queued)", short(cmd.ID), err)
 	}
 }

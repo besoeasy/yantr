@@ -305,6 +305,7 @@ func (p *Pool) recordSuccess(relay, op string, elapsed time.Duration) {
 		st.readOpens = 0
 		st.readOpenUntil = time.Time{}
 	}
+	st.lastError = ""
 	st.lastOKAt = now
 }
 

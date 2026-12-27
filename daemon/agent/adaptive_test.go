@@ -64,14 +64,13 @@ func TestAdaptiveStateBackoffAndRecovery(t *testing.T) {
 		t.Fatalf("state change did not reset idle heartbeat: got %v", got)
 	}
 	wantErr := []time.Duration{
-		time.Minute,
+		5 * time.Second,
+		10 * time.Second,
+		20 * time.Second,
+		40 * time.Second,
+		80 * time.Second,
 		2 * time.Minute,
-		4 * time.Minute,
-		8 * time.Minute,
-		16 * time.Minute,
-		32 * time.Minute,
-		time.Hour,
-		time.Hour,
+		2 * time.Minute,
 	}
 	for i, want := range wantErr {
 		if got := p.nextState(false, errTest); got != want {

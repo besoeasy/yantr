@@ -406,6 +406,7 @@ func (a *Agent) metricsLoop(ctx context.Context) {
 }
 
 func (a *Agent) pollLoop(ctx context.Context) {
+	hadError := false
 	for {
 		commands, err := a.pollOnce(ctx)
 		if ctx.Err() != nil {
@@ -413,7 +414,12 @@ func (a *Agent) pollLoop(ctx context.Context) {
 		}
 		if err != nil {
 			a.logf("yantr: poll: %v", err)
+		} else if hadError {
+			// Relay recovered: republish state soon so the panel does not wait
+			// out the node's state error backoff.
+			a.kickState()
 		}
+		hadError = err != nil
 		active := commands > 0 || a.mutationsBusy()
 		delay := jitterDelay(a.adaptive.nextPoll(active, err), 0.2)
 		timer := time.NewTimer(delay)

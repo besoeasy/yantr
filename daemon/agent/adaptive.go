@@ -17,8 +17,8 @@ const (
 
 	stateActiveInterval = 30 * time.Second
 	stateIdleInterval   = 5 * time.Minute
-	stateErrorBase      = time.Minute
-	stateErrorMax       = time.Hour
+	stateErrorBase      = 5 * time.Second
+	stateErrorMax       = 2 * time.Minute
 	// A local state change (command seen, mutation done) asks the state loop
 	// to publish soon without letting back-to-back kicks starve the timer.
 	stateKickDelay = 1 * time.Second

@@ -24,9 +24,10 @@ import (
 
 // fakeRelay is an in-memory Rabta relay.
 type fakeRelay struct {
-	mu     sync.Mutex
-	events map[string]rabta.Event
-	order  []string
+	mu         sync.Mutex
+	events     map[string]rabta.Event
+	order      []string
+	failWrites bool
 }
 
 func newFakeRelay() *fakeRelay {
@@ -50,6 +51,13 @@ func (f *fakeRelay) handler() http.Handler {
 		}
 		switch r.Method {
 		case http.MethodPost:
+			f.mu.Lock()
+			fail := f.failWrites
+			f.mu.Unlock()
+			if fail {
+				http.Error(w, "relay write unavailable", http.StatusBadGateway)
+				return
+			}
 			var ev rabta.Event
 			if err := json.NewDecoder(r.Body).Decode(&ev); err != nil {
 				http.Error(w, err.Error(), 400)
@@ -1549,4 +1557,10 @@ func TestV2LocksAndSeenAcrossRestart(t *testing.T) {
 	if results := e.results(); len(results) != 1 {
 		t.Fatalf("results after repoll = %d", len(results))
 	}
+}
+
+func (f *fakeRelay) setFailWrites(fail bool) {
+	f.mu.Lock()
+	f.failWrites = fail
+	f.mu.Unlock()
 }
