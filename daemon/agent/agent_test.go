@@ -870,17 +870,17 @@ func TestDeployPingWatermarkAndState(t *testing.T) {
 		t.Errorf("containers/host = %+v %+v", st.Containers, st.Host)
 	}
 
-	// Node page and JSON.
+	// Node JSON on both the root and /api/node.
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "http://example.com:2468/", nil)
 	Handler(e.agent).ServeHTTP(rec, req)
 	if rec.Code != 200 {
-		t.Fatalf("page status = %d", rec.Code)
+		t.Fatalf("root status = %d", rec.Code)
 	}
 	body := rec.Body.String()
-	for _, want := range []string{e.agent.ID.PubHex, "Web UI", "http://example.com:8080", wantName} {
+	for _, want := range []string{e.agent.ID.PubHex, "http://example.com:8080", wantName, `"links"`} {
 		if !strings.Contains(body, want) {
-			t.Errorf("page missing %q", want)
+			t.Errorf("root JSON missing %q", want)
 		}
 	}
 	rec = httptest.NewRecorder()

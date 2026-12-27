@@ -116,7 +116,7 @@ func main() {
 
 	srvErr := make(chan error, 1)
 	go func() {
-		log.Printf("yantr: node page on http://0.0.0.0:%s", nodePort)
+		log.Printf("yantr: node API on http://0.0.0.0:%s", nodePort)
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			srvErr <- err
 		}

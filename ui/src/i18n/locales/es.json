@@ -62,11 +62,6 @@
     "waitingForNode": "Esperando este nodo...",
     "waitingForNodeState": "Esperando que el nodo publique su estado…",
     "webPortToShare": "Puerto web para compartir",
-    "nodeLinks": "Node links",
-    "nodeLinksSub": "Direct addresses for this node's page on your network and from the internet.",
-    "lanLink": "LAN",
-    "internetLink": "Internet",
-    "copyNodeLink": "Copy node link",
     "emailOptionalHint": "Déjalo en blanco para compartir un enlace público sin PIN."
   },
   "allContainers": {
@@ -808,7 +803,6 @@
     "lastSeen": "visto por última vez {time}",
     "minutesAgo": "hace {n}m",
     "never": "Nunca",
-    "nodePage": "Página de nodo",
     "nodeViews": "Vistas de nodo",
     "nodes": "Nodos",
     "notFound": "Nodo no encontrado",

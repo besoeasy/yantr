@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"html/template"
 	"io"
 	"net"
 	"net/http"
@@ -12,7 +11,7 @@ import (
 	"strings"
 )
 
-// Link is a port rendered on the node page.
+// Link is a published port exposed in the node API payload.
 type Link struct {
 	Label         string `json:"label"`
 	Protocol      string `json:"protocol"`
@@ -145,8 +144,6 @@ func Links(state *State, hostname string) []Link {
 	return links
 }
 
-var pageTemplate = template.Must(template.New("node").Parse(pageTemplateHTML))
-
 func requestHostname(r *http.Request) string {
 	h := r.Host
 	if host, _, err := net.SplitHostPort(h); err == nil {
@@ -161,28 +158,7 @@ func requestHostname(r *http.Request) string {
 // Handler returns the read-only HTTP surface of the node.
 func Handler(a *Agent) http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/" {
-			http.NotFound(w, r)
-			return
-		}
-		state := a.Snapshot(r.Context())
-		links := Links(state, requestHostname(r))
-		data := struct {
-			State *State
-			Links []Link
-		}{State: state, Links: links}
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		if err := pageTemplate.Execute(w, data); err != nil {
-			http.Error(w, "render error", http.StatusInternalServerError)
-		}
-	})
-	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"status":"ok"}`))
-	})
-	mux.HandleFunc("GET /assets/geist.woff2", serveGeistFont)
-	mux.HandleFunc("GET /api/node", func(w http.ResponseWriter, r *http.Request) {
+	nodeJSON := func(w http.ResponseWriter, r *http.Request) {
 		state := a.Snapshot(r.Context())
 		payload := struct {
 			*State
@@ -190,6 +166,12 @@ func Handler(a *Agent) http.Handler {
 		}{State: state, Links: Links(state, requestHostname(r))}
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(payload)
+	}
+	mux.HandleFunc("GET /{$}", nodeJSON)
+	mux.HandleFunc("GET /api/node", nodeJSON)
+	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"status":"ok"}`))
 	})
 	mux.HandleFunc("GET /api/ports/used", func(w http.ResponseWriter, r *http.Request) {
 		result, err := a.listUsedHostPorts(r.Context())

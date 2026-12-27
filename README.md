@@ -53,6 +53,8 @@ curl -fsSL https://yantr.org/install.sh | bash -s -- --uninstall   # remove a no
 - **One panel for the fleet** — nodes, containers, storage & volume browsing, logs, 7-day host vitals, updates — installable PWA in light/dark, 9 locales.
 - **100% offline if you want it** — self-host a local [Rabta](https://github.com/besoeasy/rabta) relay (bundled template included) and panel + nodes run entirely on your LAN.
 
+- **Built-in node API (`:2468`)** — each node serves a lightweight JSON API (`/api/node`, `/api/health`) with published app links, live metrics, and host facts.
+
 ## Security, briefly
 
 - Ed25519 identity generated in your browser; nodes trust exactly one admin key — yours.

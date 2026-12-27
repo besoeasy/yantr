@@ -62,11 +62,6 @@
     "waitingForNode": "正在等待這個節點…",
     "waitingForNodeState": "正在等待節點發布其狀態…",
     "webPortToShare": "要分享的 Web 連接埠",
-    "nodeLinks": "節點連結",
-    "nodeLinksSub": "這個節點頁面在你的網路與網際網路上的直連位址。",
-    "lanLink": "區域網路",
-    "internetLink": "網際網路",
-    "copyNodeLink": "複製節點連結",
     "emailOptionalHint": "留空即可分享不需 PIN 的公開連結。"
   },
   "allContainers": {
@@ -808,7 +803,6 @@
     "lastSeen": "上次出現 {time}",
     "minutesAgo": "{n} 分鐘前",
     "never": "從未",
-    "nodePage": "節點頁面",
     "nodeViews": "節點檢視",
     "nodes": "節點",
     "notFound": "找不到節點",

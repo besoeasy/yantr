@@ -2,8 +2,7 @@
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { ExternalLink, Plus, RefreshCw } from '@lucide/vue'
-import { hostFor } from '../lib/stackPorts.js'
+import { Plus, RefreshCw } from '@lucide/vue'
 import { nodeHealth, nodeHostLabel } from '../lib/fleet.js'
 import { nodeDeployPath } from '../lib/routes.js'
 import { relaySyncState } from '../lib/relaySync.js'
@@ -61,12 +60,6 @@ const statusLabel = computed(() => {
 const lastSeenShort = computed(() =>
   props.machine?.lastSeen ? timeAgo(props.machine.lastSeen, state.now) : t('nodePage.never'),
 )
-
-const nodePageUrl = computed(() => {
-  if (!props.snapshot && !hostObj.value) return ''
-  const host = hostFor(props.snapshot || { host: hostObj.value })
-  return host ? `http://${host}:2468/` : ''
-})
 </script>
 
 <template>
@@ -89,16 +82,6 @@ const nodePageUrl = computed(() => {
           <RefreshCw :size="12" :class="{ spin: busy === 'refresh' }" />
           {{ busy === 'refresh' ? t('nodePage.refreshing') : t('nodePage.refresh') }}
         </button>
-        <a
-          v-if="snapshot && nodePageUrl"
-          class="ghost small link-btn"
-          :href="nodePageUrl"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <ExternalLink :size="12" />
-          {{ t('nodePage.nodePage') }}
-        </a>
         <RouterLink :to="nodeDeployPath(machine.id)" class="primary small link-button">
           <Plus :size="13" />
           {{ t('overview.deployStack') }}

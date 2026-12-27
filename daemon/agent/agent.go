@@ -292,7 +292,7 @@ func (a *Agent) Run(ctx context.Context) error {
 	go a.expiryLoop(ctx)
 	go a.metricsLoop(ctx)
 	if !a.relayReady() {
-		a.logf("yantr: relay disabled (no PUBLIC_KEY); serving node page only")
+		a.logf("yantr: relay disabled (no PUBLIC_KEY); serving node API only")
 		// Existing sharing bindings still need expiry enforcement offline.
 		go a.tunnelLoop(ctx)
 		<-ctx.Done()

@@ -62,11 +62,6 @@
     "waitingForNode": "Ожидание этого узла…",
     "waitingForNodeState": "Ожидание, пока узел опубликует свое состояние…",
     "webPortToShare": "Веб-порт для обмена",
-    "nodeLinks": "Node links",
-    "nodeLinksSub": "Direct addresses for this node's page on your network and from the internet.",
-    "lanLink": "LAN",
-    "internetLink": "Internet",
-    "copyNodeLink": "Copy node link",
     "emailOptionalHint": "Оставьте пустым, чтобы открыть публичную ссылку без PIN."
   },
   "allContainers": {
@@ -808,7 +803,6 @@
     "lastSeen": "последний раз был в сети {time}",
     "minutesAgo": "{n} мин назад",
     "never": "Никогда",
-    "nodePage": "Страница узла",
     "nodeViews": "Представления узлов",
     "nodes": "Узлы",
     "notFound": "Узел не найден",

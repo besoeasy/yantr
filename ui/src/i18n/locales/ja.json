@@ -62,11 +62,6 @@
     "waitingForNode": "このノードを待っています…",
     "waitingForNodeState": "ノードが状態を公開するのを待っています…",
     "webPortToShare": "共有するWebポート",
-    "nodeLinks": "Node links",
-    "nodeLinksSub": "Direct addresses for this node's page on your network and from the internet.",
-    "lanLink": "LAN",
-    "internetLink": "Internet",
-    "copyNodeLink": "Copy node link",
     "emailOptionalHint": "空欄にすると PIN なしの公開リンクを共有できます。"
   },
   "allContainers": {
@@ -808,7 +803,6 @@
     "lastSeen": "最後に見た{time}",
     "minutesAgo": "{n}分前",
     "never": "一度もない",
-    "nodePage": "ノードページ",
     "nodeViews": "ノードビュー",
     "nodes": "ノード",
     "notFound": "ノードが見つかりません",

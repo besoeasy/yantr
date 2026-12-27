@@ -62,11 +62,6 @@
     "waitingForNode": "等待这个节点...",
     "waitingForNodeState": "等待节点发布其状态...",
     "webPortToShare": "用于共享的 Web 端口",
-    "nodeLinks": "Node links",
-    "nodeLinksSub": "Direct addresses for this node's page on your network and from the internet.",
-    "lanLink": "LAN",
-    "internetLink": "Internet",
-    "copyNodeLink": "Copy node link",
     "emailOptionalHint": "留空即可分享无需 PIN 的公开链接。"
   },
   "allContainers": {
@@ -808,7 +803,6 @@
     "lastSeen": "最后出现 {time}",
     "minutesAgo": "{n}分钟前",
     "never": "绝不",
-    "nodePage": "节点页面",
     "nodeViews": "节点视图",
     "nodes": "节点",
     "notFound": "未找到节点",
