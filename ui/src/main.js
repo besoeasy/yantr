@@ -54,6 +54,21 @@ if (import.meta.env.PROD && typeof navigator !== 'undefined' && 'serviceWorker' 
 }
 
 const app = createApp(App).use(i18n).use(router)
+
+function dismissBootScreen() {
+  const screen = document.getElementById('yantr-boot')
+  if (!screen) return
+  screen.classList.add('is-done')
+  let removed = false
+  const remove = () => {
+    if (removed) return
+    removed = true
+    screen.remove()
+  }
+  screen.addEventListener('transitionend', remove, { once: true })
+  setTimeout(remove, 450)
+}
+
 // Locale, theme and dashboard state hydrate before the first render. Templates
 // load in the background so boot never blocks on fetching every compose file.
 async function boot() {
@@ -61,5 +76,6 @@ async function boot() {
   void loadTemplates()
   await Promise.allSettled([initI18n(), hydrateTheme(), startDashboard()])
   app.mount('#app')
+  requestAnimationFrame(dismissBootScreen)
 }
 void boot()
