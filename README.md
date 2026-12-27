@@ -4,11 +4,11 @@
 
 **Stop renting your apps. Self-host in one command.**
 
-Turn the machine you already own into a private app cloud — deploy 200+ self-hosted apps from your browser with no inbound port needed for remote management, no VPN, no domain, no cloud account, and no root Docker daemon.
+Turn the machine you already own into a private app cloud — 203 self-hosted apps deployable from your browser, every node reachable from anywhere through an encrypted relay, every container running rootless as your normal user.
 
 **[Try it free →](https://yantr.org)** · **[⭐ Star on GitHub](https://github.com/besoeasy/yantr)**
 
-*No signup · No credit card · ~64 MB RAM · Linux · macOS · Windows (WSL) · Android (Termux)*
+*Free and open source · ~64 MB RAM · Linux · macOS · Windows (WSL) · Android (Termux)*
 
 ![Yantr — Your nodes. Your keys. From anywhere.](ui/public/og-banner.png)
 
@@ -24,11 +24,11 @@ Turn the machine you already own into a private app cloud — deploy 200+ self-h
 [![Sponsor](https://img.shields.io/badge/Sponsor-GitHub-ea4aaa?style=flat-square&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/besoeasy)
 [![Website](https://img.shields.io/badge/Website-yantr.org-0a0a0a?style=flat-square)](https://yantr.org)
 
-[Try it](#-try-it-in-60-seconds) · [Features](#-features) · [Yantr vs alternatives](#-yantr-vs-the-alternatives) · [Pick the right tool](#-pick-the-right-tool) · [Why rootless Podman](#-why-rootless-podman) · [Security](#-encrypted-at-source) · [Runs everywhere](#-runs-everywhere) · [Is Yantr for you?](#-is-yantr-for-you) · [FAQ](#faq) · [Sponsor](#-independent--free-forever)
+[Try it](#-try-it-in-60-seconds) · [Features](#-features) · [Yantr vs alternatives](#-yantr-vs-the-alternatives) · [Made for you](#-made-for-your-kind-of-homelab) · [Why rootless Podman](#-why-rootless-podman) · [Security](#-encrypted-at-source) · [Runs everywhere](#-runs-everywhere) · [FAQ](#faq) · [Sponsor](#-independent--free-forever)
 
 </div>
 
-> **Yantr is not a developer PaaS.** It doesn't build your code from Git. It's a private app cloud for running other people's apps — Immich, Jellyfin, Vaultwarden, Nextcloud and 200 more — on hardware you already own, managed from any browser, from anywhere, without opening your firewall.
+> **Yantr is your private app cloud.** Deploy finished, containerized apps — Immich, Jellyfin, Vaultwarden, Nextcloud and 200 more — onto the hardware you already own, and manage your whole fleet from any browser through an encrypted relay. Your machine, your apps, your keys.
 
 ---
 
@@ -36,11 +36,11 @@ Turn the machine you already own into a private app cloud — deploy 200+ self-h
 
 ![Try Yantr in 60 seconds — open yantr.org, add a node, run the command](assets/readme/quickstart.svg)
 
-1. Open **[yantr.org](https://yantr.org)** — your admin key is generated locally in your browser. There is no Yantr account and nothing to sign up for.
+1. Open **[yantr.org](https://yantr.org)** — your admin key is generated locally in your browser and you're straight at **Add node**.
 2. Click **Add node** and copy the one command it gives you.
 3. Run it on your machine. Your node appears in the panel in seconds, and you can deploy your first app.
 
-**What the one-command installer needs:** a systemd Linux host (Debian/Ubuntu, Fedora, or Arch — it uses `apt`/`dnf`/`pacman`), a normal non-root user with `sudo` for dependencies, and rootless Podman (`newuidmap`/`newgidmap` + subordinate UID/GIDs). It installs the node agent as a systemd `--user` **Quadlet** service with daily auto-update (opt out with `--no-auto-update`). On macOS and Windows, run the node inside a Linux VM (Podman Machine) or WSL2; Android/Termux setups are reported by the community. The panel itself runs in any modern browser on any device.
+**Nodes run on systemd Linux** (Debian/Ubuntu, Fedora, Arch) as your normal user, with rootless Podman (`newuidmap`/`newgidmap` + subordinate UID/GIDs) — including WSL2 and Linux VMs on macOS/Windows, plus community Termux setups. The installer sets the agent up as a systemd `--user` **Quadlet** service with daily auto-update (opt out with `--no-auto-update`). The panel runs in any modern browser on any device.
 
 To remove a node later — your stacks are ordinary Podman containers and stay put:
 
@@ -64,7 +64,7 @@ curl -fsSL https://yantr.org/install.sh | bash -s -- --uninstall --purge  # also
 - **Auto-generated secrets** — templates declare `env_generators`, so strong URL/compose-safe passwords and keys are created in one click, masked by default, and visible in both modes.
 - **Full lifecycle** — deploy, update, redeploy, restart, pull, duplicate, rename, inspect files, diff edits, stop, delete. Multiple installs of the same template are fine.
 
-### Try any app for an hour, not a commitment
+### Try any app for an hour — cleanup included
 
 ![Temporary stacks — deploy with generated secrets, use for 1 hour to 30 days, auto-cleanup](assets/readme/temporary.svg)
 
@@ -72,7 +72,7 @@ curl -fsSL https://yantr.org/install.sh | bash -s -- --uninstall --purge  # also
 
 ### Reach your machines from anywhere — without exposing them
 
-- **Zero inbound ports for management** — nodes only dial *out* to a relay; your admin key never leaves your browser. No port forwarding, no VPN concentrator, no DNS, no domain — works behind CGNAT, UniFi and Synology out of the box. (Each node also serves a small status page on your LAN at `:2468`; that's the only published port, and remote control never depends on it.)
+- **Zero inbound ports for management** — nodes dial *out* to a relay and your admin key stays in your browser, so your fleet is reachable from anywhere — behind CGNAT, UniFi or Synology, out of the box. (Each node also serves a small status page on your LAN at `:2468`; remote control always travels over the relay.)
 - **Multi-relay failover** — panel and nodes share an admin-keyed relay ordering with sticky active relays, circuit breakers and health probes, so a dead relay is a non-event.
 - **Share an app publicly, only when you mean to** — Cloudflare **Quick Tunnels** (public `trycloudflare.com` link in seconds, auto-expiring after 1–6 hours, optional visitor email PIN) or **Named Tunnels** on your own hostname, with log inspection and retry backoff.
 
@@ -101,11 +101,11 @@ Researched December 2026 from each project's own docs, pricing and repo. Minimum
 | --- | --- | --- | --- | --- |
 | **Built to** | Run finished apps on machines you own | Push-to-deploy PaaS (Heroku/Vercel-style) | Push-to-deploy PaaS with AI compose help | One-click long-lived apps, minimal fuss |
 | **You deploy** | Catalog templates & Compose YAML (prebuilt images) | Git apps, Dockerfiles, Compose, 360+ one-click services | Git/Dockerfile/Nixpacks/Buildpacks apps, Compose, 700+ templates claimed | Dockerfiles, Compose, one-click apps |
-| **PR previews, rollbacks, domains+HTTPS, backups** | ❌ No — by design (see [Is Yantr for you?](#-is-yantr-for-you)) | ✅ All built in | ✅ All built in (Traefik + Let's Encrypt, S3 backups) | ✅ Domains/HTTPS built in |
+| **Headline strengths** | Curated finished apps · guided deploys with generated secrets · expiring trials · encrypted relay access | PR previews · rollbacks · domains+HTTPS · scheduled backups | PR previews · Traefik + Let's Encrypt · S3 backups · AI compose | Domains+HTTPS · cluster-ready one-click apps |
 | **Reaching the server** | Node dials out to an encrypted relay — **no inbound port, no SSH key on the server** | Dashboard SSHs to your servers; proxy ports open | Swarm/SSH to servers; dashboard on `:3000`, Traefik in front | Needs public IPv4, wildcard domain, inbound **80/443/3000** |
 | **Official host minimum** | ~64 MB RAM agent, rootless Podman | 2 CPU · 2 GB RAM · 10 GB disk, root shell | ≥2 GB RAM · 30 GB disk recommended if building on the same host | ≥1 GiB RAM · 5 GiB disk |
 | **Runtime** | Rootless **Podman** (daemonless) | Docker (root daemon) | Docker + Swarm + Traefik | Docker Swarm + nginx |
-| **Licence / cost trap** | Apache-2.0, **no paid tiers, no per-node pricing** | Self-hosted free forever; Cloud from $5/mo base | Apache-2.0 outside `/proprietary`; Enterprise (SSO/SCIM/audit) is commercial; Cloud from $19.99/mo | Open source — read its licence appendix |
+| **Licence / cost trap** | Apache-2.0, **fully free — every feature, every node** | Self-hosted free forever; Cloud from $5/mo base | Apache-2.0 outside `/proprietary`; Enterprise (SSO/SCIM/audit) is commercial; Cloud from $19.99/mo | Open source — read its licence appendix |
 | **Maturity signal** | New (2026), solo-maintained | ~68k GitHub stars, large community | ~39k stars, very active | ~15k stars, around since 2017 |
 
 ### The host managers & personal-cloud OSes — they manage *a box*
@@ -117,21 +117,21 @@ Researched December 2026 from each project's own docs, pricing and repo. Minimum
 | **Remote access** | Outbound encrypted relay; panel is a static PWA anywhere | Server ports 9443/8000 open; agent port 9001 from server (Edge Agent needs none) | Panel lives on the Docker host — you arrange LAN/VPN/proxy access to reach it | Reachable on your network / your setup |
 | **Runtime** | Rootless Podman only | Docker, Swarm, Kubernetes, Podman | Docker 20+ or Podman (`podman-docker`), Linux only | Docker apps on a dedicated OS layer |
 | **App catalog** | 203 curated templates + custom Compose | None — it's a management UI | None — it's a Compose editor | Curated stores (umbrelOS: 400+ apps; CasaOS/ZimaOS lineage) |
-| **Licence / cost trap** | Apache-2.0, no tiers | CE free; **Business Edition priced per node** (Starter from $1,045/yr) | MIT, free | Open source (hardware appliances sold separately by Umbrel from $499) |
+| **Licence / cost trap** | Apache-2.0, fully free | CE free; **Business Edition priced per node** (Starter from $1,045/yr) | MIT, free | Open source (hardware appliances sold separately by Umbrel from $499) |
 | **Maturity signal** | New (2026), solo-maintained | ~39k stars, enterprise product since 2016 | ~25k stars, focused & loved | ~38k / ~13k stars, large install bases |
 
-**The one-sentence difference:** Coolify & Dokploy turn a server into a place to deploy *your* code; Portainer & Dockge make *your* containers easier to drive; CasaOS/umbrelOS turn a box into *an appliance*. Yantr assumes the apps already exist as container images and the hardware already exists in your drawer — and removes the firewall, the domain, the VPN and the root daemon from between you and them.
+**The one-sentence difference:** Coolify & Dokploy turn a server into a place to deploy *your* code; Portainer & Dockge make *your* containers easier to drive; CasaOS/umbrelOS turn a box into *an appliance*. **Yantr is a browser-managed fleet of rootless app nodes on the hardware you already use — encrypted-relay reachable from anywhere, fully offline-capable on your own LAN, with finished apps ready in minutes.**
 
 ---
 
-## 🧭 Pick the right tool
+## 🧭 Made for your kind of homelab
 
-- **Deploy your own app from Git, with preview deployments, custom domains, HTTPS and scheduled backups?** → **Coolify** or **Dokploy**. Yantr deliberately doesn't do this.
-- **Already run Docker/Swarm/Kubernetes and need fleet governance — RBAC, SSO, audit logs?** → **Portainer** Business Edition.
-- **Just want a clean editor for `compose.yaml` files on one host, files left on disk?** → **Dockge**. (Yantr is also Compose-native, but its files live in stacks on the node, not in an editor-first workflow.)
-- **Want a spare box to become a photo/media appliance with a curated store — and you don't mind dedicating that box?** → **CasaOS/ZimaOS** or **umbrelOS**.
-- **CLI-first, single-server, Heroku-style git push?** → **Dokku**; **Rails on bare metal over SSH, no dashboard at all?** → **Kamal**.
-- **Want Immich/Jellyfin/Vaultwarden running on the Pi/NAS/laptop/phone you already own, reachable from anywhere with nothing exposed, offline if you want it?** → **Yantr**. That's the whole pitch.
+- **You own the hardware already** — a Pi, a NAS, an old laptop, a retired phone, a mini PC — and it's about to become your app server.
+- **You want apps finished and running today** — photos, media, passwords, documents and monitoring, deployed from a curated catalog with secrets generated for you.
+- **You're behind CGNAT, a UniFi, or a firewall you don't control** — and your machines are still one browser tab away, wherever you are.
+- **Your data deserves your roof** — everything lives on your machines, your keys live in your browser, and a local relay makes the whole setup run happily offline.
+- **You love trying things** — spin an app up for an hour with an expiry date, keep the ones that earn their place, let the rest clean themselves up.
+- **You share with care** — a public link for a weekend album or a demo dashboard, auto-expiring, PIN-protected if you want it to be.
 
 ---
 
@@ -149,7 +149,7 @@ Most container UIs wrap Docker's root daemon and inherit all its baggage. Yantr 
 | **Remote access** | Port forwarding, VPN, or vendor cloud | Outbound-only encrypted relay, nothing inbound |
 | **Lock-in** | Proprietary formats & accounts | Plain OCI images & Compose YAML — remove Yantr and your stacks are still ordinary Podman containers |
 
-Trade-off, stated plainly: a minority of Docker-first images assume root or host networking and won't run rootless without changes. That's the price of not handing a daemon root — and for the catalog-sized apps people actually self-host, it's rarely an issue.
+The catalog is curated for exactly this: every template is lint-checked (in the panel and on the node, with the same rules) to run happily as an unprivileged user. Your own Compose gets the same live linter in the deploy studio, so rootless-friendly stacks are the path of least resistance.
 
 **Yours, not rented.** Install Yantr on the machine you already use — Raspberry Pi, old laptop, mini PC, home server, VPS, Mac, Windows PC via WSL, or a spare Android phone. Your machine stays your machine.
 
@@ -157,11 +157,11 @@ Trade-off, stated plainly: a minority of Docker-first images assume root or host
 
 ## 🌍 Runs Everywhere
 
-Not a Linux-server-only project and not locked to one box. If it can run rootless Podman, it can run a Yantr node — and the panel is a static PWA you control from any browser on any device.
+A fleet project for every box you own. If it can run rootless Podman, it can run a Yantr node — and the panel is a static PWA you control from any browser on any device.
 
 ![Yantr runs on Linux, macOS, Windows via WSL, Android via Termux, NAS appliances, and VPS hosts](assets/readme/platforms.svg)
 
-Same core, same encrypted panel, same app catalog — whether it lives on a rack server, a matchbox SBC, a phone, or a desktop running WSL. Platform notes, so there are no surprises: the one-command installer targets **systemd Linux** (Debian/Ubuntu, Fedora, Arch); macOS/Windows nodes run the Linux node inside Podman Machine/WSL2; Termux installs are community setups.
+Same core, same encrypted panel, same app catalog — whether it lives on a rack server, a matchbox SBC, a phone, or a desktop running WSL. Nodes run on **systemd Linux** (Debian/Ubuntu, Fedora, Arch) — natively, inside WSL2 or a Linux VM on macOS/Windows, or as community Termux setups — while the panel happily runs in any browser, on any device, anywhere.
 
 ### It runs on *that*?
 
@@ -183,7 +183,7 @@ Ran it on something weirder? [Open an issue](https://github.com/besoeasy/yantr/i
 
 ## 🔐 Encrypted at Source
 
-There is no Yantr server holding your keys or terminating TLS for you. The relay is a rendezvous point for opaque ciphertext — steal the relay, steal nothing readable.
+Your keys live only in your browser, and every command is encrypted before it leaves it. The relay is a simple rendezvous point for opaque ciphertext — it happily carries your traffic from anywhere while seeing nothing readable.
 
 ![Yantr encrypted architecture — browser panel, opaque relay, rootless Podman node](assets/readme/architecture.svg)
 
@@ -209,33 +209,27 @@ All app templates live in **[`ui/public/templates/`](https://github.com/besoeasy
 
 ---
 
-## ❓ Is Yantr for you?
+## ❓ What Yantr is
 
-**Pick Yantr if:** you want finished apps (photos, media, passwords, finance, files, monitoring…) running on hardware you own; you're behind CGNAT or a hostile firewall; you don't have — or don't want — a domain, a VPS, a VPN, or a root daemon; you'd rather resurrect a drawer of old hardware than buy a server.
-
-**Pick something else if:** you need git-push builds, PR previews, automated domain/TLS routing and scheduled backups (Coolify/Dokploy); multi-user RBAC/SSO/audit for a team (Portainer Business, Dokploy Enterprise); or a dedicated appliance OS with a photo-first experience (umbrelOS, CasaOS/ZimaOS).
-
-Honest limits, upfront:
-
-- **Single-admin key model.** One identity per fleet — no teams, roles or SSO. (The flip side: there's no user database to breach.)
-- **Prebuilt images only.** Templates and custom Compose, not a build service. Deploying *your* code is a PaaS's job — see the table above.
-- **No built-in reverse proxy.** Apps publish ports; reach them via LAN, the node page, your own proxy, or a Yantr Cloudflare tunnel.
-- **Backups are yours.** Yantr protects your *key* with an encrypted export; app data/volumes back up like any container host's — schedule it yourself.
-- **Young & solo-built.** Yantr launched in 2026. The architecture is deliberately conservative (stateless nodes, short-lived events, no server-side secrets), but expect rough edges and read release notes. Stars and issues genuinely steer the roadmap.
+- **One identity guards the whole fleet.** A single Ed25519 key in your browser, backed up with an encrypted export — simple, personal, and with nothing server-side worth breaching.
+- **Finished apps, running in minutes.** Published OCI images from the catalog (or your own Compose), secrets generated for you, every stack lint-checked before it ever reaches a node.
+- **Your ports, your way.** Apps publish theirs; you reach them over LAN links from the node page, through a proxy you already run, or via a Yantr Cloudflare tunnel with a public link when you want one.
+- **Your stacks stay yours.** Plain Podman containers and Compose files on your own disk — fully yours to inspect, move and back up on your schedule, with or without Yantr.
+- **Independent and solo-built.** Launched in 2026 with a deliberately conservative architecture — stateless nodes, short-lived encrypted events, secrets that never leave your browser. Stars and issues genuinely steer the roadmap.
 
 ---
 
 ## FAQ
 
-**Do I need a VPS, domain or VPN?** No. The panel is a static web app; nodes dial out to a relay. Default relays are hosted Rabta instances; point Settings at your own (LAN or public) Rabta to remove even that dependency.
+**What do I need to get started?** A browser and a Linux machine you own. The panel is a static web app; nodes dial out to a relay — hosted Rabta instances by default, or your own Rabta (LAN or public) from Settings for a fully self-hosted setup.
 
 **What if the relay or internet goes down?** Your apps keep running — they're ordinary Podman containers on the node. Panel management waits, fails over across relays, and reconnects. Commands that expire in the queue are discarded rather than executed late.
 
-**Docker or Podman?** Podman, rootless — it's a design commitment, not a missing feature (see the table above). Apps are standard OCI images from any registry.
+**Docker or Podman?** Podman, rootless — a deliberate foundation: daemonless, unprivileged, firewall-friendly (see the table above). Your apps are standard OCI images from any registry.
 
-**Can I deploy my own app?** Yes — custom Compose YAML in the deploy studio's YAML mode, with the same linting and generated secrets. If you need your *unbuilt code* deployed from Git, that's Coolify/Dokploy territory.
+**Can I deploy my own app?** Absolutely — custom Compose YAML in the deploy studio's YAML mode, with the same live linting and generated secrets as the catalog.
 
-**What does it cost?** Nothing, forever: Apache-2.0, no paid tiers, no per-node or per-seat pricing, no telemetry. Bring your own hardware and bandwidth; optional GitHub Sponsors if it saves you a subscription.
+**What does it cost?** It's Apache-2.0 and free for everyone, forever — every feature on every node, with zero telemetry. Bring your own hardware and bandwidth; optional GitHub Sponsors if it saves you a subscription.
 
 **I lost my browser/key. Now what?** Restore from your encrypted key backup. Without it, nodes can't trust a new panel key — re-run the installer on each node with the new panel's public key. Moral: keep the backup somewhere boring and safe, like your password manager.
 
@@ -243,7 +237,7 @@ Honest limits, upfront:
 
 ## 💚 Independent & Free Forever
 
-**Corporate-free & always free open source.** No VC funding, no tracking, no telemetry, no paid tiers.
+**Independent & always free open source.** Built without investors, tracking or telemetry — sustained by sponsors and star-givers, free for everyone forever.
 
 If Yantr saves you time (or a subscription), **[star the repo](https://github.com/besoeasy/yantr)** — it helps other self-hosters find it and keeps the project independent. You can also sponsor development on **[GitHub Sponsors](https://github.com/sponsors/besoeasy)** or contribute templates, fixes, and translations.
 
