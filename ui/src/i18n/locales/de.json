@@ -831,7 +831,7 @@
     "networkCard": "Netzwerkidentität",
     "networkCardSub": "Adressen für Links zu den Apps dieses Knotens.",
     "networkDetected": "Erkannt",
-    "networkDetectedHint": "Vom Knoten gemeldeter Hostname; kann eine Container-ID sein, wenn der Host-Mount fehlt.",
+    "networkDetectedHint": "Vom Knoten gemeldeter Hostname und automatisch erkannte LAN-IP; der Hostname kann eine Container-ID sein, wenn der Host-Mount fehlt.",
     "networkPreferred": "Links verwenden",
     "networkHostname": "Hostname",
     "networkHostnamePlaceholder": "node.example.com",

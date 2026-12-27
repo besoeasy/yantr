@@ -831,7 +831,7 @@
     "networkCard": "Network identity",
     "networkCardSub": "Addresses used to build links to this node's apps.",
     "networkDetected": "Detected",
-    "networkDetectedHint": "Hostname reported by the node; it can be a container ID when the host mount is missing.",
+    "networkDetectedHint": "Hostname and auto-detected LAN IP reported by the node; the hostname can be a container ID when the host mount is missing.",
     "networkPreferred": "Links use",
     "networkHostname": "Hostname",
     "networkHostnamePlaceholder": "node.example.com",

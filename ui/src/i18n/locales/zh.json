@@ -831,7 +831,7 @@
     "networkCard": "网络标识",
     "networkCardSub": "用于生成此节点应用链接的地址。",
     "networkDetected": "检测到",
-    "networkDetectedHint": "节点上报的主机名；缺少主机挂载时可能是容器 ID。",
+    "networkDetectedHint": "节点上报的主机名和自动检测到的局域网 IP；缺少主机挂载时，主机名可能是容器 ID。",
     "networkPreferred": "链接使用",
     "networkHostname": "主机名",
     "networkHostnamePlaceholder": "node.example.com",

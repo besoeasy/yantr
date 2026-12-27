@@ -831,7 +831,7 @@
     "networkCard": "Identidad de red",
     "networkCardSub": "Direcciones usadas para crear enlaces a las apps de este nodo.",
     "networkDetected": "Detectado",
-    "networkDetectedHint": "Hostname informado por el nodo; puede ser un ID de contenedor si falta el montaje del host.",
+    "networkDetectedHint": "Hostname e IP LAN detectada automáticamente por el nodo; el hostname puede ser un ID de contenedor si falta el montaje del host.",
     "networkPreferred": "Los enlaces usan",
     "networkHostname": "Hostname",
     "networkHostnamePlaceholder": "node.example.com",

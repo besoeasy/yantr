@@ -140,6 +140,10 @@ onBeforeUnmount(() => clearTimeout(savedTimer))
         </span>
         <span class="mv-network-detected" :title="t('nodePage.networkDetectedHint')">
           {{ t('nodePage.networkDetected') }}: <strong class="mono">{{ detected }}</strong>
+          <template v-if="detectedLan">
+            <span class="mv-network-detected-sep" aria-hidden="true">·</span>
+            <strong class="mono">{{ detectedLan }}</strong>
+          </template>
         </span>
       </div>
     </header>
@@ -340,6 +344,10 @@ onBeforeUnmount(() => clearTimeout(savedTimer))
 .mv-network-detected strong {
   color: var(--text);
   font-weight: 550;
+}
+.mv-network-detected-sep {
+  margin: 0 4px;
+  color: var(--muted);
 }
 .mv-network-resolved {
   display: flex;

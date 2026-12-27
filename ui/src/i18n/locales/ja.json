@@ -831,7 +831,7 @@
     "networkCard": "ネットワーク ID",
     "networkCardSub": "このノードのアプリへのリンクに使うアドレス。",
     "networkDetected": "検出",
-    "networkDetectedHint": "ノードが報告したホスト名。ホストのマウントがない場合はコンテナ ID になることがあります。",
+    "networkDetectedHint": "ノードが報告したホスト名と自動検出された LAN IP。ホストのマウントがない場合、ホスト名はコンテナ ID になることがあります。",
     "networkPreferred": "リンクの使用先",
     "networkHostname": "ホスト名",
     "networkHostnamePlaceholder": "node.example.com",

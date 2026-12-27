@@ -831,7 +831,7 @@
     "networkCard": "網路身分",
     "networkCardSub": "用來建立這個節點應用程式連結的位址。",
     "networkDetected": "偵測到",
-    "networkDetectedHint": "節點回報的主機名稱；缺少主機掛載時，它可能是容器 ID。",
+    "networkDetectedHint": "節點回報的主機名稱與自動偵測到的區域網路 IP；缺少主機掛載時，主機名稱可能是容器 ID。",
     "networkPreferred": "連結使用",
     "networkHostname": "主機名稱",
     "networkHostnamePlaceholder": "node.example.com",

@@ -831,7 +831,7 @@
     "networkCard": "Сетевая идентификация",
     "networkCardSub": "Адреса для ссылок на приложения этого узла.",
     "networkDetected": "Обнаружено",
-    "networkDetectedHint": "Имя хоста, сообщённое узлом; может быть ID контейнера, если монтирование хоста отсутствует.",
+    "networkDetectedHint": "Имя хоста и автоматически определённый LAN IP, сообщённые узлом; имя хоста может быть ID контейнера, если монтирование хоста отсутствует.",
     "networkPreferred": "Ссылки используют",
     "networkHostname": "Имя хоста",
     "networkHostnamePlaceholder": "node.example.com",

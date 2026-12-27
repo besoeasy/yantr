@@ -831,7 +831,7 @@
     "networkCard": "Identité réseau",
     "networkCardSub": "Adresses utilisées pour créer les liens vers les apps de ce nœud.",
     "networkDetected": "Détecté",
-    "networkDetectedHint": "Nom d'hôte signalé par le nœud ; il peut s'agir d'un ID de conteneur si le montage de l'hôte est absent.",
+    "networkDetectedHint": "Nom d'hôte et IP LAN détectée automatiquement signalés par le nœud ; le nom d'hôte peut être un ID de conteneur si le montage de l'hôte est absent.",
     "networkPreferred": "Les liens utilisent",
     "networkHostname": "Nom d'hôte",
     "networkHostnamePlaceholder": "node.example.com",

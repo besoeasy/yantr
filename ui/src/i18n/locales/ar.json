@@ -831,7 +831,7 @@
     "networkCard": "هوية الشبكة",
     "networkCardSub": "العناوين المستخدمة لبناء روابط تطبيقات هذه العقدة.",
     "networkDetected": "المكتشف",
-    "networkDetectedHint": "اسم المضيف الذي أبلغت عنه العقدة؛ قد يكون معرّف حاوية عند غياب تحميل المضيف.",
+    "networkDetectedHint": "اسم المضيف وعنوان IP LAN المكتشف تلقائيًا اللذان أبلغت عنهما العقدة؛ قد يكون اسم المضيف معرّف حاوية عند غياب تحميل المضيف.",
     "networkPreferred": "تستخدم الروابط",
     "networkHostname": "اسم المضيف",
     "networkHostnamePlaceholder": "node.example.com",
