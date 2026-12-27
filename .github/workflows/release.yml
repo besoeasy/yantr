@@ -6,12 +6,6 @@ name: release
 
 on:
   workflow_dispatch:
-    inputs:
-      major:
-        description: "Major version (X in X.YYMM.Z)"
-        required: true
-        default: "1"
-        type: string
 
 concurrency:
   group: release-${{ github.ref }}
@@ -20,6 +14,8 @@ concurrency:
 env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository }}
+  # Manual major version (X in X.YYMM.Z). Update here when bumping majors.
+  MAJOR: "1"
 
 jobs:
   # Resolve the release version once so both architecture legs and the
@@ -38,8 +34,6 @@ jobs:
 
       - name: Resolve version and tags
         id: tag
-        env:
-          MAJOR: ${{ inputs.major }}
         run: |
           major="${MAJOR:-1}"
           if ! [[ "$major" =~ ^[0-9]+$ ]]; then
@@ -48,7 +42,7 @@ jobs:
           fi
 
           # Version scheme: X.YYMM.Z
-          #   X    = manual major (workflow dispatch input)
+          #   X    = manual major (MAJOR env above)
           #   YYMM = UTC year/month (e.g. 2026-12 -> 2612)
           #   Z    = UTC minutes since the start of the month
           read -r year month day hour minute <<< "$(date -u '+%y %m %d %H %M')"
@@ -166,8 +160,8 @@ jobs:
           MAJOR: ${{ needs.meta.outputs.major }}
         run: |
           image="${REGISTRY}/${IMAGE_NAME}"
-          # Major tag stays on the current major; bump the dispatch major input
-          # manually (for example 1 -> 2) when needed.
+          # Major tag stays on the current major; bump MAJOR in this workflow
+          # file manually (for example 1 -> 2) when needed.
           docker buildx imagetools create \
             -t "${image}:latest" \
             -t "${image}:${MAJOR}" \
