@@ -9,6 +9,7 @@ import {
 } from '../lib/eventCache.js'
 
 const { t } = useI18n()
+const emit = defineEmits(['changed'])
 const stats = ref({ entries: 0, bytes: 0 })
 const busy = ref(false)
 const status = ref('')
@@ -33,6 +34,7 @@ async function clearCache() {
     await flushPendingEventCacheWrites()
     await clearEventCache()
     await refresh()
+    emit('changed')
     status.value = t('settings.eventCache.cleared')
   } catch {
     failed.value = true

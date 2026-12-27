@@ -101,31 +101,6 @@
   margin: 2px 0;
 }
 
-/* Theme & Language Pickers */
-.settings-page .theme-choice {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.settings-page .theme-option {
-  border: 1px solid transparent;
-  border-radius: 11px;
-  background: var(--surface-inset);
-  padding: 12px 14px;
-  transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.18s ease;
-}
-
-.settings-page .theme-option:hover {
-  border-color: var(--border-card-hover);
-  transform: translateY(-1px);
-}
-
-.settings-page .theme-option.active {
-  border-color: var(--accent-border);
-  background: var(--accent-soft);
-}
-
 .settings-page .language-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -230,8 +205,3 @@
   }
 }
 
-@media (max-width: 560px) {
-  .settings-page .theme-choice {
-    grid-template-columns: 1fr;
-  }
-}
