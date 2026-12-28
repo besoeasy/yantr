@@ -291,6 +291,7 @@ func (a *Agent) Run(ctx context.Context) error {
 	a.sweepTunnels()
 	defer a.stopAllBrowsers()
 	defer a.stopAllTunnels()
+	go a.resuscitateStacks(ctx)
 	go a.expiryLoop(ctx)
 	go a.metricsLoop(ctx)
 	if !a.relayReady() {

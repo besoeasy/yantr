@@ -18,13 +18,15 @@ func (s *StackStore) writeRecordCache(dir string, rec *stackRecord) error {
 		return err
 	}
 	meta := &stackMetaFile{
-		ID:        rec.ID,
-		Revision:  rec.Revision,
-		Metadata:  rec.Metadata,
-		Proxy:     rec.Proxy,
-		CreatedAt: rec.CreatedAt,
-		UpdatedAt: rec.UpdatedAt,
-		ExpiresAt: rec.ExpiresAt,
+		ID:              rec.ID,
+		Revision:        rec.Revision,
+		Metadata:        rec.Metadata,
+		Proxy:           rec.Proxy,
+		Desired:         rec.Desired,
+		StoppedServices: append([]string(nil), rec.StoppedServices...),
+		CreatedAt:       rec.CreatedAt,
+		UpdatedAt:       rec.UpdatedAt,
+		ExpiresAt:       rec.ExpiresAt,
 	}
 	if err := writeJSONAtomic(filepath.Join(dir, "meta.json"), meta); err != nil {
 		return err
@@ -90,17 +92,19 @@ func (s *StackStore) writeRuntimeCompose(id string) (string, error) {
 		token = s.TunnelToken(id)
 	}
 	rec := &stackRecord{
-		Schema:      stackRecordSchema,
-		Revision:    meta.Revision,
-		ID:          meta.ID,
-		Metadata:    meta.Metadata,
-		Compose:     string(content),
-		Env:         env,
-		Proxy:       meta.Proxy,
-		TunnelToken: token,
-		CreatedAt:   meta.CreatedAt,
-		UpdatedAt:   meta.UpdatedAt,
-		ExpiresAt:   meta.ExpiresAt,
+		Schema:          stackRecordSchema,
+		Revision:        meta.Revision,
+		ID:              meta.ID,
+		Metadata:        meta.Metadata,
+		Compose:         string(content),
+		Env:             env,
+		Proxy:           meta.Proxy,
+		Desired:         desiredRecordValue(meta.Desired),
+		StoppedServices: append([]string(nil), meta.StoppedServices...),
+		TunnelToken:     token,
+		CreatedAt:       meta.CreatedAt,
+		UpdatedAt:       meta.UpdatedAt,
+		ExpiresAt:       meta.ExpiresAt,
 	}
 	return s.writeRuntimeFromRecord(dir, rec)
 }

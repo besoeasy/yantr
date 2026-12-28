@@ -32,7 +32,13 @@ func (a *Agent) handleCommand(ctx context.Context, cmd Command) (any, error) {
 		if err != nil {
 			return nil, err
 		}
-		return map[string]any{"id": id, "status": "started"}, a.Podman.Start(ctx, id)
+		runErr := a.Podman.Start(ctx, id)
+		if runErr == nil {
+			if stackID, service := a.stackServiceForContainer(ctx, id); stackID != "" {
+				a.Stacks.MarkServiceStarted(stackID, service)
+			}
+		}
+		return map[string]any{"id": id, "status": "started"}, runErr
 
 	case "container.stop":
 		var args idArgs
@@ -43,7 +49,13 @@ func (a *Agent) handleCommand(ctx context.Context, cmd Command) (any, error) {
 		if err != nil {
 			return nil, err
 		}
-		return map[string]any{"id": id, "status": "stopped"}, a.Podman.Stop(ctx, id)
+		runErr := a.Podman.Stop(ctx, id)
+		if runErr == nil {
+			if stackID, service := a.stackServiceForContainer(ctx, id); stackID != "" {
+				a.Stacks.MarkServiceStopped(stackID, service)
+			}
+		}
+		return map[string]any{"id": id, "status": "stopped"}, runErr
 
 	case "container.restart":
 		var args idArgs
@@ -54,7 +66,13 @@ func (a *Agent) handleCommand(ctx context.Context, cmd Command) (any, error) {
 		if err != nil {
 			return nil, err
 		}
-		return map[string]any{"id": id, "status": "restarted"}, a.Podman.Restart(ctx, id)
+		runErr := a.Podman.Restart(ctx, id)
+		if runErr == nil {
+			if stackID, service := a.stackServiceForContainer(ctx, id); stackID != "" {
+				a.Stacks.MarkServiceStarted(stackID, service)
+			}
+		}
+		return map[string]any{"id": id, "status": "restarted"}, runErr
 
 	case "container.remove":
 		var args idArgs

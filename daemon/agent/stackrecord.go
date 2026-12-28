@@ -24,6 +24,10 @@ type stackRecord struct {
 	Compose  string            `json:"compose"`
 	Env      map[string]string `json:"env,omitempty"`
 	Proxy    *ProxyBinding     `json:"proxy,omitempty"`
+	// Desired is "stopped" when the whole stack was intentionally stopped;
+	// empty (or "running") means boot resuscitation should bring it back.
+	Desired         string   `json:"desired,omitempty"`
+	StoppedServices []string `json:"stopped_services,omitempty"`
 	// TunnelToken survives a reinstall without being exposed through panel
 	// state or meta.json.
 	TunnelToken string `json:"tunnel_token,omitempty"`

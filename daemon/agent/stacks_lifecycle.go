@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"path/filepath"
 )
 
 // runCompose streams output when the runner supports it and a caller asked
@@ -28,22 +29,37 @@ func (s *StackStore) Update(ctx context.Context, id string, onLine func(string))
 }
 
 // Up starts an existing stack again and refreshes its container labels from
-// the current stack record.
+// the current stack record. Desired state is recorded only after compose
+// succeeds so a failed start does not mark the stack for boot resuscitation.
 func (s *StackStore) Up(ctx context.Context, id string, onLine func(string)) (string, error) {
 	info, err := s.Get(id)
 	if err != nil {
 		return "", err
 	}
-	runtimePath, err := s.writeRuntimeCompose(id)
+	prev, err := readMeta(info.Dir)
 	if err != nil {
 		return "", err
 	}
-	return s.runCompose(ctx, info.Dir, info.ProjectName, runtimePath, onLine, "up", "-d")
+	prevCopy := *prev
+	if err := s.setDesired(id, desiredRunning, true); err != nil {
+		return "", err
+	}
+	runtimePath, err := s.writeRuntimeCompose(id)
+	if err != nil {
+		s.restoreMeta(info, &prevCopy)
+		return "", err
+	}
+	out, runErr := s.runCompose(ctx, info.Dir, info.ProjectName, runtimePath, onLine, "up", "-d")
+	if runErr != nil {
+		s.restoreMeta(info, &prevCopy)
+		return out, runErr
+	}
+	return out, nil
 }
 
 // Down stops the stack's containers while keeping them (and their labels) so
 // the stack remains discoverable after a restart or reinstall. Delete removes
-// containers.
+// containers. A stopped stack stays stopped across a host reboot.
 func (s *StackStore) Down(ctx context.Context, id string, onLine func(string)) (string, error) {
 	info, err := s.Get(id)
 	if err != nil {
@@ -53,7 +69,11 @@ func (s *StackStore) Down(ctx context.Context, id string, onLine func(string)) (
 	if err != nil {
 		return "", err
 	}
-	return s.runCompose(ctx, info.Dir, info.ProjectName, runtimePath, onLine, "stop")
+	out, runErr := s.runCompose(ctx, info.Dir, info.ProjectName, runtimePath, onLine, "stop")
+	if runErr == nil {
+		_ = s.setDesired(id, desiredStopped, false)
+	}
+	return out, runErr
 }
 
 // Pull downloads the latest images referenced by the stack's compose file
@@ -70,17 +90,37 @@ func (s *StackStore) Pull(ctx context.Context, id string, onLine func(string)) (
 	return s.runCompose(ctx, info.Dir, info.ProjectName, runtimePath, onLine, "pull")
 }
 
-// Restart restarts the stack's containers.
+// Restart restarts the stack's containers and marks it running again.
 func (s *StackStore) Restart(ctx context.Context, id string, onLine func(string)) (string, error) {
 	info, err := s.Get(id)
 	if err != nil {
 		return "", err
 	}
-	runtimePath, err := s.writeRuntimeCompose(id)
+	prev, err := readMeta(info.Dir)
 	if err != nil {
 		return "", err
 	}
-	return s.runCompose(ctx, info.Dir, info.ProjectName, runtimePath, onLine, "restart")
+	prevCopy := *prev
+	if err := s.setDesired(id, desiredRunning, true); err != nil {
+		return "", err
+	}
+	runtimePath, err := s.writeRuntimeCompose(id)
+	if err != nil {
+		s.restoreMeta(info, &prevCopy)
+		return "", err
+	}
+	out, runErr := s.runCompose(ctx, info.Dir, info.ProjectName, runtimePath, onLine, "restart")
+	if runErr != nil {
+		s.restoreMeta(info, &prevCopy)
+		return out, runErr
+	}
+	return out, nil
+}
+
+// restoreMeta puts back the intent that preceded a failed lifecycle action.
+func (s *StackStore) restoreMeta(info StackInfo, prev *stackMetaFile) {
+	_ = writeJSONAtomic(filepath.Join(info.Dir, "meta.json"), prev)
+	_, _ = s.writeRuntimeCompose(info.ID)
 }
 
 // Delete runs down and removes the stack directory.

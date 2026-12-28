@@ -328,8 +328,8 @@ Environment=AUTO_UPDATE=${AUTO_UPDATE_MODE}"
 cat > "$QUADLET_FILE" <<EOF
 [Unit]
 Description=yantr node agent
-After=network-online.target
-Wants=network-online.target
+Wants=network-online.target podman.socket
+After=network-online.target podman.socket
 
 [Container]
 Image=${IMAGE}

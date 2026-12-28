@@ -45,13 +45,17 @@ type StackStore struct {
 }
 
 type stackMetaFile struct {
-	ID        string           `json:"id"`
-	Revision  int64            `json:"revision,omitempty"`
-	Metadata  compose.Metadata `json:"metadata"`
-	Proxy     *ProxyBinding    `json:"proxy,omitempty"`
-	CreatedAt int64            `json:"created_at"`
-	UpdatedAt int64            `json:"updated_at"`
-	ExpiresAt int64            `json:"expires_at,omitempty"`
+	ID       string           `json:"id"`
+	Revision int64            `json:"revision,omitempty"`
+	Metadata compose.Metadata `json:"metadata"`
+	Proxy    *ProxyBinding    `json:"proxy,omitempty"`
+	// Desired is the persisted intent used by boot resuscitation. Empty means
+	// running, so existing stacks and records keep auto-starting after upgrade.
+	Desired         string   `json:"desired,omitempty"`
+	StoppedServices []string `json:"stopped_services,omitempty"`
+	CreatedAt       int64    `json:"created_at"`
+	UpdatedAt       int64    `json:"updated_at"`
+	ExpiresAt       int64    `json:"expires_at,omitempty"`
 }
 
 // DeployOptions are the per-deploy transformations applied to the compose
@@ -321,7 +325,7 @@ func (s *StackStore) Deploy(ctx context.Context, id, content string, env map[str
 		}
 	}
 	now := time.Now().Unix()
-	meta := &stackMetaFile{ID: id, Revision: 1, Metadata: file.Metadata, CreatedAt: now, UpdatedAt: now}
+	meta := &stackMetaFile{ID: id, Revision: 1, Metadata: file.Metadata, Desired: desiredRunning, CreatedAt: now, UpdatedAt: now}
 	if prev, err := readMeta(dir); err == nil {
 		meta.CreatedAt = prev.CreatedAt
 		meta.Revision = prev.Revision + 1
@@ -451,6 +455,8 @@ func (s *StackStore) Rename(id, name string) (StackInfo, error) {
 	m.Metadata.Name = name
 	m.UpdatedAt = time.Now().Unix()
 	m.Revision++
+	m.Desired = desiredRunning
+	m.StoppedServices = nil
 	if err := writeJSONAtomic(filepath.Join(dir, "meta.json"), m); err != nil {
 		return StackInfo{}, err
 	}
