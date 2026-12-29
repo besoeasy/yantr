@@ -1,0 +1,28 @@
+x-yantr:
+  name: Vestigo
+  tags: ["Tracking"]
+  description: Game tracker for play time, sessions, and achievements from Steam, Xbox, PlayStation, Nintendo, and more.
+  website: https://github.com/cmgfender/playtracker
+  env_generators:
+    VESTIGO_PASSWORD: {length: 20, charset: alnum}
+  notes:
+    - Sign in with the generated password.
+    - Set TZ to your timezone so play counts on the right day.
+    - Everything is kept in the vestigo_data volume.
+  ports:
+    - {port: 7720, protocol: HTTP, show: true, label: Web UI, service: vestigo}
+
+services:
+  vestigo:
+    image: ghcr.io/cmgfender/vestigo:latest
+    environment:
+      TZ: ${TZ:-UTC}
+      VESTIGO_PASSWORD: ${VESTIGO_PASSWORD}
+    ports:
+      - "7720"
+    volumes:
+      - vestigo_data:/data
+    restart: unless-stopped
+
+volumes:
+  vestigo_data:
